@@ -20,18 +20,6 @@ nonisolated extension MagicArchetypeRule {
     }
 }
 
-/// The Peak Value Modifiers of which only the strongest acts: one keyword, the same values.
-nonisolated private struct PeakGroup: Hashable {
-    let keyword: ReferenceKey
-    let values: [Int32]
-
-    init?(_ effect: ActiveEffect) {
-        guard let keyword = effect.stackKeyword, !effect.isSuspended else { return nil }
-        self.keyword = keyword
-        values = effect.values.map(\.index).sorted()
-    }
-}
-
 extension ActiveEffectRuntime {
     /// Whether `effect` holds a part of its actor values while it runs.
     func holdsSlot(_ effect: ActiveEffect) -> Bool {
@@ -50,29 +38,15 @@ extension ActiveEffectRuntime {
         return wanted - (values.value(at: index, on: target) ?? 0)
     }
 
-    /// The Peak Value Modifiers that wait for a stronger one of their group. Of two with one
-    /// size, the newer acts.
-    func outrankedPeaks(in state: ActiveEffectState) -> Set<UInt64> {
-        var groups: [PeakGroup: [ActiveEffect]] = [:]
-        for effect in state.effects {
-            guard let group = PeakGroup(effect) else { continue }
-            groups[group, default: []].append(effect)
-        }
-        return groups.values.reduce(into: []) { waiting, members in
-            let acting = members.max {
-                ($0.peakMagnitude, $0.sequence) < ($1.peakMagnitude, $1.sequence)
-            }
-            waiting.formUnion(members.map(\.sequence).filter { $0 != acting?.sequence })
-        }
-    }
-
     /// Gives each group's value to its strongest effect and takes it from the others, which
     /// stay on the actor and act again when the strongest ends.
     mutating func settlePeaks(on holder: ActorValueHolder) {
         let state = state(of: holder)
         guard state.effects.contains(where: { $0.stackKeyword != nil }) else { return }
-        let waiting = outrankedPeaks(in: state)
-        let peaks = state.effects.filter { PeakGroup($0) != nil && $0.mode.ownsModifierSlot }
+        let waiting = state.outrankedPeaks
+        let peaks = state.effects.filter {
+            $0.stackKeyword != nil && !$0.isSuspended && $0.mode.ownsModifierSlot
+        }
         var changed: [ActiveEffect] = []
         // The stronger claims first, so a held maximum never dips between the two.
         for effect in peaks where !waiting.contains(effect.sequence) {

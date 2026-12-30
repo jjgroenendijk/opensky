@@ -148,7 +148,7 @@ nonisolated public struct ActiveEffect: Equatable, Sendable {
     /// must share before the weaker of them waits.
     public let stackKeyword: ReferenceKey?
     /// The entry's conditions failed at the last check, so the effect holds no
-    /// slot and pays nothing until they pass. Not saved: the next check sets it.
+    /// slot and pays nothing until they pass.
     public private(set) var isSuspended = false
     /// The cast was dual, which `EffectWasDualCast` reads.
     public var wasDualCast = false

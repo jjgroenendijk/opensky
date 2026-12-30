@@ -85,6 +85,15 @@ struct ActiveEffectSaveTests {
         #expect(restored.ownedModifiers == [41: 40, 43: 20])
     }
 
+    /// A sleeping effect has no script, so it must come back asleep.
+    @Test func aSleepingEffectComesBackAsleep() throws {
+        let state = ActiveEffectState(effects: [
+            effect(sequence: 1).suspended(true), effect(sequence: 2)
+        ])
+        let restored = try #require(try roundTrip(state))
+        #expect(restored.effects.map(\.isSuspended) == [true, false])
+    }
+
     /// No cast goes on after a load, so an effect that its cast ends comes back without one.
     @Test func aHeldEffectComesBackBoundToAnEndedCast() throws {
         let entry = HeldEntry(area: 0, place: 0)

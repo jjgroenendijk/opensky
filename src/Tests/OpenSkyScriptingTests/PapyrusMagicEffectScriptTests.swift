@@ -17,15 +17,15 @@ import Testing
 struct PapyrusMagicEffectScriptTests {
     private static let pluginName = "Base.esm"
     private static let effectID: UInt32 = 0x800
-    private static let effectKey = ReferenceKey.plugin(name: "base.esm", objectID: effectID)
+    static let effectKey = ReferenceKey.plugin(name: "base.esm", objectID: effectID)
     private static let casterKey = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0xCCC)
-    private static let effectScript = "FireEffectScript"
+    static let effectScript = "FireEffectScript"
     /// The instance of the first run in a session.
-    private static let instanceKey = PapyrusInstanceKey(
+    static let instanceKey = PapyrusInstanceKey(
         reference: .player, scriptName: effectScript, effectRun: 1
     )
 
-    private let session: PapyrusWorldFixture.Session
+    let session: PapyrusWorldFixture.Session
     private let registry: PapyrusNativeRegistry
 
     init() throws {
@@ -65,7 +65,7 @@ struct PapyrusMagicEffectScriptTests {
         return MagicEffectStore(plugins: [(pluginName, file)])
     }
 
-    private static func effect(
+    static func effect(
         sequence: UInt64,
         caster: ReferenceKey? = casterKey
     ) -> ActiveEffect {
@@ -81,7 +81,7 @@ struct PapyrusMagicEffectScriptTests {
         )
     }
 
-    private func write(_ effects: [ActiveEffect], on key: ReferenceKey = .player) {
+    func write(_ effects: [ActiveEffect], on key: ReferenceKey = .player) {
         if effects.isEmpty {
             session.worldState.reset(.activeEffects, for: key)
         } else {

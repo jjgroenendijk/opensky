@@ -277,8 +277,9 @@ nonisolated extension OpenSkySaveFormat {
     /// the source kind (4), a plugin key with an empty name for the source
     /// record and for the MGEF (7 each), the "no caster" and "no keyword" tags
     /// (1 each), the mode (4), the detrimental byte (1), duration, the three taper
-    /// words, elapsed and end-mark words (4 each) and a zero value count (4).
-    static let minimumActiveEffectSize = 61
+    /// words, elapsed and end-mark words (4 each), the asleep byte (1) and a zero value
+    /// count (4).
+    static let minimumActiveEffectSize = 62
     /// The `AEFF` end mark of an effect that ends with its cast. A count of paid seconds in
     /// an older save never reaches it.
     static let endsWithCastMark = UInt32.max

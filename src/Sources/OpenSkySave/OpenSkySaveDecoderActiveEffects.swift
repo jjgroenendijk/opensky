@@ -80,6 +80,7 @@ nonisolated enum OpenSkySaveActiveEffectDecoder: Sendable {
         )
         let elapsed = try reader.float32("AEFF elapsed")
         let endMark = try reader.uint32("AEFF end mark")
+        let isAsleep = try reader.uint8("AEFF asleep flag") != 0
         let stackKeyword = try decodeOptionalKey(&reader)
         var decoded = try ActiveEffect(
             sequence: sequence,
@@ -97,7 +98,7 @@ nonisolated enum OpenSkySaveActiveEffectDecoder: Sendable {
         if endMark == OpenSkySaveFormat.endsWithCastMark {
             decoded.held = HeldEffect(entry: HeldEntry(area: 0, place: 0), hand: nil, end: .cast)
         }
-        return decoded
+        return isAsleep ? decoded.suspended(true) : decoded
     }
 
     private static func decodeValues(_ reader: inout SaveReader) throws -> [ActiveEffectValue] {

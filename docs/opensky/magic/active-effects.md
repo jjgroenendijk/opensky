@@ -76,7 +76,7 @@ through that write. Without that, a held modifier would last exactly one frame.
 A list OpenSky cannot evaluate is a false with a reason, and the entry is skipped and counted, never
 passed quietly.
 
-The suspended flag is not saved. The first check after a load sets it again.
+The suspended flag is saved, because a sleeping effect has no script and must get none from a load.
 
 ## Stacking
 
@@ -92,8 +92,8 @@ OpenSky applies it to an effect that pays in each step (Recover clear). A step i
 mean share over its own time, so the whole taper pays UESP's total at any step length.
 For example, a 5 second Damage Health of 10 with weight 0.5, curve 1, and taper duration 4 pays
 10 a second for five seconds, and then 4.375, 3.125, 1.875, and 0.625 over the next four: 10 in all,
-as `10 * 0.5 * 4 / 2` gives. An effect with no duration also moves the value when it lands, so
-Firebolt's hit takes 25 at once, and its burn starts from there.
+as $`10 \times 0.5 \times 4 / 2`$ gives. An effect with no duration also moves the value
+when it lands, so Firebolt's hit takes 25 at once, and its burn starts from there.
 
 ## Hit notices
 

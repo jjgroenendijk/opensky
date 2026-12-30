@@ -1,6 +1,6 @@
 // Magic effect events from the world-state journal: every active-effect write since the
-// last frame, diffed old against new by application number. A new number is an effect
-// that started; a lost one ended by expiry or dispel. See
+// last frame, diffed old against new by application number. A script lives only while its
+// effect acts, so sleep ends it and a wake starts a new one. See
 // docs/opensky/scripting/papyrus-magic-effects.md.
 
 import Foundation
@@ -13,7 +13,8 @@ import OpenSkyWorldState
 extension PapyrusWorldStateBridge.EffectEvents {
     /// Queues `OnMagicEffectApply` on the target's scripts, and starts and finishes the
     /// effects' own scripts, for the active-effect writes since the last call. The first
-    /// call only sets the cursor. Returns how many effects started or ended.
+    /// call only sets the cursor. Returns how many effects began or stopped
+    /// acting.
     @discardableResult
     public func queueMagicEffectEvents() -> Int {
         let next = bridge.worldState.nextJournalSequence
@@ -25,12 +26,18 @@ extension PapyrusWorldStateBridge.EffectEvents {
         for entry in bridge.worldState.journalEntries(since: cursor)
             where entry.kind == .activeEffects
         {
-            let old = Self.effects(in: entry.oldValue)
-            let new = Self.effects(in: entry.newValue)
+            let oldState = Self.state(in: entry.oldValue)
+            let newState = Self.state(in: entry.newValue)
+            let (old, new) = (oldState.effects, newState.effects)
+            let (wasActing, isActing) = (oldState.acting, newState.acting)
             let oldSequences = Set(old.map(\.sequence))
-            let newSequences = Set(new.map(\.sequence))
+            let actedBefore = Set(wasActing.map(\.sequence))
+            let actsNow = Set(isActing.map(\.sequence))
             for effect in new where !oldSequences.contains(effect.sequence) {
-                start(effect, on: entry.key, in: world)
+                queueMagicEffectApply(effect, on: entry.key, in: world)
+            }
+            for effect in isActing where !actedBefore.contains(effect.sequence) {
+                startScripts(of: effect, on: entry.key, in: world, announces: true)
                 changed += 1
             }
             // A hit of a held spell renews its effect, which only this event reports.
@@ -40,7 +47,7 @@ extension PapyrusWorldStateBridge.EffectEvents {
             for effect in new where effect.held?.renewals ?? 0 > renewals[effect.sequence] ?? 0 {
                 queueMagicEffectApply(effect, on: entry.key, in: world)
             }
-            for effect in old where !newSequences.contains(effect.sequence) {
+            for effect in wasActing where !actsNow.contains(effect.sequence) {
                 world.activeEffects.finishEffectScripts(PapyrusActiveEffectID(
                     target: entry.key, sequence: effect.sequence
                 ))
@@ -58,7 +65,7 @@ extension PapyrusWorldStateBridge.EffectEvents {
         guard let world = bridge.world else { return }
         for key in bridge.worldState.sortedDirtyKeys() {
             let effects = bridge.worldState.component(ActiveEffectState.self, for: key)?
-                .effects ?? []
+                .acting ?? []
             for effect in effects {
                 let id = PapyrusActiveEffectID(target: key, sequence: effect.sequence)
                 if world.effectScripts.runs[id] == nil {
@@ -70,17 +77,8 @@ extension PapyrusWorldStateBridge.EffectEvents {
         }
     }
 
-    private static func effects(in value: WorldStateComponentValue?) -> [ActiveEffect] {
-        value.flatMap(ActiveEffectState.init(erased:))?.effects ?? []
-    }
-
-    private func start(
-        _ effect: ActiveEffect,
-        on target: ReferenceKey,
-        in world: PapyrusWorldRuntime
-    ) {
-        queueMagicEffectApply(effect, on: target, in: world)
-        startScripts(of: effect, on: target, in: world, announces: true)
+    private static func state(in value: WorldStateComponentValue?) -> ActiveEffectState {
+        value.flatMap(ActiveEffectState.init(erased:)) ?? ActiveEffectState()
     }
 
     private func startScripts(

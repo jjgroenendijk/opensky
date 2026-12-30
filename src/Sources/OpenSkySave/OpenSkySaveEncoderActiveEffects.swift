@@ -1,6 +1,7 @@
 // AEFF chunk writing. Per effect: sequence, source kind and key, MGEF key, optional
-// caster, mode, detrimental byte, duration, taper, elapsed, end mark, optional stacking
-// keyword, then one record per actor value. `elapsed` is stored, not "remaining", so a
+// caster, mode, detrimental byte, duration, taper, elapsed, end mark, asleep byte,
+// optional stacking keyword, then one record per actor value. `elapsed` is stored, not "remaining",
+// so a
 // reload reports the same total duration.
 
 import Foundation
@@ -60,6 +61,7 @@ nonisolated enum OpenSkySaveActiveEffectsWriter {
         writer.writeFloat32(effect.elapsed)
         // No cast goes on after a load, so an effect that its cast ends must end then.
         writer.writeUInt32(effect.endsWithCast ? OpenSkySaveFormat.endsWithCastMark : 0)
+        writer.writeUInt8(effect.isSuspended ? 1 : 0)
         writeOptionalKey(effect.stackKeyword, into: &writer)
         writer.writeUInt32(UInt32(clamping: effect.values.count))
         for value in effect.values {
