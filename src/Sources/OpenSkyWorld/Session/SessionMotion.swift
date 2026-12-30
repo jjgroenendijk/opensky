@@ -38,6 +38,7 @@ public final class SessionMotion {
     public var breath = PlayerBreath()
     /// Each actor's breath and water timers while it is wet; the player's gasp timer too.
     public var actorWater: [ReferenceKey: ActorWaterBreath] = [:]
+    public var waterMarks: [ReferenceKey: ActorWaterMark] = [:]
     /// The player's speed adjustments this frame; nil moves at full speed.
     public var playerMovement: (@MainActor () -> ActorMovementSpeeds)?
     /// Which parts of the player's shape grow with its scale; nil counts as a person.

@@ -73,7 +73,7 @@ extension QuestRuntime {
 
     /// A reset of a completed quest takes its completion back, except for a misc quest.
     func uncountCompletion(of quest: Quest) {
-        guard quest.kind != .none, quest.kind != .miscellaneous else { return }
+        guard quest.kind != .miscellaneous else { return }
         store.incrementMiscStat(MiscStats.questsCompleted, by: -1)
         if let name = MiscStats.completionStat(for: quest.kind) {
             store.incrementMiscStat(name, by: -1)
@@ -83,7 +83,7 @@ extension QuestRuntime {
     /// A quest counts once, under "Quests Completed" and its type's stat. A misc quest
     /// counts only its objectives.
     func countCompletion(of quest: Quest) {
-        guard quest.kind != .none, quest.kind != .miscellaneous else { return }
+        guard quest.kind != .miscellaneous else { return }
         store.incrementMiscStat(MiscStats.questsCompleted)
         if let name = MiscStats.completionStat(for: quest.kind) {
             store.incrementMiscStat(name)

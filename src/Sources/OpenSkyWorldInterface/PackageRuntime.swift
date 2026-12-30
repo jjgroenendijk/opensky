@@ -5,12 +5,13 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyWorldState
 
-/// The target data of an Ambush package (`PKDT` type 9): who it waits for.
+/// Where the target of an Ambush package (`PKDT` type 9) stands, from its `PLD2`.
 nonisolated public enum PackageAmbushArea: Equatable, Sendable {
-    /// No target data: everyone.
+    /// Every target matches.
     case everyone
-    case within(center: SIMD3<Float>, radius: Float)
-    /// Target data OpenSky does not match yet.
+    /// Near a point, which is that of `reference` when the location names one.
+    case within(center: SIMD3<Float>, radius: Float, reference: ReferenceKey? = nil)
+    /// No target matches: the place is not known, or in another cell or worldspace.
     case unmatched
 }
 

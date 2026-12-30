@@ -143,6 +143,25 @@ struct PapyrusMagicEffectScriptTests {
         #expect(session.dispatch.notes == ["oninit", "oneffectstart", "oneffectfinish"])
     }
 
+    @Test func aLoadGivesTheEffectScriptItsRegistrationsBack() throws {
+        write([Self.effect(sequence: 1)])
+        let world = session.world
+        let key = try #require(world.effectScripts.instanceKeys.first)
+        world.register(key, for: .sleep)
+        world.register(key, for: .timer(.realSingleShot, interval: 5, remaining: 5))
+        let saved = world.lifecycle.callStates()
+        #expect(saved.registrations.map(\.effect) == [1, 1])
+
+        world.lifecycle.resetSession()
+        session.worldState.set(ActiveEffectState(effects: [Self.effect(sequence: 1)]), for: .player)
+        world.lifecycle.restore(calls: saved)
+        #expect(world.sleepListeners.isEmpty, "the script is not attached yet")
+        session.bridge.effectEvents.skipMagicEffectJournal()
+        PapyrusWorldFixture.drain(world)
+        #expect(world.sleepListeners.count == 1)
+        #expect(world.updateTimers.hasTimer(of: .player))
+    }
+
     @Test func twoRunsOfOneEffectHaveTheirOwnInstances() {
         write([Self.effect(sequence: 1), Self.effect(sequence: 2)])
         #expect(session.world.effectScripts.instanceKeys.count == 2)

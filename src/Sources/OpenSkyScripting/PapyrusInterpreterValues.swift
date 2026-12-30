@@ -51,7 +51,7 @@ extension PapyrusRuntime.Interpreter {
         guard value == .none else { return try cast(value, to: type) }
         switch type {
         case .boolean, .integer, .float, .string:
-            runtime.scriptLog.warning(
+            logWarning(
                 "Assigning None to a non-object variable named \"\(name)\""
             )
             return type.defaultValue
@@ -73,7 +73,7 @@ extension PapyrusRuntime.Interpreter {
         do {
             converted = try cast(value, to: type)
         } catch {
-            runtime.scriptLog.error("Cannot cast from \(value.typeName) to \(type.name)")
+            logError("Cannot cast from \(value.typeName) to \(type.name)")
             converted = .none
         }
         try place(to: destination, frame: frame) { _, _ in converted }
@@ -91,8 +91,7 @@ extension PapyrusRuntime.Interpreter {
 
     private func text(of value: PapyrusValue, declaredAs type: PapyrusType?) -> String {
         runtime.coercion.toString(value) { handle in
-            let script = runtime.instance(for: handle)?.rootScriptName ?? type?.name ?? "Object"
-            return "[\(script) <\(runtime.formText?(handle) ?? "")>]"
+            objectText(handle, typed: type?.name)
         }
     }
 

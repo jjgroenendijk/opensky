@@ -256,7 +256,7 @@ extension ObjectAnimationWorldAdapter: PapyrusObjectAnimationBridge {
     public func playGamebryoAnimation(
         _ name: String, on key: ReferenceKey, startOver: Bool, easeIn: Float
     ) -> GamebryoSequencePlay {
-        guard let reference = reference(of: key) else { return .noController }
+        guard let reference = reference(of: key) else { return .noModel }
         return game.nodeControllers.playGamebryoSequence(
             name, on: reference, startOver: startOver, easeIn: easeIn
         )
@@ -354,6 +354,10 @@ extension ObjectAnimationWorldAdapter: NodeControllerWorld {
 
     public var nodeControllerViewer: NIFBillboard.Viewer? {
         game.gameSession.map { NIFBillboard.Viewer(camera: $0.freeFlyCamera) }
+    }
+
+    public func referenceKey(of reference: UInt32) -> ReferenceKey? {
+        game.streamer.referenceEntry(formID: FormID(reference))?.key
     }
 
     public func nodeSequencePassed(textKey name: String, reference: UInt32) {

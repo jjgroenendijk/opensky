@@ -46,7 +46,8 @@ public protocol MapWorldHost: MenuInputConsumer, SendableMetatype {
 }
 
 /// Every host a `MapWorldAdapter` part reads, all one object.
-public typealias MapWorldHosts = MapQuestsHost & MapRecordsHost & MapTravelHost & MapWorldHost
+public typealias MapWorldHosts = MapQuestsHost & MapRecordsHost & MapTravelContextHost &
+    MapTravelHost & MapWorldHost
 
 public final class MapWorldAdapter {
     public let game: any MapWorldHost
@@ -79,6 +80,10 @@ public final class MapWorldAdapter {
 
     public var mapSettings: MenuMapSettings {
         mapRecords.mapSettings
+    }
+
+    public var travelContext: MapTravelContextAdapter {
+        MapTravelContextAdapter(game: hosts, mapRecords: mapRecords)
     }
 
     public var travel: MapTravelAdapter {

@@ -43,6 +43,10 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let papyrusFragments = "PFRG"
         /// The quest and alias of each quest script.
         static let papyrusQuestScripts = "PQSC"
+        /// What scripts registered for, but the update timers of `PTMR`.
+        static let papyrusRegistrations = "PREG"
+        /// The names of the open user logs.
+        static let papyrusUserLogs = "PLOG"
         /// Runtime inventories: stacks and equipped set per deviating owner. Kept out of
         /// `RDLT` (an entry whose only component is inventory is omitted there), so older
         /// builds still load the save. The decoder merges both back into one delta.
@@ -241,6 +245,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let idlePlays = "IDLP"
         /// Running `TranslateTo` moves.
         static let translations = "TRNS"
+        /// Sequences that scripts play on placed meshes.
+        static let objectSequences = "GSEQ"
         /// Each actor's social timers and the conversation it started.
         static let socialStates = "SOCL"
         /// Damage an imported Skyrim save gave an actor, before its values are first written.

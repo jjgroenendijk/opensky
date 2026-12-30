@@ -30,6 +30,8 @@ public struct PapyrusSessionNatives {
     public var havokMass: ((ReferenceKey) -> Float?)?
     /// Hands the drawn pose of every moving reference to the renderer, after each change.
     public var publishTranslationPoses: (([ReferenceKey: ReferenceTransformOverride]) -> Void)?
+    /// Whether a cell has a change it is not built with yet.
+    public var awaitsRebuild: ((CellSceneLocation) -> Bool)?
     /// The unit direction from the player toward the sun; nil indoors or while it is down.
     public var towardSun: (() -> SIMD3<Float>?)?
     /// Where the player's eyes are and the unit direction they look in.

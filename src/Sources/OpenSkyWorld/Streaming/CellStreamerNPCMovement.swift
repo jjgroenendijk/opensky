@@ -92,6 +92,8 @@ public struct CellStreamerNPCMovementState {
 
     /// The live pose of each vehicle follower, which its collision moves to.
     public var vehiclePoses: [FormID: float4x4] = [:]
+    /// The objects a script moves, whose keyframed collision follows them.
+    var scriptedMoves: [FormID: ScriptedCollisionMove] = [:]
     /// The carriers and riders of every vehicle link. Their own walks do not collide
     /// with a vehicle's collision, so a horse is not blocked by the cart it pulls.
     public var vehicleLinkedActors: [ReferenceKey: Set<UInt32>] = [:]

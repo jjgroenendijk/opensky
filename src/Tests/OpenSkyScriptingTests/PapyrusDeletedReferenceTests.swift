@@ -122,13 +122,29 @@ struct PapyrusDeletedReferenceTests {
         #expect(!isKept(Self.chest))
     }
 
-    @Test func aFormListHoldsIt() {
+    @Test func aFormListKeepsItsLengthButNotTheReference() {
         let list = ReferenceKey.plugin(name: PapyrusWorldFixture.pluginName, objectID: 0x901)
-        bridge.updateScriptedState(of: list) { $0.setAddedForms([Self.chest]) }
+        bridge.updateScriptedState(of: list) { $0.setAddedForms([Self.chest, Self.bandit]) }
         delete(Self.chest)
-        #expect(isKept(Self.chest, frames: 2))
-        bridge.updateScriptedState(of: list) { $0.setAddedForms([]) }
         #expect(!isKept(Self.chest))
+        #expect(bridge.formListEntries(of: list) == [nil, Self.bandit])
+    }
+
+    @Test func theHorseThatThePlayerLastRodeStays() {
+        bridge.natives.player.playersLastMount = { Self.bandit }
+        delete(Self.bandit)
+        #expect(isKept(Self.bandit, frames: 3))
+        bridge.natives.player.playersLastMount = { Self.lever.reference }
+        #expect(isKept(Self.bandit))
+        #expect(!isKept(Self.bandit))
+    }
+
+    @Test func aFollowerOfThePlayerGoes() {
+        bridge.updateScriptedState(of: Self.bandit) {
+            $0.setFlag(ScriptedStateName.playerTeammate, true)
+        }
+        delete(Self.bandit)
+        #expect(!isKept(Self.bandit, frames: 2))
     }
 
     @Test func anEventHoldsItUntilItRan() {

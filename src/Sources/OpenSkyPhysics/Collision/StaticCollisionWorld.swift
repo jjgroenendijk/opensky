@@ -22,6 +22,10 @@ nonisolated public struct StaticCollisionShape: Sendable {
     public var isCharacterController = false
     /// The Havok collision layer of the body, where the mesh gives one.
     public var layer: UInt8?
+    /// Set for a body that a script can move. Nil for one the game fixes in place.
+    public var keyframed: KeyframedBody?
+    /// How the surface moves now. Nil while it stands still.
+    public var motion: SurfaceMotion?
 
     public init(
         reference: FormID,
@@ -40,6 +44,39 @@ nonisolated public struct StaticCollisionShape: Sendable {
     public var triangleCount: Int {
         guard case let .triangleSoup(_, indices) = geometry else { return 0 }
         return indices.count / 3
+    }
+}
+
+/// What the shapes of one keyframed body share.
+nonisolated public final class KeyframedBody: Sendable {
+    /// Where the build put the reference, without scale.
+    public let placement: float4x4
+    /// Units and radians per second. Over them a move only places the body.
+    public let maximumLinearSpeed: Float
+    public let maximumAngularSpeed: Float
+
+    public init(placement: float4x4, maximumLinearSpeed: Float, maximumAngularSpeed: Float) {
+        self.placement = placement
+        self.maximumLinearSpeed = maximumLinearSpeed
+        self.maximumAngularSpeed = maximumAngularSpeed
+    }
+}
+
+/// The velocity of a moving surface.
+nonisolated public struct SurfaceMotion: Equatable, Sendable {
+    public let origin: SIMD3<Float>
+    public let linear: SIMD3<Float>
+    /// Radians per second.
+    public let angular: SIMD3<Float>
+
+    public init(origin: SIMD3<Float>, linear: SIMD3<Float>, angular: SIMD3<Float>) {
+        self.origin = origin
+        self.linear = linear
+        self.angular = angular
+    }
+
+    func velocity(at point: SIMD3<Float>) -> SIMD3<Float> {
+        linear + simd_cross(angular, point - origin)
     }
 }
 
@@ -106,6 +143,8 @@ nonisolated public struct StaticCollisionSet: Sendable {
     /// measures. A door's fixed part counts, though its shapes are kept apart.
     public var fixedBodyBounds: ModelBounds?
     private let index: BoundsSpatialIndex
+    /// The indices in `shapes` of each reference's keyframed shapes.
+    private let keyframedShapes: [FormID: [Int]]
 
     public init(
         location: CellSceneLocation?,
@@ -118,6 +157,14 @@ nonisolated public struct StaticCollisionSet: Sendable {
         self.stats = stats
         self.buildDurationMS = buildDurationMS
         index = BoundsSpatialIndex(bounds: shapes.map(\.bounds))
+        keyframedShapes = Dictionary(
+            grouping: shapes.indices.filter { shapes[$0].keyframed != nil }
+        ) { shapes[$0].reference }
+    }
+
+    /// The shapes of `reference` that a script can move, where the build put them.
+    public func keyframedShapes(of reference: FormID) -> [StaticCollisionShape] {
+        keyframedShapes[reference]?.map { shapes[$0] } ?? []
     }
 
     public static let empty = StaticCollisionSet(

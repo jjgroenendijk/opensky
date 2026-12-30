@@ -94,6 +94,23 @@ struct OpenSkySaveCallTests {
             PapyrusSavedQuestScript(key: instance, quest: quest),
             PapyrusSavedQuestScript(key: instance, quest: quest, aliasID: 3, isStopped: true)
         ]
+        snapshot.registrations = [
+            .init(target: quest, script: "waiterscript", kind: .sleep),
+            .init(target: quest, script: "waiterscript", kind: .trackedStats),
+            .init(target: quest, script: "waiterscript", kind: .lineOfSight(
+                viewer: .player, target: .generated(3), mode: .singleLost, sees: true
+            )),
+            .init(target: quest, script: "waiterscript", kind: .lineOfSight(
+                viewer: .player, target: quest, mode: .both, sees: nil
+            )),
+            .init(target: quest, script: "waiterscript", kind: .animationEvent(
+                sender: .player, name: "FootLeft"
+            )),
+            .init(target: .player, effect: 9, script: "effectscript", kind: .timer(
+                .gameTimeRepeating, interval: 2, remaining: 0.5
+            ))
+        ]
+        snapshot.openUserLogs = ["Alpha", "beta 2"]
         var ownerless = PapyrusCallState(wake: .lost, resume: .root, frames: [])
         ownerless.returnType = "None"
         snapshot.calls.append(ownerless)
@@ -125,6 +142,19 @@ struct OpenSkySaveCallTests {
         let data = encode(.empty)
         #expect(data.range(of: Data("PCAL".utf8)) == nil)
         #expect(try OpenSkySaveDecoder.decode(data).calls.isEmpty)
+    }
+
+    @Test func aBrokenRegistrationThrows() {
+        // One entry: the smallest plugin key, no effect, no script name, and kind 9.
+        let payload = Data([1, 0, 0, 0] + [UInt8](repeating: 0, count: 10) + [9])
+        #expect(throws: OpenSkySaveError.self) {
+            try OpenSkySaveDecoder.decode(fileWithCallPayload(payload, tag: "PREG"))
+        }
+        #expect(throws: OpenSkySaveError.self) {
+            try OpenSkySaveDecoder.decode(
+                fileWithCallPayload(Data([255, 0, 0, 0]), tag: "PREG")
+            )
+        }
     }
 
     @Test func scriptVariablesAloneWriteNoCallChunk() throws {

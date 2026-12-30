@@ -130,7 +130,9 @@ nonisolated public enum OpenSkySaveDecoder: Sendable {
         case OpenSkySaveFormat.ChunkTag.papyrusCalls,
              OpenSkySaveFormat.ChunkTag.papyrusVariables,
              OpenSkySaveFormat.ChunkTag.papyrusFragments,
-             OpenSkySaveFormat.ChunkTag.papyrusQuestScripts:
+             OpenSkySaveFormat.ChunkTag.papyrusQuestScripts,
+             OpenSkySaveFormat.ChunkTag.papyrusRegistrations,
+             OpenSkySaveFormat.ChunkTag.papyrusUserLogs:
             try OpenSkySaveCallDecoder.decode(tag: tag, payload: payload, into: &body.calls)
         default:
             // The gameplay-state chunks, in their own pass: the switch above is

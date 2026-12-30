@@ -137,6 +137,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     func destructionHealthLeft(of key: ReferenceKey) -> Float?
     /// The destruction stages passed since the last call, oldest first.
     func takeDestructionChanges() -> [DestructionStageChange]
+    /// What lies ahead of each object that took damage since the last call.
+    func takeDestructionOutlooks() -> [DestructionOutlook]
     /// Moves an actor's `DEST` stages after a hit; true when it passed one.
     @discardableResult
     func reachActorDestructionStages(_ key: ReferenceKey, health: Float, baseHealth: Float)

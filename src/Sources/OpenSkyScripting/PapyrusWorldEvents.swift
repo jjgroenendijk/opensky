@@ -4,6 +4,7 @@
 import Foundation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkyWorldState
 
@@ -142,10 +143,22 @@ extension PapyrusWorldRuntime.ScriptEvents {
         return world.passedEvents.count { $0.target == key } + waiting.count { $0.target == key }
     }
 
-    /// The editor ID, which the game rarely keeps, and the form ID of the form of a script.
+    /// What stands between `<` and `>` in the text of an object
+    /// (docs/skyrim/scripting/papyrus-log.md#the-text-of-an-object).
     func formText(of handle: PapyrusObjectHandle) -> String? {
+        if let slot = world.questRuns.aliasSlot(for: handle) {
+            let names = world.aliasResolution.names(alias: slot.aliasID, questKey: slot.quest)
+            return "alias \(names.alias) on quest \(names.quest)" + (formText(of: slot.quest) ?? "")
+        }
+        let form = formText(of: world.referenceKey(for: handle))
+        guard let run = world.keysByHandle[handle]?.effectRun else { return form }
+        return "Active effect \(run) on \(form ?? "")"
+    }
+
+    /// The editor ID, which the game rarely keeps, and the form ID.
+    private func formText(of key: ReferenceKey?) -> String? {
         let formID: UInt32
-        switch world.referenceKey(for: handle) {
+        switch key {
         case ReferenceKey.player?:
             formID = 0x14
         case let .plugin(name, objectID)?:

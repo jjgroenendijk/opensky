@@ -3,6 +3,7 @@
 
 import OpenSkyActorPresentation
 import OpenSkyFormatsAnimation
+import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 @testable import OpenSkyObjectAnimation
 import OpenSkyWorldInterface
@@ -17,6 +18,10 @@ private final class OneMeshWorld: NodeControllerWorld {
 
     func residentNodeAnimations() -> [CellNodeAnimation] {
         meshes
+    }
+
+    func referenceKey(of reference: UInt32) -> ReferenceKey? {
+        .generated(UInt64(reference))
     }
 
     func nodeSequencePassed(textKey name: String, reference: UInt32) {
@@ -54,8 +59,9 @@ struct NodeControllerScriptedSequenceTests {
                 NIFTransformChannel(translation: [0, 0, 8], rotation: nil, scale: nil, keys: nil)
             ))]
         )
+        let hold = NIFSequence(name: "Hold", timing: lift.timing, textKeys: [], tracks: [])
         let rig = try #require(NodeControllerRig(
-            animation: NIFNodeAnimationDecoder.animation(of: file), sequences: [lift]
+            animation: NIFNodeAnimationDecoder.animation(of: file), sequences: [lift, hold]
         ))
         let world = OneMeshWorld()
         let pose = SkinnedPoseBuffer()
@@ -65,6 +71,26 @@ struct NodeControllerScriptedSequenceTests {
         let nodes = NodeControllerCoordinator(world: world)
         nodes.sync()
         return Fixture(nodes: nodes, pose: pose, world: world)
+    }
+
+    @Test func aStoppedSequenceStandsWhereItWouldWithoutTheStop() throws {
+        let (nodes, _) = try coordinator()
+        nodes.tick(deltaTime: 2)
+        _ = nodes.playGamebryoSequence("Lift", on: 0x10, startOver: true, easeIn: 0)
+        nodes.tick(deltaTime: 4)
+        _ = nodes.playGamebryoSequence("Hold", on: 0x10, startOver: true, easeIn: 0)
+        nodes.tick(deltaTime: 3)
+        _ = nodes.playGamebryoSequence("Lift", on: 0x10, startOver: false, easeIn: 0)
+        #expect(nodes.savedSequences().values.first == SavedObjectSequence(
+            name: "Lift", seconds: 7
+        ))
+    }
+
+    @Test func aSequenceThatNeverRanStartsAtItsFirstFrame() throws {
+        let (nodes, _) = try coordinator()
+        nodes.tick(deltaTime: 2)
+        _ = nodes.playGamebryoSequence("Lift", on: 0x10, startOver: false, easeIn: 0)
+        #expect(nodes.savedSequences().values.first?.seconds == 0)
     }
 
     @Test func aPlayedSequenceReportsEachTextKeyItPasses() throws {
@@ -95,6 +121,40 @@ struct NodeControllerScriptedSequenceTests {
         nodes.tick(deltaTime: 0.5)
         let bone = try #require(pose.snapshot.bones.first)
         #expect(simd_distance(bone.translation, [2.5, 0, 4]) < 1e-4)
+    }
+
+    /// The example of the page: the sequence goes on where the player left it.
+    @Test func aSequenceGoesOnAfterItsCellWasUnloaded() throws {
+        let fixture = try coordinatorAndWorld()
+        let (nodes, world) = (fixture.nodes, fixture.world)
+        let key = ReferenceKey.generated(0x10)
+        _ = nodes.playGamebryoSequence("Lift", on: 0x10, startOver: true, easeIn: 2)
+        nodes.tick(deltaTime: 0.25)
+        let meshes = world.meshes
+        world.meshes = []
+        nodes.sync()
+        nodes.tick(deltaTime: 60)
+        let saved = SavedObjectSequence(name: "Lift", seconds: 0.25)
+        #expect(nodes.savedSequences() == [key: saved])
+        world.meshes = meshes
+        nodes.sync()
+        #expect(nodes.savedSequences() == [key: saved])
+        nodes.tick(deltaTime: 0.25)
+        let bone = try #require(fixture.pose.snapshot.bones.first)
+        #expect(simd_distance(bone.translation, [0, 0, 8]) < 1e-4, "the ease-in is over")
+    }
+
+    @Test func aLoadStopsWhatPlaysAndGoesOnWithTheSave() throws {
+        let (nodes, _) = try coordinator()
+        let key = ReferenceKey.generated(0x10)
+        _ = nodes.playGamebryoSequence("Lift", on: 0x10, startOver: true, easeIn: 0)
+        nodes.restoreSequences([:])
+        #expect(nodes.scriptedSequence(of: 0x10) == nil)
+        nodes.restoreSequences([key: SavedObjectSequence(name: "Spin", seconds: 1)])
+        #expect(nodes.savedSequences().isEmpty)
+        let saved = [key: SavedObjectSequence(name: "Lift", seconds: 0.5)]
+        nodes.restoreSequences(saved)
+        #expect(nodes.savedSequences() == saved)
     }
 
     @Test func aMissingMeshOrSequenceSaysWhy() throws {

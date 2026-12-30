@@ -97,8 +97,9 @@ struct SaveSessionFlowTests {
         let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
         #expect(idles.restoreIdlePlaysCalls == [[:]])
         #expect(host.fakeStoryManager.social.restoreCalls.count == 1)
+        #expect(host.fakeNodeControllers.restoreSequencesCalls == [[:]])
         // No bridge runs here, so the moves stay in the store.
-        #expect(host.fakeWorldState.componentCalls == [actor, actor, actor])
+        #expect(host.fakeWorldState.componentCalls == [actor, actor, actor, actor])
     }
 
     /// A quick load works in a cart too, and the riders of the loaded game keep their places.

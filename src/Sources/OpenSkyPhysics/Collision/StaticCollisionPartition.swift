@@ -43,7 +43,8 @@ nonisolated extension StaticCollisionShape {
         transform: float4x4,
         partitions: [StaticCollisionPartition],
         material: FormID? = nil,
-        layer: UInt8? = nil
+        layer: UInt8? = nil,
+        keyframed: KeyframedBody? = nil
     ) -> [StaticCollisionShape] {
         partitions.map { partition in
             var shape = StaticCollisionShape(
@@ -54,6 +55,7 @@ nonisolated extension StaticCollisionShape {
                 material: material
             )
             shape.layer = layer
+            shape.keyframed = keyframed
             return shape
         }
     }

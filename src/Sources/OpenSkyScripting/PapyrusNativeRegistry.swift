@@ -47,16 +47,18 @@ public final class PapyrusNativeContext {
     /// The world a native may read and change, or nil in a headless runtime. A native
     /// that needs it fails rather than guessing.
     public let world: (any PapyrusWorldBridge)?
-    /// The user logs `Debug.OpenUserLog` opened; `TraceUser` writes only to these.
-    var openUserLogs: Set<String> = []
+    /// The script log files, which `Debug` writes to.
+    public let logBook: ScriptLogBook
     /// True while a menu-time step runs, the only time a script runs in a menu.
     public var isInMenuMode = false
 
     public init(
         seed: UInt64 = ConditionRandom.defaultSeed,
         log: PapyrusNativeLog = PapyrusNativeLog(),
-        world: (any PapyrusWorldBridge)? = nil
+        world: (any PapyrusWorldBridge)? = nil,
+        logBook: ScriptLogBook = ScriptLogBook()
     ) {
+        self.logBook = logBook
         random = ConditionRandom(seed: seed)
         self.log = log
         self.world = world

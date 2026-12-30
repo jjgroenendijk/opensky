@@ -27,8 +27,9 @@ struct ScriptLineOfSightNatives {
     let nodes: ScriptNodeBindingsAdapter
 
     func fill(bridge: PapyrusWorldStateBridge) {
-        bridge.natives.perception.seesTarget = { viewer, target in
-            nodes.sees(viewer: viewer, target: target, bridge: bridge)
+        bridge.natives.perception.lookAtTarget = { [weak bridge] viewer, target in
+            guard let bridge else { return .unavailable }
+            return nodes.look(from: viewer, at: target, bridge: bridge)
         }
     }
 }

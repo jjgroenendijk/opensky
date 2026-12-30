@@ -1,9 +1,10 @@
-// Tracked-stat events reach only the registered instance, once per changed stat, the
-// rest events reach only a registered instance, and the state-change natives send their
-// event to the actor's scripts.
+// Tracked-stat events reach only the registered instance, for the stats the game tracks. The
+// rest events reach only a registered instance, and the state-change natives send their event
+// to the actor's scripts.
 
 import Foundation
 import OpenSkyFormatsESM
+import OpenSkyQuestsInterface
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 import OpenSkyScriptingInterface
@@ -27,7 +28,7 @@ struct PapyrusRegistrationEventTests {
         ])
     }
 
-    @Test func aRegisteredInstanceHearsEachChangedStat() throws {
+    @Test func aRegisteredInstanceHearsTheStatsTheGameTracks() throws {
         let fixture = try Fixture.make(events: [
             ("OnTrackedStatsEvent", PapyrusWorldFixture.probeBody(note: "stat"))
         ])
@@ -37,12 +38,39 @@ struct PapyrusRegistrationEventTests {
             "Form", "RegisterForTrackedStatsEvent", receiver: Self.instanceHandle(fixture)
         ))
         #expect(result == .returned(.none))
-        Self.incrementStat(fixture, "Locks Picked")
-        Self.incrementStat(fixture, "Bunnies Slaughtered", by: 2)
+        bridge.worldState.incrementMiscStat("Locks Picked")
+        bridge.worldState.incrementMiscStat("Bunnies Slaughtered", by: 2)
+        bridge.worldState.incrementMiscStat("Whiterun Bounty", by: 40)
         #expect(bridge.trackedStats.queueTrackedStatEvents() == 2)
+        bridge.worldState.incrementMiscStat("Whiterun Bounty", by: -40)
         #expect(bridge.trackedStats.queueTrackedStatEvents() == 0)
         PapyrusWorldFixture.drain(fixture.session.world)
         #expect(fixture.session.dispatch.notes == ["stat", "stat"])
+    }
+
+    /// The total goes up by one, and the event gives the level the skill reached.
+    @Test func aSkillIncreaseTellsTheLevelOfTheSkill() {
+        var stats = MiscStatsState(values: ["Skill Increases": 6, "Locks Picked": 2])
+        stats.countSkillIncrease(level: 31)
+        #expect(stats.value("Skill Increases") == 7)
+        #expect(stats.eventValue(of: "Skill Increases") == 31)
+        #expect(stats.eventValue(of: "Locks Picked") == 2)
+    }
+
+    /// The game's own change in the same frame still sends its event.
+    @Test func incrementStatSendsNoEvent() throws {
+        let fixture = try Fixture.make()
+        let bridge = fixture.session.bridge
+        bridge.trackedStats.queueTrackedStatEvents()
+        fixture.session.world.trackedStatListeners.insert(
+            PapyrusInstanceKey(reference: fixture.key, scriptName: "Lever")
+        )
+        Self.incrementStat(fixture, "Locks Picked")
+        #expect(bridge.trackedStats.queueTrackedStatEvents() == 0)
+        Self.incrementStat(fixture, "Locks Picked")
+        bridge.worldState.incrementMiscStat("Locks Picked")
+        #expect(bridge.trackedStats.queueTrackedStatEvents() == 1)
+        #expect(bridge.worldState.miscStats.value("Locks Picked") == 3)
     }
 
     @Test func aLoadIsNotReadAsStatChanges() throws {
@@ -52,7 +80,7 @@ struct PapyrusRegistrationEventTests {
         fixture.session.world.trackedStatListeners.insert(
             PapyrusInstanceKey(reference: fixture.key, scriptName: "Lever")
         )
-        Self.incrementStat(fixture, "Locks Picked")
+        bridge.worldState.incrementMiscStat("Locks Picked")
         bridge.trackedStats.skipTrackedStatJournal()
         #expect(bridge.trackedStats.queueTrackedStatEvents() == 0)
     }

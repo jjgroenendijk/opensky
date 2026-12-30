@@ -82,6 +82,8 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var turnActorResult: Float?
     public var isActorWalkingCalls: [ReferenceKey] = []
     public var isActorWalkingResult = false
+    public var npcPathAheadCalls: [ReferenceKey] = []
+    public var npcPathAheadResult: [SIMD3<Float>] = []
     public var npcPathPointCalls: [ReferenceKey] = []
     public var npcPathPointResult: SIMD3<Float>?
     public var faceNPCWalkCalls: [(actor: ReferenceKey, point: SIMD3<Float>?)] = []

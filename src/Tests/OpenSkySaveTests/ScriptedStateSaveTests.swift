@@ -21,7 +21,7 @@ struct ScriptedStateSaveTests {
             values: ["SetAlpha": 0.25, "keywordData:skyrim.esm:0001": -3],
             forms: ["crimeFaction": faction]
         )
-        let added = ScriptedReferenceState(addedForms: [actor, faction, .player])
+        let added = ScriptedReferenceState(addedForms: [actor, faction, nil, .player])
         return OpenSkySaveFixture.snapshot(
             [
                 OpenSkySaveFixture.entry(
@@ -47,7 +47,7 @@ struct ScriptedStateSaveTests {
         #expect(state.value("setalpha") == 0.25)
         #expect(state.form("CrimeFaction") == faction)
         #expect(store.component(ScriptedReferenceState.self, for: list)?.addedForms
-            == [actor, faction, .player])
+            == [actor, faction, nil, .player])
     }
 
     @Test func noScriptStateWritesNoChunk() {

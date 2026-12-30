@@ -99,7 +99,8 @@ nonisolated extension DynamicContactScratch {
                     friction: body.definition.friction,
                     restitution: body.definition.restitution,
                     surfaceMaterial: shape.material,
-                    shapeReference: shape.reference
+                    shapeReference: shape.reference,
+                    surfaceMotion: shape.motion
                 ))
             }
         }

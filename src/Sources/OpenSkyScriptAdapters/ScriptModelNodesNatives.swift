@@ -44,8 +44,13 @@ extension ScriptModelNodeLoader {
                 .nodeTransforms(in: NIFFile(data: files.contents(forPath: path)))
         }
         state.modelNodes = nodes
+        let balls = AssetLoader<String, BoundingSphere?> { path in
+            try NIFFile(data: files.contents(forPath: path)).boundedModel().sphere
+        }
+        state.modelBalls = balls
         register {
             nodes.drain()
+            balls.drain()
             self.answerNodeWaits()
         }
     }

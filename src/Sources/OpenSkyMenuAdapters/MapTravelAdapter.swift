@@ -26,21 +26,35 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
-/// What `MapTravelAdapter` reads from the session.
+/// What `MapTravelContextAdapter` reads from the session.
 @MainActor
-public protocol MapTravelHost: AnyObject, SendableMetatype {
+public protocol MapTravelContextHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
     var combat: any CombatPort { get }
     var crime: any CrimePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var inventory: any InventoryPort { get }
-    var loadingWorld: any LoadingScreenWorldPort { get }
     var magic: any MagicPort { get }
+    var streamer: any CellStreamerPort { get }
+}
+
+/// What `MapTravelAdapter` reads from the session.
+@MainActor
+public protocol MapTravelHost: AnyObject, SendableMetatype {
+    var furniture: any FurniturePort { get }
+    var gameSession: (any GameSessionPort)? { get }
+    var loadingWorld: any LoadingScreenWorldPort { get }
     var packages: any PackagePort { get }
     var renderer: (any RendererPort)? { get }
     var saveGames: any SaveGameWorldPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
+}
+
+/// What may forbid a fast travel now. Part of `MapWorldAdapter`, over its own narrow host.
+public struct MapTravelContextAdapter {
+    public let game: any MapTravelContextHost
+    public let mapRecords: MapRecordsAdapter
 }
 
 /// Part of `MapWorldAdapter`, over its own narrow host.
@@ -49,7 +63,7 @@ public struct MapTravelAdapter {
     public let mapRecords: MapRecordsAdapter
 }
 
-extension MapTravelAdapter {
+extension MapTravelContextAdapter {
     public var fastTravelContext: FastTravelContext {
         var context = FastTravelContext()
         let combat = game.combat.combatLoopSnapshot
@@ -72,12 +86,15 @@ extension MapTravelAdapter {
         }
         return context
     }
+}
 
+extension MapTravelAdapter {
     /// The trip takes game time for the walk, then lands at the marker.
     public func travel(to marker: MapMarkerSite) -> Bool {
         let streamer = game.streamer
         guard
             let renderer = game.renderer, let gameSession = game.gameSession else { return false }
+        game.furniture.stand(.player, exit: .instant)
         let from = gameSession.walkController.feetPosition
         let walk = mapRecords.game.menuRecords?
             .movementConfiguration.travelSpeed.value ?? PlayerMovementConfiguration

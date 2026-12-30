@@ -47,9 +47,12 @@ struct AINPCSpeedReads {
                 decelerationTime: properties.decelerationRate,
                 angularAccelerationTime: properties.angularAccelerationRate
             )
+            let isDodging = hosts.combat.loop?.isDodging(actor) == true
             func inCombat(deceleration: Float) -> MovementRamp {
                 ramp.inCombat(
-                    acceleration: settings.combatAccelerationMult, deceleration: deceleration,
+                    acceleration: isDodging
+                        ? settings.dodgeAccelerationMult : settings.combatAccelerationMult,
+                    deceleration: isDodging ? settings.dodgeDecelerationMult : deceleration,
                     rotation: settings.combatRotationMult
                 )
             }

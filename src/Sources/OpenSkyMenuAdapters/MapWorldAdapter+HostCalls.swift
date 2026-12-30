@@ -177,7 +177,7 @@ extension MapWorldAdapter.HostCalls {
 /// Witnesses that forward to the narrow parts of `MapWorldAdapter`.
 extension MapWorldAdapter {
     public var fastTravelContext: FastTravelContext {
-        var context = travel.fastTravelContext
+        var context = travelContext.fastTravelContext
         context.ridingDragon = !game.mountWorld.flyingMounts.isEmpty
         return context
     }

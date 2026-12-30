@@ -103,9 +103,11 @@ struct PapyrusNativeLatentHooksTests {
         #expect(walks.first?.actor == fixture.key)
         #expect(walks.first?.target == target.key)
         #expect(walks.first?.speed == 0.5)
-        #expect(call(
-            fixture, "Actor", "PathToReference", [target.value, .float(1.5)], returnType: .boolean
-        ) == .returned(.boolean(false)))
+        for refused in [[target.value, .float(1.5)], [.none, .float(1)]] {
+            #expect(PapyrusWorldFixture.isInvalidArguments(call(
+                fixture, "Actor", "PathToReference", refused, returnType: .boolean
+            )))
+        }
         #expect(walks.count == 1)
         starts = false
         #expect(call(

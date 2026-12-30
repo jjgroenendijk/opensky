@@ -2,7 +2,7 @@
 type: Save Format
 title: OpenSky save chunks — world
 description: Payload layouts of the world, inventory, quest, story, and running-state
-  chunks in an .osav save, such as GVAR, INVN, QSTS, IDLP, TRNS, and SOCL.
+  chunks in an .osav save, such as GVAR, INVN, QSTS, IDLP, TRNS, GSEQ, and SOCL.
 tags: [format, save, world-state, papyrus, inventory, quests]
 ---
 
@@ -231,12 +231,29 @@ bytes per entry.
 
 ## TRNS: scripted moves
 
-One entry per running `TranslateTo` move: the moving reference's key, the cell, then four float32
-vectors (the drawn position, the drawn rotation in radians, the target position, the target
-rotation), a float32 speed in units per second, a float32 rotation cap in radians per second (0 for
-none), and a byte, 1 once `OnTranslationAlmostComplete` was sent. A load goes on with the move from
-the saved pose ([translation](../../skyrim/scripting/papyrus-translation.md#a-move-in-a-save)).
-Size: 65 bytes per entry.
+One entry per running scripted move: the key of the reference and the cell, then:
+
+| Field | Type |
+| --- | --- |
+| Start position, tangent, and rotation in radians | 3 float32 vectors |
+| Target position, tangent, and rotation in radians | 3 float32 vectors |
+| Speed, units per second | float32 |
+| Rotation cap, radians per second, 0 for none | float32 |
+| Progress on the curve, 0 to 1 | float32 |
+| Turning: 0 along the move, 1 faces the path | uint8 |
+| Present rotation in radians | float32 vector |
+
+An unknown turning is rejected. A load goes on with the move at the same progress
+([translation](../../skyrim/scripting/papyrus-translation.md#a-move-in-a-save)). Minimum size: 105
+bytes per entry.
+
+## GSEQ: sequences that scripts play
+
+One entry per placed mesh on which a script plays a sequence, loaded or not: the key of the
+reference, the cell, the name of the sequence as a string, and the float32 seconds since it started.
+A load goes on from that time
+([PlayGamebryoAnimation](../../skyrim/scripting/papyrus-world-reads.md#playgamebryoanimation)).
+Minimum size: 14 bytes per entry.
 
 ## SOCL: social state
 
@@ -275,8 +292,9 @@ One entry per form a script changed through a native that has no other home, suc
 `SetGhost` or `FormList.AddForm` ([script state](../scripting/papyrus-script-state.md)): the key,
 the cell, then four lists. Flags: a uint32 count, then per flag its name as a string and a
 byte, 1 for true. Values: a uint32 count, then a name and a float32. Form links: a uint32
-count, then a name and a key. Added forms: a uint32 count, then that many keys, in the order
-the script added them. Names are lowercased and sorted. Minimum size: 24 bytes per entry.
+count, then a name and a key. Added forms: a uint32 count, then per form, in the order the script
+added them, a byte and a key. The byte is 1, or 0 with no key for a reference that was erased.
+Names are lowercased and sorted. Minimum size: 24 bytes per entry.
 
 Names that start with `engine:` hold engine state with no component of its own, on the player:
 the shout cooldown and a jail stay ([jail](../crime/jail.md#saving)).

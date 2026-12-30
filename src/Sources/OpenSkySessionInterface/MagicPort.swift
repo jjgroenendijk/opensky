@@ -191,6 +191,7 @@ public protocol MagicNPCSourcesPort {
     func isRunning(_ spell: ReferenceKey, on holder: ActorValueHolder) -> Bool
     /// Whether the conditions of `effect` pass on `holder`.
     func holds(_ effect: ResolvedSpellEffect, on holder: ActorValueHolder) -> Bool
+    func holds(_ conditions: ConditionList, subject: ReferenceKey?, target: ReferenceKey?) -> Bool
 }
 
 /// Deaths and the souls they fill gems with.

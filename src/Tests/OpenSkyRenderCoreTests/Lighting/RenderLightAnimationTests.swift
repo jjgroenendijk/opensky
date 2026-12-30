@@ -105,4 +105,16 @@ struct RenderLightAnimationTests {
         #expect(light.animated(by: nil).color == light.color)
         #expect(Self.light(nil).animated(by: state).color == light.color)
     }
+
+    @Test func theBrightnessOfAScriptTakesThePlaceOfTheRecordAndStopsTheFlicker() {
+        var light = Self.light(Self.torch)
+        light.recordBrightness = 0.5
+        var state = LightAnimationState()
+        state.advance([light], by: 0.5, player: .zero)
+        let half = light.animated(by: state, brightness: 0.5)
+        #expect(half.position == light.position)
+        #expect(half.color == light.color)
+        #expect(light.animated(by: state, brightness: 1).color == light.color * 2)
+        #expect(light.animated(by: state, brightness: 0).color == .zero)
+    }
 }

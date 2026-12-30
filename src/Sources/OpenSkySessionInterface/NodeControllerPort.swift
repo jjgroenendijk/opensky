@@ -1,3 +1,4 @@
+public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 public import simd
 
@@ -11,4 +12,6 @@ public protocol NodeControllerPort: AnyObject {
     func playGamebryoSequence(
         _ name: String, on reference: UInt32, startOver: Bool, easeIn: Float
     ) -> GamebryoSequencePlay
+    func savedSequences() -> [ReferenceKey: SavedObjectSequence]
+    func restoreSequences(_ saved: [ReferenceKey: SavedObjectSequence])
 }

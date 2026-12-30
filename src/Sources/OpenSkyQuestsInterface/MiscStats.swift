@@ -99,6 +99,22 @@ nonisolated public enum MiscStats {
     /// `Game.QueryStat`'s name for each quest type's completion count.
     public static let questsCompleted = "Quests Completed"
 
+    /// The stats whose change by the game sends `OnTrackedStatsEvent`
+    /// (docs/skyrim/scripting/papyrus-registrations.md#tracked-stats).
+    private static let tracked: Set<String> = Set([
+        "Locations Discovered", "Dungeons Cleared", "Most Gold Carried", "Skill Increases",
+        "Skill Books Read", "Level Increases", "Quests Completed", "Misc Objectives Completed",
+        "Dragon Souls Collected", "Words Of Power Learned", "Shouts Learned", "Shouts Mastered",
+        "Magic Items Made", "Weapons Made", "Armor Made", "Potions Mixed", "Poisons Mixed",
+        "StalhrimItemsCrafted", "Locks Picked", "Pockets Picked", "Solstheim Locations Discovered"
+    ]).union(holdBounties)
+
+    /// Whether the game's change of `name` from `old` sends the event. A stat that falls
+    /// does not.
+    public static func sendsEvent(_ name: String, from old: Int32, to new: Int32) -> Bool {
+        new > old && tracked.contains(name)
+    }
+
     private static let general = [
         "Locations Discovered", "Dungeons Cleared", "Days Passed", "Hours Slept", "Hours Waiting",
         "Standing Stones Found", "Gold Found", "Most Gold Carried", "Chests Looted",
@@ -162,6 +178,10 @@ nonisolated public struct MiscStatsState: WorldStateComponent, Equatable, Sendab
     public var values: [String: Int32]
     /// The last `recentUseLimit` uses of each kind, oldest first.
     public var recentUses: [FavoriteUse: [ReferenceKey]]
+    /// The level of the skill that rose last, which `OnTrackedStatsEvent` gives. Not saved.
+    public var raisedSkillLevel: Int32?
+
+    public static let skillIncreases = "Skill Increases"
 
     public static let recentUseLimit = 100
 
@@ -192,6 +212,17 @@ nonisolated public struct MiscStatsState: WorldStateComponent, Equatable, Sendab
         let (sum, overflow) = values[stat.name, default: 0].addingReportingOverflow(amount)
         values[stat.name] = overflow ? (amount > 0 ? .max : .min) : sum
         return true
+    }
+
+    public mutating func countSkillIncrease(level: Int32) {
+        increment(Self.skillIncreases)
+        raisedSkillLevel = level
+    }
+
+    /// The value a script hears when `name` changed to its present value
+    /// (docs/skyrim/scripting/papyrus-registrations.md#tracked-stats).
+    public func eventValue(of name: String) -> Int32 {
+        name == Self.skillIncreases ? raisedSkillLevel ?? value(name) : value(name)
     }
 
     /// Raises a "most" stat, such as "Most Gold Carried", to `value` when it is lower.

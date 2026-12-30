@@ -12,9 +12,9 @@ struct DeletedReferenceWait {
     enum Holder: Equatable {
         case script(PapyrusInstanceKey)
         case quest(ReferenceKey)
-        /// A form whose script-made links or list name the reference.
+        /// A form with a link that a native made, such as the ash pile of an actor.
         case form(ReferenceKey)
-        /// An event, a waiting call, a registration, or a magic effect.
+        /// An event, a waiting call, a registration, a magic effect, or the player's last horse.
         case running
     }
 
@@ -75,6 +75,18 @@ extension PapyrusWorldStateBridge {
             }
             bridge.runState.deletedReferences[key] = nil
             bridge.worldState.reset(key)
+            emptyListEntries(of: key)
+        }
+
+        /// A list keeps its length: the entry of an erased reference reads as `None`.
+        private func emptyListEntries(of key: ReferenceKey) {
+            for list in bridge.worldState.sortedDirtyKeys() {
+                let added = bridge.scriptedState(of: list).addedForms
+                guard added.contains(key) else { continue }
+                bridge.updateScriptedState(of: list) {
+                    $0.setAddedForms(added.map { $0 == key ? nil : $0 })
+                }
+            }
         }
     }
 }
@@ -119,14 +131,11 @@ extension PapyrusWorldStateBridge.DeletedReferences {
             return aliases?.fills.contains { $0.reference == key } == true
         case let .form(form):
             // Whether these hold it in the game is not known, so the reference stays.
-            let state = bridge.scriptedState(of: form)
-            return form != key
-                && (state.addedForms.contains(key) || state.forms.values.contains(key))
+            return form != key && bridge.scriptedState(of: form).forms.values.contains(key)
         case .running:
             return isInRunningScript(key, of: world) || isRegistered(key, in: world)
                 || bridge.natives.magic.isCommandedActor?(key) == true
-                // The game has a rule for the player's followers that is not known in detail.
-                || bridge.scriptedState(of: key).flag(ScriptedStateName.playerTeammate) == true
+                || bridge.natives.player.playersLastMount?() == key
         }
     }
 

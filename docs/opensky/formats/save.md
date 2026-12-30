@@ -123,10 +123,13 @@ chunk cannot read into the next.
 | `SMST` | story events that wait, and the start-game pass mark | [script](save-script-chunks.md) |
 | `PFRG` | quest fragments that wait | [script](save-script-chunks.md) |
 | `PQSC` | scripts of quests and aliases | [script](save-script-chunks.md) |
+| `PREG` | what scripts registered for | [script](save-script-chunks.md) |
+| `PLOG` | the open user logs | [script](save-script-chunks.md) |
 | `QSEV` | story events of quests that wait to start up | [script](save-script-chunks.md) |
 | `DLBS` | speakers in an exclusive dialogue branch | world |
 | `IDLP` | playing idles | world |
 | `TRNS` | running `TranslateTo` moves | world |
+| `GSEQ` | sequences that scripts play on meshes | world |
 | `SOCL` | social timers and marks of actors | world |
 | `HELP` | help messages shown per input event | world |
 | `PRUL` | god mode and crime-report rules | world |

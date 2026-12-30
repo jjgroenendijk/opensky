@@ -130,6 +130,8 @@ and the calls that wait for them, one step each frame.
 - Still objects are drawn in groups, so none of them can fade alone. A fade therefore writes a
   `ReferenceFadeState`. The cell build that follows draws the object under its own FormID, and the
   fade begins when that build is in the scene.
+- `ObjectFades` also keeps the brightness of a light. The renderer looks it up by the FormID of the
+  light's reference and uses it in place of the record's value, so no cell build is needed for it.
 - At the end of a fade out, the object is disabled. Its model stays in the scene until the next
   build, so it is kept fully faded until then.
 - "Drawn" means that the box of the object, or the sphere around an actor's bones, is in the view of

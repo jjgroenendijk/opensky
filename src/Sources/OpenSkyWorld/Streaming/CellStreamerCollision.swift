@@ -121,11 +121,22 @@ extension CellStreamer.CollisionSteps {
         InteractionRaycaster.nearestHit(
             ray: ray,
             sets: fixedCollisionSets,
-            shapes: vehicleCollisionCandidates(overlapping: ray.bounds)
+            shapes: movedCollisionCandidates(overlapping: ray.bounds)
+                + vehicleCollisionCandidates(overlapping: ray.bounds)
                 + doorCollisionCandidates(overlapping: ray.bounds)
-                + streamer.dynamicBodies.placedShapes(overlapping: ray.bounds),
-            skipping: skipping
-        )
+                + streamer.dynamicBodies.placedShapes(overlapping: ray.bounds)
+        ) { !leftItsPlace($0) && !skipping($0.reference) }
+    }
+
+    public func sightHit(ray: InteractionRay) -> InteractionRayHit? {
+        InteractionRaycaster.nearestHit(
+            ray: ray,
+            sets: fixedCollisionSets,
+            shapes: movedCollisionCandidates(overlapping: ray.bounds)
+                + vehicleCollisionCandidates(overlapping: ray.bounds)
+                + doorCollisionCandidates(overlapping: ray.bounds)
+                + streamer.dynamicBodies.placedShapes(overlapping: ray.bounds)
+        ) { !leftItsPlace($0) && $0.stopsSight }
     }
 
     /// Where a ground ray of a path first hits a collision shape on one of its layers, the
@@ -189,8 +200,9 @@ extension CellStreamer.CollisionSteps {
         return InteractionRaycaster.topSurface(
             at: position,
             sets: fixedCollisionSets,
-            shapes: doorCollisionCandidates(overlapping: column)
-        )
+            shapes: movedCollisionCandidates(overlapping: column)
+                + doorCollisionCandidates(overlapping: column)
+        ) { !leftItsPlace($0) }
     }
 
     /// Whether the static half, as `staticCollisionCandidates` holds it, blocks the ray.
@@ -198,9 +210,10 @@ extension CellStreamer.CollisionSteps {
         InteractionRaycaster.hasHit(
             ray: ray,
             sets: fixedCollisionSets,
-            shapes: vehicleCollisionCandidates(overlapping: ray.bounds)
+            shapes: movedCollisionCandidates(overlapping: ray.bounds)
+                + vehicleCollisionCandidates(overlapping: ray.bounds)
                 + doorCollisionCandidates(overlapping: ray.bounds)
-        )
+        ) { !leftItsPlace($0) }
     }
 
     var fixedCollisionSets: [StaticCollisionSet] {
@@ -211,10 +224,42 @@ extension CellStreamer.CollisionSteps {
     func fixedCollisionCandidates(
         overlapping bounds: ModelBounds
     ) -> [StaticCollisionShape] {
-        if let collision = streamer.interiorScene?.staticCollision {
-            return collision.candidates(overlapping: bounds)
+        let built = streamer.interiorScene?.staticCollision.candidates(overlapping: bounds)
+            ?? streamer.composition.collisionCandidates(overlapping: bounds)
+        guard !streamer.npcMovementState.scriptedMoves.isEmpty else { return built }
+        return built.filter { !leftItsPlace($0) } + movedCollisionCandidates(overlapping: bounds)
+    }
+
+    /// Whether a script moved the body of a built shape, so the shape counts elsewhere.
+    private func leftItsPlace(_ shape: StaticCollisionShape) -> Bool {
+        shape.keyframed != nil
+            && streamer.npcMovementState.scriptedMoves[shape.reference] != nil
+    }
+
+    /// The shapes that follow a scripted move, where it has brought them.
+    private func movedCollisionCandidates(
+        overlapping bounds: ModelBounds
+    ) -> [StaticCollisionShape] {
+        guard !streamer.npcMovementState.scriptedMoves.isEmpty else { return [] }
+        return movedShapes().filter { $0.bounds.overlaps(bounds) }
+    }
+
+    private func movedShapes() -> [StaticCollisionShape] {
+        let sets = fixedCollisionSets
+        return streamer.npcMovementState.scriptedMoves
+            .sorted { $0.key.rawValue < $1.key.rawValue }
+            .flatMap { reference, move in
+                sets.flatMap { $0.keyframedShapes(of: reference) }.map(move.moved)
+            }
+    }
+
+    /// Where scripts have brought their moving objects. The loose bodies near one wake.
+    public func setScriptedMoves(_ moves: [FormID: ScriptedCollisionMove]) {
+        streamer.npcMovementState.scriptedMoves = moves
+        guard !moves.isEmpty, streamer.dynamicBodies.bodyCount > 0 else { return }
+        for shape in movedShapes() {
+            streamer.dynamicBodies.wakeBodies(near: shape)
         }
-        return streamer.composition.collisionCandidates(overlapping: bounds)
     }
 
     /// Each vehicle follower's collision at its live pose; at the build's pose until

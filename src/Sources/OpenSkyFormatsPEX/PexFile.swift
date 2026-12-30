@@ -27,6 +27,26 @@ nonisolated public struct PexHeader: Equatable, Sendable {
     let machineName: String
 }
 
+/// The kind byte of a debug function. 3 stands for no function of a script.
+nonisolated public enum PexFunctionKind: UInt8, Sendable {
+    case method = 0
+    case getter
+    case setter
+}
+
+/// How the debug information of a script names a function.
+nonisolated public struct PexFunctionPlace: Sendable {
+    public var state: String
+    public var name: String
+    public var kind: PexFunctionKind
+
+    public init(state: String = "", name: String = "", kind: PexFunctionKind = .method) {
+        self.state = state
+        self.name = name
+        self.kind = kind
+    }
+}
+
 nonisolated struct PexDebugFunction: Equatable, Sendable {
     let objectName: String
     let stateName: String
@@ -38,6 +58,22 @@ nonisolated struct PexDebugFunction: Equatable, Sendable {
 nonisolated public struct PexDebugInfo: Equatable, Sendable {
     let modificationTime: UInt64
     let functions: [PexDebugFunction]
+
+    /// The source line of an instruction, or nil when the function has no line data.
+    public func line(
+        of instruction: Int, in place: PexFunctionPlace, object: String
+    ) -> Int? {
+        let found = functions.first {
+            $0.functionType == place.kind.rawValue
+                && $0.functionName.caseInsensitiveCompare(place.name) == .orderedSame
+                && $0.stateName.caseInsensitiveCompare(place.state) == .orderedSame
+                && $0.objectName.caseInsensitiveCompare(object) == .orderedSame
+        }
+        guard
+            let lines = found?.lineNumbers,
+            lines.indices.contains(instruction) else { return nil }
+        return Int(lines[instruction])
+    }
 }
 
 nonisolated public struct PexUserFlag: Equatable, Sendable {

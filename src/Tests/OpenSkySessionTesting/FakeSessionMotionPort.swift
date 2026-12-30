@@ -10,6 +10,7 @@ public import simd
 /// Stores each property and records each call to `SessionMotionPort`.
 nonisolated public final class FakeSessionMotionPort: SessionMotionPort {
     public var actorWater: [ReferenceKey: ActorWaterBreath] = [:]
+    public var waterMarks: [ReferenceKey: ActorWaterMark] = [:]
     public var collisionQuery: CapsuleWorldCollider.CandidateQuery?
     public var eyeSpringOffset: SIMD3<Float> = .zero
     public var seatedYawOffset: Float = 0

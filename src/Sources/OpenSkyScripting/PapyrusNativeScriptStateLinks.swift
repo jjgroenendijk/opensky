@@ -144,7 +144,7 @@ extension PapyrusNativeFunctions.ScriptStateLinksNatives {
             }
             scriptState(script, "Revert", into: &registry) { _, bridge, key in
                 bridge.updateScriptedState(of: key) { state in
-                    for form in state.addedForms where leveled {
+                    for form in state.addedForms.compactMap(\.self) where leveled {
                         state.setValue(
                             PapyrusWorldStateBridge.LeveledEdits.addedLevelName(form),
                             nil
@@ -163,7 +163,9 @@ extension PapyrusNativeFunctions.ScriptStateLinksNatives {
             }
         }
         scriptState("FormList", "RemoveAddedForm", into: &registry) { call, bridge, key in
-            let form = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
+            guard
+                let form = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
+            else { return .returned(.none) }
             bridge.updateScriptedState(of: key) { state in
                 state.setAddedForms(state.addedForms.filter { $0 != form })
             }

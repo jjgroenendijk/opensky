@@ -11,6 +11,9 @@ public import OpenSkyWeather
 public final class ScriptPartState {
     /// Each model's node origins in model space, keyed by lowercased node name.
     public var modelNodes: AssetLoader<String, [String: PosedBone]>?
+    /// The sphere around each model, for a script's sight check. Nil inside for a model
+    /// without a shape.
+    var modelBalls: AssetLoader<String, BoundingSphere?>?
     /// Node lookups that wait for their model to load.
     public var nodeWaits: [ModelNodeWait] = []
     public var nextNodeToken = ModelNodeWait.firstToken

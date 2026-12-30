@@ -1,5 +1,6 @@
-// IDLP, TRNS, SOCL, and AVDM chunks: the idle each actor plays, the running scripted
-// moves, each actor's social timers, and damage an imported save gave an actor. Each
+// IDLP, TRNS, GSEQ, SOCL, and AVDM chunks: the idle each actor plays, the running scripted
+// moves, the sequences that scripts play, each actor's social timers, and damage an imported save
+// gave an actor. Each
 // merges into the `RDLT` deltas by key.
 // Layout: docs/opensky/formats/save-world-chunks.md.
 
@@ -26,12 +27,22 @@ nonisolated enum OpenSkySaveRunningStateWriter {
         OpenSkySaveStoryWriter.writeStory(
             (SavedTranslation.self, tags.translations), entries, &writer
         ) { move, payload in
-            for vector in [move.position, move.rotation, move.targetPosition, move.targetRotation] {
-                writeVector(vector, into: &payload)
+            for end in [move.start, move.target] {
+                for vector in [end.position, end.tangent, end.rotation] {
+                    writeVector(vector, into: &payload)
+                }
             }
             payload.writeFloat32(move.speed)
             payload.writeFloat32(move.maxRotationSpeed)
-            payload.writeUInt8(move.sentAlmostComplete ? 1 : 0)
+            payload.writeFloat32(move.progress)
+            payload.writeUInt8(move.turning.rawValue)
+            writeVector(move.rotation, into: &payload)
+        }
+        OpenSkySaveStoryWriter.writeStory(
+            (SavedObjectSequence.self, tags.objectSequences), entries, &writer
+        ) { sequence, payload in
+            payload.writeString(sequence.name)
+            payload.writeFloat32(sequence.seconds)
         }
         OpenSkySaveStoryWriter.writeStory(
             (SavedSocialState.self, tags.socialStates), entries, &writer
@@ -105,16 +116,44 @@ nonisolated extension OpenSkySaveStoryDecoder {
             payload, tag: OpenSkySaveFormat.ChunkTag.translations,
             minimumSize: OpenSkySaveFormat.translationEntrySize
         ) { reader in
-            try SavedTranslation(
-                position: vector(&reader, "TRNS position"),
-                rotation: vector(&reader, "TRNS rotation"),
-                targetPosition: vector(&reader, "TRNS target position"),
-                targetRotation: vector(&reader, "TRNS target rotation"),
+            var move = try SavedTranslation(
+                from: translationEnd(&reader, "TRNS start"),
+                to: translationEnd(&reader, "TRNS target"),
                 speed: reader.float32("TRNS speed"),
-                maxRotationSpeed: reader.float32("TRNS max rotation speed"),
-                sentAlmostComplete: reader.bool("TRNS almost complete")
+                maxRotationSpeed: reader.float32("TRNS max rotation speed")
+            )
+            move.progress = try reader.float32("TRNS progress")
+            let raw = try reader.uint8("TRNS turning")
+            guard let turning = SavedTranslation.Turning(rawValue: raw) else {
+                throw OpenSkySaveError.invalidValue(context: "TRNS turning \(raw) is unknown")
+            }
+            move.turning = turning
+            move.rotation = try vector(&reader, "TRNS rotation")
+            return move
+        }
+    }
+
+    static func decodeObjectSequences(
+        _ payload: Data
+    ) throws -> [SaveStoryEntry<SavedObjectSequence>] {
+        try decode(
+            payload, tag: OpenSkySaveFormat.ChunkTag.objectSequences,
+            minimumSize: OpenSkySaveFormat.minimumObjectSequenceEntrySize
+        ) { reader in
+            try SavedObjectSequence(
+                name: reader.string("GSEQ name"), seconds: reader.float32("GSEQ seconds")
             )
         }
+    }
+
+    private static func translationEnd(
+        _ reader: inout SaveReader, _ context: String
+    ) throws -> SavedTranslation.End {
+        try SavedTranslation.End(
+            position: vector(&reader, "\(context) position"),
+            tangent: vector(&reader, "\(context) tangent"),
+            rotation: vector(&reader, "\(context) rotation")
+        )
     }
 
     /// A time that is not finite is dropped, so that timer starts empty.
@@ -173,6 +212,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.idlePlays = try OpenSkySaveStoryDecoder.decodeIdlePlays(payload)
         case OpenSkySaveFormat.ChunkTag.translations:
             body.side.translations = try OpenSkySaveStoryDecoder.decodeTranslations(payload)
+        case OpenSkySaveFormat.ChunkTag.objectSequences:
+            body.side.objectSequences = try OpenSkySaveStoryDecoder.decodeObjectSequences(payload)
         case OpenSkySaveFormat.ChunkTag.socialStates:
             body.side.socialStates = try OpenSkySaveStoryDecoder.decodeSocialStates(payload)
         case OpenSkySaveFormat.ChunkTag.importedDamage:
@@ -192,6 +233,7 @@ nonisolated extension OpenSkySaveDecoder.Body {
     ) -> [WorldStateSnapshotEntry] {
         var merged = OpenSkySaveDeltaMerge.merge(body.side.idlePlays, into: entries)
         merged = OpenSkySaveDeltaMerge.merge(body.side.translations, into: merged)
+        merged = OpenSkySaveDeltaMerge.merge(body.side.objectSequences, into: merged)
         merged = OpenSkySaveDeltaMerge.merge(body.side.importedDamage, into: merged)
         merged = OpenSkySaveDeltaMerge.merge(body.side.rides, into: merged)
         return OpenSkySaveDeltaMerge.merge(body.side.socialStates, into: merged)

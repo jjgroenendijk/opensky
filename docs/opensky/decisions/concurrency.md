@@ -128,6 +128,7 @@ than Release, so the numbers are an upper bound.
 | Script execution (Papyrus) | Main actor | Simulation. Native functions read and write main-actor game state synchronously |
 | Menu movies (SWF) and fonts | Serial worker, `Mutex` mailbox | Loading when a menu opens |
 | Frame profile writes | Serial worker of its own, utility priority, `Mutex` around the database | A batch of 30 frames goes to SQLite while the game runs. Its own queue, so a write never waits behind an asset load or delays one ([frame profiler](../tools/frame-profiler.md)) |
+| Script log lines | Serial worker of its own, utility priority | A script can write many lines in one frame, and each line is a file write. Its own queue keeps the lines in order and never delays an asset load. Only the end of a session waits for it |
 | Save, load, and the save list | `@concurrent` function | Loading after a user action. The encoder and decoder are pure |
 | Preview catalog and detail | `@concurrent` function | Loading for `openskycli preview`. Hundreds of thousands of records. The detail builder sits in a `Mutex`, because its mesh and texture caches have no lock. Only the offscreen render of the picture runs on the main actor |
 | Launch setup (locate the install, settings) | Main actor | Reads a few small files before the first frame |

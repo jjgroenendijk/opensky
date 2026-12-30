@@ -76,6 +76,7 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
         var progress = destruction(of: key)
         let passed = progress.apply(damage: amount, to: data, forced: forced)
         storeDestruction(progress, of: key)
+        bridge.runState.damagedObjects.insert(key)
         guard !passed.isEmpty else { return true }
         queue(passed, of: key, base: base)
         return true
@@ -121,6 +122,24 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
             change.boundRadius = simd_length(high - low) / 2
         }
         bridge.runState.destructionChanges.append(change)
+    }
+
+    /// The explosions ahead of `key`. None when it is not destructible or not visible.
+    func outlook(of key: ReferenceKey) -> DestructionOutlook {
+        guard
+            let (base, data) = destructibleBase(of: key),
+            bridge.referenceState(for: key)?.isVisible != false
+        else { return DestructionOutlook(reference: key, selfDamagePerSecond: 0, blasts: []) }
+        let progress = destruction(of: key)
+        return DestructionOutlook(
+            reference: key, selfDamagePerSecond: progress.selfDamagePerSecond(in: data),
+            blasts: progress.stagesAhead(in: data).compactMap { ahead in
+                ahead.stage.explosion.flatMap {
+                    bridge.stores.keywordStore?.resolvedID($0, fromPlugin: base.plugin)
+                }
+                .map { .init(explosion: ReferenceKey(resolved: $0), damageLeft: ahead.damage) }
+            }
+        )
     }
 
     private func modelDamageStage(of key: ReferenceKey, base: ResolvedFormID) -> Int {

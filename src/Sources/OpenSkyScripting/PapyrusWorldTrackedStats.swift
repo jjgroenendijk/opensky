@@ -1,5 +1,5 @@
 // `RegisterForTrackedStatsEvent` and `OnTrackedStatsEvent(asStat, aiStatValue)`: a
-// registered instance hears each misc stat that changed, read from the world-state
+// registered instance hears each tracked stat that the game changed, read from the world-state
 // journal. Only the instance that registered hears it (Creation Kit wiki
 // "RegisterForTrackedStatsEvent - Form"). See
 // docs/skyrim/scripting/papyrus-registrations.md#tracked-stats.
@@ -29,7 +29,11 @@ extension PapyrusWorldStateBridge.TrackedStats {
     @discardableResult
     public func queueTrackedStatEvents() -> Int {
         let next = bridge.worldState.nextJournalSequence
-        defer { bridge.runState.statsJournalCursor = next }
+        let silent = bridge.runState.silentStatWrites
+        defer {
+            bridge.runState.statsJournalCursor = next
+            bridge.runState.silentStatWrites = []
+        }
         guard
             let cursor = bridge.runState.statsJournalCursor, cursor < next,
             let world = bridge.world else { return 0 }
@@ -39,12 +43,14 @@ extension PapyrusWorldStateBridge.TrackedStats {
         guard !world.trackedStatListeners.isEmpty else { return 0 }
         var changes: [(name: String, value: Int32)] = []
         for entry in bridge.worldState.journalEntries(since: cursor)
-            where entry.kind == .miscStats
+            where entry.kind == .miscStats && !silent.contains(entry.sequence)
         {
             let old = entry.oldValue.flatMap(MiscStatsState.init(erased:))?.values ?? [:]
-            let new = entry.newValue.flatMap(MiscStatsState.init(erased:))?.values ?? [:]
-            for (name, value) in new.sorted(by: { $0.key < $1.key }) where old[name] != value {
-                changes.append((name, value))
+            let new = entry.newValue.flatMap(MiscStatsState.init(erased:)) ?? MiscStatsState()
+            for (name, value) in new.values.sorted(by: { $0.key < $1.key })
+                where MiscStats.sendsEvent(name, from: old[name] ?? 0, to: value)
+            {
+                changes.append((name, new.eventValue(of: name)))
             }
         }
         let listeners = world.trackedStatListeners.sorted()

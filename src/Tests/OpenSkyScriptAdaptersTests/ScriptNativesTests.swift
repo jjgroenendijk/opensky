@@ -111,8 +111,8 @@ struct ScriptNativesTests {
     @Test func anActorSeesThroughPerception() {
         host.fakePerception.perceptionResolutionResult = PerceptionFixture.nobodyDetects
         ScriptLineOfSightNatives(nodes: adapter.nodeBindings).fill(bridge: bridge)
-        #expect(bridge.natives.perception.seesTarget?(Self.actor, .player) == nil)
-        #expect(bridge.natives.perception.seesTarget?(.player, Self.actor) == nil)
+        #expect(bridge.natives.perception.lookAtTarget?(Self.actor, .player) == .unavailable)
+        #expect(bridge.natives.perception.lookAtTarget?(.player, Self.actor) == .unavailable)
     }
 
     @Test func fogMassAndPosesNeedTheirWorlds() {

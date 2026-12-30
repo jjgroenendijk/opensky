@@ -14,7 +14,7 @@ import OpenSkyWorldInterface
 @MainActor
 final class MenuHost: ItemMenuBarHost, LoadingScreenPresentationHost, LoadingScreenWorldHost,
     MapQuestsHost,
-    MapRecordsHost, MapTravelHost, MapWorldHost, MenuScreensCraftingDeskHost,
+    MapRecordsHost, MapTravelContextHost, MapTravelHost, MapWorldHost, MenuScreensCraftingDeskHost,
     MenuScreensGiftListsHost, MenuScreensGuidesHost, MenuScreensRestHost, MenuScreensWorldHost,
     MenuWorldActorResetHost, MenuWorldHost,
     MenuWorldNewGameHost, MenuWorldScriptMenusHost, MenuWorldSettingsApplyHost,

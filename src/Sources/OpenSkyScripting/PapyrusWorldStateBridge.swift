@@ -499,6 +499,8 @@ extension PapyrusWorldStateBridge {
         public var questAliasFillFailures = 0
         /// Destruction stages passed since the session last took them.
         public var destructionChanges: [DestructionStageChange] = []
+        /// The destructible objects that took damage since the session last asked.
+        var damagedObjects: Set<ReferenceKey> = []
         /// Who stands in each trigger volume, kept from the enter and leave events.
         public var triggerOccupants: [ReferenceKey: Set<ReferenceKey>] = [:]
         /// The deleted references that were made in play, until nothing holds them.
@@ -528,6 +530,8 @@ extension PapyrusWorldStateBridge {
         /// Load doors whose `Close` animation still runs, each with who used it.
         var closingLoadDoors: [(door: ReferenceKey, activator: ReferenceKey?)] = []
         public var statsJournalCursor: UInt64?
+        /// The journal entries `Game.IncrementStat` wrote, which send no event.
+        var silentStatWrites: Set<UInt64> = []
         /// Each scripted actor's combat activity at the last `queueCombatStateEvents`.
         var lastCombatActivity: [ReferenceKey: ActorCombatActivity] = [:]
         /// The instances with an `OnCombatStateChanged`, sorted, at one instance revision.
@@ -539,6 +543,8 @@ extension PapyrusWorldStateBridge {
         public var translations: [ReferenceKey: PapyrusTranslation] = [:]
         /// Moves a save kept whose reference no resident cell holds yet.
         public var pendingTranslations: [ReferenceKey: PapyrusTranslation] = [:]
+        /// Ended moves whose cell is not built with the new place yet, without scale.
+        var settledTranslations: [ReferenceKey: ReferenceTransformOverride] = [:]
         /// The causes of hazards and explosions, which no save keeps.
         var passingCauses: [ReferenceKey: ReferenceKey] = [:]
         /// The game hour of each location's last boss check for a quest's location fill.

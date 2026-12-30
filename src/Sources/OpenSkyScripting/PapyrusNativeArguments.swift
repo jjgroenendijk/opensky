@@ -39,6 +39,11 @@ extension PapyrusNativeArguments {
         .failed(.invalidArguments(function: call.qualifiedName, detail: detail))
     }
 
+    /// An error the game writes about the receiver, without its text and its full stop.
+    static func objectError(_ call: PapyrusNativeCall, _ detail: String) -> PapyrusNativeResult {
+        .failed(.objectError(function: call.qualifiedName, detail: detail))
+    }
+
     /// The failure for a receiver without an object, or with one of the wrong type.
     static func noObject(_ call: PapyrusNativeCall, _ detail: String) -> PapyrusNativeResult {
         .failed(.noNativeObject(function: call.qualifiedName, detail: detail))

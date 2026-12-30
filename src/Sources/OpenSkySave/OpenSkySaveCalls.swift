@@ -38,6 +38,12 @@ nonisolated enum OpenSkySaveCallWriter {
             writeCalls(snapshot, into: &writer)
         }
         OpenSkySaveQuestScriptWriter.write(snapshot, into: &writer)
+        OpenSkySaveRegistrationCodec.write(snapshot.registrations, into: &writer)
+        guard !snapshot.openUserLogs.isEmpty else { return }
+        writer.writeChunk(tag: OpenSkySaveFormat.ChunkTag.papyrusUserLogs) { payload in
+            payload.writeUInt32(UInt32(clamping: snapshot.openUserLogs.count))
+            snapshot.openUserLogs.forEach { payload.writeString($0) }
+        }
     }
 
     private static func writeCalls(
@@ -194,7 +200,7 @@ nonisolated enum OpenSkySaveCallWriter {
 }
 
 nonisolated enum OpenSkySaveCallDecoder {
-    /// `PCAL`, `PVAR`, and `PQSC` fill one snapshot, in any order. `PFRG` follows `PCAL`.
+    /// These chunks fill one snapshot, in any order, but `PFRG` follows `PCAL`.
     static func decode(
         tag: String, payload: Data, into snapshot: inout PapyrusCallSnapshot
     ) throws {
@@ -205,6 +211,10 @@ nonisolated enum OpenSkySaveCallDecoder {
             try OpenSkySaveQuestScriptDecoder.decodeFragments(payload, into: &snapshot)
         case OpenSkySaveFormat.ChunkTag.papyrusQuestScripts:
             snapshot.questScripts = try OpenSkySaveQuestScriptDecoder.decodeScripts(payload)
+        case OpenSkySaveFormat.ChunkTag.papyrusRegistrations:
+            snapshot.registrations = try OpenSkySaveRegistrationCodec.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.papyrusUserLogs:
+            snapshot.openUserLogs = try decodeUserLogs(payload)
         default:
             let decoded = try decodeCalls(payload)
             snapshot.calls = decoded.calls
@@ -235,6 +245,15 @@ nonisolated enum OpenSkySaveCallDecoder {
             try snapshot.calls.append(decodeCall(&reader))
         }
         return snapshot
+    }
+
+    private static func decodeUserLogs(_ payload: Data) throws -> [String] {
+        var reader = SaveReader(payload)
+        let logCount = try count(
+            &reader, "PLOG count", OpenSkySaveFormat.minimumUserLogSize,
+            in: OpenSkySaveFormat.ChunkTag.papyrusUserLogs
+        )
+        return try (0 ..< logCount).map { _ in try reader.string("PLOG name") }
     }
 
     static func decodeScripts(_ payload: Data) throws -> [PapyrusSavedScript] {

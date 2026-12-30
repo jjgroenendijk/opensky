@@ -1,7 +1,7 @@
 // Fades a body out before a script's `Reset` or a load door moves it, and then in again.
 
 import OpenSkyFormatsESM
-import OpenSkyRendering
+public import OpenSkyRendering
 import OpenSkyScripting
 public import OpenSkySessionInterface
 import OpenSkyWorldInterface
@@ -11,6 +11,7 @@ import OpenSkyWorldState
 @MainActor
 public protocol ScriptBodyFadeHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
+    var renderer: (any RendererPort)? { get }
     var streamer: any CellStreamerPort { get }
 }
 
@@ -69,6 +70,11 @@ struct ScriptBodyFadeAdapter {
             .reduce(into: [:]) { fades, entry in
                 guard let formID = streamer.referenceEntry(key: entry.key)?.formID else { return }
                 fades[formID.rawValue] = entry.value
+            }
+        game.gameSession?.instancePoses.lightBrightness = state.objectFades.brightness
+            .reduce(into: [:]) { lights, entry in
+                guard let formID = streamer.referenceEntry(key: entry.key)?.formID else { return }
+                lights[formID.rawValue] = entry.value
             }
         ended.forEach { $0() }
         objects.finish(objectEnds)

@@ -1,7 +1,7 @@
 import OpenSkyCells
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-public import OpenSkyGameData
+import OpenSkyGameData
 public import OpenSkyPhysics
 import OpenSkyRendering
 public import OpenSkyScripting
@@ -19,8 +19,6 @@ public protocol ScriptPhysicsBindingsHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var ragdoll: any RagdollPort { get }
     var streamer: any CellStreamerPort { get }
-    /// The keywords whose bounds give a scripted push its shape.
-    var worldRecords: (any WorldRecordsPort)? { get }
 }
 
 /// Part of `ScriptWorldAdapter`, over its own narrow host.
@@ -113,44 +111,40 @@ extension ScriptPhysicsBindingsAdapter {
         }
     }
 
-    /// Draws each running move and lets it push the loose bodies in its way.
+    /// Draws each move and carries its collision along. An actor is placed by its mover, so its
+    /// X and Y angles are not drawn.
     public func publishTranslations(
         _ poses: [ReferenceKey: ReferenceTransformOverride],
         moves: [ReferenceKey: PapyrusTranslation]
     ) {
-        pushLooseBodies(by: moves)
-        game.gameSession?.instancePoses.scriptedPoses = poses
-            .reduce(into: [:]) { matrices, entry in
-                guard let formID = game.streamer.referenceEntry(key: entry.key)?.formID
-                else { return }
-                matrices[formID.rawValue] = MatrixMath.placement(
-                    position: entry.value.position, rotation: entry.value.rotation, scale: 1
-                )
+        var drawn: [UInt32: float4x4] = [:]
+        var collision: [FormID: ScriptedCollisionMove] = [:]
+        for (key, pose) in poses.sorted(by: { $0.key < $1.key }) {
+            guard let entry = game.streamer.referenceEntry(key: key) else { continue }
+            guard entry.placedActor == nil else {
+                if moves[key] != nil {
+                    place(key, at: pose)
+                }
+                continue
             }
+            let matrix = MatrixMath.placement(
+                position: pose.position, rotation: pose.rotation, scale: 1
+            )
+            drawn[entry.formID.rawValue] = matrix
+            collision[entry.formID] = ScriptedCollisionMove(
+                pose: matrix, velocity: moves[key]?.velocity ?? .zero,
+                angularVelocity: moves[key]?.angularVelocity ?? .zero
+            )
+        }
+        game.gameSession?.instancePoses.scriptedPoses = drawn
+        game.streamer.collision.setScriptedMoves(collision)
     }
 
-    public func pushLooseBodies(by translations: [ReferenceKey: PapyrusTranslation]) {
-        let streamer = game.streamer
-        guard
-            streamer.dynamicBodies.bodyCount > 0,
-            let keywords = game.worldRecords?.locationKeywords
-        else { return }
-        for key in translations.keys.sorted() {
-            guard
-                let move = translations[key], move.velocity != .zero,
-                let base = streamer.referenceEntry(key: key)?.placedReference?.base,
-                let id = keywords.resolvedID(base, fromPlugin: FormIDResolver.loadOrderSpaceName),
-                let bounds = keywords.bounds(of: id), !bounds.isEmpty
-            else { continue }
-            let scale = streamer.referenceEntry(key: key)?.placedReference?.scale ?? 1
-            streamer.dynamicBodies.push(by: ScriptedMover(
-                placement: MatrixMath.placement(
-                    position: move.position, rotation: move.rotation, scale: 1
-                ),
-                minimum: SIMD3<Float>(bounds.minimum) * scale,
-                maximum: SIMD3<Float>(bounds.maximum) * scale,
-                velocity: move.velocity
-            ))
-        }
+    private func place(_ actor: ReferenceKey, at pose: ReferenceTransformOverride) {
+        let scale = game.streamer.actors.npcTransform(for: actor)?.scale ?? 1
+        game.streamer.actors.stopActor(actor)
+        game.streamer.actors.placeStandingActor(actor, at: ReferenceTransformOverride(
+            position: pose.position, rotation: SIMD3(0, 0, pose.rotation.z), scale: scale
+        ))
     }
 }

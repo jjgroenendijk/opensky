@@ -170,6 +170,11 @@ extension PapyrusWorldStateBridge {
         return runState.destructionChanges
     }
 
+    public func takeDestructionOutlooks() -> [DestructionOutlook] {
+        defer { runState.damagedObjects = [] }
+        return runState.damagedObjects.sorted().map { referenceEvents.outlook(of: $0) }
+    }
+
     public func relocate(_ key: ReferenceKey, to location: CellSceneLocation) {
         referencePlacement.relocate(key, to: location)
     }

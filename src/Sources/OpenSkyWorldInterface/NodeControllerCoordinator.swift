@@ -31,7 +31,9 @@ nonisolated public struct NodeControllerNodeRow: Equatable, Sendable {
 /// What `PlayGamebryoAnimation` found on a placed mesh.
 nonisolated public enum GamebryoSequencePlay: Equatable, Sendable {
     case played
-    /// The reference has no loaded mesh with controllers.
+    /// The reference has no loaded 3D.
+    case noModel
+    /// The mesh has no controllers.
     case noController
     /// The mesh has no sequence of that name.
     case noSequence

@@ -3,6 +3,7 @@
 
 import Foundation
 import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
 public import OpenSkyFormatsMesh
 import OpenSkyRendering
 import OpenSkyRenderResources
@@ -22,22 +23,68 @@ nonisolated struct ScriptedSequence: Sendable {
 }
 
 extension NodeControllerCoordinator {
+    /// The game keeps no sequence of these names.
+    private static let idleNames: Set = ["idle", "specialidle"]
+
+    /// The sequence that plays on each reference, and those of the meshes that are unloaded.
+    public func savedSequences() -> [ReferenceKey: SavedObjectSequence] {
+        running.values.reduce(into: storedSequences) { saved, entry in
+            guard let key = entry.key else { return }
+            saved[key] = Self.saved(entry)
+        }
+    }
+
+    /// Stops every script-played sequence and goes on with those of a save.
+    public func restoreSequences(_ saved: [ReferenceKey: SavedObjectSequence]) {
+        storedSequences = saved
+        for entry in running.values {
+            entry.scripted = nil
+            entry.startedAt = [:]
+            resumeStored(entry)
+        }
+    }
+
+    /// Keeps the sequence of a mesh that unloads. No time passes for it.
+    func store(_ entry: Running) {
+        guard let key = entry.key, let saved = Self.saved(entry) else { return }
+        storedSequences[key] = saved
+    }
+
+    /// An ease-in that still ran counts as finished. A name the mesh lacks is skipped.
+    func resumeStored(_ entry: Running) {
+        guard
+            let key = entry.key, let saved = storedSequences.removeValue(forKey: key),
+            let sequence = Self.sequence(named: saved.name, of: entry)
+        else { return }
+        entry.scripted = ScriptedSequence(sequence: sequence, seconds: saved.seconds, easeIn: 0)
+    }
+
+    private static func saved(_ entry: Running) -> SavedObjectSequence? {
+        guard
+            let scripted = entry.scripted,
+            !idleNames.contains(scripted.sequence.name.lowercased())
+        else { return nil }
+        return SavedObjectSequence(name: scripted.sequence.name, seconds: scripted.seconds)
+    }
+
+    private static func sequence(named name: String, of entry: Running) -> NIFSequence? {
+        entry.mesh.rig.sequences.first {
+            $0.name.caseInsensitiveCompare(name) == .orderedSame
+        }
+    }
+
     /// Starts `name` on the reference's mesh and stops any other script-played sequence.
-    /// `startOver` false goes on from where the sequence last stopped.
+    /// `startOver` false goes on as if the sequence had never stopped.
     public func playGamebryoSequence(
         _ name: String, on reference: UInt32, startOver: Bool, easeIn: Float
     ) -> GamebryoSequencePlay {
         guard let entry = running[reference] else { return .noController }
-        guard
-            let sequence = entry.mesh.rig.sequences.first(where: {
-                $0.name.caseInsensitiveCompare(name) == .orderedSame
-            })
-        else { return .noSequence }
+        guard let sequence = Self.sequence(named: name, of: entry) else { return .noSequence }
         let key = sequence.name.lowercased()
         if let current = entry.scripted {
-            entry.stoppedAt[current.sequence.name.lowercased()] = current.seconds
+            entry.startedAt[current.sequence.name.lowercased()] = clock - current.seconds
         }
-        let resumed = startOver ? 0 : entry.stoppedAt[key] ?? 0
+        let resumed = startOver ? 0 : entry.startedAt[key].map { clock - $0 } ?? 0
         entry.scripted = ScriptedSequence(sequence: sequence, seconds: resumed, easeIn: easeIn)
         return .played
     }

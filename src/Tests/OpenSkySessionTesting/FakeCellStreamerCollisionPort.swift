@@ -20,6 +20,8 @@ nonisolated public final class FakeCellStreamerCollisionPort: CellStreamerCollis
     public var nearestCollisionHitResult: InteractionRayHit?
     public var nearestHitPastBodiesCalls: [(ray: InteractionRay, ignored: Set<FormID>)] = []
     public var nearestHitPastBodiesResult: InteractionRayHit?
+    public var sightHitCalls: [InteractionRay] = []
+    public var sightHitResult: InteractionRayHit?
     public var sampleTerrainCalls: [SIMD2<Float>] = []
     public var sampleTerrainResult: TerrainGroundSample?
     public var sampleWaterHeightCalls: [SIMD2<Float>] = []
@@ -40,6 +42,7 @@ nonisolated public final class FakeCellStreamerCollisionPort: CellStreamerCollis
     public var movingPoseResult: float4x4?
     public var waterCalls: [SIMD3<Float>] = []
     public var waterResult: WaterReading?
+    public var setScriptedMovesCalls: [[FormID: ScriptedCollisionMove]] = []
 
     public init() {}
 }
@@ -70,6 +73,11 @@ nonisolated extension FakeCellStreamerCollisionPort {
     ) -> InteractionRayHit? {
         nearestHitPastBodiesCalls.append((ray: ray, ignored: ignored))
         return nearestHitPastBodiesResult
+    }
+
+    public func sightHit(ray: InteractionRay) -> InteractionRayHit? {
+        sightHitCalls.append(ray)
+        return sightHitResult
     }
 
     public func sampleTerrain(at position: SIMD2<Float>) -> TerrainGroundSample? {
@@ -124,5 +132,9 @@ nonisolated extension FakeCellStreamerCollisionPort {
     public func water(at point: SIMD3<Float>) -> WaterReading? {
         waterCalls.append(point)
         return waterResult
+    }
+
+    public func setScriptedMoves(_ moves: [FormID: ScriptedCollisionMove]) {
+        setScriptedMovesCalls.append(moves)
     }
 }

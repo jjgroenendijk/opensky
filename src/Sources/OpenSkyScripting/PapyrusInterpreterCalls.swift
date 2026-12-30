@@ -305,7 +305,7 @@ extension PapyrusRuntime.Interpreter {
                  (.array, .array):
                 continue
             case (.none, _):
-                runtime.scriptLog.warning("Passing NONE to non-object argument \(index + 1).")
+                logWarning("Passing NONE to non-object argument \(index + 1).")
             default:
                 throw .refused(
                     instruction: instructionIndex,
@@ -367,7 +367,7 @@ extension PapyrusRuntime.Interpreter {
         frame: PapyrusFrame
     ) throws(PapyrusFault) -> PapyrusFlow {
         runtime.tally.noteNoneReceiver()
-        runtime.scriptLog.error(
+        logError(
             "Cannot call \(function)() on a None object, aborting function call"
         )
         try write(.none, to: destination, frame: frame)

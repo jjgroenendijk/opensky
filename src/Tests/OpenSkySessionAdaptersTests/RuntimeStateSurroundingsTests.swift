@@ -3,6 +3,7 @@
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyRenderCore
 @testable import OpenSkySessionAdapters
@@ -76,7 +77,25 @@ struct RuntimeStateSurroundingsTests {
         #expect(room.targetVisibleRoom(Self.actor, Self.target, .right) == 0)
     }
 
+    @Test func aDeadOrUnloadedActorKeepsItsLastWaterMark() throws {
+        let session = FakeGameSessionPort()
+        host.gameSession = session
+        let water = context()[resolution: ActorWaterResolution.self]
+        #expect(water.isInDangerousWater(Self.actor) == false)
+        session.motion.waterMarks[Self.actor] = NamedBodies.dangerousMark
+        #expect(water.isInDangerousWater(Self.actor) == true)
+        // The body lies on land of a cell whose water hurts.
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: [0, 0, 100], isDead: true
+        )
+        try #require(collision).waterResult = NamedBodies.dangerousWater
+        #expect(water.isInDangerousWater(Self.actor) == true)
+        session.motion.waterMarks[Self.actor] = nil
+        #expect(water.isInDangerousWater(Self.actor) == false)
+    }
+
     @Test func anActorOnLandIsInNoDangerousWater() {
+        host.gameSession = FakeGameSessionPort()
         host.fakeActorWorld.combatActorResult = CombatActorObservation(
             key: Self.actor, feet: .zero
         )

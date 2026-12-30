@@ -22,6 +22,10 @@ nonisolated extension StaticCollisionShape {
     private static let dismountLayers: Set<UInt8> = [1, 2, 3, 9, 13, 17, 26, 27, 28, 31]
     /// The layers a ray down from a rider of a flying mount stops at.
     private static let flyingDismountGroundLayers: Set<UInt8> = [1, 2, 13, 17]
+    /// The layers that stop a ray of a script's sight check: no layer, static, moving
+    /// static, clutter, projectile, biped, tree, prop, terrain, ground
+    /// (docs/skyrim/scripting/papyrus-registrations.md#the-player-as-viewer).
+    private static let sightLayers: Set<UInt8> = [0, 1, 2, 4, 6, 8, 9, 10, 13, 17]
     private static let sphereTouchSlop: Float = 0.01
     private static let sphereTouchSteps = 64
 
@@ -34,6 +38,12 @@ nonisolated extension StaticCollisionShape {
     /// Whether a path's ground ray hits the shape. A shape without a known layer stops it.
     public var stopsPathRays: Bool {
         layer.map(Self.pathRayLayers.contains) ?? true
+    }
+
+    /// Whether the shape stops a ray of a script's sight check. A shape without a known layer
+    /// does.
+    public var stopsSight: Bool {
+        layer.map(Self.sightLayers.contains) ?? true
     }
 
     /// Whether an ash pile can lie on the shape. A shape without a known layer holds it.

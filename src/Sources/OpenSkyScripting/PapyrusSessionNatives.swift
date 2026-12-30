@@ -23,13 +23,13 @@ public struct PapyrusPlayerNatives {
 
 /// What actors see and where they stand.
 public struct PapyrusPerceptionNatives {
-    /// What perception knows about pairs of actors, for `HasLOS` and `IsDetectedBy`.
+    /// What perception knows about pairs of actors, for `IsDetectedBy`.
     public var detection: (() -> DetectionResolution?)?
     /// What `GetLightLevel` returns for an actor, 0 when it is not loaded.
     public var lightLevel: ((ReferenceKey) -> Float?)?
-    /// Whether the viewer sees the target now, for the `RegisterForLOS` family.
+    /// Whether the viewer sees the target now, for `HasLOS` and the `RegisterForLOS` family.
     /// See docs/skyrim/scripting/papyrus-registrations.md#line-of-sight.
-    public var seesTarget: ((ReferenceKey, ReferenceKey) -> Bool?)?
+    public var lookAtTarget: ((ReferenceKey, ReferenceKey) -> LineOfSightWatch.Answer)?
     /// Where the player or a moving actor stands now, which its record no longer says.
     public var livePosition: ((ReferenceKey) -> SIMD3<Float>?)?
     /// The whole live pose of a moving actor, the player not included.

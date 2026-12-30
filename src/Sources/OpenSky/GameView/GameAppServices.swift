@@ -12,6 +12,7 @@ import OpenSkyLoading
 import OpenSkyMenus
 import OpenSkyRenderCore
 import OpenSkyRendering
+import OpenSkyScripting
 import OpenSkyWorldInterface
 import simd
 
@@ -46,6 +47,7 @@ struct GameAppServices {
     var soundMixTimings = SoundMixTimings()
     var launch = GameLaunchChoice()
     var dataRoot: GameDataRoot?
+    var scriptLogs = ScriptLogBook()
 
     var headTrackingINI: HeadTrackingINI {
         dataRoot.map { root in

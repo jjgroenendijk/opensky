@@ -34,7 +34,10 @@ nonisolated enum OpenSkySaveScriptedStateWriter {
             }
             payload.writeUInt32(UInt32(clamping: state.addedForms.count))
             for form in state.addedForms {
-                payload.writeKey(form)
+                payload.writeUInt8(form == nil ? 0 : 1)
+                if let form {
+                    payload.writeKey(form)
+                }
             }
         }
     }
@@ -63,9 +66,10 @@ nonisolated extension OpenSkySaveStoryDecoder {
                 let name = try reader.string("SCRS form name")
                 forms[name] = try OpenSkySaveEntryDecoder.decodeKey(&reader)
             }
-            var added: [ReferenceKey] = []
+            var added: [ReferenceKey?] = []
             for _ in try 0 ..< count(&reader, "SCRS added form count", tag: tag) {
-                try added.append(OpenSkySaveEntryDecoder.decodeKey(&reader))
+                let isPresent = try reader.bool("SCRS added form tag")
+                try added.append(isPresent ? OpenSkySaveEntryDecoder.decodeKey(&reader) : nil)
             }
             return ScriptedReferenceState(
                 flags: flags, values: values, forms: forms, addedForms: added

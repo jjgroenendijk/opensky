@@ -388,13 +388,23 @@ struct ActorBreathStep {
     func advanceDamagingWater(
         delta: Float,
         actors: [CombatActorObservation],
+        marks: inout [ReferenceKey: ActorWaterMark],
         holder: (ReferenceKey) -> ActorValueHolder?
     ) {
         guard delta > 0 else { return }
         let runtime = game.actorValues.runtime
         let waterWalking = ActorValueIdentity.index(named: "Water Walking")
         for actor in actors where !actor.isDead {
-            guard let water = game.streamer.collision.water(at: actor.feet) else { continue }
+            let water = game.streamer.collision.water(at: actor.feet)
+            marks[actor.key] = water.map {
+                ActorWaterMark(
+                    isWet: $0.wets(
+                        feet: actor.feet.z, height: actor.capsule.height * actor.scale
+                    ),
+                    isDangerousCell: $0.isDangerousCell
+                )
+            }
+            guard let water else { continue }
             let walks = waterWalking.flatMap { index in
                 holder(actor.key)
                     .flatMap { runtime?.value(at: index, on: $0) }

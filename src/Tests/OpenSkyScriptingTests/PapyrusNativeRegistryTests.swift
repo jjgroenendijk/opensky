@@ -13,7 +13,7 @@ struct PapyrusNativeRegistryTests {
     @Test func standardInstallIsCaseInsensitiveAndEmptyIsEmpty() {
         let standard = PapyrusNativeFunctions.standardRegistry
         // Pinned so an added or lost native is a visible change.
-        #expect(standard.count == 603)
+        #expect(standard.count == 604)
         #expect(standard.contains(
             scriptName: "form", functionName: "REGISTERFORUPDATE"
         ))
@@ -127,14 +127,22 @@ struct PapyrusNativeRegistryTests {
         _ = runtime.invoke("Run", on: handle)
         let traced = capture.calls.first
         #expect(traced?.arguments.count == 3)
-        #expect(traced?.arguments[2] == .string("  Tracer at instruction 0"))
+        guard case let .string(stack)? = traced?.arguments[2] else {
+            Issue.record("no stack")
+            return
+        }
+        let lines = stack.split(separator: "\n")
+        #expect(lines.first == "<unknown self>.Debug.TraceStack() - \"<native>\" Line ?")
+        #expect(lines.last?.hasPrefix("[Tracer <>].Tracer.Run() - ") == true)
 
         var registry = PapyrusNativeRegistry()
         PapyrusNativeFunctions.install(into: &registry)
         if let traced {
             #expect(registry.invoke(traced) == .returned(.none))
         }
-        #expect(registry.context.log.messages == ["TraceStack: look\n  Tracer at instruction 0"])
+        #expect(registry.context.log.messages == [
+            "warning: look\nstack:" + lines.map { "\n\t" + $0 }.joined()
+        ])
     }
 
     @Test func invalidArgumentsReturnTheDeclaredDefaultAndReasonTally() {

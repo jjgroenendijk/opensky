@@ -68,7 +68,10 @@ extension Renderer {
             + picked.filter(\.light.castsShadows)
         for (index, entry) in ordered.enumerated() {
             let light = entry.light
-            let live = light.animated(by: activeLightAnimations)
+            let live = light.animated(
+                by: activeLightAnimations,
+                brightness: frameInput.instancePoses.lightBrightness[light.reference]
+            )
             let share = entry.index == nil || light.neverFades
                 ? 1 : fade.share(light: live.position, radius: light.radius, camera: camera.eye)
             var uniform = PointLightUniform(

@@ -56,7 +56,7 @@ public typealias RuntimeStateWorldHosts = RuntimeStateActorResetHost &
     RuntimeStateConditionReadsHost & RuntimeStateGamePackagesHost &
     RuntimeStateInventoryFactsHost &
     RuntimeStateLiveSeamsHost & RuntimeStateReferenceMotionHost &
-    RuntimeStateSaveContentsHost &
+    RuntimeStateRunningStateHost & RuntimeStateSaveContentsHost &
     RuntimeStateSessionClockHost & RuntimeStateSessionLoadHost & RuntimeStateSurroundingsHost &
     RuntimeStateWorldHost
 
@@ -90,6 +90,7 @@ public final class RuntimeStateWorldAdapter {
     public var saveContents: RuntimeStateSaveContentsAdapter {
         RuntimeStateSaveContentsAdapter(
             game: hosts,
+            running: hosts,
             actors: hosts,
             core: core,
             sessionClock: sessionClock,

@@ -272,6 +272,8 @@ extension PapyrusWorldRuntime.Lifecycle {
                 }
             }
             snapshot.questScripts = world.questRuns.savedQuestScripts()
+            snapshot.registrations = world.savedRegistrations()
+            snapshot.openUserLogs = world.runtime.scriptLog.book?.openUserLogs ?? []
             // An element is never an array, so the list does not grow in this loop.
             for array in saver.arrays {
                 snapshot.arrays.append(PapyrusSavedArray(
@@ -287,6 +289,7 @@ extension PapyrusWorldRuntime.Lifecycle {
             world.scheduler.cancelAll()
             world.suspensionTracker.reset()
             world.latentQuestWaits.removeAll()
+            world.runtime.scriptLog.book?.restoreUserLogs(snapshot.openUserLogs)
             let arrays = snapshot.arrays.map { array in
                 PapyrusArray(
                     elementType: PapyrusType(name: array.elementType),
@@ -296,6 +299,7 @@ extension PapyrusWorldRuntime.Lifecycle {
             world.questRuns.restore(questScripts: snapshot.questScripts)
             restore(scripts: snapshot.scripts, arrays: arrays)
             restore(fragments: snapshot)
+            world.restore(registrations: snapshot.registrations)
             world.heldCallRestores = PapyrusHeldCallRestores(arrays: arrays, calls: snapshot.calls)
             owner.resumeHeldCallRestores()
         }

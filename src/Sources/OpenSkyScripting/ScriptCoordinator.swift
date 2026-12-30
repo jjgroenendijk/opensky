@@ -92,15 +92,18 @@ public final class ScriptCoordinator {
     public convenience init(
         world: any ScriptWorld,
         bridge: PapyrusWorldStateBridge,
-        fileSystem: any GameFileSource
+        fileSystem: any GameFileSource,
+        logBook: ScriptLogBook = ScriptLogBook()
     ) {
+        logBook.closeUserLogs()
         let runtime = PapyrusWorldRuntime(runtime: PapyrusRuntime(
             files: [],
             nativeDispatch: PapyrusNativeFunctions.standardRegistry(
-                context: PapyrusNativeContext(world: bridge)
+                context: PapyrusNativeContext(world: bridge, logBook: logBook)
             )
         ))
         runtime.runtime.nativeTiming = .game
+        runtime.runtime.scriptLog.book = logBook
         // Session start runs before the first frame, so it may load at once.
         runtime.scriptProvider = Self.scriptProvider(fileSystem: fileSystem)
         self.init(

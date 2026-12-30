@@ -1,5 +1,6 @@
-// IDLP, TRNS, SOCL, and AVDM chunks: a playing idle with its target, a running scripted
-// move, an actor's social timers and conversation, and imported damage come back as they
+// IDLP, TRNS, GSEQ, SOCL, and AVDM chunks: a playing idle with its target, a running scripted
+// move, a sequence that a script plays, an actor's social timers and conversation, and imported
+// damage come back as they
 // were; an untouched session writes none.
 
 import Foundation
@@ -20,10 +21,12 @@ struct RunningStateSaveTests {
     private let dancer = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x0001_3BBD)
     private let partner = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x0001_3BBE)
     private let lift = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x0004_1000)
-    private let tags = ["IDLP", "TRNS", "SOCL", "AVDM"]
+    private let tags = ["IDLP", "TRNS", "GSEQ", "SOCL", "AVDM"]
     private let damage = ImportedActorDamage(
         amounts: ActorValues(health: 40, magicka: 0, stamina: 12.5)
     )
+
+    private let sequence = SavedObjectSequence(name: "Forward", seconds: 4)
 
     private var idle: SavedIdlePlay {
         SavedIdlePlay(
@@ -31,11 +34,20 @@ struct RunningStateSaveTests {
         )
     }
 
-    private let move = SavedTranslation(
-        position: SIMD3(10, 20, 30), rotation: SIMD3(0, 0, 1.5),
-        targetPosition: SIMD3(10, 20, 330), targetRotation: SIMD3(0, 0, 3),
-        speed: 50, maxRotationSpeed: 0.5, sentAlmostComplete: false
-    )
+    private var move: SavedTranslation {
+        var move = SavedTranslation(
+            from: .init(
+                position: SIMD3(10, 20, 30), tangent: SIMD3(0, 5, 0), rotation: SIMD3(0, 0, 1.5)
+            ),
+            to: .init(
+                position: SIMD3(10, 20, 330), tangent: SIMD3(5, 0, 0), rotation: SIMD3(0, 0, 3)
+            ),
+            turning: .facesPath, speed: 50, maxRotationSpeed: 0.5
+        )
+        move.progress = 0.25
+        move.rotation = SIMD3(0.1, 0, 2)
+        return move
+    }
 
     private var social: SavedSocialState {
         SavedSocialState(
@@ -57,7 +69,11 @@ struct RunningStateSaveTests {
                     key: partner, cell: nil,
                     components: [SavedSocialState(recentTimer: 30).erased, damage.erased]
                 ),
-                OpenSkySaveFixture.entry(key: lift, cell: nil, components: [move.erased])
+                OpenSkySaveFixture.entry(
+                    key: lift,
+                    cell: nil,
+                    components: [move.erased, sequence.erased]
+                )
             ],
             bystanderCell: OpenSkySaveFixture.riverwood
         )
@@ -77,6 +93,7 @@ struct RunningStateSaveTests {
         #expect(store.component(SavedSocialState.self, for: dancer) == social)
         #expect(store.component(SavedSocialState.self, for: partner)?.recentTimer == 30)
         #expect(store.component(SavedTranslation.self, for: lift) == move)
+        #expect(store.component(SavedObjectSequence.self, for: lift) == sequence)
         #expect(store.component(ImportedActorDamage.self, for: partner) == damage)
     }
 
@@ -86,6 +103,19 @@ struct RunningStateSaveTests {
         )
         for tag in tags {
             #expect(data.range(of: Data(tag.utf8)) == nil)
+        }
+    }
+
+    @Test func anUnknownTurningIsRejected() {
+        var payload = Data()
+        payload.appendUInt32(1)
+        // A generated key (tag 1, sequence 7) and no cell.
+        payload.append(contentsOf: [1, 7, 0, 0, 0, 0, 0, 0, 0, 0])
+        payload.append(Data(count: 21 * 4))
+        payload.append(9)
+        payload.append(Data(count: 12))
+        #expect(throws: OpenSkySaveError.self) {
+            try OpenSkySaveStoryDecoder.decodeTranslations(payload)
         }
     }
 

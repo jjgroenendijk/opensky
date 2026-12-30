@@ -158,14 +158,13 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             let radius = Float(light.radius) + (reference.lightRadius ?? 0)
             guard radius.isFinite else { return nil }
             let placed = reference.details.lightData
-            guard Self.fade(of: light, offset: placed?.fadeOffset) >= Self.dimmestLight else {
-                return nil
-            }
+            let brightness = Self.fade(of: light, offset: placed?.fadeOffset)
+            guard brightness >= Self.dimmestLight else { return nil }
             let node = lightPlacement(of: light, on: reference)
             var point = RenderPointLight(
                 position: SIMD3(node.columns.3.x, node.columns.3.y, node.columns.3.z),
                 radius: radius > 0 ? radius : Self.smallestRadius,
-                color: light.addedColor * Self.fade(of: light, offset: placed?.fadeOffset),
+                color: light.addedColor * brightness,
                 falloffExponent: max(0.01, light.falloffExponent),
                 animation: RenderLightAnimation(light: light, reference: reference.formID.rawValue),
                 castsShadows: light.castsShadows,
@@ -176,6 +175,7 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
                 axes: PointShadowAxes(transform: node)
             )
             point.reference = reference.formID.rawValue
+            point.recordBrightness = brightness
             point.portalStrict = light.flags.contains(.portalStrict)
             point.animation?.placement = node
             point.lightsLandscape = !reference.lightSkipsLandscape

@@ -37,14 +37,23 @@ struct ScriptObjectFadeAdapter {
 
     func advance(by delta: Float) -> ObjectFades.Ends {
         let (streamer, session) = (game.streamer, game.gameSession)
-        return state.objectFades.advance(by: delta) { key in
+        return state.objectFades.advance(by: delta, drawing: { key in
             guard let entry = streamer.referenceEntry(key: key) else { return .noModel }
+            if let cell = streamer.cellLocation(of: key), streamer.awaitsRebuild(of: cell) {
+                return .building
+            }
             return switch session?.drawing(of: entry.formID.rawValue) {
             case .inView?: .inView
             case .outOfView?: .outOfView
             case .noModel?, nil: .noModel
             }
-        }
+        }, light: { key in
+            let formID = streamer.referenceEntry(key: key)?.formID.rawValue
+            guard let light = game.renderer?.scene.pointLights.first(where: {
+                $0.reference != 0 && $0.reference == formID
+            }) else { return .none }
+            return light.animation == nil ? .steady : .animated
+        })
     }
 
     func finish(_ ends: ObjectFades.Ends) {

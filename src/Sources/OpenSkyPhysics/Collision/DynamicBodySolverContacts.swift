@@ -193,6 +193,8 @@ nonisolated extension DynamicBodySolver {
         var velocity = bodies[contact.body].velocity(at: contact.point)
         if let other = contact.other {
             velocity -= bodies[other].velocity(at: contact.point)
+        } else if let surface = contact.surfaceMotion {
+            velocity -= surface.velocity(at: contact.point)
         }
         return velocity
     }

@@ -22,6 +22,8 @@ public protocol CellStreamerCollisionPort {
     func nearestHitPastBodies(
         ray: InteractionRay, ignoring ignored: Set<FormID>
     ) -> InteractionRayHit?
+    /// The nearest hit that stops a ray of a script's sight check.
+    func sightHit(ray: InteractionRay) -> InteractionRayHit?
     func sampleTerrain(at position: SIMD2<Float>) -> TerrainGroundSample?
     func sampleWaterHeight(at position: SIMD2<Float>) -> Float?
     func staticCollisionBlocks(ray: InteractionRay) -> Bool
@@ -34,4 +36,6 @@ public protocol CellStreamerCollisionPort {
     /// Where a moving part of `reference`, or a cart, is now. Nil for any other object.
     func movingPose(of reference: FormID, part: Int?) -> float4x4?
     func water(at point: SIMD3<Float>) -> WaterReading?
+    /// Where scripts have brought their moving objects.
+    func setScriptedMoves(_ moves: [FormID: ScriptedCollisionMove])
 }

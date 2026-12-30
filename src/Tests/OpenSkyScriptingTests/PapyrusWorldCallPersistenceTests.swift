@@ -76,6 +76,33 @@ struct PapyrusWorldCallPersistenceTests {
         #expect(loaded.world.skips.counts[.unrestorableSaveCall] == nil)
     }
 
+    @Test("registrations come back in their order, with the last state of a line of sight")
+    func registrationsRoundTrip() throws {
+        let body = PapyrusWorldFixture.probeBody(note: "loaded")
+        let saved = try Self.world(onLoad: body)
+        let kinds: [PapyrusSavedRegistration.Kind] = [
+            .sleep, .trackedStats,
+            .lineOfSight(viewer: .player, target: .generated(2), mode: .both, sees: true),
+            .lineOfSight(viewer: .player, target: .generated(1), mode: .singleGain, sees: nil),
+            .animationEvent(sender: .player, name: "FootLeft")
+        ]
+        for kind in kinds {
+            saved.world.register(Self.key, for: kind)
+        }
+        var snapshot = saved.world.callStates()
+        #expect(snapshot.registrations.map(\.kind) == kinds)
+
+        let loaded = try Self.world(onLoad: body, queued: false)
+        snapshot.registrations.append(PapyrusSavedRegistration(
+            target: .generated(77), script: Self.scriptName, kind: .sleep
+        ))
+        loaded.world.lifecycle.restore(calls: snapshot)
+        #expect(loaded.world.savedRegistrations().map(\.kind) == kinds)
+        #expect(loaded.world.skips.counts[.unknownSaveRegistration] == 1)
+        let events = loaded.world.scriptEvents.queueLineOfSightEvents { _ in .checked(true) }
+        #expect(events == 0, "the state did not change, so the load repeats no event")
+    }
+
     @Test("a load drops the calls of the session it replaces")
     func aLoadCancelsTheOldCalls() throws {
         let body = PapyrusWorldFixture.probeBody(note: "woke", waitSeconds: 3)

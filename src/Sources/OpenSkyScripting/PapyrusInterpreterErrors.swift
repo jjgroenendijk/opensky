@@ -38,7 +38,7 @@ extension PapyrusRuntime.Interpreter {
     private func logScriptError(_ fault: PapyrusFault) throws(PapyrusFault) {
         guard let text = fault.scriptErrorText else { throw fault }
         noteFault(fault)
-        runtime.scriptLog.error(text)
+        logError(text)
     }
 
     func noteFault(_ fault: PapyrusFault) {
