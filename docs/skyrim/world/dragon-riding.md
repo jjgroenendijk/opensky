@@ -38,9 +38,9 @@ A ridden dragon runs its whole AI: it has no `ActorTypeHorse` keyword and no fla
 
 ## Circling and the orbit marker
 
-A tamed dragon without an order circles the *orbit marker*, the reference `DLC2TameDragonOrbitMarker`
-in `Dragonborn.esm`. It flies 2,000 units above the marker. The radius is random between 3,000 and
-8,000 units, drawn again for each lap.
+A tamed dragon without an order circles the *orbit marker*, the reference
+`DLC2TameDragonOrbitMarker` in `Dragonborn.esm`. It flies 2,000 units above the marker. The radius
+is random between 3,000 and 8,000 units, drawn again for each lap.
 
 The marker moves in these cases:
 
@@ -48,6 +48,8 @@ The marker moves in these cases:
 - A landing is called off: it moves to the ground under the dragon.
 - A map fast travel inside one worldspace, or the start of the visible flight: it moves to the
   destination.
+- The quest scripts of `DLC2MQ06`, the fight with Miraak, and `DLC2MQ07`, the landing at the temple,
+  move it to markers of their own.
 
 A take-off does not move the marker. After an order the dragon goes
 back to this marker, and not to the place where it left its path.
@@ -56,7 +58,7 @@ The quest `DLC2TameDragon` gives the ridden dragon three packages, in this order
 
 | Package | Needs | What the dragon does |
 | --- | --- | --- |
-| `DLC2TameDragonPatrolPlayerRiding` | An order waits | Flies to the *patrol marker*, `DLC2TameDragonPatrolMarker1` |
+| `DLC2TameDragonPatrolPlayerRiding` | An order waits | Flies to the *patrol marker*, `DLC2TameDragonPatrolMarker1`, again and again: radius 100, walk speed, combat ignored |
 | `DLC2TameDragonFastTravelPlayerRiding` | The flight mark is on | Circles the orbit marker, radius 100, height 2,000 |
 | `DLC2TameDragonOrbitPlayerRiding` | Neither | Circles the orbit marker, radius 3,000 to 8,000, height 2,000 |
 
@@ -80,14 +82,19 @@ one state of the whole game, so every run-on gives the same answer. Both can be 
 While an order waits:
 
 1. The patrol marker moves once, when the order is given: to the flat place of the travel point, at
-   the player's height + 1,000. It does not follow the point. The dragon picks its packages again.
-2. The travel point moves toward the player at 700 × the loading factor per second. It jumps onto
-   the player when the flight mark is on or the dragon is injured.
+   the player's height + 1,000. It does not follow the point, and only a new waiting order moves it
+   again. At its next AI update the dragon picks its packages again and flies to the marker at walk
+   speed, 2,000. The speed cap holds only with the flight mark on, an injury, or a listed
+   worldspace.
+2. The travel point moves toward the player, whatever the dragon does: at $`700f`$ units per second,
+   at most 6,144 units in one update. It jumps onto the player when the flight mark is on,
+   when the dragon is injured, or in a worldspace of the list `DLC2TameDragonFastFlyingWorldspaces`.
 3. When the player is less than 700 units (flat) from the travel point, the order is carried out and
-   732 becomes 0. There is no time limit.
+   732 becomes 0. The test runs before the point moves in that update. Nothing else carries an order
+   out: not the arrival at the marker, a package event, or a time limit.
 
 Without an order the point moves too. Each update it takes its goal from the first row that fits,
-and moves flat toward it at 700 × the loading factor per second, at most 6,144 units in one update.
+and moves flat toward it at $`700f`$ units per second, at most 6,144 units in one update.
 It takes the height of the goal at once.
 
 | State | Goal |
@@ -98,18 +105,21 @@ It takes the height of the goal at once.
 | Other combat, with a target on the ground in the same worldspace | The target |
 | Anything else | The player |
 
-After mounting, the point is at the player. After an order it stays where it is, and then follows the
-table. It also jumps to the player when he enters a cell that is not loaded.
+After mounting, the point is at the player. In the update that carries an order out, the point
+already follows the table again. A dragon that then flies straight to the patrol marker, out of
+combat, is a pinned case, so the point jumps onto the player and the speed cap starts. The point
+also jumps to the player when the player enters a cell that is not loaded.
 
-The loading factor is 1.5 when nothing waits to load, else $`0.25 + 0.75 \cdot (250 - n) / 250`$
-for $`n`$ queued references, n at most 250.
+The loading factor $`f`$ is 1.5 when nothing is loading at all. Else it is
+$`0.25 + 0.75 \cdot (250 - n) / 250`$ for $`n`$ queued references, $`n`$ at most 250. So it is 1
+when no reference is queued but other loading work still runs.
 
 How an order is carried out, and what drops it:
 
 - A land order ends the dragon's combat when it is given. When it is carried out, the player starts
   the landing dismount. Nothing happens when the dragon is on the ground or perched by then. The
-  [test of the place](riding.md#the-test-before-the-player-gets-off) runs at that moment, beside
-  the dragon in the air. When it fails, its sound plays and the order is gone. No test follows at the
+  [test of the place](riding.md#the-test-before-the-player-gets-off) runs at that moment, beside the
+  dragon in the air. When it fails, its sound plays and the order is gone. No test follows at the
   landing.
 - A flight sets 733 to 1, and the dragon picks its packages again.
 - A land order replaces a waiting flight, but it does not clear 733. Then 733 stays 1 until a
@@ -118,8 +128,8 @@ How an order is carried out, and what drops it:
   also holds when the dragon refuses the attack. An attack on the target that the dragon already
   fights clears nothing.
 - The game gives the return order when no order waits and the player is more than 6,144 units (flat)
-  from the travel point. The dragon must fight a target that flies, or circle a loaded centre without
-  a flight. Its combat ends too.
+  from the travel point. The dragon must fight a target that flies, or circle a loaded centre
+  without a flight. Its combat ends too.
 - The end of the dismount sets both functions to 0.
 
 A save on a dragon follows [the rules of a horse](riding.md#saving-and-loading). After the load the
@@ -128,9 +138,12 @@ order waits, 733, whether the flight ends without its line, whether landing requ
 and the time left after a cancelled landing. It does not hold the travel point, which starts at the
 player's place again. A load or a new game first clears all of this and allows landing.
 
-Example: the travel point is 1,750 units from the player when he orders a landing, and nothing
-loads. The point moves $`700 \cdot 1.5 = 1{,}050`$ units a second. After about 1 second it is within
-700 units, and the landing starts.
+Example: the point is at the centre of the circle, and the dragon flies on it 5,000 units away when
+the player orders a landing. Nothing loads. The point moves $`700 \cdot 1.5 = 1{,}050`$ units a
+second toward the dragon, and the dragon flies 2,000 a second toward the marker at the centre. They
+close at up to 3,050 a second, so the landing starts after 1.4 s at the earliest. [likely] A dragon
+that first has to turn needs about 2.5 s. If the two pass each other at more than 700 units, the
+dragon turns at the marker and comes back, and the order waits for a later pass.
 
 ## Fast travel and the flight
 
@@ -164,9 +177,9 @@ these cases:
 - with no order waiting and no combat, on a straight flight or a landing
 - with no order waiting, on a landing whose place is in a cell that is not loaded
 
-The cap $`c`$ is 700 × the loading factor. In a worldspace of the list it is 1,400, and the loading
-factor does not change it. With $`s = |\sin(\text{pitch})|`$ of the dragon's own pitch and the wanted
-speed $`v`$ above the cap, the speed is:
+The cap is $`c = 700f`$, with the loading factor $`f`$. In a worldspace of the list it is 1,400, and
+the loading factor does not change it. With $`s = |\sin(\text{pitch})|`$ of the dragon's own pitch
+and the wanted speed $`v`$ above the cap, the speed is:
 
 - $`c`$ when $`s \le 0.25`$, about 14.5°
 - $`c + (v - c) \cdot s`$ when $`s`$ is larger
