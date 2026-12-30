@@ -1,8 +1,9 @@
 ---
 name: writing-wiki-docs
 description: Writes and updates pages under docs/ - what belongs in a page and what belongs
-  in code or git, the plain writing style, page frontmatter, links, and the length limit.
-  Use whenever adding, changing, or deleting anything under docs/.
+  in code or git, the plain writing style, LaTeX formulas, page frontmatter, links, and the
+  length limit. Use whenever adding, changing, or deleting anything under docs/, and when a page
+  you only read holds a formula that is not in LaTeX.
 ---
 
 # Writing docs
@@ -63,6 +64,11 @@ its page's side: the game's names on a Skyrim page, OpenSky's names on an OpenSk
 Write each formula in LaTeX, which
 [GitHub renders](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/writing-mathematical-expressions).
 `docs/skyrim/rendering/post-effects.md` is a model page.
+
+When you read or write a page and see a formula in plain text, in a code span, or in a `text` block,
+convert every formula on that page to LaTeX in the same PR. This also holds when your task is about
+something else, because older pages are only fixed when someone meets them. Change the notation only:
+the numbers, the terms, and the conditions stay the same.
 
 - Inline and in a table, use `` $`w = m \cdot a`$ ``. Plain `$` signs let Markdown read `_` and `*`
   inside the formula. A formula too long for its line gets a ```` ```math ```` block.

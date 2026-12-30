@@ -96,6 +96,8 @@ and math routine with synthetic fixtures built in code.
 - Open work lives in GitHub issues and milestones (`starting-roadmap-work` skill).
 - `docs/` holds only what the code cannot show, including every behaviour read from the game
   (`writing-wiki-docs` skill).
+- A formula in `docs/` is LaTeX. On a page you read or write, convert each one that is not
+  (`writing-wiki-docs` skill).
 - `docs/skyrim/` holds what the game does, in the game's own names, and never names OpenSky code.
   `docs/opensky/` holds how OpenSky does it. A topic with both gets one page on each side, at
   matching paths (gate: `docs-sides.sh`).
@@ -159,7 +161,7 @@ slogan fragments, grand headings, and words such as showcase, crucial, and seaml
 | `writing-engine-code` | Adding, moving, or splitting Swift or Metal code under `src/Sources`, or one edit across many files |
 | `writing-tests` | Adding, moving, or fixing a test, fixture, fake, or tag under `src/Tests` |
 | `implementing-format-parsers` | Adding or changing any file format parser |
-| `writing-wiki-docs` | Adding or materially changing anything under `docs/` |
+| `writing-wiki-docs` | Adding or materially changing anything under `docs/`, or meeting a formula there that is not LaTeX |
 | `probing-real-game-data` | Running engine code against the real Skyrim SE install |
 | `developing-cli-commands` | Adding or changing an `openskycli` command, option, or help text |
 | `driving-the-running-game` | Driving the live app with `openskycli game`, or the reference game with `openskycli reference`, or changing `reference/` |
