@@ -7,6 +7,18 @@ import Foundation
 public import OpenSkyFormatsESM
 public import OpenSkyWorldState
 
+/// The Peak Value Modifiers of which only the strongest acts: one keyword, the same values.
+nonisolated private struct PeakGroup: Hashable {
+    let keyword: ReferenceKey
+    let values: [Int32]
+
+    init?(_ effect: ActiveEffect) {
+        guard let keyword = effect.stackKeyword, !effect.isSuspended else { return nil }
+        self.keyword = keyword
+        values = effect.values.map(\.index).sorted()
+    }
+}
+
 /// Every magic effect currently acting on one actor.
 nonisolated public struct ActiveEffectState: WorldStateComponent, Sendable {
     /// The effects, in ascending `sequence` order — the order they were
@@ -52,6 +64,29 @@ nonisolated public struct ActiveEffectState: WorldStateComponent, Sendable {
         effects.contains { $0.effect == effect && !$0.isSuspended }
     }
 
+    /// The effects that act now: awake, and not waiting for a stronger peak effect. Only
+    /// these have scripts (docs/skyrim/magic/active-effects.md#script-events-around-sleep).
+    public var acting: [ActiveEffect] {
+        let waiting = outrankedPeaks
+        return effects.filter { !$0.isSuspended && !waiting.contains($0.sequence) }
+    }
+
+    /// The Peak Value Modifiers that wait for a stronger one of their group. Of two with one
+    /// size, the newer acts.
+    public var outrankedPeaks: Set<UInt64> {
+        var groups: [PeakGroup: [ActiveEffect]] = [:]
+        for effect in effects {
+            guard let group = PeakGroup(effect) else { continue }
+            groups[group, default: []].append(effect)
+        }
+        return groups.values.reduce(into: []) { waiting, members in
+            let acting = members.max {
+                ($0.peakMagnitude, $0.sequence) < ($1.peakMagnitude, $1.sequence)
+            }
+            waiting.formUnion(members.map(\.sequence).filter { $0 != acting?.sequence })
+        }
+    }
+
     /// The total each actor value's temporary modifier slot should hold for
     /// this actor, keyed by index.
     ///
@@ -78,6 +113,14 @@ nonisolated public struct ActiveEffectState: WorldStateComponent, Sendable {
         var updated = effects.filter { $0.sequence != effect.sequence }
         updated.append(effect)
         return ActiveEffectState(effects: updated)
+    }
+
+    /// This state with `effect` added for one moment, although it has no time to run. The
+    /// scripts of an instant effect start and end by it.
+    public func pulsing(_ effect: ActiveEffect) -> ActiveEffectState {
+        var copy = self
+        copy.effects.append(effect)
+        return copy
     }
 
     /// This state with every effect in `replacements` written over the effect
@@ -112,11 +155,3 @@ nonisolated extension WorldStateComponentKind {
         rawValue: "activeEffects", order: 12, affectsCellBuild: false
     )
 }
-    /// This state with `effect` added for one moment, although it has no time to run. The
-    /// scripts of an instant effect start and end by it.
-    public func pulsing(_ effect: ActiveEffect) -> ActiveEffectState {
-        var copy = self
-        copy.effects.append(effect)
-        return copy
-    }
-

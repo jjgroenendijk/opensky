@@ -89,7 +89,7 @@ extension ActiveEffectRuntime {
         for holder in holderOrder.sorted(holders, by: \.key) {
             let state = state(of: holder)
             guard !state.isEmpty else { continue }
-            let waiting = outrankedPeaks(in: state)
+            let waiting = state.outrankedPeaks
             let abandoned = abandoned(in: state, on: holder)
             var advanced: [ActiveEffect] = []
             advanced.reserveCapacity(state.effects.count)

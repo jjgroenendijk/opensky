@@ -112,6 +112,7 @@ Key, cell, uint32 effect count, then effects:
 | float32 | taperDuration | seconds the effect goes on after `duration` |
 | float32 | elapsed | seconds since it started |
 | uint32 | endMark | `0xFFFFFFFF` when the end of its cast ends the effect, else 0 |
+| uint8 | asleep | 1 while the conditions of the entry fail |
 | optional key | stackKeyword | the no-stack keyword |
 | uint32 | valueCount | records that follow |
 | bytes | values | per record: int32 index, float32 magnitude, float32 applied |
@@ -121,7 +122,7 @@ Key, cell, uint32 effect count, then effects:
 ([magic](../magic/active-effects.md)). No cast goes on after a load, so an effect with the end mark
 ends in the first step. A value that is not the mark means no mark. Instant effects are not stored;
 their result is already in `AVAL` and `AVOV`. An unknown `sourceKind` or `mode` is `invalidValue`. An
-effect with no duration or no values is dropped. Sizes: 12 bytes minimum per entry, 61 per effect,
+effect with no duration or no values is dropped. Sizes: 12 bytes minimum per entry, 62 per effect,
 12 per value.
 
 ## ECHG: enchanted items
