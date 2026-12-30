@@ -58,6 +58,20 @@ why a rule exists. For example, an arrest page draws the states and the events b
 and its prose gives only the bounty values and one worked arrest. A diagram uses the names of
 its page's side: the game's names on a Skyrim page, OpenSky's names on an OpenSky page.
 
+## Formulas
+
+Write each formula in LaTeX, which
+[GitHub renders](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/writing-mathematical-expressions).
+`docs/skyrim/rendering/post-effects.md` is a model page.
+
+- Inline and in a table, use `` $`w = m \cdot a`$ ``. Plain `$` signs let Markdown read `_` and `*`
+  inside the formula. A formula too long for its line gets a ```` ```math ```` block.
+- Several formulas together go in a table: the term, its formula, and its notes. A bullet that holds
+  a formula and its conditions gets too long to read.
+- A `|` splits a table cell, also inside a formula. Write `\lvert v \rvert`.
+- GitHub does not allow `\operatorname`. Write `\mathrm{clamp}`.
+- A bit operation, a field, or a setting stays code: `code & 3`, `DNAM`.
+
 ## Writing style
 
 Use the writing style in the root `AGENTS.md`. A docs page adds one rule: no

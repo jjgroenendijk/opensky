@@ -71,5 +71,16 @@
       "Leaves the detection page describing only what the game does",
       "Searches open gap issues first and adds to a match"
     ]
+  },
+  {
+    "skills": [
+      "writing-wiki-docs"
+    ],
+    "query": "The occlusion weight is max(1 - 200 * |d - history d|, 0) times the value term. Add both formulas to the post effects page.",
+    "files": [],
+    "expected_behavior": [
+      "Writes the formulas in LaTeX with the dollar and backtick form, not as code spans",
+      "Puts them in a table with a formula column, and writes \\lvert and \\rvert for the absolute value"
+    ]
   }
 ]
