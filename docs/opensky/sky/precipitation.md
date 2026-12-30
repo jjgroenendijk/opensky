@@ -38,14 +38,12 @@ An interior, a world space with no sky, or turning precipitation off draws nothi
 
 ## Roof occlusion
 
-The fall direction is the velocity of the record with the largest density. The view slants at
-most one unit across for each unit down, which is OpenSky's own choice.
-Actors are left out. The view lives in a second depth array beside the sun cascades,
-built the first time an option needs it.
+OpenSky draws [the game's view](../../skyrim/sky/precipitation.md#the-view) into a second depth array
+beside the sun cascades, built the first time an option needs it. The particle shader tests each
+drop's own point, so rain still falls outside a window seen from under a roof.
 
-The particle shader compares each drop with that depth. A drop more than a little below the
-highest surface is under a roof and is discarded. So rain still falls outside a window seen from
-under a roof.
+The new weather's record aims the view. A script's record aims it only when the weather has none.
+Grass is left out of the view, because the game's rule for it is not known.
 
 When the GPU cannot make the depth array, one ray goes up from the camera, up to 4,096 units,
 through the loaded [static collision](../physics/collision-world.md). Any hit clears the whole
@@ -54,6 +52,5 @@ game.
 
 ## Ground contact
 
-The occlusion view holds the terrain as well as the roofs. So a drop below the ground is
-discarded the same way as a drop below a roof, and rain stops at a roof edge. The drops are not
-stopped on the CPU.
+The occlusion view holds no land. A drop below the ground is hidden by the depth test of the scene,
+and the drops are not stopped on the CPU.

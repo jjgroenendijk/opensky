@@ -10,6 +10,8 @@ typedef struct
     float3 worldPosition;
     float2 texcoord;
     float4 color;
+    /// The particle's own point, one for all its corners.
+    float3 anchor [[flat]];
 } ParticleVertexOut;
 
 vertex ParticleVertexOut particleVertex(
@@ -34,15 +36,16 @@ vertex ParticleVertexOut particleVertex(
     float2 atlasUV = corner * 0.5 + 0.5;
     out.texcoord = particle.uvRect.xy + atlasUV * particle.uvRect.zw;
     out.color = particle.color;
+    out.anchor = particle.positionSize.xyz;
     return out;
 }
 
-// A ribbon band (docs/opensky/rendering/particles.md#ribbons): positionSize holds the start point
-// and width, rotation the end point and width, uvRect.xy the coordinate along the band, and
-// uvRect.z the kind. 2 is a lightning piece (side in color.xyz, alphas in color.w and
-// uvRect.w); 3 is a rain streak in one texture cell (origin uvRect.xy, height uvRect.w, width
-// rotation.w, band width positionSize.w). 4 is a point of a trail, which joins to the next
-// instance unless uvRect.w is 1 (U in uvRect.x, side in rotation.xyz).
+// A ribbon band (docs/opensky/rendering/particles.md#ribbons): positionSize and rotation hold the
+// start and end point and width, uvRect.xy the coordinate along the band, uvRect.z the kind.
+// 2 is a lightning piece (side in color.xyz, alphas in color.w and uvRect.w); 3 a rain streak in a
+// texture cell (origin uvRect.xy, height uvRect.w, width rotation.w, grey color.y, and in color.x
+// the drop's own place along the streak); 4 a point of a trail, which joins to the next instance
+// unless uvRect.w is 1 (U in uvRect.x, side in rotation.xyz).
 static float3 trailEdge(const device ParticleInstance &point, float across)
 {
     return point.positionSize.xyz + point.rotation.xyz * (across * point.positionSize.w * 0.5);
@@ -59,6 +62,7 @@ static ParticleVertexOut trailVertex(
     out.worldPosition = world;
     out.texcoord = float2(mix(start.uvRect.x, next.uvRect.x, corner.y), corner.x * 0.5 + 0.5);
     out.color = mix(start.color, next.color, corner.y);
+    out.anchor = start.positionSize.xyz;
     return out;
 }
 
@@ -82,14 +86,16 @@ vertex ParticleVertexOut ribbonVertex(
     float3 side;
     float width;
     ParticleVertexOut out;
+    out.anchor = start;
     if (band.uvRect.z > 2.5) {
+        out.anchor = mix(start, end, band.color.x);
         side = cross(end - start, frame.cameraPosition - point);
         float sideLength = length(side);
         side = sideLength > 1e-5 ? side / sideLength : frame.cameraRight;
         width = band.positionSize.w;
         out.texcoord =
             band.uvRect.xy + float2(acrossUV, corner.y) * float2(band.rotation.w, band.uvRect.w);
-        out.color = band.color;
+        out.color = float4(band.color.yyy, band.color.w);
     } else {
         side = band.color.xyz;
         width = mix(band.positionSize.w, band.rotation.w, corner.y);
@@ -102,8 +108,8 @@ vertex ParticleVertexOut ribbonVertex(
     return out;
 }
 
-// Rain occlusion: the top-down view keeps the highest surface over each texel, so a
-// drop below it, by more than a little, is under a roof.
+// Rain occlusion: a drop behind the nearest surface along the fall is under a roof, and so
+// is one outside the map (docs/skyrim/sky/precipitation.md#the-test).
 static bool
 precipitationOccluded(float3 world, constant FrameUniforms &frame, depth2d_array<float> auxiliary)
 {
@@ -112,14 +118,14 @@ precipitationOccluded(float3 world, constant FrameUniforms &frame, depth2d_array
     }
     float4 view = frame.precipitationOcclusion * float4(world, 1.0);
     float2 uv = view.xy * float2(0.5, -0.5) + 0.5;
-    if (any(uv < 0.0) || any(uv > 1.0) || view.z <= 0.0 || view.z >= 1.0) {
-        return false;
+    if (any(uv < 0.0) || any(uv >= 1.0)) {
+        return true;
     }
     constexpr sampler nearest(filter::nearest, address::clamp_to_edge);
     float roof = auxiliary.sample(
         nearest, uv * (float(ShadowConstantPrecipitationResolution) / ShadowConstantAuxiliarySize),
         ShadowConstantPrecipitationSlice);
-    return view.z > roof + 0.002;
+    return view.z > roof;
 }
 
 // A particle shades like an effect shape that faces the eye: the particle colour is
@@ -147,7 +153,7 @@ static float4 particleColor(
     sampler trilinear)
 {
     if ((effect.flags & EffectFlagPrecipitation) != 0 &&
-        precipitationOccluded(in.worldPosition, frame, auxiliary)) {
+        precipitationOccluded(in.anchor, frame, auxiliary)) {
         discard_fragment();
     }
     float3 toEye = normalize(frame.cameraPosition - in.worldPosition);

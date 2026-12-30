@@ -26,6 +26,8 @@ public final class SessionSky {
     /// The weather's rain and snow records, with a script's; nil until the weather links
     /// are wired.
     public internal(set) var precipitationDraws: [PrecipitationDraw]?
+    /// The weather's record that aims the rain occlusion view.
+    public internal(set) var leadingPrecipitation: PrecipitationParticles?
     /// How strong the water activators' rain ripples show, 0 to 1.
     public internal(set) var rainRippleStrength: Float = 0
     /// The precipitation a script applied with `ShaderParticleGeometry.Apply`.

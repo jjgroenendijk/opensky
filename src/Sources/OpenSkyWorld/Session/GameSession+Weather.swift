@@ -77,6 +77,7 @@ extension GameSession.WeatherSteps {
             session.sky.moonTracks.swapsAtOnce = true
             session.renderer.regionEmittance = RegionEmittance()
             session.sky.precipitationDraws = session.sky.imageSpaceLinks == nil ? nil : []
+            session.sky.leadingPrecipitation = nil
             session.sky.rainRippleStrength = 0
             return
         }
@@ -100,6 +101,9 @@ extension GameSession.WeatherSteps {
         session.sky.celestialSky = session.showsWorldMapSky ? celestial?.withoutSun() : celestial
         if let links = session.sky.imageSpaceLinks {
             session.sky.precipitationDraws = weather.precipitationDraws(
+                in: links.records, plugin: links.weatherPlugin
+            )
+            session.sky.leadingPrecipitation = weather.leadingPrecipitation(
                 in: links.records, plugin: links.weatherPlugin
             )
         }

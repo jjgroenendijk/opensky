@@ -74,7 +74,7 @@ enum AuxiliaryShadowTarget {
 struct AuxiliaryShadowView {
     let slice: Int
     let viewProjection: float4x4
-    /// Layers left out, such as actors under the rain.
+    /// Layers left out.
     let excluding: RenderLayer
     let drawsTerrain: Bool
     var target = AuxiliaryShadowTarget.auxiliary
@@ -93,6 +93,8 @@ nonisolated enum ShadowCasterChoice: Equatable {
     case reach(ShadowReach)
     /// The one actor a focus shadow belongs to.
     case owner(UInt32)
+    /// The lit shapes that stop rain (docs/skyrim/sky/precipitation.md#what-stops-the-rain).
+    case rain
 }
 
 /// A point light's centre and radius.
@@ -204,8 +206,11 @@ extension Renderer {
             alphaTested: frameDrawGroups.shadowAlphaTestedCasters
         )
         guard let view, let choice = view.choice else { return groups }
-        let indices = view.paraboloid == nil
-            ? \ShadowCasterList.casters : \ShadowCasterList.lightCasters
+        let indices: KeyPath<ShadowCasterList, [Int]> = if choice == .rain {
+            \.rainCasters
+        } else {
+            view.paraboloid == nil ? \.casters : \.lightCasters
+        }
         return AuxiliaryCasters(
             opaque: casters(of: groups.opaque, at: indices, choosing: choice),
             alphaTested: casters(of: groups.alphaTested, at: indices, choosing: choice)
@@ -238,21 +243,20 @@ extension Renderer {
         switch choice {
         case let .reach(reach): drawn(placed).bounds.map(reach.touches) ?? true
         case let .owner(owner): placed.owner == owner
+        case .rain: true
         }
     }
 
     /// The views the options ask for this frame; records each one for the scene pass.
     private func auxiliaryViews(sunShadows: Bool) -> [AuxiliaryShadowView] {
         var views: [AuxiliaryShadowView] = []
-        if precipitationOcclusionEnabled, !precipitation.drawItems.isEmpty {
-            let matrix = PrecipitationOcclusionView.matrix(
-                camera: frameInput.view.position, fall: precipitation.fallDirection
-            )
+        if precipitationOcclusionEnabled, let view = precipitation.occlusionView {
+            let matrix = view.matrix
             precipitationOcclusionView = matrix
             views.append(AuxiliaryShadowView(
                 slice: ShadowConstant.precipitationSlice.rawValue, viewProjection: matrix,
-                excluding: .actors, drawsTerrain: true,
-                extent: Self.precipitationOcclusionExtent
+                excluding: [.actors, .grass, .treeLOD, .water, .sky, .particles],
+                drawsTerrain: false, extent: Self.precipitationOcclusionExtent, choice: .rain
             ))
         }
         if sunShadows {
@@ -290,5 +294,19 @@ nonisolated extension ShadowReach {
     func touches(_ bounds: ModelBounds) -> Bool {
         let nearest = simd_clamp(centre, bounds.min, bounds.max)
         return simd_distance_squared(nearest, centre) <= radius * radius
+    }
+}
+
+nonisolated extension DrawGroup {
+    /// Whether the shape hides rain below it. The `Cast_Shadows` flag plays no part.
+    var stopsRain: Bool {
+        let state = material.drawState
+        let terms = ShadingTerm.refraction.rawValue | ShadingTerm.fireRefraction.rawValue
+            | ShadingTerm.anisotropicLighting.rawValue
+        return state.depthWrite && !state.decal && !state.windWeighted
+            && material.effect == nil && !material.waterSurface && !material.alphaBlend
+            && material.surface.flags & UInt32(terms) == 0
+            && !mesh.isSkinned && mesh.billboard == nil
+            && instances.first?.isDistantLand == false
     }
 }

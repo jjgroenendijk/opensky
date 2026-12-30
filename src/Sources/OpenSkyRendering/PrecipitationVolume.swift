@@ -39,6 +39,8 @@ nonisolated struct PrecipitationUpdate {
     let state: PrecipitationState
     /// The weather's records; empty draws the fallback records by `state`.
     let draws: [PrecipitationDraw]
+    /// The record that aims the roof occlusion view; nil takes the first one drawn.
+    var leading: PrecipitationParticles?
     let wind: WindState
     let deltaTime: Float
     let exterior: Bool
@@ -94,10 +96,13 @@ nonisolated final class PrecipitationField {
             }
             // A cell streak: the ribbon shader reads the cell origin and height from
             // uvRect, its width from rotation.w, and one band width from positionSize.w.
+            // The colour is grey, so red holds where the drop's own point lies on the streak.
             let tail = point.position - back - along * size.y
             let head = point.position + along * size.y
+            let anchor = 1 - size.y / max(simd_length(back) + 2 * size.y, 1e-4)
             return ParticleGPUInstance(
-                positionSize: SIMD4(tail, size.x * 2), color: color,
+                positionSize: SIMD4(tail, size.x * 2),
+                color: SIMD4(anchor, shade, shade, point.alpha),
                 uvRect: SIMD4(cell.x, cell.y, 3, cell.w),
                 rotation: SIMD4(head, cell.z)
             )
@@ -117,8 +122,8 @@ nonisolated public final class PrecipitationVolume {
     public private(set) var snapshot = PrecipitationRuntimeSnapshot(
         state: .none, roofOccluded: false, rainLiveCount: 0, snowLiveCount: 0
     )
-    /// Unit direction the densest record falls, for the roof occlusion view.
-    private(set) var fallDirection = SIMD3<Float>(0, 0, -1)
+    /// The roof occlusion view of the leading record; nil while nothing falls.
+    private(set) var occlusionView: PrecipitationOcclusionView?
     /// The weather's records this frame; set from the frame input.
     public var draws: [PrecipitationDraw] = []
 
@@ -166,7 +171,6 @@ nonisolated public final class PrecipitationVolume {
         }
         fields = place(wanted.prefix(Self.poolSize))
         var counts = (rain: 0, snow: 0)
-        var densest: (density: Float, velocity: SIMD3<Float>)?
         for (field, draw) in zip(fields, wanted) {
             let velocity = PrecipitationGrid.velocity(
                 fallSpeed: field.particles.fallSpeed, wind: update.wind
@@ -181,13 +185,15 @@ nonisolated public final class PrecipitationVolume {
             } else {
                 counts.snow += field.instances.count
             }
-            if densest.map({ draw.density > $0.density }) ?? true {
-                densest = (draw.density, velocity)
-            }
         }
-        if let velocity = densest?.velocity, simd_length(velocity) > 1e-4 {
-            fallDirection = simd_normalize(velocity)
+        let leading = (update.leading ?? wanted.first?.particles).map {
+            PrecipitationOcclusionView(
+                camera: update.cameraPosition, forward: update.cameraForward,
+                velocity: PrecipitationGrid.velocity(fallSpeed: $0.fallSpeed, wind: update.wind),
+                side: $0.boxSize
+            )
         }
+        occlusionView = drawItems.isEmpty ? nil : leading
         snapshot = PrecipitationRuntimeSnapshot(
             state: update.state, roofOccluded: false, rainLiveCount: counts.rain,
             snowLiveCount: counts.snow, records: wanted.map(\.readoutLine)
@@ -250,6 +256,7 @@ nonisolated public final class PrecipitationVolume {
     }
 
     private func clear(state: PrecipitationState, roofOccluded: Bool = false) {
+        occlusionView = nil
         for field in fields {
             field.build(
                 draw: PrecipitationDraw(particles: field.particles, density: 0),

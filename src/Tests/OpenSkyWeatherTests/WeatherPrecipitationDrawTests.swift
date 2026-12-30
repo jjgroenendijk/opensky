@@ -49,5 +49,20 @@ struct WeatherPrecipitationDrawTests {
 
         system.forceWeather(FormID(0x200), transition: .instant)
         #expect(system.precipitationDraws(in: records, plugin: Self.plugin).isEmpty)
+        #expect(system.leadingPrecipitation(in: records, plugin: Self.plugin) == nil)
+    }
+
+    /// The old weather's record aims the view while the new weather has none.
+    @Test func theLeadingRecordSwitchesAtTheStartOfAChange() throws {
+        let file = try Self.file()
+        let records = EffectRecordStore(plugins: [(name: Self.plugin, file: file)])
+        let system = WeatherSystem(store: WeatherStore(file: file), worldspaceFormID: nil)
+        func leading() -> String? {
+            system.leadingPrecipitation(in: records, plugin: Self.plugin)?.source
+        }
+        system.forceWeather(FormID(0x200), transition: .instant)
+        #expect(leading() == nil)
+        system.forceWeather(FormID(0x100), transition: .instant)
+        #expect(leading() == "TestRain")
     }
 }

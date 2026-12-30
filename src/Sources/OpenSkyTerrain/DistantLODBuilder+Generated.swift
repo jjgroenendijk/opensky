@@ -124,7 +124,7 @@ nonisolated extension DistantLODBuilder {
         let bounds = meshes.bounds(
             forPath: block.generatedMeshKey, terrainLODClipMask: block.clipMask
         )?.transformed(by: transform)
-        return RenderPlacement(
+        var made = RenderPlacement(
             model: model,
             transform: transform,
             bounds: bounds,
@@ -133,5 +133,7 @@ nonisolated extension DistantLODBuilder {
             receivesShadows: false,
             layer: .distantLOD
         )
+        made.isDistantLand = true
+        return made
     }
 }

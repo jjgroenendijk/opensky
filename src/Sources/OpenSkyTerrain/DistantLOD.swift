@@ -424,7 +424,7 @@ nonisolated public final class DistantLODBuilder {
             forPath: block.path,
             terrainLODClipMask: block.clipMask
         )?.transformed(by: transform)
-        return RenderPlacement(
+        var made = RenderPlacement(
             model: model,
             transform: transform,
             bounds: bounds,
@@ -433,6 +433,8 @@ nonisolated public final class DistantLODBuilder {
             receivesShadows: false,
             layer: .distantLOD
         )
+        made.isDistantLand = block.kind == .terrain
+        return made
     }
 
     /// The cells the worldspace's LOD covers, from its `lodsettings` file.
