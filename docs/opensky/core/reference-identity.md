@@ -146,6 +146,9 @@ that draws the reference now. A build then follows one rule:
 - a reference whose relocation names this cell joins this cell's build, with the record read
   from a FormID index over the whole load order, because its plugin cell may not be loaded.
 
+A spawned reference has no plugin cell. Its relocation, when it has one, takes the place of the
+cell it was made in.
+
 Moving a reference back to its plugin cell drops the relocation. The same index answers `MoveTo`
 for a reference no loaded cell holds: its state is the plugin record with this session's deltas on
 top. The save writes relocations in the `RLOC` chunk ([save format](../formats/save.md)).

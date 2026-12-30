@@ -215,11 +215,17 @@ struct SpawnedReferenceTests {
     }
 
     @Test func aSpawnLandsOnlyInItsOwnWorldspace() {
+        func stands(
+            _ spawn: ReferenceSpawnState, in location: CellSceneLocation, _ worldspace: String?
+        ) -> Bool {
+            ReferenceStateDelta(components: [.spawn: spawn.erased], cell: location)
+                .spawn(standingIn: location, worldspace: worldspace) != nil
+        }
         let spawn = Self.spawn(worldspace: "Tamriel")
-        #expect(spawn.lands(in: Self.cell, worldspace: "tamriel"))
-        #expect(!spawn.lands(in: Self.cell, worldspace: "WhiterunWorld"))
-        #expect(!spawn.lands(in: Self.interior, worldspace: nil))
-        #expect(Self.spawn().lands(in: Self.cell, worldspace: "WhiterunWorld"))
+        #expect(stands(spawn, in: Self.cell, "tamriel"))
+        #expect(!stands(spawn, in: Self.cell, "WhiterunWorld"))
+        #expect(!stands(spawn, in: Self.interior, nil))
+        #expect(stands(Self.spawn(), in: Self.cell, "WhiterunWorld"))
     }
 
     /// An object with no cell is not in the world, so the decoder refuses to
