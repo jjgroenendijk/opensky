@@ -74,6 +74,16 @@ struct CombatMagicAdapterTests {
         #expect(read.voice == CombatVoice())
     }
 
+    /// The conditions of an effect record are asked about any object, or about none.
+    @Test func effectConditionsAreAskedAboutAnyObject() {
+        let magic: any CombatMagicPort = adapter.magic
+        #expect(!magic.holds(ConditionList(), subject: nil, target: .player))
+        host.fakeMagic.npcSources.holdsConditionsSubjectTargetResult = true
+        #expect(magic.holds(ConditionList(), subject: Self.foe, target: nil))
+        #expect(host.fakeMagic.npcSources.holdsConditionsSubjectTargetCalls.map(\.subject)
+            == [nil, Self.foe])
+    }
+
     @Test func aShoutUnderWayHoldsTheVoice() throws {
         _ = caster()
         let magic: any CombatMagicPort = adapter.magic

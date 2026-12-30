@@ -33,4 +33,20 @@ struct ScriptLogDiskTests {
         )
         #expect(names.count == 4)
     }
+
+    /// The game goes on without a log when the folder cannot be made.
+    @Test func aFolderThatCannotBeMadeWritesNothing() throws {
+        #expect(ScriptLogDisk.defaultFolder.path(percentEncoded: false)
+            .hasSuffix("/OpenSky/Logs/Script/"))
+        let file = URL.temporaryDirectory.appending(
+            path: "ScriptLogDiskTests-\(ProcessInfo.processInfo.globallyUniqueString)"
+        )
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data("taken".utf8).write(to: file)
+        let disk = ScriptLogDisk(folder: file)
+        disk.begin(.main, line: "main")
+        disk.append("more", to: .main)
+        disk.finish()
+        #expect(try String(contentsOf: file, encoding: .utf8) == "taken")
+    }
 }

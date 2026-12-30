@@ -15,6 +15,7 @@ import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import OpenSkyWorldTesting
 import simd
 import Testing
 
@@ -111,5 +112,24 @@ struct ScriptSightCheckTests {
         #expect(check.look(from: Self.guardKey, at: .player) == .checked(false))
         runtime.hasInSightResult = true
         #expect(check.look(from: Self.guardKey, at: .player) == .checked(true))
+    }
+
+    /// The player also sees an actor that its own detection check found.
+    @Test func aHiddenActorThatThePlayerDetectsIsSeen() throws {
+        let runtime = FakePerceptionRuntimePort()
+        host.fakePerception.runtime = runtime
+        host.fakeStreamer.collision.sightHitResult = Self.wall
+        let entry = try RuntimeReferenceEntry(
+            key: Self.target, formID: Self.targetID, isPersistent: true,
+            record: .actor(placedActor(position: SIMD3(200, 0, 0)))
+        )
+        host.fakeStreamer.referenceEntryKeyResult = entry
+        references.index = RuntimeReferenceIndex(entries: [entry])
+        let check = ScriptSightCheck(game: host, state: state, bridge: PapyrusWorldStateBridge(
+            worldState: WorldStateStore(), references: references
+        ))
+        #expect(check.look(from: .player, at: Self.target) == .checked(false))
+        runtime.detectsResult = true
+        #expect(check.look(from: .player, at: Self.target) == .checked(true))
     }
 }

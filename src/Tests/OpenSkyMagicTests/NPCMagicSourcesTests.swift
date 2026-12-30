@@ -58,5 +58,11 @@ struct NPCMagicSourcesTests {
     @Test func withoutACasterThereIsNothingToCast() {
         let bare = MagicCoordinator(world: FakeMagicWorld())
         #expect(bare.npcSources.sources(of: Self.mage, heldOnly: false).isEmpty)
+        #expect(!bare.npcSources.holds(ConditionList(), subject: nil, target: nil))
+    }
+
+    @Test func anEmptyConditionListHoldsForAnyObject() throws {
+        let wired = try MagicCoordinatorTests.effectsWired(FakeMagicWorld())
+        #expect(wired.npcSources.holds(ConditionList(), subject: Self.mage.key, target: nil))
     }
 }

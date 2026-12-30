@@ -39,6 +39,8 @@ struct CombatWorldForwardTests {
         #expect(part.combatMovesSideways(Self.foe))
         part.faceCombatWalk(of: Self.foe, on: Self.far)
         #expect(part.combatHalfSide(of: Self.foe) == nil)
+        #expect(part.combatPathAhead(of: Self.foe).isEmpty)
+        #expect(part.combatSideRunSpeeds(of: Self.foe) == nil)
         #expect(part.combatAttackClips(of: Self.foe, right: .handToHand, left: .handToHand) == nil)
         #expect(part.combatLeftHandIsEmpty(Self.foe))
     }

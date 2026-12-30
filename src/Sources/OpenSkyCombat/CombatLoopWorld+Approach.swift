@@ -98,10 +98,6 @@ extension CombatLoopWorld {
         combatPathPoint(of: key).map { [$0] } ?? []
     }
 
-    public func combatSideRunSpeeds(of _: ReferenceKey) -> CombatSideSpeeds? {
-        nil
-    }
-
     public func combatMovesSideways(_: ReferenceKey) -> Bool {
         true
     }

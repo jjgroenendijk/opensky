@@ -62,6 +62,7 @@ struct PerceptionCoordinatorTests {
     @Test func noRuntimeRunsWithoutSettings() {
         let coordinator = PerceptionCoordinator(world: FakePerceptionSessionWorld(), settings: nil)
         #expect(coordinator.runtime == nil)
+        #expect(coordinator.perceptionDistantPairs().isEmpty)
         #expect(coordinator.perceptionLines(for: PerceptionFixture.guardKey).isEmpty)
     }
 
