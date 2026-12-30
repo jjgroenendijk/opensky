@@ -132,8 +132,9 @@ the player's position when the dragon is injured.
 | Number | Value | Source |
 | --- | --- | --- |
 | Cruise speed | 7,400 units/s | `Dragon_Flying_MT` forward run speed (`MOVT` `SPED`), the `TargetSpeed` with no path gait, for a dragon with a graph |
-| Turn rate in flight | π/2 rad/s | `Dragon_Flying_MT` rotate in place; `fFlyingActorDefaultTurningSpeed` agrees |
-| Turn rate in a hover | π/4 rad/s | `Dragon_Hovering_MT` rotate in place |
+| Speed on a package path | 2,000 units/s | A package path always has a gait. It is walk, unless the package or an earlier order set run |
+| Turn rate in flight | $`\pi / 2`$ rad/s | `Dragon_Flying_MT` rotate in place; `fFlyingActorDefaultTurningSpeed` agrees |
+| Turn rate in a hover | $`\pi / 4`$ rad/s | `Dragon_Hovering_MT` rotate in place |
 | Take-off time | 5 s | Length of the clip `mttakeoff45.hkx` |
 | Arrival radius at a perch | 50 | `fAIMarkerDestinationRadius`; 25 without the setting |
 | Orbit distance | 4,000 | `fCombatOrbitDistance`; 6,000 without the setting |
@@ -190,11 +191,12 @@ smoothed before it is written:
 | `Direction` | The heading of travel against the facing, 0 to 1 |
 | `TimeDelta` | The frame time |
 
-In flight `TargetSpeed` comes from the movement type's forward speeds and the path gait g. With
-no gait it is the forward run speed, 7,400 for `Dragon_Flying_MT`. With a gait it is g × walk
-speed for g ≤ 1, a blend from walk to run for 1 < g ≤ 2, and (g − 1) × run above 2. The speed
-along the flight curve is the actor's movement speed: the graph's `Speed` × the actor scale when
-the graph sets `bSpeedSynced`, else what the movement controller works out.
+In flight `TargetSpeed` comes from the movement type's forward speeds and the path gait $`g`$.
+With no gait it is the forward run speed $`v_\text{run}`$, 7,400 for `Dragon_Flying_MT`. With a gait
+it is $`g \cdot v_\text{walk}`$ for $`g \le 1`$, a blend from walk to run for $`1 < g \le 2`$, and
+$`(g - 1) \cdot v_\text{run}`$ above 2. The speed along the flight curve is the actor's movement
+speed: the graph's `Speed` times the actor scale when the graph sets `bSpeedSynced`, else what the
+movement controller works out.
 
 In every flight state except 0 (not flying) and 5, the game also writes `MovementDirection`, the
 unit vector of the current velocity. The program never writes `MoveDirZ`. The graph works it out
@@ -206,10 +208,12 @@ other case `HasTweenSpeed` is false.
 The graph then sets, from those values:
 
 - the target speed, `TargetSpeed` kept between 0 and a top speed that falls as
-  `|TurnDelta| + |PitchDelta|` grows; within 2,048 units of a landing it takes the tween speed;
+  $`|\text{TurnDelta}| + |\text{PitchDelta}|`$ grows, evenly from 7,500 to 2,500 between 0 and 25
+  degrees per second, so a dragon at walk speed never slows in a turn; within 2,048 units of a
+  landing it takes the tween speed;
 - the speed, moved toward the target by the graph's acceleration and deceleration, less a drag
-  of `0.5 × Speed² × Drag × 0.00001` per second; flap, glide, or feather follows from how the
-  speed compares with the target;
+  of $`0.5 \cdot \text{Speed}^2 \cdot \text{Drag} \cdot 0.00001`$ per second; flap, glide, or
+  feather follows from how the speed compares with the target;
 - the bank, a blend of the bank clips by a smoothed `TurnDelta`; and the spine twist, by a
   smoothed `PitchDelta` kept within ±25.
 
@@ -225,15 +229,16 @@ and the body moves by its own speed along its own facing.
 The curve is one Bezier curve over all of its control points, at most 8:
 
 1. the dragon's position;
-2. a lead point, `2 × radius` ahead along its forward direction, so the curve leaves along the
-   heading. The radius is the race's flight radius times the actor's scale
+2. a lead point, $`2r`$ ahead along its forward direction, so the curve leaves along the
+   heading. The radius $`r`$ is the race's flight radius times the actor's scale
    ([race data](../formats/race-data.md));
 3. at most 6 next points of the path. A curve stops at the path's goal, so it never runs on
    into the point past it.
 
 The curve is measured at 256 even steps, and a distance along it is looked up in that table. Each
 frame the distance grows by speed times frame time. The chord of the curve at that distance gives
-the wanted heading, `atan2(x, y)`, and the wanted pitch, `-atan2(z, flat length)`, with roll 0.
+the wanted heading, $`\operatorname{atan2}(x, y)`$, and the wanted pitch,
+$`-\operatorname{atan2}(z, \sqrt{x^2 + y^2})`$, with roll 0.
 A new curve is built only when the dragon has flown the whole length of the old one, from where it
 is then, with the next points. A path is complete when the dragon has flown the whole curve that
 ends on its last point. The follower itself has no arrival radius, never fails a path, and never
@@ -242,27 +247,32 @@ as a patrol does ([package flight](dragon-package-flight.md#patrol)). A dragon t
 last point and gets no new path keeps its last direction, its pitch included.
 
 A path to a patrol marker and an orbit path get the same curve points as a landing path: steps of
-2r, with one more point 2r past the end of the whole path ([path to the approach
+$`2r`$, with one more point $`2r`$ past the end of the whole path ([path to the approach
 point](dragon-landing.md#path-to-the-approach-point)).
 
 The orientation turns toward the wanted one along the shortest arc by the fraction
-`min(speed / top speed, 1) × 9 × frame time`, at most 1. So it closes in at 9 per second at
-full speed. The turn rate is capped by the movement type's turn-in-place speed; only an actor
-without one uses `fFlyingActorDefaultTurningSpeed` in flight. In phases 1 to 4 the character
-controller flies; in phases 0 and 5 it walks, so a perched dragon stands on the perch's collision.
+
+```math
+\min\left(\min\left(\frac{v}{v_\text{top}},\ 1\right) \cdot 9 \cdot \Delta t,\ 1\right)
+```
+
+So it closes in at 9 per second at full speed, and at about 2.4 per second at walk speed. The turn
+rate is capped by the movement type's turn-in-place speed; only an actor without one uses
+`fFlyingActorDefaultTurningSpeed` in flight. In phases 1 to 4 the character controller flies; in
+phases 0 and 5 it walks, so a perched dragon stands on the perch's collision.
 
 A path's goal is raised to at least the highest ground or obstacle at the goal plus the radius.
-An orbit path puts its points on a circle round the centre. For an orbit radius R and a flight
-radius r (the flight radius × the scale):
+An orbit path puts its points on a circle round the centre. For an orbit radius $`R`$ and the
+flight radius $`r`$:
 
-- There are n = max(3, ceil(R / r)) angles. They start from the dragon's own heading at the moment
-  the path is built, and go clockwise as seen from above. The path keeps every second point: the
-  1st, the 3rd, the 5th, and so on.
-- Each point's height is the higher of the centre's height and the ground + r. Then every point
-  is raised to at least the mean height of all n points.
-- When the dragon is farther than R + 2r from the centre, the path starts at the nearest point
-  farther than 3r from the dragon. Otherwise it starts at the point with the smallest turn among
-  the points farther than 3r. These distances are flat, without the height.
+- There are $`n = \max(3, \lceil R / r \rceil)`$ angles. They start from the dragon's own heading at
+  the moment the path is built, and go clockwise as seen from above. The path keeps every second
+  point: the 1st, the 3rd, the 5th, and so on.
+- Each point's height is the higher of the centre's height and the ground + $`r`$. Then every
+  point is raised to at least the mean height of all $`n`$ points.
+- When the dragon is farther than $`R + 2r`$ from the centre, the path starts at the nearest
+  point farther than $`3r`$ from the dragon. Otherwise it starts at the point with the smallest turn
+  among the points farther than $`3r`$. These distances are flat, without the height.
 - The points follow each other clockwise. The order reverses, near and far, when the turn from the
   dragon's heading to the first point is negative, to the left.
 - At the High and Middle-high levels each kept point is a goal of its own, so the dragon flies a
@@ -270,13 +280,13 @@ radius r (the flight radius × the scale):
   the lower levels an orbit flies no circle ([without 3D](dragon-package-flight.md#without-3d)).
 - The path ends at its last kept point, so the circle is not closed.
 
-Example: R = 3,000 and r = 1,000 give 3 angles, 120° apart, and 2 points, at 0° and 240° from the
-dragon's heading.
+Example: $`R = 3{,}000`$ and $`r = 1{,}000`$ give 3 angles, 120° apart, and 2 points, at 0° and 240°
+from the dragon's heading.
 
 The radius and the height of an Orbit package are on the [package flight
-page](dragon-package-flight.md#orbit). When the player's mount is farther than √2 × the largest
-radius from the centre, its path also moves sideways toward lower ground, and its extra height is
-drawn from two INI values, 200 (lowest) and 400 (highest). No other path does this.
+page](dragon-package-flight.md#orbit). When the player's mount is farther than $`\sqrt{2}`$ times
+the largest radius from the centre, its path also moves sideways toward lower ground, and its extra
+height is drawn from two INI values, 200 (lowest) and 400 (highest). No other path does this.
 
 ```mermaid
 flowchart TD

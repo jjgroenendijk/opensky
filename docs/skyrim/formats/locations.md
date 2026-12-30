@@ -33,9 +33,8 @@ References: UESP [LCTN](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LCTN
 
 The game resolves `MNAM` and `NAM0` to references at load and keeps `RNAM` as a float. When
 `NAM0` does not resolve, the game clears the world marker instead, and `NAM0` keeps its raw
-FormID. No code in the game program is known to read the world marker, its radius, or the horse
-marker while it runs. Fast travel, the map, the Papyrus `Location` script, the story manager,
-and encounter zones were checked.
+FormID. The player's last ridden horse goes to the horse marker on a fast travel, at an automatic
+door, and on an arrest ([travel on a mount](../world/mount-travel.md#the-last-ridden-horse)).
 
 `LCRT` has the same shape as `KYWD`: an optional `EDID` and an editor-only `CNAM`. See
 [keywords](keywords.md).

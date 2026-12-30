@@ -67,9 +67,9 @@ After the pass, the cruise start is left out when a take-off path is under way. 
 the movement path, not phase 1. Nothing tests `SetAllowFlying`, an injury, a death, a rider, the
 height, the package, or the distance. A dragon on the ground, in phase 0, is left alone.
 
-A save restores the phases as they were and makes no cruise start, with one exception: a cruise start
-that was still due when the game was saved runs after the load. The game does not remember an earlier
-cruise start, so a dragon whose 3D is attached again later gets another one.
+A save restores the phases as they were and makes no cruise start, with one exception: a cruise
+start that was still due when the game was saved runs after the load. The game does not remember an
+earlier cruise start, so a dragon whose 3D is attached again later gets another one.
 
 A save also keeps the patrol: the list of markers, the present marker, the direction, the wait time,
 and the step. After a load the dragon goes on from its saved place to the marker it was flying to.
@@ -93,8 +93,8 @@ flowchart TD
 The rules for a Sky Marker at the High and Middle-high levels:
 
 - Each marker gets its own path, and the path goes to the marker itself. It has no circle, and
-  the marker's heading does not matter. A marker lower than the highest stored height there + r
-  is raised to that height. r is the race's flight radius times the scale.
+  the marker's heading does not matter. A marker lower than the highest stored height there + $`r`$
+  is raised to that height. $`r`$ is the race's flight radius times the scale.
 - The marker is reached when the dragon is within the patrol radius, flat, and at most 180 above
   or below it. A radius of 0 counts as 35. It is also reached when the whole curve to it is
   flown.
@@ -107,6 +107,11 @@ The rules for a Sky Marker at the High and Middle-high levels:
   sent once. The step goes on: it asks for a path to the last marker again, and tests it again.
   So the dragon keeps cruising and steers back to that marker until another package gives an
   order.
+- A repeatable patrol with one marker never ends. When the dragon reaches the marker, the same
+  marker is the next one, and a new path to it is asked for at once. The dragon passes the marker,
+  turns, and comes back.
+- The speed is walk unless the package's preferred-speed flag is set. The speed named in the package
+  does not count without that flag. An orbit step sets no speed; it keeps the one the dragon had.
 
 Example: Alduin's second marker is 1,461 lower than the first. He is inside the flat radius of
 2,048 long before he is within 180 of its height, so the height decides when he reaches it.
@@ -137,13 +142,13 @@ tests of a [landing path](dragon-landing.md#path-to-the-approach-point):
   the circle point, so its first step goes straight on.
 - The away steps, the steps that come no closer, and the speed start again for each leg.
 - A leg that gives up becomes one point straight ahead. The next leg is built normally.
-- Only the last point has one more point 2r past it, at least r above the ground.
+- Only the last point has one more point $`2r`$ past it, at least $`r`$ above the ground.
 
-Example: R = 4,000 and r = 400, over flat ground at one height. The centre is at (0, 0). The dragon
-is at (1000, −10000), faces north (+y), and flies at 2,000. A step is 800 long and turns at most
-36°. There are 10 angles, and the kept ones are 0°, 72°, 144°, 216°, and 288°. The dragon is about
-10,050 from the centre, more than R + 2r = 4,800, so the nearest point comes first: 144°. It lies to
-the right, so the order stays clockwise.
+Example: $`R = 4{,}000`$ and $`r = 400`$, over flat ground at one height. The centre is at (0, 0).
+The dragon is at (1000, −10000), faces north (+y), and flies at 2,000. A step is 800 long and turns
+at most 36°. There are 10 angles, and the kept ones are 0°, 72°, 144°, 216°, and 288°. The dragon is
+about 10,050 from the centre, more than $`R + 2r = 4{,}800`$, so the nearest point comes first:
+144°. It lies to the right, so the order stays clockwise.
 
 | Leg | Point of the circle | Curve points before it | Heading there |
 | --- | --- | --- | --- |
