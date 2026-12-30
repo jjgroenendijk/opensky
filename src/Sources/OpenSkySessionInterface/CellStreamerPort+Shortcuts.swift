@@ -131,6 +131,10 @@ extension CellStreamerPort {
         residents.scriptActivate(target, defaultProcessingOnly: defaultProcessingOnly)
     }
 
+    public func scriptUse(actor: ReferenceKey, defaultProcessingOnly: Bool) -> Bool? {
+        residents.scriptUse(actor: actor, defaultProcessingOnly: defaultProcessingOnly)
+    }
+
     public func appearanceSkipReasons(forActor formID: FormID) -> [String] {
         residents.appearanceSkipReasons(forActor: formID)
     }

@@ -376,6 +376,8 @@ extension CellStreamer {
         let streamer: CellStreamer
         /// The player pressed the use key, so a refusal is reported as a failed press.
         var isPress = false
+        /// The actor `target` names. Nil for an object, which can be a talking activator.
+        var speaker: ReferenceKey?
     }
 
     /// Ground, water, and collision queries against the resident cells.

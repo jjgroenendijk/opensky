@@ -138,13 +138,16 @@ struct ScriptGameNativesTests {
             .referenceEntry(objectID: 0x20)
         #expect(natives.playerActivate?(Self.actor, true) == nil)
         #expect(natives.activationKind?(Self.actor) == .other)
+        host.fakeStreamer.residents.scriptUseResult = true
+        #expect(natives.playerActivate?(Self.actor, false) == true)
         host.fakeStreamer.residents.residentInteractionResult = PlacedInteraction(
             reference: FormID(0x20), base: FormID(0x700), position: .zero, name: "Lever",
             action: .activate, actionLabel: "Activate", sounds: nil
         )
         host.fakeStreamer.residents.scriptActivateResult = true
         #expect(natives.playerActivate?(Self.actor, true) == true)
-        let call = try #require(host.fakeStreamer.residents.scriptActivateCalls.first)
+        let call = try #require(host.fakeStreamer.residents
+            .scriptActivateCalls.first)
         #expect(call.target.interaction.reference == FormID(0x20))
         #expect(call.defaultProcessingOnly)
     }

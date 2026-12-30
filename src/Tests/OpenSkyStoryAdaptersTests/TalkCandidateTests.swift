@@ -76,6 +76,16 @@ struct TalkCandidateTests {
         #expect(adapter.speakers.talkCandidates(along: ray).first?.isRefused == true)
     }
 
+    /// A script's use names the actor itself, however far away it stands.
+    @Test func aScriptsUseFindsTheActorWithoutARay() throws {
+        #expect(adapter.speakers.talkCandidate(Self.speaker) == nil)
+        try placeSpeaker(isDead: true)
+        let found = try #require(adapter.speakers.talkCandidate(Self.speaker))
+        #expect(found.reference == FormID(0x41) && found.isDead && !found.isRefused)
+        host.fakeMountWorld.riddenMount = Self.speaker
+        #expect(adapter.speakers.talkCandidate(Self.speaker) == nil)
+    }
+
     /// The candidate brings its drawn meshes at the place it stands, for the length of the ray.
     @Test func aDrawnActorBringsItsMeshes() throws {
         try placeSpeaker(isDead: false)

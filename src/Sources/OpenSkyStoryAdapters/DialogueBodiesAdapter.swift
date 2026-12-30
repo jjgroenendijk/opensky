@@ -30,6 +30,11 @@ struct DialogueBodiesAdapter {
         return TalkTargetPicker.mayReach(actor.feet, along: ray, size: half * actor.scale)
     }
 
+    /// The actor's furniture disables activation.
+    func refusesUse(of actor: ReferenceKey) -> Bool {
+        game.furniture.occupancies[actor]?.seat.seat.rules.disablesActivation == true
+    }
+
     /// The pick does not meet the hit bodies of a living actor whose race keeps them away
     /// from controllers (`race`).
     func fill(
@@ -40,8 +45,6 @@ struct DialogueBodiesAdapter {
         candidate.bodyParts = longBodyParts(of: actor)
         let avoidsPick = race?.flags.contains(.bodyAvoidsControllers) == true && !actor.isDead
         candidate.hitBodies = avoidsPick ? [] : game.ragdollWorld.hitBodies(of: actor.key)
-        candidate.isRefused = game.furniture.occupancies[actor.key]?.seat.seat.rules
-            .disablesActivation == true
         candidate.isOffItsController = actor.isDead
             || game.furniture.occupancies[actor.key] != nil
     }

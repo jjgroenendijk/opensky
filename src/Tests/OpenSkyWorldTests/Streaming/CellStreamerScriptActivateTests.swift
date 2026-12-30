@@ -3,6 +3,7 @@
 
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPlayer
 @testable import OpenSkyWorld
 import OpenSkyWorldFixtures
 import OpenSkyWorldInterface
@@ -30,6 +31,27 @@ struct CellStreamerScriptActivateTests {
         #expect(events.isEmpty)
         #expect(streamer.residents.scriptActivate(target, defaultProcessingOnly: true))
         #expect(events == [true])
+    }
+
+    /// The actor the script names talks, not the one under the crosshair.
+    @Test func aScriptsUseOfAnActorOpensItsTalk() {
+        let actor = ReferenceKey.generated(4)
+        var talks: [ReferenceKey] = []
+        streamer.talk.activations.register(.log) { talks.append($0.speaker) }
+        #expect(streamer.residents
+            .scriptUse(actor: actor, defaultProcessingOnly: false) == nil)
+        var candidate = TalkCandidate(
+            key: actor, reference: FormID(0x41), base: FormID(0x40), feet: .zero, name: "Horse"
+        )
+        streamer.talk.candidate = { $0 == actor ? candidate : nil }
+        streamer.talk.speaker = .generated(5)
+        #expect(streamer.residents
+            .scriptUse(actor: actor, defaultProcessingOnly: false) == true)
+        #expect(talks == [actor])
+        candidate.isRefused = true
+        #expect(streamer.residents
+            .scriptUse(actor: actor, defaultProcessingOnly: false) == false)
+        #expect(talks == [actor])
     }
 
     /// Only the use key reports a failed press, not a script.

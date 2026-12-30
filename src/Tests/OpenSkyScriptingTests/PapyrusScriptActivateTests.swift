@@ -114,6 +114,14 @@ struct PapyrusScriptActivateTests {
         }
     }
 
+    /// The debug command uses the bridge as a script call without the default processing flag.
+    @Test func theBridgeUsesAReferenceAsAScriptDoes() throws {
+        let harness = try Harness(.ordinaryDoor)
+        #expect(harness.bridge.scriptActivate(Self.target, by: Self.actor))
+        #expect(harness.activation(of: Self.target)?.isOpen == true)
+        #expect(harness.notes() == ["onactivate"])
+    }
+
     @Test func anActorOpensAndClosesAnOrdinaryDoorAndItsChildDoor() throws {
         let harness = try Harness(.ordinaryDoor, child: .ordinaryDoor)
         #expect(harness.activate())

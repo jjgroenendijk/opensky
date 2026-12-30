@@ -55,10 +55,11 @@ extension ScriptReferenceBindingsAdapter {
 
     private func fillActivation(_ hooks: inout PapyrusGameNatives) {
         hooks.playerActivate = { [weak game = self.game] key, defaultOnly in
-            guard
-                let game, let reference = game.streamer.referenceEntry(key: key)?.formID,
-                let interaction = game.streamer.residentInteraction(reference: reference)
+            guard let game, let reference = game.streamer.referenceEntry(key: key)?.formID
             else { return nil }
+            guard let interaction = game.streamer.residentInteraction(reference: reference) else {
+                return game.streamer.scriptUse(actor: key, defaultProcessingOnly: defaultOnly)
+            }
             let target = InteractionTarget(
                 interaction: interaction, hitPosition: interaction.position, distance: 0
             )

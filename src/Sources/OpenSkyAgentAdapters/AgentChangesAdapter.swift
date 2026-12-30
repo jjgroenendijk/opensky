@@ -272,11 +272,10 @@ extension AgentChangesAdapter {
     ) throws(AgentFailure) -> AgentJSON {
         let key = try reference(text)
         let activator = try reference(activatorText)
-        let outcome = try bridge.activate(key, by: activator, togglesOpen: false)
+        let used = try bridge.scriptActivate(key, by: activator)
         return try [
             "ref": formJSON(key), "by": formJSON(activator),
-            "queuedEvents": .init(outcome.queuedEvents),
-            "cappedByRecursion": .bool(outcome.cappedByRecursion)
+            "used": .bool(used)
         ]
     }
 

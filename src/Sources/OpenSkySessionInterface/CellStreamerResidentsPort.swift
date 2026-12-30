@@ -17,6 +17,8 @@ public protocol CellStreamerResidentsPort {
     func activate(_ target: InteractionTarget, offeringPerkChoices: Bool)
     /// The player's use of `target` from a script. False when it is blocked or refuses.
     func scriptActivate(_ target: InteractionTarget, defaultProcessingOnly: Bool) -> Bool
+    /// The player's use of a resident actor from a script; nil when it is no such actor.
+    func scriptUse(actor: ReferenceKey, defaultProcessingOnly: Bool) -> Bool?
     func appearanceSkipReasons(forActor formID: FormID) -> [String]
     func interactionName(reference: FormID) -> String?
     /// The voice type of a resident talking activator.

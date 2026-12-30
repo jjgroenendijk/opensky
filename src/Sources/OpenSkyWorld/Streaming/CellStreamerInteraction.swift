@@ -118,7 +118,9 @@ extension CellStreamer.ResidentSteps {
         at hit: InteractionRayHit, actors: [TalkCandidate]
     ) -> InteractionTarget? {
         if let actor = actors.first(where: { $0.reference == hit.reference }) {
-            return actor.isRefused ? nil : Self.talkTarget(actor, at: hit)
+            return actor.isRefused ? nil : InteractionTarget(
+                actor: actor, hitPosition: hit.position, distance: hit.distance
+            )
         }
         guard
             let interaction = activeInteraction(reference: hit.reference),
@@ -126,35 +128,6 @@ extension CellStreamer.ResidentSteps {
         else { return nil }
         return InteractionTarget(
             interaction: interaction, hitPosition: hit.position, distance: hit.distance
-        )
-    }
-
-    /// One picked actor as a crosshair target, so HUD prompt, compass and readout read it the
-    /// usual way. No sounds: a greeting is voice, not the base record's activation sound.
-    /// A dead actor is searched, as a container is.
-    private static func talkTarget(
-        _ actor: TalkCandidate, at hit: InteractionRayHit
-    ) -> InteractionTarget {
-        let action: InteractionAction = actor.isDead ? .search : .talk
-        var interaction = PlacedInteraction(
-            reference: actor.reference,
-            base: actor.base,
-            position: actor.feet,
-            name: actor.name,
-            action: action,
-            actionLabel: actor.actionLabel ?? action.defaultLabel,
-            sounds: nil
-        )
-        interaction.hasLabelOverride = actor.actionLabel != nil
-        interaction.talkOpensPockets = actor.opensPockets
-        interaction.isCorpse = actor.isDead
-        interaction.hidesPrompt = actor.hidesPrompt
-        interaction.fightsPlayer = actor.fightsPlayer
-        interaction.fixedPrompt = actor.fixedPrompt
-        return InteractionTarget(
-            interaction: interaction,
-            hitPosition: hit.position,
-            distance: hit.distance
         )
     }
 
@@ -368,11 +341,13 @@ extension CellStreamer.ResidentSteps {
             streamer.activationGate.onFailedPress?(nil)
             return
         }
-        CellStreamer.Activation(streamer: streamer, isPress: true).activate(interactionTarget)
+        CellStreamer.Activation(
+            streamer: streamer, isPress: true, speaker: streamer.talk.speaker
+        ).activate(interactionTarget)
     }
 
     public func activate(_ target: InteractionTarget, offeringPerkChoices: Bool = true) {
-        CellStreamer.Activation(streamer: streamer)
+        CellStreamer.Activation(streamer: streamer, speaker: streamer.talk.speaker)
             .activate(target, offeringPerkChoices: offeringPerkChoices)
     }
 
@@ -387,6 +362,16 @@ extension CellStreamer.ResidentSteps {
 }
 
 /// The streamer is the app's answer to "what does this reference decode to,
+
+    public func scriptUse(actor: ReferenceKey, defaultProcessingOnly: Bool) -> Bool? {
+        guard let candidate = streamer.talk.candidate?(actor) else { return nil }
+        guard !candidate.isRefused else { return false }
+        let target = InteractionTarget(actor: candidate, hitPosition: candidate.feet, distance: 0)
+        return CellStreamer.Activation(streamer: streamer, speaker: actor)
+            .activate(
+                target, offeringPerkChoices: false, defaultProcessingOnly: defaultProcessingOnly
+            )
+    }
 /// and where is it right now" for the Papyrus world bridge. Only the player's
 /// cell needs a new name here; the other members already existed.
 extension CellStreamer: PapyrusWorldReferenceSource {
@@ -441,7 +426,7 @@ extension CellStreamer.Activation {
             !target.interaction.hidesPrompt,
             let event = TalkActivationEvent(
                 interaction: target.interaction,
-                pickedSpeaker: streamer.talk.speaker,
+                pickedSpeaker: speaker,
                 placedKey: {
                     CellStreamer.ResidentSteps(streamer: streamer)
                         .referenceEntry(formID: target.interaction.reference)?.key
@@ -473,5 +458,30 @@ extension CellStreamer.Activation {
             return interiorScene.doors.first { $0.reference == reference }
         }
         return streamer.composition.door(reference: reference)
+    }
+}
+
+extension InteractionTarget {
+    /// One actor as a crosshair target, so HUD prompt, compass and readout read it the
+    /// usual way. No sounds: a greeting is voice, not the base record's activation sound.
+    /// A dead actor is searched, as a container is.
+    init(actor: TalkCandidate, hitPosition: SIMD3<Float>, distance: Float) {
+        let action: InteractionAction = actor.isDead ? .search : .talk
+        var interaction = PlacedInteraction(
+            reference: actor.reference,
+            base: actor.base,
+            position: actor.feet,
+            name: actor.name,
+            action: action,
+            actionLabel: actor.actionLabel ?? action.defaultLabel,
+            sounds: nil
+        )
+        interaction.hasLabelOverride = actor.actionLabel != nil
+        interaction.talkOpensPockets = actor.opensPockets
+        interaction.isCorpse = actor.isDead
+        interaction.hidesPrompt = actor.hidesPrompt
+        interaction.fightsPlayer = actor.fightsPlayer
+        interaction.fixedPrompt = actor.fixedPrompt
+        self.init(interaction: interaction, hitPosition: hitPosition, distance: distance)
     }
 }

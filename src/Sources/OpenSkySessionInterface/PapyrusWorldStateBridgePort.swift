@@ -19,6 +19,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
         by activator: ReferenceKey,
         togglesOpen: Bool
     ) -> PapyrusActivationOutcome
+    /// `ObjectReference.Activate`. False when the use is refused or blocked.
+    func scriptActivate(_ target: ReferenceKey, by activator: ReferenceKey) -> Bool
     func actorFlags(of key: ReferenceKey, record: ActorBase.Flags?) -> ActorBase.Flags?
     @discardableResult func addSpell(_ spell: ReferenceKey, to actor: ReferenceKey) -> Bool
     @discardableResult func equipSpell(

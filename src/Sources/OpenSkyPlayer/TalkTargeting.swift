@@ -25,6 +25,8 @@ public struct TalkTargetingSeam {
     /// rest. A seam, because who is worth talking to depends on death, hostility, and
     /// world state the app owns, not on streaming. Nil in a session that never wired it.
     public var candidateSource: ((InteractionRay) -> [TalkCandidate])?
+    /// What a script's use of one resident actor is, without the shapes a ray needs.
+    public var candidate: ((ReferenceKey) -> TalkCandidate?)?
     /// Fires when the use key activates a Talk target, in `TalkActivationStep` order.
     public let activations = FrameSchedule<TalkActivationStep, TalkActivationEvent>()
     /// The actor the current interaction target names, retained from the pick
