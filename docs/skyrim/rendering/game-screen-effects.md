@@ -116,17 +116,13 @@ The lit shader writes a reflection mask per pixel into a channel of the normal t
 - The trace writes 0 when the mask is below 0.00001, the reflected ray points towards the camera
   or backwards in view space, the ray moves down the screen, its depth gets smaller, or nothing
   is hit [confirmed].
-- Colour: `a x second input at the hit + first input at the hit`. The first input is the lit
-  scene. `a` is 1, an INI default. The second input is another frame target, [not found].
+- Colour: `a x blended layer at the hit + lit scene at the hit`. `a` is 1, an INI
+  default. The blended layer is last frame's blended surfaces, read with no motion correction
+  [likely].
 - Weight: `(1 - screen distance x 2.5) x mask x (1 - min(2 |hit uv - 0.5|, 1)^2)`. 2.5 is
   1 / 0.4, so the weight is 0 at the end of the ray [confirmed].
 
-### History
-
-The result blends with the last frame's, read through the motion vectors, by
-`(0.95 - 0.85 x mask) x clamp(250 x (z - near) / (far - near), 0.1, 0.95) x c` [confirmed]. The
-blend is used only when the history alpha is 1 and the reprojected point is on screen; otherwise
-the new value stays. A debug switch fixes the weight at 0.95.
+The trace keeps no history. [Water](water.md#blend-with-last-frame) does.
 
 ### Joining the frame
 

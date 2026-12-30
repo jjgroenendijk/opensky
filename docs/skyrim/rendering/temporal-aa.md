@@ -123,10 +123,29 @@ from this frame's 3×3 pixels and only the luma is kept, a fade leaves no colour
 place the game itself can trail is a thin, high-contrast detail, such as a branch against the sky,
 seen from a cart at a steady speed: its count can build up the 0.99 weight with no clamp.
 
-Motion vectors are written per pixel into a two-channel half-float target. A rigid object uses last
-frame's object transform and last frame's eye position, so a moving object gets its own motion.
-The tree leaf shader also gets last frame's clock, and the grass shader last frame's wave time.
-Some geometry types use the camera's motion only.
+## Motion vectors
+
+Motion vectors are written per pixel into a two-channel half-float target. A vector is last frame's
+place minus this frame's place, in texture units from 0 to 1, and holds no jitter. The game writes
+them with TAA off too, because the [ambient occlusion](ambient-occlusion.md#blend-with-last-frame),
+[indirect light](post-effects.md#indirect-light), and
+[volumetric light](post-effects.md#volumetric-light) read them.
+
+| Drawn thing | Motion |
+| --- | --- |
+| Actors and worn gear | Their own, from last frame's bones; a face morph adds none |
+| Held weapons, moving objects | Their own, from last frame's transform |
+| Trees and grass in the wind | Their own, from last frame's wind clock |
+| Water surface | Its own |
+| Sky | The camera's turn |
+| LOD terrain and LOD objects | The camera's only |
+| Distant tree LOD | The camera's only |
+| Decals, particles, and other blended surfaces | None; the surface below keeps its motion |
+| First-person arms | Their own, drawn after the occlusion |
+
+A face takes this frame's morph with last frame's bones. So talking and blinking give no motion.
+
+The arms draw late, so while the occlusion runs, their pixels likely still hold last frame's motion.
 
 ## Order in the frame
 
