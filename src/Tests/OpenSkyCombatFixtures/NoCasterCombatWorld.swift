@@ -17,6 +17,10 @@ public protocol NoCasterCombatWorld: StillCombatWorld {}
 public protocol StillCombatWorld: CombatLoopWorld, NoSurfaceWorld {}
 
 extension StillCombatWorld {
+    public func combatSideRunSpeeds(of _: ReferenceKey) -> CombatSideSpeeds? {
+        nil
+    }
+
     public var combatPeace: any CombatPeaceWorld {
         NoCombatPeace()
     }

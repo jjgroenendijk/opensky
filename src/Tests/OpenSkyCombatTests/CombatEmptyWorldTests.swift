@@ -70,6 +70,7 @@ struct CombatEmptyWorldTests {
         #expect(groups.place(of: .player, for: Self.foe) == CombatTargetPlace())
         #expect(!groups.shareSpecialCombat(Self.foe, Self.ally))
         #expect(!groups.isAngry(Self.foe))
+        #expect(!groups.staysInFight(Self.foe))
     }
 
     @Test func noDoorLeadsOut() {

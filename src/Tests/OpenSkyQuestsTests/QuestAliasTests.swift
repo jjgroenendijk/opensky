@@ -88,6 +88,9 @@ struct QuestAliasTests {
         #expect(table.reference(forAlias: 0) == key(0x0500))
         #expect(table.reference(forAlias: 1) == key(0x0501))
         #expect(quests.aliasReference(alias: 0, in: quest) == key(0x0500))
+        let names = quests.aliasResolution().names(alias: 1, questKey: key(0x0100))
+        #expect(names.alias == "Book")
+        #expect(names.quest == "MGRArniel01")
         // Filling is a world-state write like any other, so it is journalled.
         #expect(store.journalEntries.contains { $0.kind == .questAliases })
     }

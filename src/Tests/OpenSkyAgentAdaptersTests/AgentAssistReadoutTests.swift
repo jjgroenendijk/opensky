@@ -65,7 +65,6 @@ struct AgentAssistReadoutTests {
         #expect(reply.value(atPath: "magic.0.use") == .string("ward"))
         #expect(reply.value(atPath: "magic.0.casting") == .bool(true))
         #expect(reply.value(atPath: "danger.watches.0.dodges") == .init(2))
-        #expect(reply.value(atPath: "danger.threats") == .array([]))
         #expect(reply.value(atPath: "autoAim") == .null)
         #expect(reply.value(atPath: "magnetism") == .null, "no session runs")
         #expect(reply.value(atPath: "hitReactions.0.largeRecoil") == .bool(false))
@@ -162,5 +161,19 @@ struct AgentAssistReadoutTests {
         #expect(reply.value(atPath: "lastKillCamCheck.chance") == .init(Float(50)))
         #expect(reply.value(atPath: "lastKillCamCheck.roll") == .init(Float(31)))
         #expect(reply.value(atPath: "lastKillCamCheck.plays") == .bool(true))
+    }
+
+    @Test func eachThreatNamesItsShotOrItsReference() throws {
+        var readout = CombatAssistReadout()
+        readout.threats = [.shot(7), .flame(.generated(2)), .object(.generated(3))].map { id in
+            DangerThreat(id: id, position: .zero, velocity: .zero, damage: 10, radius: 0)
+        }
+        host.fakeCombat.assistReadoutValue = readout
+        let reply = try world.query(.assist)
+        #expect(reply.value(atPath: "danger.threats.0.id") == .init(7))
+        #expect(reply.value(atPath: "danger.threats.1.id")
+            == .string(ReferenceKey.generated(2).description))
+        #expect(reply.value(atPath: "danger.threats.2.id")
+            == .string(ReferenceKey.generated(3).description))
     }
 }

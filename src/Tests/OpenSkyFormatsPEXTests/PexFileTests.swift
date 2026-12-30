@@ -74,6 +74,15 @@ struct PexFileTests {
         ])
     }
 
+    @Test("names the source line of an instruction, without regard to case")
+    func namesSourceLines() throws {
+        let debug = try #require(PexDecoder.file(from: PexFixture.file()).debugInfo)
+        let place = PexFunctionPlace(state: "STATE", name: "Function")
+        #expect(debug.line(of: 3, in: place, object: "fixtureobject") == 4)
+        #expect(debug.line(of: 36, in: place, object: "FixtureObject") == nil)
+        #expect(debug.line(of: 3, in: place, object: "Other") == nil)
+    }
+
     @Test("decodes every Skyrim instruction encoding")
     func decodesEveryInstruction() throws {
         let file = try PexDecoder.file(from: PexFixture.file())

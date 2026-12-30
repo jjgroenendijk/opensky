@@ -17,6 +17,7 @@ import Testing
 @MainActor
 struct CellStreamerMovingPartTests {
     private static let gate = FormID(0x20)
+    private static let platform = FormID(0x21)
 
     private static func moved(_ offset: SIMD3<Float>) -> float4x4 {
         MatrixMath.placement(position: offset, rotation: .zero, scale: 1)
@@ -30,7 +31,19 @@ struct CellStreamerMovingPartTests {
     }
 
     /// A gate at x 100 with one leaf, and two walls behind each other at x 300 and 400.
-    private static func streamer() -> CellStreamer {
+    /// `platformAt` adds a platform that a script can move.
+    private static func streamer(platformAt place: SIMD3<Float>? = nil) -> CellStreamer {
+        let platforms: [StaticCollisionShape] = place.map { place in
+            var shape = box(platform, at: place)
+            shape.keyframed = KeyframedBody(
+                placement: matrix_identity_float4x4, maximumLinearSpeed: 200,
+                maximumAngularSpeed: 10
+            )
+            // An invisible wall does not stop sight.
+            var glass = box(FormID(0x22), at: [215, 0, 0])
+            glass.layer = 27
+            return [glass, shape]
+        } ?? []
         let runner = ManualCellBuildRunner()
         let streamer = CellStreamerFixture.makeStreamer(runner: runner, radius: 0)
         let cell = CellStreamerFixture.coordinate(0, 0)
@@ -38,7 +51,7 @@ struct CellStreamerMovingPartTests {
             location: .exterior(cell),
             staticCollision: CellStreamerFixture.collisionSet(shapes: [
                 box(FormID(0x30), at: [300, 0, 0]), box(FormID(0x31), at: [400, 0, 0])
-            ])
+            ] + platforms)
         )
         scene.doorCollision = [CellDoorCollision(
             reference: gate, placement: moved([100, 0, 0]), fixed: [box(gate, at: [50, 0, 0])],
@@ -80,5 +93,24 @@ struct CellStreamerMovingPartTests {
             collision.nearestHitPastBodies(ray: ray, ignoring: [FormID(0x30)])?.reference
                 == FormID(0x31)
         )
+    }
+
+    /// Sight stops at the first wall that is still in its place, and at a moved platform where
+    /// the script has brought it.
+    @Test func sightFollowsAScriptedMove() throws {
+        let streamer = Self.streamer(platformAt: [250, 0, 0])
+        let ray = try #require(InteractionRay(
+            origin: [200, 0, 0], direction: [1, 0, 0], maximumDistance: 1000
+        ))
+        let collision = streamer.collision
+        #expect(collision.sightHit(ray: ray)?.reference == Self.platform)
+        collision.setScriptedMoves([Self.platform: ScriptedCollisionMove(
+            pose: Self.moved([0, 0, 500]), velocity: .zero, angularVelocity: .zero
+        )])
+        #expect(collision.sightHit(ray: ray)?.reference == FormID(0x30))
+        collision.setScriptedMoves([Self.platform: ScriptedCollisionMove(
+            pose: Self.moved([-30, 0, 0]), velocity: .zero, angularVelocity: .zero
+        )])
+        #expect(collision.sightHit(ray: ray)?.distance == 15)
     }
 }

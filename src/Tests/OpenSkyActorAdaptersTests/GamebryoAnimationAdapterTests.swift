@@ -43,6 +43,7 @@ struct GamebryoAnimationAdapterTests {
             key: Self.lever, formID: FormID(0x4321), isPersistent: false,
             record: .actor(placedActor(position: SIMD3(300, 400, 0)))
         )
+        #expect(objects.referenceKey(of: 0x4321) == Self.lever)
         objects.nodeSequencePassed(textKey: "Enum: HitShader", reference: 0x4321)
         objects.nodeSequencePassed(textKey: "SoundPlay.Thud", reference: 0x4321)
         objects.run([.textKey("enum: hitshader 2", reference: 0x4321)])

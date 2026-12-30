@@ -1,6 +1,7 @@
 // A damaged object that may explode soon is a threat
 // (docs/skyrim/ai/danger-avoidance.md#what-counts-as-a-threat).
 
+import Foundation
 import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
@@ -66,6 +67,11 @@ struct ObjectDangerTests {
         #expect(burns.dangers[Self.barrel]?.secondsLeft == 1)
         adapter.step(1, burns: &burns)
         #expect(burns.dangers.isEmpty)
+    }
+
+    @Test func aWorldWithoutDamageHasNoDangers() {
+        let effects = EffectsWorldAdapter(game: CombatHost(), now: { .distantPast })
+        #expect(effects.objectDangers.isEmpty)
     }
 
     /// Only an object with a body in the world counts.
