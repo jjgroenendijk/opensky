@@ -10,12 +10,13 @@ description: Reverse-engineers and implements a Skyrim SE file format - spec cit
 
 ## 1. Find the source
 
-- A format with a page in `docs/skyrim/formats/` is already cited and confirmed. Trust the page,
-  and go upstream only to extend past it.
-- Otherwise use an open spec: the UESP wiki (read its offline mirror, `consulting-uesp-wikis`
-  skill), xEdit (SSEEdit) `wbDefinitionsTES5.pas`, NifTools `nif.xml`, BSArch notes, the
-  Papyrus docs. Note the exact version or commit you read, because the page cites it.
-- No spec covers it -> do not guess. A guessed byte layout is wrong more often than not.
+- Start with the format's page in `docs/skyrim/formats/`. A field marked `[likely]` is not
+  confirmed yet: check it on the install before you build on it.
+- Otherwise use the source code of a modding tool: xEdit (SSEEdit) `wbDefinitionsTES5.pas`, NifTools
+  `nif.xml`, or BSArch. Note the exact version or commit you read, because the page cites it, and
+  confirm each field on the install. Do not use a wiki (`using-outside-sources`
+  skill).
+- No tool covers it -> do not guess. A guessed byte layout is wrong more often than not.
   Write a probe (`probing-real-game-data` skill), and flag the uncertainty in the page.
 - Before you read or cite a source not listed here, load the `using-outside-sources` skill.
   It says which sources are allowed and what may be taken from them.

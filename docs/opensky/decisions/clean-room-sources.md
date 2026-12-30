@@ -9,9 +9,9 @@ tags: [decision, legal, clean-room, skse]
 
 # Clean-room sources
 
-OpenSky learns what the game does from any lawful source. It never takes code or structure
-that came from the game binary. The `using-outside-sources` skill holds the tiers and the
-workflow. This page holds the reasons.
+OpenSky learns what the game does from the original Skyrim Special Edition, and learns its file
+formats from modding tools too. It never takes code or structure that came from the game binary.
+The `using-outside-sources` skill holds the tiers and the workflow. This page holds the reasons.
 
 Words used on this page:
 
@@ -33,6 +33,17 @@ limits on the information gained:
 
 Copyright protects expression: code, and the structure and naming of that code. It does not
 protect ideas, facts, or behaviour. "A negative perk point count gives 255" is a fact.
+
+## Why public wikis are not used
+
+Public wikis describe Skyrim well enough for players and modders. As a base for an
+engine they have misled OpenSky several times. Some pages held invented details. Others described
+another version, or the 2011 game, which differs from Special Edition.
+
+A wrong page looks the same as a right one, so no new work rests on a wiki.
+
+The source code of a modding tool stays allowed. Such a tool reads and writes the game's real files,
+so an error shows, and each fact is confirmed on the install.
 
 ## Why SKSE internals stay out
 

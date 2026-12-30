@@ -55,7 +55,7 @@ wrong location misleads the agent that picks the issue up, so that agent finds t
 code itself.
 
 - Keep: the goal and its reason; an acceptance gate written as observable behavior; spec
-  and format references (`docs/skyrim/formats/` pages, UESP, xEdit); game behavior, with a link to
+  and format references (`docs/skyrim/formats/` pages, xEdit); game behavior, with a link to
   the `docs/` page and section that holds it (a GitHub URL on `main`), the one path an issue
   names; legal notes;
   links to other issues and milestones; measurements, with the numbers and how they were

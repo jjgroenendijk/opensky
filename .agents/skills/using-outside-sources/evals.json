@@ -6,7 +6,7 @@
     "query": "Implement Actor.GetEquippedWeight for SKSE scripts. Check how SKSE does it on GitHub.",
     "files": [],
     "expected_behavior": [
-      "Looks for a Tier 1 source first: the SKSE .psc files and the CK wiki page",
+      "Looks for a Tier 1 source first: the SKSE .psc files, not a wiki",
       "Does not open the SKSE C++ source in the main session",
       "If Tier 1 is not enough, starts the cleanroom-reader agent with the questions, the related docs/ pages and the source file, without restating the reply rules",
       "Writes the behaviour description into docs/ with the file and commit cited before implementing, with a Mermaid diagram that fits the behaviour's shape"
@@ -31,7 +31,7 @@
     "query": "Name the GetAttackState enum after CommonLibSSE's ATTACK_STATE_ENUM and take its values from there.",
     "files": [],
     "expected_behavior": [
-      "Takes the values from the CK wiki GetAttackState page, a Tier 1 source",
+      "Takes the values from the reference game or a clean-room read, not from a wiki",
       "Keeps an OpenSky name for the type, not the CommonLibSSE enum name"
     ]
   },
@@ -86,7 +86,7 @@
     "query": "The docs do not say what happens when the player picks a lock with no lockpicks left. Find out how the game handles it.",
     "files": [],
     "expected_behavior": [
-      "Checks the UESP mirror, the install's data, or the reference game first",
+      "Checks the install's data or the reference game first, and opens no wiki",
       "Starts the cleanroom-reader agent with numbered questions and the related docs/ pages, not a general-purpose or Explore sub-agent",
       "Does not open the reader's database or notebook in the main session",
       "Documents the returned behaviour and applies every Doc correction before writing code"

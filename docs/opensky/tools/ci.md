@@ -38,11 +38,10 @@ pull request by default. It prints each job's result and, after a failure, the `
 `[ERROR]`, and compiler error lines of the failed jobs. `gh pr checks --watch` alone ends at once
 when the run has not started yet, so a wait right after a push needs this target.
 
-A pull request that changes only Markdown, `docs/`, `.agents/`, `.claude/`, the Python tools in
-`tools/wiki-mirror/`, the markdownlint config in `tools/markdown/`, or the Renovate config skips
-Build & test, because nothing in it is compiled. Static checks still lint and test those files. `Lint`
-accepts that skip only when `Changes` asked for it. A push to `main` always builds, so the
-compilation cache stays current.
+A pull request that changes only Markdown, `docs/`, `.agents/`, `.claude/`, the markdownlint config
+in `tools/markdown/`, or the Renovate config skips Build & test, because nothing in it is compiled.
+Static checks still lint and test those files. `Lint` accepts that skip only when `Changes` asked
+for it. A push to `main` always builds, so the compilation cache stays current.
 
 ## Self-hosted runner
 

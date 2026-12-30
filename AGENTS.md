@@ -25,10 +25,8 @@ Reversing formats is fine. Redistributing Bethesda content or code is not. There
   The exception is a launcher screenshot with no game frame, `docs/images/launcher-*.png`.
 - The game install is read-only input: located at runtime, never bundled, cached into the
   repo, or copied into build output.
-- The offline wiki mirrors are CC BY-SA text by others: they stay in gitignored `.cache/`;
-  cite a page's `url`, never commit the page.
 - About to add a binary blob -> stop, ask. A task that seems to need game data in the repo
-  -> do not; surface the conflict. Gate for rules 1, 4, and 5: `no-game-content.sh`.
+  -> do not; surface the conflict. Gate for the first and third rule: `no-game-content.sh`.
 
 ## Gotchas
 
@@ -130,8 +128,11 @@ slogan fragments, grand headings, and words such as showcase, crucial, and seaml
 
 ## How agents work here
 
-- Confirm Skyrim internals against an open spec or observed data; training data is
-  confidently wrong about byte layouts.
+- What Skyrim does comes from the original game: its files, the running reference game, or a
+  clean-room read. Modding tools such as xEdit and nif.xml help with formats, and each fact is
+  confirmed on the install. Never use a public wiki: they held invented details and facts about the
+  older 2011 game. Training data is confidently wrong too (`using-outside-sources` skill). No
+  answer -> leave it unbuilt, with an open issue.
 - A gap in the area you work on (a shader term, a record field): check the area for more, and
   build them all in the same PR, listed in its body. Its neighbours were usually never built.
 - Each of these becomes its own GitHub issue, and an issue body states intent with no file
@@ -163,6 +164,5 @@ slogan fragments, grand headings, and words such as showcase, crucial, and seaml
 | `developing-cli-commands` | Adding or changing an `openskycli` command, option, or help text |
 | `driving-the-running-game` | Driving the live app with `openskycli game`, or the reference game with `openskycli reference`, or changing `reference/` |
 | `testing-and-verifying` | Running any test, build check, or verification, and before pushing |
-| `consulting-uesp-wikis` | Looking up the Creation Kit or UESP wiki, or syncing their offline copies |
 | `using-outside-sources` | Reading or taking anything from SKSE, CommonLibSSE, xEdit, nif.xml, OpenMW, or another third-party source |
 | `writing-agent-instructions` | Adding, editing, or reviewing an `AGENTS.md`, skill, or memory, or learning a new rule |

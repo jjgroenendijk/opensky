@@ -13,8 +13,8 @@ fi
 
 # Formatters + linters are mandatory (AGENTS.md "Code quality"). jscpd and
 # periphery are the code-health gates (docs/opensky/decisions/code-health-automation.md).
-# uv runs the Python tools and their linter; pandoc converts the wiki mirrors (make sync-wiki ARGS='--site ck', make sync-wiki ARGS='--site uesp').
-for tool in swiftformat swiftlint markdownlint-cli2 shellcheck actionlint jscpd periphery uv pandoc; do
+# uv runs the helper Python scripts.
+for tool in swiftformat swiftlint markdownlint-cli2 shellcheck actionlint jscpd periphery uv; do
   if command -v "$tool" >/dev/null 2>&1; then
     echo "  [ OK ] $tool"
   else

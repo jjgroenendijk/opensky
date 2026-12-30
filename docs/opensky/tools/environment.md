@@ -107,16 +107,10 @@ tool.
 
 ## Upstream spec hosts
 
-Checked 2026-10-20. Read the wikis from the offline mirrors ([offline
-wikis](offline-wikis.md)); `make sync-wiki ARGS='--site ck'` and
-`make sync-wiki ARGS='--site uesp'` keep them current.
+Checked 2026-10-20.
 
 | Host | State | Use instead |
 | --- | --- | --- |
-| `en.uesp.net` pages | WebFetch gets HTTP 403 | The mirror, or `curl -sL -A 'Mozilla/5.0' '<url>'` |
-| `en.uesp.net/w/api.php` | Answers `curl` with JSON, `action=parse` included | Works |
-| `ck.uesp.net/wiki/<Page>`, `skyrimck.uesp.net` | HTTP 403 or a Cloudflare page | The mirror, or `https://ck.uesp.net/w/api.php` |
-| `www.creationkit.com` | A maintenance page for every path, Wayback snapshots included | `ck.uesp.net` |
 | `TES5Edit/TES5Edit` on GitHub | The default branch is `dev-4.1.6`; raw URLs on another branch return 404 | Check with `gh api repos/TES5Edit/TES5Edit` |
 
 For a Papyrus signature, the install's own compiled script is the better source
