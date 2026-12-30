@@ -39,17 +39,34 @@ struct OffscreenProcessLevelTests {
 
     @Test func aPassStaysInsideTheBudgetOnItsFirstFrame() throws {
         let (coordinator, world) = try Fixture.coordinator(packages: [0x102])
-        world.offscreenActorList = Self.actors(25)
+        world.offscreenActorList = Self.actors(3)
+        world.offscreenSpent = 100
+        coordinator.advance()
+        #expect(coordinator.offscreen.registered.count == 1, "Low reads the clock each time")
+        #expect(coordinator.offscreen.turns[.low]?.overBudgetCount == 1)
+        coordinator.advance()
+        #expect(coordinator.offscreen.registered.count == 2)
+        coordinator.advance()
+        #expect(coordinator.offscreen.registered.count == 3)
+        #expect(world.offscreenPathGoals.count == 3, "one path a frame over the budget")
+        #expect(coordinator.offscreen.turns[.low]?.isRunning == false)
+    }
+
+    @Test func theLowLevelGetsTheTimeThatMiddleLowLeaves() throws {
+        let (coordinator, world) = try Fixture.coordinator(packages: [0x102])
+        let actors = Self.actors(14)
+        world.offscreenActorList = actors
+        world.offscreenMiddleLow = Set(actors.prefix(12).map(\.key))
         world.offscreenSpent = 100
         coordinator.advance()
         #expect(coordinator.offscreen.registered.count == 10)
-        #expect(coordinator.offscreen.turn.overBudgetCount == 1)
         coordinator.advance()
-        #expect(coordinator.offscreen.registered.count == 20)
+        #expect(coordinator.offscreen.registered.count == 12, "no time is left for Low")
         coordinator.advance()
-        #expect(coordinator.offscreen.registered.count == 25)
-        #expect(world.offscreenPathGoals.count == 3, "one path a frame over the budget")
-        #expect(!coordinator.offscreen.turn.isRunning)
+        #expect(coordinator.offscreen.registered.count == 13)
+        world.offscreenSpent = 0
+        coordinator.advance()
+        #expect(coordinator.offscreen.registered.count == 14)
     }
 
     /// Middle-low updates every 27 game seconds at the default timescale, Low every 54.

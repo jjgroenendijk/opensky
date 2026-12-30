@@ -109,9 +109,12 @@ struct SneakTrainingTests {
         withExtendedLifetime((world, friend)) {}
     }
 
-    /// In combat the stealth points move the eye, and closing it fully gives 2.5 uses.
+    /// In combat the stealth points move the eye, a still player trains, and closing it fully gives
+    /// 2.5 uses.
     @Test func inCombatTheStealthPointsDecide() {
-        let (runtime, world) = Self.runtime(feet: SIMD3(-2200, 0, 0), inCombat: true)
+        let (runtime, world) = Self.runtime(
+            feet: SIMD3(-2200, 0, 0), gait: nil, inCombat: true
+        )
         world.groups = [PerceptionGroup(
             id: 1, members: [PerceptionFixture.guardKey], targets: [.player]
         )]

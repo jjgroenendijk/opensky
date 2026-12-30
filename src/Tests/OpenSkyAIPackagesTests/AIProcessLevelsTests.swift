@@ -55,11 +55,12 @@ struct AIProcessLevelsTests {
         var turn = AIProcessTurn<Int>()
         turn.begin(Array(0 ..< 25))
         var updated: [Int] = []
-        turn.run(budget: 1, spent: { 2 }, update: { updated.append($0) })
+        turn.run(actorsPerCheck: 10, budget: 1, spent: { 2 }, update: { updated.append($0) })
         #expect(updated.count == 10, "the time is read after every 10 actors")
+        #expect(AIProcessLevel.allCases.map(\.actorsPerCheck) == [10, 10, 10, 1])
         #expect(turn.isRunning)
         #expect(turn.overBudgetCount == 1)
-        turn.run(budget: 1, spent: { 0 }, update: { updated.append($0) })
+        turn.run(actorsPerCheck: 10, budget: 1, spent: { 0 }, update: { updated.append($0) })
         #expect(updated == Array(0 ..< 25))
         #expect(!turn.isRunning)
     }

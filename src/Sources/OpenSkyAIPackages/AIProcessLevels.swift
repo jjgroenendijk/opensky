@@ -15,6 +15,11 @@ nonisolated public enum AIProcessLevel: Int, CaseIterable, Sendable {
         }
     }
 
+    /// How many actors update between two looks at the frame's time budget.
+    public var actorsPerCheck: Int {
+        self == .low ? 1 : 10
+    }
+
     /// Game hours between two updates at `TimeScale` 1. Nil for High: every frame.
     public var updateHours: Double? {
         switch self {
@@ -48,8 +53,6 @@ nonisolated public struct AIProcessFacts: Equatable, Sendable {
 nonisolated public enum AIProcessRule {
     /// 10 exterior cells of 4096 units.
     public static let farDistance: Float = 40960
-    /// The time is checked after this many actors.
-    public static let actorsPerCheck = 10
 
     /// The level for one actor. Nil keeps the level it has: the game leaves an actor
     /// with 3D in a cell that is neither attached nor loaded where it is.
@@ -107,16 +110,16 @@ nonisolated public struct AIProcessTurn<Actor: Hashable & Sendable>: Sendable {
     }
 
     /// Updates actors in turn until the list ends or `spent` passes `budget`. The time
-    /// is read after every 10 actors.
+    /// is read after every `actorsPerCheck` actors.
     public mutating func run(
-        budget: Double, spent: () -> Double, update: (Actor) -> Void
+        actorsPerCheck: Int, budget: Double, spent: () -> Double, update: (Actor) -> Void
     ) {
         var sinceCheck = 0
         while place < waiting.count {
             update(waiting[place])
             place += 1
             sinceCheck += 1
-            guard sinceCheck >= AIProcessRule.actorsPerCheck else { continue }
+            guard sinceCheck >= actorsPerCheck else { continue }
             sinceCheck = 0
             if spent() > budget, place < waiting.count {
                 overBudgetCount += 1

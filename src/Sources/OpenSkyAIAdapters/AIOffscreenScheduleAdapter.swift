@@ -79,6 +79,16 @@ public struct AIOffscreenScheduleAdapter {
         return placed(actor, plugin: plugin)
     }
 
+    /// Where an actor in no loaded cell stands. Nil for a dead or a disabled one.
+    func storedPlace(of actor: ReferenceKey) -> OffscreenPlace? {
+        guard
+            actor != .player,
+            game.worldState.component(ActorDeathState.self, for: actor)?.isDead != true,
+            let plugin = home(of: actor)
+        else { return nil }
+        return placed(actor, plugin: plugin)?.place
+    }
+
     /// The actor where the world state has it, or nil while it is disabled.
     func placed(_ actor: ReferenceKey, plugin: PluginPlacement) -> OffscreenActor? {
         let world = game.worldState

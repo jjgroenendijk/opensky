@@ -42,8 +42,9 @@ final class ProgressionNotices {
         if report.didAdvance {
             storyEvents?.reportStoryEvent(.skillIncrease(skill: report.skill))
             show(texts.skillIncreasedText(skill: skillName, level: Int(report.level)))
-            for _ in 0 ..< max(1, Int(report.level) - Int(report.previousLevel)) {
-                incrementStat("Skill Increases")
+            let level = Int32(report.level)
+            for reached in min(Int32(report.previousLevel) + 1, level) ... level {
+                pending.append(.countSkillIncrease(level: reached))
             }
         }
         if let levelUp = report.levelUp {
