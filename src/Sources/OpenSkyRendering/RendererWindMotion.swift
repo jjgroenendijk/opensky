@@ -44,28 +44,28 @@ extension Renderer {
     func recordWindMotion(
         _ group: DrawGroup, visible: VisibleInstances, uniformOffset: Int, state: ScenePassState
     ) {
-        let motion = group.instances.first?.treeMotion
+        let tree = group.instances.first?.treeMotion
         let leaves = TreeMotion.uniform(
-            motion, windWeighted: group.material.drawState.windWeighted
+            tree, windWeighted: group.material.drawState.windWeighted
         ) != .zero
         let bones = TreeMotion.boneUniforms(
-            motion, movingBones: group.mesh.movingTreeBones
+            tree, movingBones: group.mesh.movingTreeBones
         ) != .still
         guard
-            upscale.collectsMotionDraws, upscale.objectMotionEnabled, let list = state.cullList,
+            motion.frame != nil, motion.objectMotionEnabled, let list = state.cullList,
             group.mesh.billboard == nil, !group.isMoving,
-            group.mesh.isSkinned ? motion != nil && (leaves || bones) : leaves
+            group.mesh.isSkinned ? tree != nil && (leaves || bones) : leaves
         else { return }
-        upscale.windMotionDraws.append(WindMotionDraw(
+        motion.windDraws.append(WindMotionDraw(
             group: group, visible: visible, uniformOffset: uniformOffset,
             alphaTested: list == .alphaTested
         ))
     }
 
     func recordGrassMotion(_ group: GrassDrawGroup, uniformOffset: Int, base: Int, count: Int) {
-        guard upscale.collectsMotionDraws, upscale.objectMotionEnabled else { return }
+        guard motion.frame != nil, motion.objectMotionEnabled else { return }
         let stride = MemoryLayout<InstanceTransform>.stride
-        upscale.grassMotionDraws.append(GrassMotionDraw(
+        motion.grassDraws.append(GrassMotionDraw(
             group: group, uniformOffset: uniformOffset,
             transforms: instanceTransformBuffer.gpuAddress + UInt64(base * stride), count: count
         ))
@@ -73,13 +73,13 @@ extension Renderer {
 
     /// Draws the recorded wind-moved surfaces into the motion target. False when no encoder.
     func encodeWindMotion(
-        _ frame: UpscaleFrame, sceneDepth: any MTLTexture, state: ScenePassState, uniforms: UInt64
+        _ frame: MotionFrame, sceneDepth: any MTLTexture, state: ScenePassState, uniforms: UInt64
     ) -> Bool {
         defer {
-            upscale.windMotionDraws.removeAll(keepingCapacity: true)
-            upscale.grassMotionDraws.removeAll(keepingCapacity: true)
+            motion.windDraws.removeAll(keepingCapacity: true)
+            motion.grassDraws.removeAll(keepingCapacity: true)
         }
-        guard !upscale.windMotionDraws.isEmpty || !upscale.grassMotionDraws.isEmpty else {
+        guard !motion.windDraws.isEmpty || !motion.grassDraws.isEmpty else {
             return true
         }
         guard
@@ -107,7 +107,7 @@ extension Renderer {
 
     private func encodeTreeMotion(_ pass: ScenePassState) {
         let resources = upscale.resources
-        for draw in upscale.windMotionDraws {
+        for draw in motion.windDraws {
             let skinned = draw.group.mesh.isSkinned
             let pipeline = switch (skinned, draw.alphaTested) {
             case (false, false): resources.treeMotion
@@ -132,9 +132,9 @@ extension Renderer {
     }
 
     private func encodeGrassMotion(_ encoder: any MTL4RenderCommandEncoder) {
-        guard !upscale.grassMotionDraws.isEmpty else { return }
+        guard !motion.grassDraws.isEmpty else { return }
         encoder.setRenderPipelineState(upscale.resources.grassMotion)
-        for draw in upscale.grassMotionDraws {
+        for draw in motion.grassDraws {
             let mesh = draw.group.mesh
             bindWindMotion(
                 vertices: mesh.vertexBuffer.gpuAddress, uniformOffset: draw.uniformOffset,

@@ -15,6 +15,8 @@ nonisolated public enum GPUPass: String, CaseIterable, Codable, Sendable {
     case opaque
     /// The snow subsurface pass, with the scene copies it reads.
     case snowSubsurface
+    /// The motion vectors, when an effect reads them before the scaler does.
+    case motion
     /// The rest of the world: decals, water, blended geometry, refraction, and particles.
     case world
     /// The split image-space pass copies the scene colour and depth.

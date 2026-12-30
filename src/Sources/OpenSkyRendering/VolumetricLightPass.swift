@@ -11,6 +11,7 @@ final class VolumetricLightPass {
     private let kernel: any MTLComputePipelineState
     private let argumentTable: any MTL4ArgumentTable
     private(set) var grid: (any MTLTexture)?
+    var drift = VolumetricLightDrift(seed: 1)
 
     init(library: any MTLLibrary, compiler: PipelineCache) throws {
         kernel = try PostHistoryPass.kernel(

@@ -14,6 +14,7 @@ final class UpscaleResources {
     let cameraMotion: any MTLRenderPipelineState
     let staticMotion: any MTLRenderPipelineState
     let skinnedMotion: any MTLRenderPipelineState
+    let morphedSkinnedMotion: any MTLRenderPipelineState
     let composite: any MTLRenderPipelineState
     /// Wind-moved trees and grass, drawn again with last frame's wind.
     let treeMotion: any MTLRenderPipelineState
@@ -41,7 +42,7 @@ final class UpscaleResources {
         func make(
             _ recipe: (vertex: String, fragment: String),
             layout: MTLVertexDescriptor? = nil,
-            format: MTLPixelFormat
+            format: MTLPixelFormat = Self.motionFormat
         ) throws -> any MTLRenderPipelineState {
             try UpscalePipelineBuild.pipeline(
                 recipe,
@@ -63,29 +64,28 @@ final class UpscaleResources {
             layout: SkinVertexLayout.vertexDescriptor(),
             format: Self.motionFormat
         )
+        morphedSkinnedMotion = try make(
+            ("morphedSkinnedMotionVertex", "objectMotionFragment"),
+            layout: MorphVertexLayout.vertexDescriptor(),
+            format: Self.motionFormat
+        )
         composite = try make(
             ("textureReadbackVertex", "upscaleCompositeFragment"), format: view.colorPixelFormat
         )
-        treeMotion = try make(
-            ("treeMotionVertex", "windMotionFragment"),
-            layout: StaticVertexLayout.vertexDescriptor(), format: Self.motionFormat
+        let (still, skin) = (
+            StaticVertexLayout.vertexDescriptor(), SkinVertexLayout.vertexDescriptor()
         )
+        treeMotion = try make(("treeMotionVertex", "windMotionFragment"), layout: still)
         treeMotionAlphaTested = try make(
-            ("treeMotionVertex", "windMotionAlphaFragment"),
-            layout: StaticVertexLayout.vertexDescriptor(), format: Self.motionFormat
+            ("treeMotionVertex", "windMotionAlphaFragment"), layout: still
         )
         skinnedTreeMotion = try make(
-            ("skinnedTreeMotionVertex", "windMotionFragment"),
-            layout: SkinVertexLayout.vertexDescriptor(), format: Self.motionFormat
+            ("skinnedTreeMotionVertex", "windMotionFragment"), layout: skin
         )
         skinnedTreeMotionAlphaTested = try make(
-            ("skinnedTreeMotionVertex", "windMotionAlphaFragment"),
-            layout: SkinVertexLayout.vertexDescriptor(), format: Self.motionFormat
+            ("skinnedTreeMotionVertex", "windMotionAlphaFragment"), layout: skin
         )
-        grassMotion = try make(
-            ("grassMotionVertex", "windMotionAlphaFragment"),
-            layout: StaticVertexLayout.vertexDescriptor(), format: Self.motionFormat
-        )
+        grassMotion = try make(("grassMotionVertex", "windMotionAlphaFragment"), layout: still)
         masks = try UpscaleMaskPipelines(library: library, compiler: compiler)
         motionDepthState = try Self.motionDepthState(device: device)
         uniformBuffer = try GPUFactory.makeUniformBuffer(

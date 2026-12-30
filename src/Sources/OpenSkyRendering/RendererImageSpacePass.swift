@@ -28,11 +28,9 @@ public final class ImageSpacePassResources {
     /// The depth the split pass stores between its two encoders. The scene depth is
     /// memoryless, so it cannot outlive one encoder.
     private(set) var storedDepth: any MTLTexture?
-    /// Last frame's view-projection, for the occlusion history.
-    var previousViewProjection: float4x4?
-    /// Last frame's camera, for the occlusion history.
-    var previousCamera: SIMD3<Float>?
-    let occlusion: PostHistoryPass
+    /// The depth copy the post effects read.
+    var postEffectDepth: any MTLTexture?
+    let occlusion: AmbientOcclusionPass
     let indirectLight: PostHistoryPass
     let reflection: PostHistoryPass
     let volumetricApply: PostHistoryPass
@@ -63,7 +61,13 @@ public final class ImageSpacePassResources {
             compiler: compiler, library: library, pixelFormat: pixelFormat,
             fragment: "imageSpaceTileFragment"
         )
-        occlusion = try PostHistoryPass(.occlusion, library: library, compiler: compiler)
+        occlusion = try AmbientOcclusionPass(
+            library: library, compiler: compiler,
+            apply: Self.makePipeline(
+                compiler: compiler, library: library, pixelFormat: pixelFormat,
+                fragment: "occlusionApplyFragment"
+            )
+        )
         indirectLight = try PostHistoryPass(.indirectLight, library: library, compiler: compiler)
         reflection = try PostHistoryPass(.reflection, library: library, compiler: compiler)
         volumetricApply = try PostHistoryPass(
@@ -172,7 +176,7 @@ public final class ImageSpacePassResources {
             return storedDepth
         }
         let texture = Self.makeTarget(
-            matching: target, format: format, usage: .renderTarget,
+            matching: target, format: format, usage: [.renderTarget, .shaderRead],
             label: "ImageSpaceStoredDepth"
         )
         storedDepth = Self.replace(storedDepth, with: texture, residency: residency)
@@ -261,8 +265,6 @@ extension Renderer {
         guard let target = descriptor.colorAttachments[0].texture else { return nil }
         let post = postEffectUniforms(parameters)
         let viewProjection = sceneProjection * frameInput.view.viewMatrix()
-        imageSpacePass.previousViewProjection = viewProjection
-        imageSpacePass.previousCamera = frameInput.view.position
         let blooms = target.pixelFormat == .rgba16Float && parameters.hdr.bloomScale > 0
         let grades = frameInput.imageSpace.passEnabled
             && (toneMaps || blooms || !parameters.isNeutral)
@@ -336,11 +338,12 @@ extension Renderer {
     /// Draws the grade and restores the scene depth state. False when the split pass
     /// cannot open its second encoder; the frame is then dropped.
     func encodeImageSpaceGrade(
-        _ grade: ImageSpaceGrade,
+        _ grade: ImageSpaceGrade?,
         descriptor: MTL4RenderPassDescriptor,
         state: inout ScenePassState,
         frameOffset: Int
     ) -> Bool {
+        guard let grade else { return true }
         if grade.splitsPass {
             guard
                 let graded = encodeImageSpacePass(
@@ -374,6 +377,10 @@ extension Renderer {
         frameOffset: Int
     ) -> ScenePassState? {
         state.encoder.endEncoding()
+        if let depth = descriptor.depthAttachment.texture, motion.frame != nil {
+            markScenePassSegment(next: .motion)
+            guard encodeRestOfMotion(sceneDepth: depth, state: state) else { return nil }
+        }
         markScenePassSegment(next: .imageSpace)
         guard
             let target = descriptor.colorAttachments[0].texture,
@@ -399,11 +406,7 @@ extension Renderer {
                 destination.gpuResourceID, index: TextureIndex.sceneDepth.rawValue
             )
             encodeVolumetricLight(blit, post: &post, frameOffset: frameOffset, slot: state.slot)
-            encodeHistoryPasses(
-                blit, post: &post, inputs: (depth: destination, scene: copy), slot: state.slot
-            )
-            encodeImageFlare(blit, post: &post, scene: copy, slot: state.slot)
-            encodeDepthOfField(
+            encodeScreenEffects(
                 blit, post: &post, inputs: (depth: destination, scene: copy), slot: state.slot
             )
         }
@@ -418,7 +421,7 @@ extension Renderer {
             let encoder = commandBuffer.makeRenderCommandEncoder(
                 descriptor: Self.compositeDescriptor(
                     after: descriptor,
-                    keepsDepth: upscale.collectsMotionDraws
+                    keepsDepth: upscale.isTemporal
                 )
             )
         else { return nil }
@@ -434,6 +437,18 @@ extension Renderer {
         next.instanceCursor = state.instanceCursor
         next.stats = state.stats
         return next
+    }
+
+    /// The effects that read the scene's colour and depth copies.
+    private func encodeScreenEffects(
+        _ encoder: any MTL4ComputeCommandEncoder,
+        post: inout PostEffectUniforms?,
+        inputs: (depth: any MTLTexture, scene: any MTLTexture),
+        slot: Int
+    ) {
+        encodeHistoryPasses(encoder, post: &post, inputs: inputs, slot: slot)
+        encodeImageFlare(encoder, post: &post, scene: inputs.scene, slot: slot)
+        encodeDepthOfField(encoder, post: &post, inputs: inputs, slot: slot)
     }
 
     private func bindImageSpaceUniforms(

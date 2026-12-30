@@ -23,10 +23,20 @@ static inline float3 postWorldAt(float2 uv, depth2d<float> depth, constant PostE
     return postWorldPosition(uv, depth.sample(postNearest, uv), post);
 }
 
-// Interleaved gradient noise: a value from 0 to 1 per pixel. It turns banding into grain.
-static inline float postNoise(float2 pixel)
+// The game's per-pixel turn of the taps: an integer hash of the pixel, read as radians.
+static inline float postPixelTurn(uint2 pixel)
 {
-    return fract(52.9829189 * fract(dot(pixel, float2(0.06711056, 0.00583715))));
+    uint hash = (3u * pixel.x) ^ ((pixel.x + 1u) * pixel.y);
+    return fmod(float(hash) * 10.0, 6.2831853);
+}
+
+// A new turn from 0 to pi each frame, from the frame counter.
+static inline float postFrameTurn(float frame)
+{
+    uint state = uint(frame) * 747796405u + 2891336453u;
+    state = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    state = (state >> 22u) ^ state;
+    return float(state) * (3.14159265 / 4294967296.0);
 }
 
 // The shorter of the two steps to the neighbours, so an edge does not bend the normal.
@@ -95,53 +105,6 @@ static inline float3 postSurfaceNormal(
     return dot(normal, camera - pixel.world) < 0.0 ? -normal : normal;
 }
 
-// The faded sum of the game's 5 tap terms: (R^2 - |v|^2)^3 x (v.N - bias) / (|v|^2 + 0.01).
-// The bias grows toward the screen edge and with depth, as in the game.
-static inline float postAmbientOcclusionSum(
-    PostPixel pixel,
-    float3 normal,
-    float3 camera,
-    depth2d<float> depth,
-    constant PostEffectUniforms &post)
-{
-    float range = distance(pixel.world, camera);
-    float fade = 1.0 - smoothstep(0.5, 1.0, range / max(post.ambientOcclusion.w, 1.0));
-    if (fade <= 0.0) {
-        return 0.0;
-    }
-    float radius = post.ambientOcclusion.x;
-    float radiusSquared = radius * radius;
-    float2 ndc = pixel.uv * 2.0 - 1.0;
-    float bias =
-        post.ambientOcclusion.z + 2.0 * dot(ndc, ndc) + 10.0 * max(range / 7000.0 - 0.3, 0.0);
-    float2 reach = radius * post.projection.xy * 0.5 / max(range, 1.0);
-    reach = min(reach, float2(0.1));
-    float turn = (postNoise(pixel.pixel) + post.camera.w * 0.618034) * 6.2831853;
-    float sum = 0.0;
-    for (int tap = 0; tap < 5; ++tap) {
-        float share = (float(tap) + 0.5) / 5.0;
-        float angle = turn + (float(tap) + 0.5) * 2.512;
-        float2 tapUV = pixel.uv + float2(cos(angle), sin(angle)) * reach * share;
-        float3 toTap = postWorldAt(tapUV, depth, post) - pixel.world;
-        float distanceSquared = dot(toTap, toTap);
-        float inside = max(radiusSquared - distanceSquared, 0.0);
-        float rise = max((dot(toTap, normal) - bias) / (distanceSquared + 0.01), 0.0);
-        sum += inside * inside * inside * rise;
-    }
-    return fade * sum;
-}
-
-// Occlusion darkens the lit colour before the fog is added, as the game's fog variant
-// does, so fog in front of a crease stays as bright as elsewhere.
-static inline float3
-postOccludeUnderFog(float3 color, float occlusion, float3 world, constant FrameUniforms &frame)
-{
-    float2 fog = fogAt(world, frame);
-    // The surface scaled its fogged colour, so the fog's part carries the scale too.
-    float3 fogPart = mix(frame.fogNearColor, frame.fogFarColor, fog.y) * fog.y * litOutputScale;
-    return toLinear(fogPart + max(toGamma(color) - fogPart, 0.0) * occlusion);
-}
-
 // One cascade tap per march step; the march takes many steps, so each takes one tap.
 static inline float postSunLit(
     float3 world, constant FrameUniforms &frame, depth2d_array<float> shadowMap, sampler compare)
@@ -155,9 +118,11 @@ static inline float postSunLit(
     return cascadeShadowFactor(world, cascade, bias, 0.0, frame, shadowMap, compare);
 }
 
-// Value noise from 0 to 1 over a lattice of unit cells, smooth between the corners.
+// Value noise from 0 to 1 over a lattice of unit cells, smooth between the corners. The
+// lattice repeats every 32 cells, as the game's noise volume does.
 static inline float postHash(float3 cell)
 {
+    cell -= 32.0 * floor(cell / 32.0);
     return fract(sin(dot(cell, float3(127.1, 311.7, 74.7))) * 43758.5453);
 }
 
@@ -177,56 +142,43 @@ static inline float postValueNoise(float3 position)
 
 // VOLI density: 1 where the noise is full, thinner by up to the density share elsewhere.
 // The noise fades to a quarter over 150 units above the camera.
-static inline float
-postAirDensity(float3 world, float3 camera, float time, constant PostEffectUniforms &post)
+static inline float postAirDensity(float3 world, float3 camera, constant PostEffectUniforms &post)
 {
-    float4 density = post.volumetricDensity;
-    if (density.x <= 0.0) {
+    float share = post.volumetricDensity.x;
+    if (share <= 0.0) {
         return 1.0;
     }
-    float3 moved = world - float3(density.z, 0.0, -density.w) * time;
-    float noise = postValueNoise(moved / max(density.y, 1.0));
-    float fall = 1.0 - 0.75 * smoothstep(0.0, 1.0, saturate((world.z - camera.z) / 150.0));
-    return 1.0 + density.x * (noise * fall - 1.0);
+    float3 moved = world - post.volumetricDrift.xyz;
+    float noise = postValueNoise(moved / max(post.volumetricDensity.y, 0.01));
+    float fade = 1.0 - 0.75 * smoothstep(0.0, 1.0, saturate((world.z - camera.z) / 150.0));
+    return 1.0 + share * (noise * fade - 1.0);
 }
 
-// The volumetric light grid's sum in front of a pixel at `range`, or the whole column for
-// the sky. The air in front of the pixel is cut into slices that are even in
-// `depth ^ range`; grid slice s holds the sum up to (s + 1) / slices, at its centre
-// (s + 0.5) / slices. In front of the first slice end the sum grows from 0.
-static inline float postVolumetricSum(
-    float2 uv, float range, bool sky, constant PostEffectUniforms &post, texture3d<float> grid)
+static inline float3 postViewForward(constant PostEffectUniforms &post)
 {
-    float near = post.volumetricPhase.y;
-    float exponent = max(post.volumetricLight.z, 1.0);
-    float front = sky ? 1.0 : pow(saturate(1.0 - near / max(range, near)), exponent);
-    float slices = float(grid.get_depth());
-    return grid.sample(postLinear, float3(uv, front - 0.5 / slices)).r * saturate(front * slices);
+    return normalize(postWorldPosition(float2(0.5), 0.5, post) - post.camera.xyz);
 }
 
-// Volumetric light, as the game adds it (docs/skyrim/rendering/post-effects.md#volumetric-light):
-// the apply pass's blended and blurred sum, times the phase and the intensity, is added to
-// the game's colour values, which the scene pass clamped to 1.
+// How much of the sun light the air sends to the eye, by the cosine between the two.
+static inline float postLightPhase(float cosine, constant PostEffectUniforms &post)
+{
+    float asymmetry = post.volumetricLight.w;
+    float forward =
+        (1.0 - asymmetry * asymmetry) / (12.566371 * max(1.0 - asymmetry * cosine, 1.0e-3));
+    return 1.0 + post.volumetricPhase.x * (forward - 1.0);
+}
+
+// The blurred light times its colour, added to the game's colour values with no clamp to 1.
 static inline float3 postVolumetricLight(
     float3 color,
-    PostPixel pixel,
-    bool sky,
+    float2 uv,
     constant FrameUniforms &frame,
     constant PostEffectUniforms &post,
     texture2d<float> applied)
 {
-    float3 toPixel =
-        (sky ? postWorldPosition(pixel.uv, 0.5, post) : pixel.world) - frame.cameraPosition;
-    float3 direction = normalize(toPixel);
-    float sum = applied.sample(postLinear, pixel.uv).r;
-    float asymmetry = post.volumetricLight.w;
-    float cosine = dot(direction, -frame.sunDirection);
-    float forward =
-        (1.0 - asymmetry * asymmetry) / (12.566371 * max(1.0 - asymmetry * cosine, 1.0e-3));
-    float phase = 1.0 + post.volumetricPhase.x * (forward - 1.0);
-    float amount = post.volumetricLight.x * phase * sum;
     float3 light = frame.sunColor * post.volumetricColour.w + post.volumetricColour.rgb;
-    return toLinear(min(toGamma(color), 1.0) + light * max(amount, 0.0));
+    float amount = applied.sample(postLinear, uv).r;
+    return toLinear(max(toGamma(max(color, 0.0)) + light * amount, 0.0));
 }
 
 // Where the depth of field is sharp, how far past it the blur grows, and how strong it is.
@@ -361,7 +313,6 @@ static inline float3 postDepthOfField(
 // What the post-effect compute passes wrote for the composite.
 struct PostTracedMaps
 {
-    texture2d<float> occlusion;
     texture2d<float> indirect;
     texture2d<float> flare;
     texture2d<float> volumetric;
@@ -419,16 +370,11 @@ static inline float3 postApply(
         float3 reflected = traced.reflection.sample(postLinear, pixel.uv).rgb;
         color += min(max(reflected * 0.64, 0.0), 0.4 * color);
     }
-    if ((post.effects & PostEffectFlagAmbientOcclusion) != 0 && !sky) {
-        // The game darkens the whole lit colour: sun, point lights, and ambient alike.
-        float occlusion = traced.occlusion.sample(postNearest, pixel.uv).r;
-        color = postOccludeUnderFog(color, occlusion, pixel.world, frame);
-    }
     if ((post.effects & PostEffectFlagSnowSparkles) != 0 && !sky) {
         color = postSnowSparkle(color, pixel, frame, scene, traced, compare);
     }
     if ((post.effects & PostEffectFlagVolumetricLight) != 0) {
-        color = postVolumetricLight(color, pixel, sky, frame, post, traced.volumetric);
+        color = postVolumetricLight(color, pixel.uv, frame, post, traced.volumetric);
     }
     if ((post.effects & PostEffectFlagImageFlare) != 0) {
         // The flare is in the game's stored colour values, which are gamma values here.

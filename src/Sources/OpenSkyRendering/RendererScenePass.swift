@@ -477,6 +477,10 @@ extension Renderer {
         let sceneTarget = upscaleFrame.map { upscaleSceneDescriptor($0, matching: target) }
             ?? target
         let grade = imageSpaceGrade(descriptor: sceneTarget, slot: slot)
+        beginMotionFrame(
+            upscale: upscaleFrame, scene: sceneTarget, viewProjection: projection * view,
+            post: grade?.post
+        )
         refraction.splits = refractionSplits()
         guard
             let descriptor = scenePassDescriptor(
@@ -491,16 +495,11 @@ extension Renderer {
         bindScenePassFrameArguments(encoder: encoder, frameOffset: frameOffset)
         var state = ScenePassState(encoder: encoder, slot: slot, frustum: frustum)
         guard
-            encodeSceneLayers(descriptor: descriptor, frameOffset: frameOffset, state: &state)
-        else { return false }
-        if let grade {
-            guard
-                encodeImageSpaceGrade(
-                    grade, descriptor: descriptor, state: &state, frameOffset: frameOffset
-                )
-            else { return false }
-        }
-        guard encodeLocalMapLook(descriptor: descriptor, frameOffset: frameOffset, state: &state)
+            encodeSceneLayers(descriptor: descriptor, frameOffset: frameOffset, state: &state),
+            encodeImageSpaceGrade(
+                grade, descriptor: descriptor, state: &state, frameOffset: frameOffset
+            ),
+            encodeLocalMapLook(descriptor: descriptor, frameOffset: frameOffset, state: &state)
         else { return false }
         // World-space diagnostics remain depth-tested and sit below every
         // screen-space layer.
@@ -515,6 +514,7 @@ extension Renderer {
             else { return false }
             state = upscaled
         }
+        finishMotionFrame()
         encodeScreenLayers(descriptor: target, state: &state)
         lastDrawStats = state.stats
         state.encoder.endEncoding()
@@ -553,6 +553,9 @@ extension Renderer {
         encodeMembranes(state: &state)
         encodeDecals(state: &state)
         encodeProjectedDecals(state: &state)
+        guard
+            applyAmbientOcclusion(descriptor: descriptor, frameOffset: frameOffset, state: &state)
+        else { return false }
         encodeWater(items: drawnWater, state: &state)
         encodeBlendedGroups(state: &state)
         encodeWeaponBlood(state: &state)

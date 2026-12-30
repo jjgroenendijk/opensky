@@ -249,7 +249,7 @@ struct RendererTemporalHistoryTests {
         renderer.renderScale = .native
         try await renderer.settleUpscaler(width: Self.width, height: Self.height)
         func upscaledEnd(windMotion: Bool) throws -> TexturePixels {
-            renderer.upscale.objectMotionEnabled = windMotion
+            renderer.motion.objectMotionEnabled = windMotion
             renderer.resetUpscaleHistory()
             var last = native
             for step in 0 ... 30 {
@@ -262,5 +262,36 @@ struct RendererTemporalHistoryTests {
         // Each face moves along its own normal, so the faces part and open gaps no upscaler
         // fills: the error has no fixed bound, but the wind motion lowers it.
         #expect(withWind < cameraOnly, "wind motion \(withWind), camera only \(cameraOnly)")
+    }
+
+    /// The occlusion beside a moving pole, with no upscaler: its history must follow the
+    /// pole's own motion, or last frame's shading trails behind it.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func occlusionFollowsAMovingThing() throws {
+        let device = try #require(OffscreenRendererFixture.device)
+        func end(from first: Int, ownMotion: Bool) throws -> TexturePixels {
+            let renderer = try Self.swayingPole(device: device)
+            renderer.postEffects.ambientOcclusion = true
+            renderer.motion.objectMotionEnabled = ownMotion
+            var last: (any MTLTexture)?
+            for step in first ... 30 {
+                last = try renderer.renderOffscreen(
+                    width: Self.width, height: Self.height,
+                    animationTime: 2 + Float(step) / 60
+                )
+            }
+            return try TexturePixels(
+                width: Self.width, height: Self.height,
+                rgba: OffscreenRendererFixture.pixels(of: #require(last))
+            )
+        }
+        // A pole drawn once has no history, so it shows where the shading belongs.
+        let fresh = try end(from: 30, ownMotion: true)
+        let start = try end(from: 0, ownMotion: true)
+        let trailing = try end(from: 0, ownMotion: false)
+        let everywhere = [Bool](repeating: true, count: Self.width * Self.height)
+        let followed = Self.meanError(fresh, start, where: everywhere)
+        let left = Self.meanError(fresh, trailing, where: everywhere)
+        #expect(followed < left, "own motion \(followed), camera only \(left)")
     }
 }

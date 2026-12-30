@@ -51,12 +51,14 @@ The steps of a temporal frame. A spatial frame skips the jitter and the motion p
 1. Before the scene pass, the renderer picks this frame's jitter from a Halton sequence in
    bases 2 and 3, eight frames per cycle, and shifts the projection by it. Frustum culling
    uses the unshifted projection.
-2. The scene and its image-space grade draw into the input-size color and depth targets.
-3. A motion pass writes a motion vector per pixel: where the pixel was in the last frame. A
-   full-screen pass gets it from depth and the camera alone. A second pass redraws each
+2. The scene draws into the input-size color and depth targets, the opaque surfaces first.
+3. Before the water, a motion pass writes a motion vector per pixel: where the pixel was in the
+   last frame. A full-screen pass gets it from depth and the camera alone. A second pass redraws each
    moving object with this frame's and last frame's matrices (and bone poses for skinned
    meshes), because camera motion alone would leave a moving object smeared. A third pass
-   redraws the trees and grass the wind moves, with this frame's and last frame's wind.
+   redraws the trees and grass the wind moves, with this frame's and last frame's wind. The
+   [post effects](post-effects.md) with a history read the same vectors, with the scaler off too.
+   The water, the blended surfaces, and the image-space grade follow.
 4. While the animation clock runs, a mask pass writes the reactive mask: a value from 0 to 1
    per pixel that tells MetalFX to trust this frame over its history. Water and blended
    surfaces get 1, and each particle draws again with its cover (see Reactive mask).

@@ -1,5 +1,5 @@
-// Drives MetalFX temporal upscaling each frame: jitters the scene projection, writes
-// motion vectors, runs the scaler, and copies its output into the frame target before
+// Drives MetalFX temporal upscaling each frame: jitters the scene projection, has the
+// motion vectors drawn, runs the scaler, and copies its output into the frame target before
 // the SWF and UI layers draw at full size. See docs/opensky/rendering/upscaling.md.
 
 public import Metal
@@ -29,22 +29,11 @@ public struct UpscaleState {
         historyResetCauses.values.reduce(0, +)
     }
 
-    var previousViewProjection: float4x4?
     var previousView: float4x4?
-    var previousModels: [MotionKey: float4x4] = [:]
-    var previousBonePrepared: Set<ObjectIdentifier> = []
-    var motionInstances: any MTLBuffer?
-    var motionInstanceCapacity = 0
-    /// Off leaves moving objects and wind-moved vertices with camera motion only, so a test
-    /// can see those passes work.
-    var objectMotionEnabled = true
-    /// Set while this frame's temporal path takes motion, so the scene records the wind
-    /// draws and the particle draws of the reactive mask.
-    var collectsMotionDraws = false
-    var windMotionDraws: [WindMotionDraw] = []
+    /// Set while this frame takes the temporal path, so the scene records the particle draws
+    /// of the reactive mask and keeps its depth for the scaler.
+    var isTemporal = false
     var reactiveDraws: [ReactiveParticleDraw] = []
-    var grassMotionDraws: [GrassMotionDraw] = []
-    var previousWindClock: WindMotionClock?
     public var interpolation = FrameInterpolationState()
 
     var unavailableReason: String? {
@@ -76,12 +65,6 @@ public struct UpscaleState {
         status.historyResetCauses = historyResetCauses
         return status
     }
-}
-
-/// One instance of a moving draw group, so last frame's matrix can be found again.
-struct MotionKey: Hashable {
-    let mesh: ObjectIdentifier
-    let instance: UInt32
 }
 
 /// What one upscaled frame needs after the scene pass.
@@ -137,9 +120,7 @@ extension Renderer {
         view: float4x4
     ) -> UpscaleFrame? {
         upscale.interpolation.lastFrameInterpolated = false
-        upscale.collectsMotionDraws = false
-        upscale.windMotionDraws.removeAll(keepingCapacity: true)
-        upscale.grassMotionDraws.removeAll(keepingCapacity: true)
+        upscale.isTemporal = false
         upscale.reactiveDraws.removeAll(keepingCapacity: true)
         guard
             upscale.renderScale.isOn, upscale.unavailableReason == nil,
@@ -150,7 +131,7 @@ extension Renderer {
             return nil
         }
         // The spatial scaler has no history to fill, so it gets the plain projection.
-        upscale.collectsMotionDraws = targets.motion != nil
+        upscale.isTemporal = targets.motion != nil
         let jitter = targets.kind == .temporal ? RenderScale.jitter(frame: upscale.frame) : .zero
         upscale.frame += 1
         let jittered = RenderScale.jittered(projection, by: jitter, inputSize: targets.inputSize)
@@ -207,11 +188,9 @@ extension Renderer {
             markScenePassSegment(next: .reactiveMask)
             guard encodeReactiveMask(frame, sceneDepth: sceneDepth) else { return nil }
             markScenePassSegment(next: .upscale)
-            let uniforms = writeMotionUniforms(frame, slot: state.slot)
             guard
-                encodeCameraMotion(frame, sceneDepth: sceneDepth, uniforms: uniforms),
-                encodeObjectMotion(frame, sceneDepth: sceneDepth, state: state, uniforms: uniforms),
-                encodeWindMotion(frame, sceneDepth: sceneDepth, state: state, uniforms: uniforms)
+                encodeRestOfMotion(sceneDepth: sceneDepth, state: state),
+                let uniforms = motion.uniforms
             else { return nil }
             encodeScaler(scaler, frame: frame, sceneDepth: sceneDepth)
             guard let held = encodeThinFeatureHold(
@@ -296,10 +275,7 @@ extension Renderer {
 
     private func finishUpscaleFrame(_ frame: UpscaleFrame) {
         frame.targets.swapInterpolationHistory()
-        upscale.previousViewProjection = frame.viewProjection
         upscale.previousView = frameInput.view.viewMatrix()
-        upscale.previousBonePrepared = frameBonePrepared
-        upscale.previousWindClock = currentWindClock
         upscale.pendingReset = nil
     }
 
@@ -366,10 +342,7 @@ extension Renderer {
     private func releaseUpscaleTargets() {
         guard let old = upscale.targets else { return }
         upscale.targets = nil
-        upscale.previousViewProjection = nil
         upscale.previousView = nil
-        upscale.previousModels = [:]
-        upscale.previousWindClock = nil
         retireAllocations(old.allocations)
     }
 }

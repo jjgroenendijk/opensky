@@ -51,7 +51,6 @@ rows are used.
 | Surface shading strength, tiling, refraction rate | OpenSky's values | [surface shading](surface-shading.md) |
 | Reference fade timing | A distance dissolve from value 0.7 to 0.3 for the timed 2 s and 1.2 s fades | [graphics options](graphics-options.md#reference-fade) |
 | `BSLODTriShape` level counts | Prefixes when falling, else runs | [NIF](nif.md#nitrishape) |
-| Rain occlusion depth range | 6,000 units above the camera to 4,000 below, straight down | [precipitation](../sky/precipitation.md#roof-occlusion) |
 | Water screen-space reflection march | 24 steps from 24 units, each 1.25 times longer | [water](water.md#screen-space-reflections) |
 | Water screen-space reflection length fade | Zero at one screen of distance | [water](water.md#screen-space-reflections) |
 | Directional material overlay | Drawn inside the shape, lit by the shape's terms; texture frame across the direction, with world y as its first axis | [surface shading](surface-shading.md#directional-materials) |
@@ -62,13 +61,9 @@ rows are used.
 | Camera far plane | 350,000 units: the LOD reach plus half a level-32 block; the game's own far plane is not known | [coordinates](../decisions/coordinates.md#nearfar-planes-at-skyrim-scale) |
 | Terrain split distance | `fSplitDistanceMult` scales the level 4, 8, and 16 reach; level 32 keeps `fBlockMaximumDistance` | [graphics options](graphics-options.md) |
 | Large reference LOD hidden per block | The game's per-cell rule is not known | [distant LOD](../world/distant-lod.md#large-references) |
-| Ambient occlusion fade | Fades out between 2,048 and 4,096 units from the camera | [post effects](post-effects.md#ambient-occlusion) |
-| Ambient occlusion blur edge | A tap 5 percent nearer or farther than the pixel counts for nothing | [post effects](post-effects.md#ambient-occlusion) |
 | Eye adaptation quarters | the four quarter values blend linearly between the quarter centres; checked with capture pairs only | [image space](image-space.md#hdr-tone-mapping) |
-| `VOLI` field scales | cell 64 × size; drift 4 × wind along X; fall 64 × falling; noise fade over 150 units above the camera; near plane 15; fallback values for interiors | [post effects](post-effects.md#volumetric-light) |
+| `VOLI` density noise | The content of the noise volume: value noise from a hash, 32 cells to a side; fallback values for interiors | [post effects](post-effects.md#volumetric-light) |
 | Indirect light depth pyramid | Each level a point sample of the top-left pixel of its square | [post effects](post-effects.md#indirect-light) |
-| Volumetric light jitter | The slice sample moves through 8 even steps of a slice, one per frame | [post effects](post-effects.md#volumetric-light) |
-| Volumetric light blur | The occlusion's 7-tap depth-aware blur | [post effects](post-effects.md#volumetric-light) |
 | Hit blur target centre | Half the attacker's scaled capsule height above its feet, as for spell art, not its model bounds centre | [image space](image-space.md) |
 | Depth of field ramp | Full at the range as a camera distance, strength clamped to 0 to 1 | [post effects](post-effects.md) |
 | `IMGS` `DNAM` blur code | High half of float `2 + 4n`; radius `n / 2`, odd `n` is No Sky | [image spaces](../../skyrim/formats/image-spaces.md#depth-of-field) |

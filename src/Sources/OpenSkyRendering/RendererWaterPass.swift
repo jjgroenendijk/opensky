@@ -50,7 +50,8 @@ extension Renderer {
         let perspective = waterDepth.unproject != nil && !isRenderDebugActive
         waterDepth.waterReads = perspective && waterDepth.enabled && !scene.water.isEmpty
             && effectiveRenderLayers.contains(.water)
-        waterDepth.copies = waterDepth.waterReads
+        planAmbientOcclusion()
+        waterDepth.copies = waterDepth.waterReads || imageSpacePass.occlusion.runs
             || perspective && (softEffectsInView() || projectedDecalsDraw)
         waterDepth.reflects = waterDepth.waterReads && waterDepth.screenSpaceReflections
         waterDepth.copiesColour = waterDepth.waterReads
@@ -269,17 +270,44 @@ extension Renderer {
         }
         let split = splitScenePass(
             descriptor: descriptor, state: state, frameOffset: frameOffset,
-            split: ScenePassSplit(copies: copies, snowSubsurface: snow)
+            split: ScenePassSplit(
+                copies: copies, snowSubsurface: snow,
+                ambientOcclusion: imageSpacePass.occlusion.runs
+            )
         )
         if let copy = waterDepth.copy {
             argumentTable.setTexture(copy.gpuResourceID, index: TextureIndex.sceneDepth.rawValue)
         }
-        if waterDepth.copiesColour, let colour = waterDepth.snowColour ?? waterDepth.colorCopy {
-            argumentTable.setTexture(
-                colour.gpuResourceID, index: TextureIndex.sceneColor.rawValue
-            )
-        }
+        bindWaterColour(waterDepth.snowColour ?? waterDepth.colorCopy)
         return split
+    }
+
+    private func bindWaterColour(_ colour: (any MTLTexture)?) {
+        guard waterDepth.copiesColour, let colour else { return }
+        argumentTable.setTexture(colour.gpuResourceID, index: TextureIndex.sceneColor.rawValue)
+    }
+
+    /// Copies the scene colour again, so the ground seen through water has the occlusion
+    /// and the decals. Does nothing without water. False when the split failed.
+    func refreshWaterColour(
+        descriptor: MTL4RenderPassDescriptor, frameOffset: Int, state: inout ScenePassState
+    ) -> Bool {
+        guard waterDepth.copiesColour, let colour = descriptor.colorAttachments[0].texture
+        else { return true }
+        guard
+            let split = splitScenePass(
+                descriptor: descriptor, state: state, frameOffset: frameOffset,
+                split: ScenePassSplit(copies: [
+                    ScenePassCopy(source: colour, target: \.waterDepth.colorCopy, label: "Water")
+                ])
+            )
+        else { return false }
+        state = split
+        if let copy = waterDepth.copy {
+            argumentTable.setTexture(copy.gpuResourceID, index: TextureIndex.sceneDepth.rawValue)
+        }
+        bindWaterColour(waterDepth.colorCopy)
+        return true
     }
 }
 

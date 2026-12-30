@@ -52,6 +52,7 @@ extension Renderer {
             ("Scene depth copy", waterDepth.copy),
             ("Upscale color", upscale.targets?.color),
             ("Upscale depth", upscale.targets?.depth),
+            ("Scene motion", motion.ownTarget),
             ("Upscale motion", upscale.targets?.motion),
             ("Upscale output", upscale.targets?.output),
             ("Interpolation history", upscale.targets?.interpolation?.history),
