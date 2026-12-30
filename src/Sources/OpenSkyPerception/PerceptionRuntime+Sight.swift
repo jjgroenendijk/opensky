@@ -41,7 +41,7 @@ extension PerceptionRuntime {
             isFightingAnother: observer.combatTarget.map { $0 != target.key } ?? false
         )
         state.hasNightEye = observer.hasNightEye
-        state.ambush = observer.ambush.map { $0.contains(target.feet) ? .target : .other }
+        state.ambush = observer.ambush.map { $0.contains(target) ? .target : .other }
         return state
     }
 }

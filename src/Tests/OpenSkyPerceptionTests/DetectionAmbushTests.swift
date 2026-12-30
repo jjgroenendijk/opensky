@@ -1,6 +1,7 @@
 // The ambush term: an observer that runs an Ambush package notices its ambush target
 // more, and hears it as if in line of sight (docs/skyrim/ai/detection.md#ambush-packages).
 
+import OpenSkyFormatsESM
 @testable import OpenSkyPerception
 @testable import OpenSkyPerceptionInterface
 import OpenSkyPhysics
@@ -31,11 +32,31 @@ struct DetectionAmbushTests {
         #expect(heard > muffled)
     }
 
-    @Test func theAreaMatchesByPlaceOrTakesEveryone() {
+    private static func target(at feet: SIMD3<Float>) -> PerceptionTarget {
+        var target = PerceptionTarget(key: .player, feet: feet)
+        target.bodyRadius = 20
+        target.bodyHeight = 120
+        return target
+    }
+
+    @Test func aPlaceReachesItsRadiusAndTheBodyOfTheTarget() {
         let area = DetectionAmbushArea.within(center: .zero, radius: 100)
-        #expect(area.contains(SIMD3(60, 0, 0)))
-        #expect(!area.contains(SIMD3(160, 0, 0)))
-        #expect(DetectionAmbushArea.everyone.contains(SIMD3(9000, 0, 0)))
-        #expect(!DetectionAmbushArea.unmatched.contains(.zero))
+        #expect(area.contains(Self.target(at: SIMD3(120, 0, 0))))
+        #expect(!area.contains(Self.target(at: SIMD3(121, 0, 0))))
+    }
+
+    /// From 30 units below the feet to 30 above the head the height is left out.
+    @Test(arguments: [(30, true), (-150, true), (31, false), (-151, false)])
+    func theHeightCountsOnlyAwayFromTheBody(feet: Float, matches: Bool) {
+        let area = DetectionAmbushArea.within(center: .zero, radius: 0)
+        #expect(area.contains(Self.target(at: SIMD3(20, 0, feet))) == matches)
+    }
+
+    @Test func theOtherAreasNameTheirTargets() {
+        let far = Self.target(at: SIMD3(9000, 0, 0))
+        #expect(DetectionAmbushArea.everyone.contains(far))
+        #expect(DetectionAmbushArea.holding([.player]).contains(far))
+        #expect(!DetectionAmbushArea.holding([.generated(1)]).contains(far))
+        #expect(!DetectionAmbushArea.unmatched.contains(far))
     }
 }

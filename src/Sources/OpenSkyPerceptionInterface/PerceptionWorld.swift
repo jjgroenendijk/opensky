@@ -112,6 +112,8 @@ nonisolated public struct PerceptionTarget: Equatable, Sendable {
     public var isInCombat = false
     /// Where the target's own projectiles fly now.
     public var projectiles: [SIMD3<Float>] = []
+    public var bodyRadius = PlayerCapsule.standard.radius
+    public var bodyHeight = PlayerCapsule.standard.height
 
     public init(
         key: ReferenceKey,
@@ -155,6 +157,10 @@ public protocol PerceptionWorld: AnyObject {
     /// one record of each.
     func perceptionGroups() -> [PerceptionGroup]
 
+    /// Each group member below the High process level with each target of its group that is
+    /// in the same interior cell or worldspace.
+    func perceptionDistantPairs() -> [PerceptionDistantPair]
+
     /// Whether the segment from `origin` to `destination` is clear of static
     /// collision. An exact ray, because a sight line has no thickness. Actors are
     /// not obstacles: a guard behind a guard can still see you.
@@ -167,6 +173,10 @@ public protocol PerceptionWorld: AnyObject {
 extension PerceptionWorld {
     /// A world without NPC foes tracks the player only.
     public func perceptionActorPairs() -> [DetectionPairKey] {
+        []
+    }
+
+    public func perceptionDistantPairs() -> [PerceptionDistantPair] {
         []
     }
 }

@@ -73,12 +73,14 @@ nonisolated public enum ProjectilePayload: Equatable, Sendable {
 
     /// What a destructible object it strikes takes: the larger of the shot's own damage and
     /// its spell's. See docs/skyrim/scripting/papyrus-destruction.md#spell-projectiles.
-    public var destructionDamage: Float {
+    public var destructionDamage: ObjectHealthDamage {
         switch self {
         case let .arrow(arrow):
-            max(arrow.damage.applied, arrow.enchantment?.destructionDamage ?? 0)
-        case let .spell(spell): spell.destructionDamage
-        case .bare: 0
+            var damage = arrow.enchantment?.destructionDamage ?? ObjectHealthDamage()
+            damage.own = arrow.damage.applied
+            return damage
+        case let .spell(spell): return spell.destructionDamage
+        case .bare: return ObjectHealthDamage()
         }
     }
 

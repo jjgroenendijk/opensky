@@ -33,19 +33,7 @@ extension CombatLoopWorldPart {
         }
 
         func combatDangerThreats() -> [DangerThreat] {
-            guard
-                let projectiles = shared.archery?.projectiles,
-                let explosions = projectiles.explosions
-            else { return [] }
-            return projectiles.live.compactMap { shot in
-                guard let spec = explosions.spec(of: shot.profile)
-                else { return nil }
-                return DangerRule.threat(
-                    id: shot.id, source: shot.shooter,
-                    motion: (shot.position, shot.state.velocity),
-                    explosion: (spec.damage, spec.radius)
-                )
-            }
+            CombatLoopWorldPart.ShotThreats(owner: owner).all()
         }
 
         var combatTransients: CombatTransientCounts {

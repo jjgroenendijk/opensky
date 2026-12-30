@@ -110,12 +110,12 @@ struct SurfaceStrikeAdapterTests {
                 )
             ]))
         ])
-        let motion = CombatWorldAdapter(game: host).motion
-        #expect(motion.isHeard(FormID(0x10), at: SIMD3(499, 499, 0)))
-        #expect(!motion.isHeard(FormID(0x10), at: SIMD3(500, 0, 0)))
-        #expect(motion.isHeard(FormID(0x11), at: SIMD3(9000, 0, 0)))
+        let sounds = SurfaceStrikeSounds(motion: CombatWorldAdapter(game: host).motion)
+        #expect(sounds.isHeard(FormID(0x10), at: SIMD3(499, 499, 0)))
+        #expect(!sounds.isHeard(FormID(0x10), at: SIMD3(500, 0, 0)))
+        #expect(sounds.isHeard(FormID(0x11), at: SIMD3(9000, 0, 0)))
         host.gameSession = nil
-        #expect(motion.isHeard(FormID(0x10), at: SIMD3(500, 0, 0)))
+        #expect(sounds.isHeard(FormID(0x10), at: SIMD3(500, 0, 0)))
     }
 
     @Test func theBallMeetsStaticsAndTheLandButNoWater() {

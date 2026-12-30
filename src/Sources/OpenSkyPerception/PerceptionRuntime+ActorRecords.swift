@@ -11,6 +11,8 @@ nonisolated struct DetectionRecord: Equatable {
     /// The detection value of the check.
     let value: Float
     let step: Int
+    /// The target was in the view cone, on a clear line.
+    var isInSight = false
 }
 
 /// The stored answers.
@@ -50,6 +52,10 @@ extension PerceptionRuntime {
     public func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {
         freshRecord(DetectionPairKey(observer: observer, target: target))
             .map { $0.value >= 0 } ?? false
+    }
+
+    public func hasInSight(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {
+        freshRecord(DetectionPairKey(observer: observer, target: target))?.isInSight ?? false
     }
 
     /// Whether the newest check of the pair is at most two seconds old.
@@ -106,7 +112,8 @@ extension PerceptionRuntime {
         guard let state else { return }
         records.answers[key] = DetectionRecord(
             value: state.breakdown.value,
-            step: stepCount
+            step: stepCount,
+            isInSight: state.isInViewCone && state.hasLineOfSight
         )
         if state.breakdown.isPerceiving {
             records.lastDetected[key] = stepCount

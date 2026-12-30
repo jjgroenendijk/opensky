@@ -70,6 +70,12 @@ extension CombatMagicAdapter: CombatMagicPort {
         holder(key).map { game.magic.npcSources.holds(effect, on: $0) } ?? false
     }
 
+    func holds(
+        _ conditions: ConditionList, subject: ReferenceKey?, target: ReferenceKey?
+    ) -> Bool {
+        game.magic.npcSources.holds(conditions, subject: subject, target: target)
+    }
+
     func share(of index: Int32, of key: ReferenceKey) -> Float? {
         holder(key).flatMap { game.actorValues.runtime?.fraction(at: index, on: $0) }
     }

@@ -76,6 +76,9 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
     public var ambushTargetMod: MovementSetting
     public var ambushNonTargetMod: MovementSetting
 
+    /// `fCombatDetectionLowDetectionDistance`: how near a target of its group a member below
+    /// the High process level detects.
+    public var lowDetectionDistance: MovementSetting
     /// `fSneakDistanceAttenuationExponent`: the exponent of the distance attenuation.
     public var distanceAttenuationExponent: MovementSetting
     /// `fSneakEquippedWeightBase` and `fSneakEquippedWeightMult`: movement noise is
@@ -191,6 +194,7 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
             combatMod: engineDefault("fSneakCombatMod", -0.4),
             ambushTargetMod: engineDefault("fSneakAmbushTargetMod", 2.5),
             ambushNonTargetMod: vanilla("fSneakAmbushNonTargetMod", 0),
+            lowDetectionDistance: engineDefault("fCombatDetectionLowDetectionDistance", 4096),
             distanceAttenuationExponent: engineDefault("fSneakDistanceAttenuationExponent", 2),
             equippedWeightBase: engineDefault("fSneakEquippedWeightBase", 12),
             equippedWeightMult: engineDefault("fSneakEquippedWeightMult", 0.5),

@@ -49,7 +49,7 @@ nonisolated extension ResolvedSpell {
         payload.keywordForms = [key] + effects.compactMap(\.effect).map {
             ReferenceKey(resolved: $0.id)
         }
-        payload.destructionDamage = ObjectHealthDamage.total(of: effects)
+        payload.destructionDamage = ObjectHealthDamage(of: effects)
         payload.explosion = SpellExplosion(of: effects, concentration: payload.isConcentration)
         payload.effectExplosions = effects.compactMap { entry in
             guard let effect = entry.effect, let explosion = effect.effect.data?.explosion

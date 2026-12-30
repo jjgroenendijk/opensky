@@ -16,6 +16,7 @@ public final class FakePerceptionWorld: PerceptionWorld {
     /// The pairs with an NPC target the world asks to be tracked.
     public var actorPairs: [DetectionPairKey] = []
     public var groups: [PerceptionGroup] = []
+    public var distantPairs: [PerceptionDistantPair] = []
     /// Segments this predicate answers true for are blocked.
     public var blocked: (SIMD3<Float>, SIMD3<Float>) -> Bool
     /// Every line-of-sight query asked of this world, in order.
@@ -48,6 +49,10 @@ public final class FakePerceptionWorld: PerceptionWorld {
 
     public func perceptionGroups() -> [PerceptionGroup] {
         groups
+    }
+
+    public func perceptionDistantPairs() -> [PerceptionDistantPair] {
+        distantPairs
     }
 
     public func perceptionHasLineOfSight(

@@ -12,7 +12,6 @@ nonisolated public protocol CombatRecordsPort: WorldRecordsPort {
     var footstepStore: FootstepStore? { get }
     var materialTypes: MaterialTypeIndex? { get }
     var soundStore: SoundRecordStore? { get }
-    var presentationRecords: PresentationRecordStore? { get }
     var inventoryBaselines: InventoryBaselineResolver? { get }
     var effectRecords: EffectRecordStore? { get }
     var combatSettings: CombatSettings { get }

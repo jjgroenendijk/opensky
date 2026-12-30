@@ -230,7 +230,7 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     /// destructible.
     @discardableResult
     func applyProjectileDestruction(
-        _ amount: Float, to reference: FormID, by shooter: ReferenceKey
+        _ damage: ObjectHealthDamage, to reference: FormID, by shooter: ReferenceKey
     ) -> Bool
     /// Where the player's shot is aimed when a kill cam follows it, or nil when none
     /// plays. `aimTarget` is the aim help's actor.

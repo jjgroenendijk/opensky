@@ -7,6 +7,7 @@ import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
 import OpenSkyWorldInterface
 import simd
@@ -197,7 +198,7 @@ struct ExplosionOriginTests {
             #expect(blast.blamed.map(\.victim) == (cause == nil ? [] : [Self.npc]))
             #expect(blast.blamed.first?.cause == cause)
         }
-        #expect(ProjectilePayload.bare.destructionDamage == 0)
+        #expect(ProjectilePayload.bare.destructionDamage == ObjectHealthDamage())
     }
 
     @Test func theShooterTakesNoDamageAndTheSkillScalesTheRest() throws {

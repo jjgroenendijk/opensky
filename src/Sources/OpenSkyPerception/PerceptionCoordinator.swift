@@ -52,6 +52,7 @@ public protocol PerceptionSessionWorld: AnyObject {
     /// The observer and NPC target pairs to track.
     func perceptionActorPairs() -> [DetectionPairKey]
     func perceptionGroups() -> [PerceptionGroup]
+    func perceptionDistantPairs() -> [PerceptionDistantPair]
     func perceptionHasLineOfSight(from origin: SIMD3<Float>, to destination: SIMD3<Float>) -> Bool
 }
 
@@ -62,6 +63,10 @@ extension PerceptionSessionWorld {
     }
 
     public func perceptionGroups() -> [PerceptionGroup] {
+        []
+    }
+
+    public func perceptionDistantPairs() -> [PerceptionDistantPair] {
         []
     }
 
@@ -164,6 +169,10 @@ extension PerceptionCoordinator: PerceptionWorld {
 
     public func perceptionGroups() -> [PerceptionGroup] {
         world.perceptionGroups()
+    }
+
+    public func perceptionDistantPairs() -> [PerceptionDistantPair] {
+        world.perceptionDistantPairs()
     }
 
     public func perceptionHasLineOfSight(

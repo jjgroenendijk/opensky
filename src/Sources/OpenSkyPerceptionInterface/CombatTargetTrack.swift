@@ -93,6 +93,12 @@ nonisolated public struct CombatTargetTrack: Equatable, Sendable {
         lostSeconds = 0
     }
 
+    /// A member reports the target in clear view at `position`.
+    public mutating func see(at position: SIMD3<Float>) {
+        wasSeen = true
+        notice(at: position)
+    }
+
     /// A place to search, from a hit or a detection event. It changes no last known position.
     public mutating func addSearchPlace(_ position: SIMD3<Float>) {
         isListed = true

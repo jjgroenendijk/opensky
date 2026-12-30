@@ -170,6 +170,8 @@ struct CombatMotionTests {
         #expect(actors.moveActorCalls.last?.isCombat == true)
         #expect(adapter.movement.moveActor(Self.foe, to: point, pace: nil, within: 80))
         #expect(actors.moveActorCalls.last?.endTolerance == 80)
+        actors.npcPathAheadResult = [point]
+        #expect(adapter.movement.pathAhead(of: Self.foe) == [point])
         actors.npcPathPointResult = point
         #expect(adapter.movement.pathPoint(of: Self.foe) == point)
         #expect(adapter.movement.pathEnd(of: Self.foe, to: point) == nil)
@@ -198,6 +200,16 @@ struct CombatMotionTests {
         actors.npcMovementSpeeds = { _ in ActorMovementSpeeds(speeds: speeds, multiplier: 2) }
         #expect(adapter.movement.walkRunSpeeds(of: Self.foe)
             == CombatWalkRunSpeeds(walk: 200, run: 800))
+        #expect(adapter.movement.sideRunSpeeds(of: Self.foe)
+            == CombatSideSpeeds(left: 600, right: 600))
+        let animal = try #require(MovementType.Speeds(values: [
+            0, 0, 0, 0, 100, 400, 70, 200, 3, 3, 3
+        ]))
+        actors.npcMovementSpeeds = { _ in ActorMovementSpeeds(speeds: animal) }
+        #expect(adapter.movement.sideRunSpeeds(of: Self.foe)
+            == CombatSideSpeeds(left: 400, right: 400))
+        actors.npcMovementSpeeds = { _ in ActorMovementSpeeds() }
+        #expect(adapter.movement.sideRunSpeeds(of: Self.foe) == nil)
     }
 
     /// A walker moves at its ramped speed; one held in place, or done, has none.

@@ -39,6 +39,23 @@ nonisolated public struct DestructionProgress: Equatable, Sendable {
         return count
     }
 
+    /// The stages that lie ahead, in record order, each with the damage left to it.
+    public func stagesAhead(
+        in data: Destructible
+    ) -> [(stage: Destructible.Stage, damage: Float)] {
+        let health = Float(data.health)
+        guard !isDestroyed, damage < health else { return [] }
+        return data.stages.dropFirst(Self.reachedCount(damage: damage, data: data)).map {
+            ($0, health - damage - Self.threshold($0, health: health))
+        }
+    }
+
+    /// What the stage reached deals to the object each second.
+    public func selfDamagePerSecond(in data: Destructible) -> Float {
+        let reached = Self.reachedCount(damage: damage, data: data)
+        return reached > 0 ? Float(data.stages[reached - 1].selfDamagePerSecond) : 0
+    }
+
     /// Adds `amount` of damage and returns the stages it passed, in record order. Forced
     /// damage, such as a script's, passes the Ignore External Damage flag; other damage
     /// does nothing in such a stage and stops before the next one. A base that declares

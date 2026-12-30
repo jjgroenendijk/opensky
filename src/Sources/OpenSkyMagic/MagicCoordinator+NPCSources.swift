@@ -45,6 +45,15 @@ extension MagicCoordinator.NPCSources {
         } ?? false
     }
 
+    /// The conditions of a magic effect record, asked about any object or about none.
+    public func holds(
+        _ conditions: ConditionList, subject: ReferenceKey?, target: ReferenceKey?
+    ) -> Bool {
+        coordinator.withEffects { effects in
+            effects.holds(conditions, subject: subject, target: target)
+        } ?? false
+    }
+
     /// The weapon that a Bound Weapon effect makes, as a load-order form ID.
     public func boundWeapon(of effect: ResolvedSpellEffect) -> FormID? {
         guard

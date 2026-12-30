@@ -47,6 +47,19 @@ struct CombatGroupStepsTests {
         #expect(world.groups.copies.count == 1, "the new group knows what the old one knew")
     }
 
+    /// A persistent member stays in its fight in a cell that unloads, and another one leaves.
+    @Test func onlyAPersistentMemberStaysWhenItsCellUnloads() throws {
+        let (runtime, world) = try Self.party()
+        world.groups.staying = [Self.friend]
+        world.actors.removeAll { $0.key == Self.friend || $0.key == Self.loyal }
+        runtime.driveBehaviors(world: world)
+        #expect(runtime.groups.targets(of: Self.friend) == [Self.foe])
+        #expect(runtime.groups.id(of: Self.loyal) == nil)
+        world.groups.staying = []
+        runtime.driveBehaviors(world: world)
+        #expect(runtime.groups.id(of: Self.friend) == nil)
+    }
+
     @Test func aStoppedAlarmTakesTheActorOffEveryList() throws {
         let (runtime, world) = try Self.party()
         defer { withExtendedLifetime(world) {} }

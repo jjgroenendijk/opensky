@@ -29,6 +29,8 @@ public struct DestructionBurns {
     var waiting: [DestructionStageChange] = []
     /// Damage per second for each object a stage keeps damaging.
     public var perSecond: [ReferenceKey: Float] = [:]
+    /// The objects that may explode soon.
+    var dangers: [ReferenceKey: ObjectDanger] = [:]
     var clock: Float = 0
     /// Moves each stage explosion inside its object's bounds.
     let random = RandomStream(seed: StageBlastPlacement.seed)
@@ -52,6 +54,26 @@ public struct EffectsDestructionAdapter {
             burns.waiting.removeFirst()
             apply(change, oldModel: model, through: bridge, burns: &burns)
         }
+        noteDangers(seconds, through: bridge, burns: &burns)
+        burn(seconds, through: bridge, burns: &burns)
+    }
+
+    private func noteDangers(
+        _ seconds: Float, through bridge: some PapyrusWorldStateBridgePort,
+        burns: inout DestructionBurns
+    ) {
+        burns.advanceDangers(seconds)
+        for outlook in bridge.takeDestructionOutlooks() {
+            burns.dangers[outlook.reference] = ObjectDangerRule.danger(
+                in: outlook, explosion: game.combat.explosions.spec(for:)
+            )
+        }
+    }
+
+    private func burn(
+        _ seconds: Float, through bridge: some PapyrusWorldStateBridgePort,
+        burns: inout DestructionBurns
+    ) {
         guard !burns.perSecond.isEmpty else { return }
         burns.clock += seconds.isFinite ? max(seconds, 0) : 0
         while burns.clock >= 1 {

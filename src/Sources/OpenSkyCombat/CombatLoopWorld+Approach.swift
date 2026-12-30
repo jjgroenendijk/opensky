@@ -31,6 +31,10 @@ public protocol CombatGround: AnyObject {
     func faceCombatWalk(of key: ReferenceKey, on point: SIMD3<Float>?)
     /// Whether the movement type of `key` can walk and run to both sides.
     func combatMovesSideways(_ key: ReferenceKey) -> Bool
+    /// The points `key`'s walk still passes. Empty when it does not walk.
+    func combatPathAhead(of key: ReferenceKey) -> [SIMD3<Float>]
+    /// The run speeds of `key` to its sides before its reference scale, or nil when unknown.
+    func combatSideRunSpeeds(of key: ReferenceKey) -> CombatSideSpeeds?
     /// Whether nothing solid stands between two points.
     func combatLineIsOpen(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Bool
     /// Half the actor's larger flat size, scaled. Nil when its body has no bounds.
@@ -89,6 +93,14 @@ extension CombatLoopWorld {
     }
 
     public func faceCombatWalk(of _: ReferenceKey, on _: SIMD3<Float>?) {}
+
+    public func combatPathAhead(of key: ReferenceKey) -> [SIMD3<Float>] {
+        combatPathPoint(of: key).map { [$0] } ?? []
+    }
+
+    public func combatSideRunSpeeds(of _: ReferenceKey) -> CombatSideSpeeds? {
+        nil
+    }
 
     public func combatMovesSideways(_: ReferenceKey) -> Bool {
         true

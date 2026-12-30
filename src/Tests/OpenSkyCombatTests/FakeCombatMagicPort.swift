@@ -40,6 +40,11 @@ final class FakeCombatMagicPort: CombatMagicPort {
         !refusing.contains(key)
     }
 
+    /// Conditions pass about an object, and fail with no subject.
+    func holds(_: ConditionList, subject: ReferenceKey?, target _: ReferenceKey?) -> Bool {
+        subject.map { !refusing.contains($0) } ?? false
+    }
+
     func share(of index: Int32, of _: ReferenceKey) -> Float? {
         shares[index]
     }

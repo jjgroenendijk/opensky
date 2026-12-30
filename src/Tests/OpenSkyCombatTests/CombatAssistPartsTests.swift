@@ -146,11 +146,9 @@ struct CombatAssistPartsTests {
         let key = CombatLoopFixture.opponent
         world.dangerThreats = [
             DangerThreat(
-                id: 1,
-                source: key,
-                position: CombatLoopFixture.closeFeet,
-                damage: 100,
-                radius: 500
+                id: .shot(1), source: key,
+                position: CombatLoopFixture.closeFeet + SIMD3(-300, 0, 64),
+                velocity: SIMD3(1000, 0, 0), damage: 100, radius: 500
             )
         ]
         CombatLoopFixture.run(runtime, seconds: 0.5)

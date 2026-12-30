@@ -146,6 +146,10 @@ extension CellNPCMovers {
 }
 
 extension CellStreamer.ActorSteps {
+    public func npcPathAhead(of actor: ReferenceKey) -> [SIMD3<Float>] {
+        npcMovement.pathAhead(of: actor)
+    }
+
     public func npcPathPoint(of actor: ReferenceKey) -> SIMD3<Float>? {
         npcMovement.pathPoint(of: actor)
     }

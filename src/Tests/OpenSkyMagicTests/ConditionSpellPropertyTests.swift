@@ -7,6 +7,7 @@ import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 @testable import OpenSkyMagicInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -26,6 +27,8 @@ struct ConditionSpellPropertyTests {
         let effects = SpellbookFixture.effectStore(index: index)
         let spells = SpellStore(index: index, effects: effects)
         var context = try ConditionEvaluatorFixture.populatedContext()
+        // The fixture places its subject as an object, and these functions ask an actor.
+        context.references = RuntimeReferenceIndex(entries: [])
         var state = MagicConditionState(
             knownSpells: [SpellbookFixture.key(SpellbookFixture.Spell.fastHealing)],
             handSpells: [.right: SpellbookFixture.key(SpellbookFixture.Spell.fastHealing)]
@@ -46,6 +49,18 @@ struct ConditionSpellPropertyTests {
             comparisonValue: value.bitPattern, functionIndex: function,
             parameter1: parameter1, parameter2: parameter2
         ))
+    }
+
+    /// The left hand, the voice, and the instant source hold no chosen spell here.
+    @Test func theCurrentSpellIsTheOneInItsOwnSource() throws {
+        let healing = SpellbookFixture.Spell.fastHealing
+        let bolt = SpellbookFixture.Spell.firebolt
+        #expect(try Self.evaluate(595, equals: 1, parameter1: healing, parameter2: 1) == .true)
+        #expect(try Self.evaluate(595, equals: 0, parameter1: bolt, parameter2: 1) == .true)
+        for source: UInt32 in [0, 2, 3, 9] {
+            #expect(try Self
+                .evaluate(595, equals: 0, parameter1: healing, parameter2: source) == .true)
+        }
     }
 
     @Test func readiedSpellKeywordComesFromItsEffects() throws {

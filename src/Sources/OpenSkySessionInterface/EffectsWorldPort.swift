@@ -1,3 +1,4 @@
+public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMagicInterface
@@ -13,6 +14,8 @@ public protocol EffectsWorldPort: AnyObject, PapyrusEffectPresenting, PapyrusTra
     func applyDestructionDamage(
         _ amount: Float, to object: ReferenceKey, by attacker: ReferenceKey?
     ) -> Bool
+    /// The damaged objects that may explode soon.
+    var objectDangers: [ReferenceKey: ObjectDanger] { get }
     func detonateEffectExplosion(_ explosion: ReferenceKey, at position: SIMD3<Float>)
     /// The actor's posed bones in world space, by name; empty when it has no pose.
     func effectBones(of actor: ReferenceKey) -> [String: float4x4]

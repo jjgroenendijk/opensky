@@ -46,13 +46,15 @@ public final class CombatLoopRuntime: CombatControlling {
     public var applyingGameSettings = false
     /// Seeded, so a fight replays; drawn from only for the `iStaggerAttackChance` roll.
     var staggerRandom = ConditionRandom()
-    /// Seeded like the stagger roll; drawn from for the sample time, the chance, and the side.
+    /// Seeded like the stagger roll; drawn from for the chance and the side.
     var dangerRandom = ConditionRandom(seed: 0xD0D6_E000)
     /// The actors that recoil, and what ends each recoil.
     var recoilers: [ReferenceKey: RecoilEnd] = [:]
 
     /// Each fighter's watch on the threat list.
     public internal(set) var dangerWatches: [ReferenceKey: CombatDangerWatch] = [:]
+    var dodges: [ReferenceKey: CombatDodgeState] = [:]
+    var threatList: CombatThreatList?
 
     /// Each archer's target track, held shot, and graph shot.
     var archers = NPCArcherState()
@@ -301,8 +303,14 @@ public final class CombatLoopRuntime: CombatControlling {
     /// Forgets one machine outright, for an actor that is no longer resident.
     public func retireBehavior(of key: ReferenceKey) {
         groupSteps?.leave(key)
-        machines.removeValue(forKey: key)
         targets.removeValue(forKey: key)
+        escapes.removeValue(forKey: key)
+        dropFighterState(of: key)
+    }
+
+    /// Forgets how one fighter moves and strikes. It stays in its group with its target.
+    func dropFighterState(of key: ReferenceKey) {
+        guard machines.removeValue(forKey: key) != nil else { return }
         strikes.removeValue(forKey: key)
         swings.attackTracks.removeValue(forKey: key)
         swings.pickedAttacks.removeValue(forKey: key)
@@ -315,13 +323,13 @@ public final class CombatLoopRuntime: CombatControlling {
         walkGoals.removeValue(forKey: key)
         sightClocks.removeValue(forKey: key)
         dangerWatches.removeValue(forKey: key)
+        dodges.removeValue(forKey: key)
         archers.firingHolds.removeValue(forKey: key)
         archers.graphShots.removeValue(forKey: key)
         magics.removeValue(forKey: key)
         recoilers.removeValue(forKey: key)
         following.removeValue(forKey: key)
         weaponChoices.removeValue(forKey: key)
-        escapes.removeValue(forKey: key)
     }
 
     public func record(_ outcome: CombatLoopOutcome) {

@@ -373,6 +373,10 @@ extension EffectsWorldAdapter {
         blasts.applyDestructionDamage(amount, to: object, by: attacker)
     }
 
+    public var objectDangers: [ReferenceKey: ObjectDanger] {
+        state.burns.dangers
+    }
+
     public func placeExplosionObject(_ placement: ExplosionObjectPlacement) -> Bool {
         blasts.placeExplosionObject(placement)
     }

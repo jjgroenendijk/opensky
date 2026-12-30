@@ -70,6 +70,12 @@ nonisolated extension ConditionFunctionsMagic {
                     )
                 }
             })
+            // See docs/skyrim/scripting/condition-functions-states.md.
+            registry.register(ConditionFunction(
+                index: 595, name: "IsCurrentSpell", parameter1: .formID, parameter2: .integer
+            ) { call in
+                isCurrentSpell(call)
+            })
             registry.register(ConditionFunction(
                 index: 693, name: "EPMagic_SpellHasKeyword", parameter1: .formID
             ) { call in
@@ -181,6 +187,26 @@ nonisolated extension ConditionFunctionsMagic {
                 let hasKeyword = store.keywordKeys(of: effect).contains(keyword)
                 return .success(ConditionFunctions.isTrue(hasKeyword))
             })
+        }
+
+        /// A run-on that is no actor, and a source that holds no chosen spell, answer 0.
+        private static func isCurrentSpell(_ call: ConditionCall)
+            -> Result<Float, ConditionFailure>
+        {
+            guard let spell = call.parameter1, let source = call.parameter2 else {
+                return .failure(.unresolvedParameter(595))
+            }
+            guard let wanted = call.context.magic.key(of: spell.asFormID) else {
+                return .failure(.unavailableMagic(.record))
+            }
+            return call.referenceKey().flatMap { key in
+                guard
+                    !call.isKnownNonActor(key), let source = CastingSource(rawValue: source.asInt32)
+                else { return .success(0) }
+                return ConditionFunctionsMagic.magicState(call).map {
+                    ConditionFunctions.isTrue($0.chosenSpell(in: source) == wanted)
+                }
+            }
         }
 
         private static func evaluatedSpell(

@@ -1,24 +1,40 @@
 // Who an observer that runs an Ambush package waits for. See
 // docs/skyrim/ai/detection.md#ambush-packages.
 
+public import OpenSkyFormatsESM
 import simd
 
-/// The ambush target data of an observer's running Ambush package (`PKDT` type 9).
+/// Where the ambush target of an observer's running Ambush package (`PKDT` type 9) stands.
 nonisolated public enum DetectionAmbushArea: Equatable, Sendable {
-    /// No target data: every target is the ambush target.
+    /// Every target is the ambush target.
     case everyone
-    /// A place and a radius round it.
+    /// A point and a radius round it.
     case within(center: SIMD3<Float>, radius: Float)
-    /// Target data OpenSky does not match yet, such as a reference or an object type.
+    /// The actors that stand in a trigger volume.
+    case holding(Set<ReferenceKey>)
+    /// No target is the ambush target.
     case unmatched
 
-    /// Whether a target standing at `feet` is the ambush target.
-    public func contains(_ feet: SIMD3<Float>) -> Bool {
+    /// The height counts only for a point farther than this below the feet or above the head.
+    static let heightSlack: Float = 30
+
+    public func contains(_ target: PerceptionTarget) -> Bool {
         switch self {
         case .everyone: true
-        case let .within(center, radius): simd_distance(center, feet) <= max(0, radius)
+        case let .within(center, radius): Self.isNear(target, center: center, radius: radius)
+        case let .holding(actors): actors.contains(target.key)
         case .unmatched: false
         }
+    }
+
+    private static func isNear(
+        _ target: PerceptionTarget, center: SIMD3<Float>, radius: Float
+    ) -> Bool {
+        var offset = center - target.feet
+        if offset.z >= -heightSlack, offset.z <= target.bodyHeight + heightSlack {
+            offset.z = 0
+        }
+        return simd_length(offset) <= max(0, radius) + target.bodyRadius
     }
 }
 

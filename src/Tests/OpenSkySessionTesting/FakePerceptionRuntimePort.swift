@@ -24,6 +24,8 @@ nonisolated public final class FakePerceptionRuntimePort: PerceptionRuntimePort 
     public var detectsResult = false
     public var noticesCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
     public var noticesResult = false
+    public var hasInSightCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
+    public var hasInSightResult = false
     public var hasFreshCheckCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
     public var hasFreshCheckResult = false
     public var secondsSinceDetectedCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
@@ -135,6 +137,11 @@ nonisolated extension FakePerceptionRuntimePort {
     public func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {
         noticesCalls.append((target: target, observer: observer))
         return noticesResult
+    }
+
+    public func hasInSight(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {
+        hasInSightCalls.append((target: target, observer: observer))
+        return hasInSightResult
     }
 
     public func hasFreshCheck(of target: ReferenceKey, by observer: ReferenceKey) -> Bool {

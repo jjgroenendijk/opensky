@@ -5,6 +5,7 @@
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 @testable import OpenSkyProgressionInterface
 import simd
@@ -89,6 +90,8 @@ struct CombatProjectileMineTests {
         #expect(part.projectileIsOutdoors == !world.isInInterior)
         #expect(part.explosiveShotSkill(of: .player) == 40)
         #expect(part.explosiveShotSkill(of: Self.wolf) == nil)
-        #expect(!part.applyProjectileDestruction(5, to: FormID(0x50), by: .player))
+        #expect(!part.applyProjectileDestruction(
+            ObjectHealthDamage(own: 5), to: FormID(0x50), by: .player
+        ))
     }
 }

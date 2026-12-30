@@ -21,6 +21,9 @@ public protocol PerceptionRuntimePort: AnyObject, DetectionObserving {
     func detects(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool
     /// As `detects`, but a value of 0 is enough.
     func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool
+    /// Whether `target` was in the view cone, on a clear line, at the last check. False
+    /// without a fresh one, and an old or missing one asks for a new check.
+    func hasInSight(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool
     /// Whether the newest check of the pair is at most two seconds old.
     func hasFreshCheck(of target: ReferenceKey, by observer: ReferenceKey) -> Bool
     /// How long ago `observer` last detected an NPC `target`: 0 while it does, and infinity

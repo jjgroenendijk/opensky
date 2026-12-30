@@ -154,7 +154,7 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
     func combatHealthFraction(of key: ReferenceKey) -> Float
     /// `key`'s current `Health`.
     func combatHealth(of key: ReferenceKey) -> Float
-    /// The projectiles and explosions on their way that are a danger to stand near.
+    /// What may hit or explode near an actor soon.
     func combatDangerThreats() -> [DangerThreat]
 
     /// The profile `key` swings with, which sizes its reach and its damage.
