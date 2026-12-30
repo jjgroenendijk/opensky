@@ -40,6 +40,7 @@ extension DragonFlightCandidatesAdapter {
             key: actor.key, feet: actor.feet, yaw: actor.yaw
         )
         if
+            !game.packages.ignoresCombat(actor.key),
             let loop = game.combat.loop, let target = loop.targets[actor.key],
             let machine = loop.behaviors[actor.key]
         {
@@ -64,8 +65,8 @@ extension DragonFlightCandidatesAdapter {
                 * (game.streamer.npcHeightScale?(actor.key) ?? 1)
         }
         candidate.packageFlight = game.packages.flightTarget(of: actor.key)
-        if
         candidate.packageRuns = game.packages.fliesAtRun(actor.key)
+        if
             let holder = game.actorWorld.actorValueHolder(for: actor.key),
             let values = game.actorValues.runtime
         {
