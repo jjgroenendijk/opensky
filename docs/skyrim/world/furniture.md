@@ -211,6 +211,23 @@ The execution at Helgen needs this. `MQ101Scene4` gives the prisoner
 `MQ101PrisonerToChoppingBlock` from two actions in a row (phases 37 to 38, then 39 to 41), and
 phase 42 waits for the prisoner to die while the chop plays on the block.
 
+### Stuck on the way on or off
+
+| Actor | Time | What happens then |
+| --- | --- | --- |
+| NPC, on a seat or a bed | 15 real seconds, counted again from each change to "getting on" or "getting off" | It is taken off at once, with no exit clip |
+| Player | 3 s | The controls come back, but not on a flying mount [likely] |
+
+The NPC's time runs only while the NPC gets its full update.
+
+- When the behaviour graph refuses the entry, the actor stays on its way to the seat and tries again
+  at every update. When it refuses the exit, the actor stays in "getting off", and the 15 s end it.
+- When the graph refuses an instant entry, the actor is forced off.
+- **Wait and sleep.** A seated NPC near the player stays seated, and its time stands still. At the
+  end every actor picks its package again. An actor that only then comes near the player starts with
+  no seat. What the first moment after a rest shows is [unknown].
+- **Fast travel** takes the player off the furniture first.
+
 A bed that the player activates opens the rest menu instead ([sleep and wait](sleep-wait.md)),
 and a crafting station opens its menu. A chair has a workbench field too, of type none, so it
 is furniture.

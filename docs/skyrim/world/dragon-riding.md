@@ -46,9 +46,10 @@ The marker moves in these cases:
 
 - The dragon is tamed, or the quest script lands it: the marker moves to the player.
 - A landing is called off: it moves to the ground under the dragon.
-- A map fast travel inside one worldspace: it moves to the destination.
+- A map fast travel inside one worldspace, or the start of the visible flight: it moves to the
+  destination.
 
-Whether a take-off moves the marker is not known. No script does it. After an order the dragon goes
+A take-off does not move the marker. After an order the dragon goes
 back to this marker, and not to the place where it left its path.
 
 The quest `DLC2TameDragon` gives the ridden dragon three packages, in this order:
@@ -119,8 +120,8 @@ units, and the landing starts.
 ## Fast travel and the flight
 
 Choosing a fast-travel marker on the map runs the normal fast travel, with its loading screen. A
-dragon in the air arrives in the air above the destination and already cruises. 733 stays 0. The
-height above the destination is not known. The game also has a visible flight to the marker, but it
+dragon in the air arrives in the air above the destination and already cruises, 1,000 units above
+the marker of the destination. 733 stays 0. The game also has a visible flight to the marker, but it
 is off by default, and the install does not turn it on.
 
 So a flight in the vanilla game starts by itself, with no line, in two cases:

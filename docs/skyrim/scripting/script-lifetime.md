@@ -56,7 +56,7 @@ registrations, and its timers go on. When the cell loads again, the game finds t
 | The cell attaches, first pass | `OnCellAttach` | To every reference of the cell, also a disabled one |
 | The cell attaches, second pass | `OnLoad` | Per reference, when its 3D is set. A disabled one gets none |
 | All queued models of the cell are done | `OnCellLoad` | Once for each attach |
-| The cell detaches | `OnCellDetach`, then `OnUnload` | Per reference. `OnUnload` comes when its 3D is removed |
+| The cell detaches | `OnCellDetach`, then `OnUnload` | Per reference. A disabled one gets `OnCellDetach`, but no `OnUnload`, because it has no 3D to remove |
 
 Models load in the background. So the order `OnCellAttach`, `OnLoad`, `OnCellLoad` is normal, but it
 is not guaranteed for each reference.
@@ -89,7 +89,7 @@ What an unload of the cell does to a call that waits:
 | `Utility.Wait` | It goes on |
 | `PlayAnimationAndWait` | It ends at once and returns `false` |
 | A registered animation event | The script gets `OnAnimationEventUnregistered` with the source and the event name, and the registration is gone |
-| `TranslateTo` | The call itself does not wait. The move stops while the cell is not attached. When the cell keeps its data, the move most likely goes on from the same point when the 3D is back, and `OnTranslationComplete` comes at the end. When the data is unloaded, the [move is gone](papyrus-translation.md#no-3d-cells-and-menus). The unload sends no event |
+| `TranslateTo` | The call itself does not wait. The move stops while the cell is not attached. When the cell keeps its data, the move goes on from the same point when the cell is fully attached again, even before the 3D is back, and `OnTranslationComplete` comes at the end. When the data is unloaded, the [move is gone](papyrus-translation.md#no-3d-cells-and-menus). The unload sends no event |
 
 `PlayAnimationAndWait` on an actor is an error and returns `false`. On an object with no 3D it does
 not wait, and returns whether the animation started. `TranslateTo` on a reference with no 3D or no
@@ -129,27 +129,47 @@ timer does, and so does a script variable that holds the reference.
 
 - `AddItem` of a placed reference keeps the instance too. Its registrations and its line of sight
   checks move along.
-- Tempering or enchanting most likely keeps the state, because only adding and removing change a
-  number.
-- Which copy a crafting recipe takes when it uses up an item is not known.
+- Tempering and enchanting work on the first copy of the chosen menu row. A numbered copy keeps its
+  number and its state. When the row has only plain units, the improved unit has no number until the
+  [step below](#when-the-instance-is-made) runs again.
+- A recipe, `RemoveItem`, and `DropObject` by base form take plain units first, then the separate
+  copies, the newest first. The [barter menu](../items/inventory-state.md#what-removeitem-accepts)
+  has its own rule.
 - A save keeps the number on the item and the state of the instance.
 
 ### When the instance is made
 
 The instance is made when the copy gets its number, and `OnInit` follows as for every new script.
-One step of the game gives a number to each single copy of a scripted item that has none. It runs
-when the inventory of a holder is first set up, and when the holder loads.
 
-| Case | Result |
+- **At `AddItem`.** One call makes one numbered copy at once, with one instance, for any count. The
+  other units join the plain stack, with no number and no instance. It is the same for the player
+  and for a holder that is not loaded. A second call makes its own numbered copy.
+- **In the step that gives numbers.** For each scripted item, the step takes the number of units
+  minus the number of numbered copies. It makes that many new copies of one unit, each with its own
+  number, instance, and `OnInit`.
+
+Example: `AddItem` of 5 makes one numbered copy and four plain units. The next step gives the four
+their own numbers.
+
+| When the step runs | For whom |
 | --- | --- |
-| Contents of a record, leveled lists, merchant chests | All copies get numbers when the step runs for the holder |
-| The outfit of `SetOutfit`, and items given at death | The step runs right after |
-| `AddItem` of 1 | The copy gets its number at once |
-| `AddItem` of several | [Not settled](#stacks) |
-| A holder that was never loaded or opened | No numbers and no instances |
+| A reference is read from data or created | Its first contents, such as a record, a leveled list, or a merchant chest |
+| Its 3D joins the world, at a load and at `Enable` | Every holder, the player too |
+| Its inventory loads from a save, or is reset | Every holder |
+| Right after `SetOutfit`, and when death items are given | The actor |
 
-When all numbers of a container are used, a new copy most likely gets none, so it has no instance of
-its own. No error text is known.
+The step does the units from the holder's record first and the units added in play second. It takes
+the numbered record copies away again in the second part, so some added units can stay plain.
+Example: 1 unit from the record and an `AddItem` of 3 give 3 numbers for 4 units. The first part
+counts the units that the record lists, also when some of them were taken away. So a holder can get
+more numbers than it has units.
+
+A holder that was never loaded or opened has no numbers and no instances, but for the copies that
+`AddItem` gave it.
+
+**All numbers used.** A container has the numbers 1 to 65,535, and a new copy takes the lowest free
+one. When none is free, the copy gets the number 0, and its scripts are attached to the container
+itself [likely]. No error text is written.
 
 ### What self is in an inventory
 
@@ -167,36 +187,61 @@ result is `None`, and the log gets the line above.
 
 ### Stacks
 
-- The items from the record of a container or an actor get one stack and one instance per scripted
-  unit.
-- Units with different instances never join into one stack. Plain copies, with no number, stay in
-  the plain stack.
+Units with different instances never join into one stack. Plain units, with no number, stay in the
+plain stack. A plain unit has no instance, so nobody hears `OnEquipped` for it. When it is dropped
+in the world, its new reference gets a new instance and `OnInit`.
 
-**`AddItem` of several units** is not settled. There are two accounts, and neither is confirmed in
-the running game:
+One number covers a whole stack of several units in two cases only:
 
-1. **One number.** The call makes one stack with one instance for all units. A later `AddItem` of
-   the same base never joins that stack. It makes its own stack, with its own instance and `OnInit`.
-2. **One number for each copy.** A stack never shares a number. `AddItem` of 5 makes one numbered
-   copy at once and four plain ones. The four get numbers of their own the next time the step above
-   runs. Only the copy that gets a number leaves the plain stack.
+- the added units bring an owner, or a condition below full, as a leveled list entry with owner data
+  does;
+- a placed reference that is itself a stack is picked up or added.
 
-Items without a script join as normal in both. By the first account, this happens to a stack of
-several units with one instance:
+The units of such a stack share one instance:
 
 | What happens | Who keeps the instance | The other units |
 | --- | --- | --- |
-| Some units are taken, moved, or dropped | The taken units, with variables and timers | No script: no events, no `OnInit` |
+| Some units are taken, moved, or dropped | The taken units, with the number, the variables, and the timers | No script: no events, no `OnInit` |
 | Some units are used up or removed | It goes with the removed units and ends | No script |
 | The whole stack is moved | It moves with the stack | None are left |
-| One unit is equipped | The stack splits into a worn unit and the rest, and both share the one instance | They still have it |
+| One unit is equipped, tempered, or enchanted | The stack splits into that unit and the rest, and both share the one instance | They still have it |
 
 `OnEquipped` goes to the shared instance. The stack is not split at the equip when the count is 1,
-for ammunition, and for some thrown weapons. A unit that is taken later from the units without a
-script brings no instance along. When it is dropped in the world, its new reference gets a new
-instance and `OnInit`.
+for ammunition, and for some thrown weapons.
 
-The game sets up the items from the record again when the holder's 3D loads, and it then counts a
-scripted stack as one unit. What this does to an `AddItem` stack of several units is not known.
+The step that gives numbers counts such a stack as one copy. So a stack of N units gets N - 1 extra
+numbered copies, and the stack keeps its count.
 
-By the second account a plain copy has no instance, so nobody hears `OnEquipped` for it.
+## A load
+
+The game first clears all instances and attaches the scripts of the loaded records again, with their
+properties. Then it reads the save over them. Variables are matched by name. The rule is the same
+for the scripts of quests, references, aliases, and effects.
+
+| Change between the save and the load | Result |
+| --- | --- |
+| A variable or property is new | It keeps the value of the fresh instance: the plugin's property value, or the script's start value |
+| A variable is gone | Skipped, with a log line |
+| A variable has another type | Skipped, with a log line. It keeps its fresh value |
+| The script file is gone | The log says "Unable to get type … referenced by the save game. Objects of this type will not be loaded." No instance is made, and variables of that type are cleared |
+| The file is there, but the record no longer has the script | The instance is made from the save and attached |
+| A value names an object that the save does not hold | `None`, with a log line |
+
+- An object that is not in memory at the load has no fresh instance from its record. A new property
+  then has the script's start value. [likely]
+- An instance whose object is missing is not restored. The log says "Unable to re-create a … object
+  attached to …".
+- **A variable that names an active effect** is saved as the actor and the number of the effect on
+  that actor. The saved effects keep their numbers, so the variable names the same effect again.
+  When the effect did not come back, calls on the variable fail. [likely]
+
+**Gear.** The first test is the same for every actor, the player too: when the body already shows
+any worn item, nothing is put on and no event comes. A forced refresh skips this test. For an NPC
+whose body shows nothing, the time of the build decides:
+
+| The body is built | The NPC |
+| --- | --- |
+| While the load runs, and the save holds a changed inventory for it | Keeps the saved gear, with no event |
+| While the load runs, without one | Is dressed and equipped from its record |
+| After the load, living | Is dressed again: the gear is taken off, picked, and equipped, worn enchantments are cast again, and `OnObjectEquipped` is sent |
+| After the load, dead with a changed inventory | Is left as it is |

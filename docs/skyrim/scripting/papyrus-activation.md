@@ -135,7 +135,7 @@ A perk's choice menu belongs to the use key. A script's `Activate` never opens i
 
 - One frame adds at most 0.1 of the fade. The fade advances only while the object is drawn. After
   5 s the call ends anyway.
-- A light uses its own fade, about 0.2 s at 60 frames per second.
+- A light uses [its own fade](#the-fade-of-a-light), about 0.2 s at 60 frames per second.
 - `Enable` and `Disable` return when the fade is done, or on the next step without a fade.
   `EnableNoWait` and `DisableNoWait` return at once. So does a call for the state the object is
   already in.
@@ -157,6 +157,31 @@ A perk's choice menu belongs to the use key. A script's `Activate` never opens i
 Example: a script calls `Disable(true)` on a barrier in view. For 2 s the barrier fades and still
 blocks the way. Then it is disabled, the way is free, and the call returns.
 
+### The fade of a light
+
+A light reference has an amount from 0 to 1. Each script step, once a frame, adds or takes away the
+time since the start of the fade, and not the time of the last frame. So the fade speeds up: after
+the time T with the frame time d, the change is about T² / 2d.
+
+| Frames per second | Length of the fade |
+| --- | --- |
+| 30 | About 0.27 s |
+| 60 | About 0.18 s |
+| 144 | About 0.12 s |
+
+- Only the brightness fades. During the fade it is the amount itself, so the fade value of the
+  record is not used, and flicker and pulse stop. The radius and the colour stay.
+- `Disable(true)` first sets the amount to 1, also while an `Enable(true)` still runs.
+  `Enable(true)` goes on from the present amount, or starts at 0.
+- At the end of `Enable(true)` the brightness is 1.0. A light with flicker or pulse goes back to the
+  values of its record at the next update. A steady light stays at 1.0 until it is made again.
+- Without a fade the change comes on the next script step.
+- The call returns when both the light and the model are done, or after 5 s. A light with a model
+  goes dark in about 0.2 s, but the reference is disabled only when the 2 s fade of the model ends.
+  A light or a model that is not there at the next step counts as done.
+- A light that hangs on the model of another object does not fade. It stays bright and goes out with
+  the model. [likely]
+
 ## Delete
 
 `Delete` marks the object as deleted. Its model and collision go at once. A second `Delete` does
@@ -174,11 +199,13 @@ erased and stays marked as deleted.
 | A quest alias | Yes |
 | A summon, command, or reanimate effect | Yes |
 | Only its own script, with no other holder | No |
-| A linked reference | Most likely no |
-| A form list | Most likely no |
+| The horse that the player last rode, until the player mounts another one | Yes |
+| A linked reference | No |
+| A form list. The entry then reads as `None`, and the list keeps its length | No |
+| The reference list of a location | No |
 
-Three rarer holders are not known in detail: a rule for the player's followers, a location list, and
-a step of the load.
+A follower of the player has no holder of its own. One step of a load also holds the references of
+its list. When it lets go: [unknown]. A link to an erased reference gives a script `None`. [likely]
 
 **When the game looks.** It looks when the last holder lets go, in the script work of that frame. It
 also looks when the object unloads or its cell detaches. Then it erases the reference when it is

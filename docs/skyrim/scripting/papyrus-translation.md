@@ -25,19 +25,45 @@ position(t) = (2t^3 - 3t^2 + 1) S + (t^3 - 2t^2 + t) A + (3t^2 - 2t^3) E + (t^3 
 | `TranslateTo`, `TranslateToRef` | 0 | 0 | 0 |
 | The spline moves | The magnitude times the forward direction of the start rotation | The magnitude times the forward direction of the target rotation | 1 |
 
-- Forward is the object's own +Y axis, with its pitch.
+- Forward is the drawn +Y axis of the object after all three angles, with X, Y, and Z as its angles:
+
+  ```text
+  forward = (cos Y sin Z,  cos X cos Z + sin X sin Y sin Z,  -sin X cos Z + cos X sin Y sin Z)
+  ```
+
+  Example: X -30° and Z 90° give (1, 0, 0), so this object has no slope.
 - With tangents of 0 the path is a straight line.
 - **Height.** When the square of the flat distance from start to target is over 0.001, the height
-  does not follow the curve. It goes in a straight line with the flat progress. Only a nearly
-  vertical move uses the curve for its height.
+  does not follow the curve. It goes from the start height to the target height by the flat share.
+  Only a nearly vertical move uses the curve for its height. The flat share is the projection of the
+  flat place P on the line from S to E:
+
+  ```text
+  share = ((Px - Sx) (Ex - Sx) + (Py - Sy) (Ey - Sy)) / ((Ex - Sx)^2 + (Ey - Sy)^2)
+  ```
+
+  It is not limited to 0 to 1. A spline that swings behind its start goes past the start height.
 - `SplineTranslateToRefNode` is the same move. It reads the world position and rotation of the node
-  once, at the call. When the node moves later, the target stays.
+  once, at the call. When the node moves later, the target stays. The node's scale plays no part. A
+  node with a Y angle of ±90° gives Z = 0, and X takes the whole turn.
 
 ## Speed
 
 The speed is nearly constant along the path, so t does not grow evenly. Each update looks for the
-next point on the curve at a straight distance of speed × frame time, within 10 %. A step is never
-under 0.05 units. The move ends when less than one step is left.
+next point on the curve at a straight distance of one step from the curve point at the present
+progress. A step is speed × frame time, and never under 0.05 units. The object's real place is not
+used.
+
+1. The range goes from the present t to 1. The first guess is t + 1.5 × step / L, where L is the
+   straight distance from start to target, limited to the range.
+2. A guess at 0.9 to 1.1 steps is taken.
+3. A nearer guess becomes the low end of the range, and a farther one the high end. The next guess
+   is the middle of the range.
+
+The move ends when a guess that is still too near lies at the end of the range: at t = 1 minus a
+small width. The width is 0.1 × step / L × f, limited to 0.0001 to 0.1. The factor f is 0.1 when the
+target is more than one step away in a straight line, and otherwise 0.01. The object is then put
+exactly on the target. A curve that passes near its target early does not end there.
 
 Example: 100 units a second at 60 frames a second gives about 1.67 units a frame.
 
@@ -48,8 +74,22 @@ Example: 100 units a second at 60 frames a second gives about 1.67 units a frame
 
 - **Mode 0.** The angle is the start angle plus the short way round times (3t² - 2t³). On a straight
   move this is the share of the distance that is done, so the object turns evenly.
-- **Mode 1.** The object faces along the path with yaw and pitch, and with no roll. It turns to the
-  target rotation only after it has arrived.
+- **Mode 1.** The object faces along the path, with its sides level. It turns to the target rotation
+  only after it has arrived. The slope uses the same height rule as the path. All three angles are
+  written, for the heading h and the slope s of the path:
+
+  ```text
+  X = -atan2(sin s cos h, cos s)    Y = asin(sin s sin h)    Z = atan2(cos s sin h, cos h)
+  ```
+
+  | Heading h | Slope s | X | Y | Z |
+  | --- | --- | --- | --- | --- |
+  | 0° | 30° | -30° | 0° | 0° |
+  | 45° | 30° | -22.2° | 20.7° | 40.9° |
+  | 90° | 30° | 0° | 30° | 90° |
+  | 180° | 30° | 30° | 0° | 180° |
+
+  On an exactly vertical path all three angles are 0 [likely].
 - Each axis takes its own short way, at most 180°.
 - **The cap.** The most an axis turns in a frame is the maximum rotation speed times the frame time.
   A maximum of 0 means no cap. When one axis reaches the cap, all three axes are limited to it in
@@ -78,18 +118,19 @@ says "Failed to stop moving reference because it has no parent cell".
 
 | Call | Result |
 | --- | --- |
-| A new move | Replaces the old one, from the present place |
+| A new move | Replaces the old one, from the present place, with no event for the old one |
+| A new move that fails with no 3D or no cell | `OnTranslationFailed` comes for the call, and the old move stays. Any other failure removes it |
 | `SetPosition` | The next update puts the object back on the path |
 | `SetAngle` | The object turns back, within the cap |
-| `MoveTo` | Most likely it does not cancel the move, and the object jumps back to the old path |
-| `Disable` | Most likely the move goes on unseen |
-| `Delete`, `Reset`, death, grabbing | No step is known that cancels the move |
+| `MoveTo`, `Reset`, same cell | The next update puts the object back on the path |
+| `MoveTo`, `Reset`, other cell | With 3D the object goes on along the old coordinates in the new cell. Without 3D it stands still, and the move data stays |
+| `Disable` | The move goes on unseen, and its events come at the normal times |
+| `Enable` | The object appears at the present point of the path |
+| `Delete` | The move goes on unseen while the reference exists, and `OnTranslationComplete` can still come. When the reference is erased, the move is gone with no event |
+| Death, or a grab by the player | Each update puts the object back on the path [likely] |
 
-None of these is known to send a translation event. For a new move the Creation Kit wiki says
-otherwise: `OnTranslationFailed` comes "when the object reference failed translating to the
-destination for any reason (including when a new request is submitted)"
-([OnTranslationFailed](https://ck.uesp.net/wiki/OnTranslationFailed_-_ObjectReference)). Which one
-is right is not confirmed in the running game.
+An update tests only that the reference is in memory and has a move. The place always comes from the
+curve, so every outside change is written over. None of these calls sends a translation event.
 
 The calls have errors of their own in the script log: "cannot be moved", "cannot be rotated",
 "Cannot move a None object", "Cannot reset a None object", "Cannot move the player because they are
@@ -101,7 +142,9 @@ dead", and "Cannot rotate the player because they are dead".
   "Failed to setup moving reference because it has no parent cell or no 3D". Any other failure logs
   "Failed to setup moving reference" and sends the same event.
 - Only objects in attached cells move. In a detached cell the object stands still. When the data of
-  the cell stays in memory, the move most likely goes on from there later.
+  the cell stays in memory, the move goes on from there when the cell is fully attached again, even
+  before the model is there.
+- An object that crosses into another exterior cell changes its cell at once.
 - When the data of the cell is unloaded, the move is gone. No event comes, and a reload does not
   start it again.
 - A temporary object that moves into an unloaded cell is unloaded. An actor is not.
@@ -109,18 +152,45 @@ dead", and "Cannot rotate the player because they are dead".
 
 ## Pushing
 
-An object with a movable body gets a real velocity, the change of place divided by the step time,
-and a turning speed in the same way. So it pushes loose bodies, also by turning. When the velocity
-would be over the maximum of the body, the body is only placed and does not push. The collision of a
-static model stays behind.
+The motion type of the body decides: the one of the model, or the one a script set later. The type
+of the record does not count.
+
+| Body | During a move |
+| --- | --- |
+| Keyframed, such as an animated static | It gets a real velocity, the change of place divided by the step time, and a turning speed in the same way. So it pushes loose bodies, also by turning |
+| Fixed, a normal static | It is not moved. The collision stays behind |
+| Freely moving, such as clutter | The move does not drive it, and the body sets the place of the model. A script should set the keyframed motion type first |
+
+When the velocity would be over the maximum of the body, the body is only placed and does not push.
+When it moves by about 0.07 units or less and turns by 0.002 radians or less, its velocity is 0.
 
 Actors and the player in the way are most likely pushed as by any moving body.
 
 ## An actor as the moved object
 
-Each update sets the position of the actor and of its collision body. The X and Y tilt are not drawn
-on an actor. No step is known that turns off gravity, fall damage, or animation during the move, so
-most likely they go on.
+Each update sets the position of the actor and of its collision body, and sets the velocity of the
+body to 0. So a moved actor gives loose bodies no push speed. The X and Y tilt are not drawn on an
+actor. The move does not turn off gravity, the falling state, or the AI, so they go on, and each
+update writes over the place they give. [likely]
+
+**Fall damage [likely].** The game remembers the greatest height since the actor lost the ground.
+A move does not change this height, and an actor with no ground within about 70 units counts as in
+the air. So the whole drop from the highest point counts, also the part that a script moved. A move
+that stops in the air drops the actor. After 1 s in the air with a drop under 0.1 units the measure
+starts again.
+
+```text
+damage = ((fall - minimum) x multiplier) ^ exponent
+```
+
+| Actor | Minimum | Multiplier | Exponent |
+| --- | --- | --- | --- |
+| Player | 600 | 0.1 | 1.45 |
+| NPC | 450 | 0.1 | 1.65 |
+
+Example: a move takes an actor down 1,000 units through the air. An NPC takes about 744, and the
+player about 210. An actor at least 70 % under water takes nothing. One more mark on an actor stops
+fall damage; what sets it is [unknown].
 
 ## A move in a save
 
@@ -134,7 +204,7 @@ as 4-byte little-endian floats:
 | Start rotation, radians | 3 |
 | Target position | 3 |
 | Target tangent | 3 |
-| Target rotation, radians | 3. The start rotation plus the short way round to the target |
+| Target rotation, radians | 3. `TranslateTo` saves the start rotation plus the short way round to the target. The spline moves save the angles as given |
 | Speed | 1 |
 | Max rotation speed | 1. No cap (0 in the call) is saved as the largest float |
 | Progress | 1. The curve parameter t from 0 to 1, not a distance |

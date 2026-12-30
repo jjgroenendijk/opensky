@@ -82,4 +82,12 @@ Once per second of game time, each combat group goes over its members that are b
 level](ai-process-levels.md). The first time is 0.5 s after the group is made. A member and a target
 closer than `fCombatDetectionLowDetectionDistance` (4,096 units), in the same interior cell or
 worldspace, give [a sighting](detection.md#members-below-the-high-process-level). The step does not
-test for 3D or an attached cell, so it also runs for a member in a cell that is not loaded.
+test for 3D or an attached cell, so it also runs for a member in a cell that is not loaded. The
+distance is the straight 3D one between the stored positions.
+
+[likely] Each sighting changes what the group knows about the target:
+
+- The best value rises to the value of the sighting, and the group remembers which member gave it.
+- The target counts as noticed and seen now, at its present place.
+- Its [stealth points](../combat/loop.md) go to 0, and a "lost" mark ends.
+- A member says a "found again" line. The player's own group says none.
