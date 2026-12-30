@@ -1,20 +1,50 @@
 // When the player last left each cell, so a cell can reset on the next visit. The rule
 // is the CK wiki "Cell Reset" page; see docs/skyrim/world/cell-reset.md.
 
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 
-/// Kept on the player: the game hour of the last departure from each cell.
+/// Kept on the player: the game hour of the last departure from each cell and encounter zone.
 nonisolated public struct CellResetLedger: WorldStateComponent, Hashable, Sendable {
     /// `GameClock.totalGameSeconds` / 3600 at the moment the cell stopped being resident. The
     /// key holds the FormID of the CELL record, of an exterior one too: `interior(cell)`.
     public var departures: [CellSceneLocation: Double]
+    /// The hour the player left each encounter zone, by the key of its record.
+    public var zoneDepartures: [ReferenceKey: Double]
+    /// The hour of each zone's last reset. A cell of the zone resets when the player left the
+    /// cell before it.
+    public var zoneResets: [ReferenceKey: Double]
 
     public static var componentKind: WorldStateComponentKind {
         .cellReset
     }
 
-    public init(departures: [CellSceneLocation: Double] = [:]) {
+    public init(
+        departures: [CellSceneLocation: Double] = [:],
+        zoneDepartures: [ReferenceKey: Double] = [:], zoneResets: [ReferenceKey: Double] = [:]
+    ) {
         self.departures = departures
+        self.zoneDepartures = zoneDepartures
+        self.zoneResets = zoneResets
+    }
+
+    public var isEmpty: Bool {
+        departures.isEmpty && zoneDepartures.isEmpty && zoneResets.isEmpty
+    }
+
+    /// The player comes into `zone` from outside it.
+    public mutating func enter(
+        _ zone: ReferenceKey, at now: Double, cleared: Bool, settings: CellResetSettings
+    ) {
+        guard let departure = zoneDepartures.removeValue(forKey: zone) else { return }
+        if settings.isDue(departedAt: departure, now: now, cleared: cleared) {
+            zoneResets[zone] = now
+        }
+    }
+
+    /// Whether what the player left at `departure` in `zone` resets.
+    public func isDue(departedAt departure: Double, in zone: ReferenceKey) -> Bool {
+        zoneResets[zone].map { departure < $0 } ?? false
     }
 }
 

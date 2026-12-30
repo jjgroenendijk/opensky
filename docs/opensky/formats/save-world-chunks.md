@@ -301,12 +301,17 @@ the shout cooldown and a jail stay ([jail](../crime/jail.md#saving)).
 
 ## CRST: cell resets
 
-One list for the player: per cell the player has left, the cell, then the game hour it left as
-a float64, in the cell order of `RDLT`. An exterior cell is written like an interior one, with the
-FormID of its `CELL` record. An exterior entry of an older save, which holds a grid square, matches
-no cell. A cell with no entry has no reset pending
-([cell reset](../world/cell-reset.md)). A cell entry that reads as absent, or an hour that is
-not finite, is dropped. Minimum size: 13 bytes per entry.
+Three lists for the player ([cell reset](../world/cell-reset.md)). Each starts with a uint32 count,
+and each hour is a float64:
+
+1. Per cell the player has left: the cell, then the game hour it left, in the cell order of `RDLT`.
+   An exterior cell is written like an interior one, with the FormID of its `CELL` record. A cell
+   that a script flagged for a reset has an hour of minus infinity.
+2. Per encounter zone the player has left: its key, then the game hour it left, in key order.
+3. Per encounter zone that was reset: its key, then the game hour of the last reset, in key order.
+
+A cell with no entry has no reset pending. A cell entry that reads as absent, or any other hour that
+is not finite, is dropped. Minimum size: 13 bytes per cell and 15 bytes per zone.
 
 ## VRST: vendor restocks
 

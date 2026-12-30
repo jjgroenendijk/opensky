@@ -152,6 +152,22 @@ nonisolated extension PlacedRecordLookup {
         }
     }
 
+    /// What decides the location of a cell, loaded or not.
+    public func locationKey(at location: CellSceneLocation, worldspace: String?)
+        -> CellLocationKey?
+    {
+        let world = worldspace.flatMap { self.worldspace(editorID: $0) }
+        let cell = cellFormID(at: location, worldspace: worldspace).flatMap(cellRecord)
+        guard cell != nil || world != nil else { return nil }
+        let isInterior = cell?.isInterior == true
+        return CellLocationKey(
+            location: location, locationLink: cell?.location,
+            encounterZone: cell?.encounterZone ?? (isInterior ? nil : world?.encounterZone),
+            ownerPluginName: FormIDResolver.loadOrderSpaceName,
+            worldspace: isInterior ? nil : world?.formID
+        )
+    }
+
     /// The worldspace whose persistent cell `world` uses: itself, or its parent while the
     /// "use sky cell" flag is set.
     public func persistentCellWorld(of world: String) -> String {

@@ -7,6 +7,7 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventory
 import OpenSkyInventoryInterface
+import OpenSkyQuests
 import OpenSkyRuntimeState
 import OpenSkyScripting
 import OpenSkyScriptingInterface
@@ -25,20 +26,9 @@ enum GameSessionScopeCellReset {
         let store = scope.worldState
         var queries = CellResetQueries()
         queries.respawns = Self.respawnPolicy(provider: provider)
-        queries.neverResets = { scene in
-            guard let zone = scene.encounterZone, let plugin = scene.ownerPluginName else {
-                return false
-            }
-            return provider.rules.encounterZoneStore?.resolve(zone, fromPlugin: plugin)?
-                .zone.flags.contains(.neverResets) ?? false
-        }
-        queries.ownZoneNeverResets = { entry in
-            let links = entry.placedReference?.details.links ?? entry.placedActor?.details.links
-            return links?["XEZN"].flatMap {
-                provider.rules.encounterZoneStore?.resolve(
-                    $0, fromPlugin: FormIDResolver.loadOrderSpaceName
-                )
-            }?.zone.flags.contains(.neverResets)
+        registerZones(in: &queries, store: store, provider: provider)
+        queries.isKeptByQuest = { [weak scope] entry in
+            scope.map { Self.isKeptByQuest(entry, scope: $0) } ?? true
         }
         queries.inventoryWithQuestItem = { [weak scope] entry in
             guard let scope else { return nil }
@@ -49,11 +39,7 @@ enum GameSessionScopeCellReset {
                 let link = scene.locationLink, let plugin = scene.ownerPluginName,
                 let location = provider.locationStore?.resolvedID(link, fromPlugin: plugin)
             else { return false }
-            return store?.component(
-                ScriptedReferenceState.self,
-                for: ReferenceKey(resolved: location)
-            )?
-                .flag(ScriptedStateName.cleared) == true
+            return store.map { Self.isCleared(location, in: $0) } ?? false
         }
         let reset = CellResetCoordinator(
             store: store, settings: provider.rules.cellResetSettings, queries: queries
@@ -78,9 +64,61 @@ enum GameSessionScopeCellReset {
             for actor in reset?.takeResurrected() ?? [] {
                 scope?.scripts.bridge?.countResurrection(of: actor.key, wasDead: actor.wasDead)
             }
+            for key in reset?.takeRemoved() ?? [] {
+                scope?.scripts.bridge?.removeAshPile(of: key)
+            }
             resetKeys = []
         }
         registerDetach(scope: scope, streamer: streamer)
+    }
+
+    private static func registerZones(
+        in queries: inout CellResetQueries, store: WorldStateStore, provider: WorldDataStores
+    ) {
+        /// `link` is the `XEZN` of a cell or a reference.
+        func choice(_ link: FormID?, plugin: String?) -> OwnResetZone {
+            guard
+                let link, let plugin,
+                let found = provider.rules.encounterZoneStore?.resolve(link, fromPlugin: plugin)
+            else { return .sameAsCell }
+            guard ReferenceKey(resolved: found.id) != noZone else { return .noZone }
+            let location = found.zone.location.flatMap {
+                provider.locationStore?.resolvedID($0, fromPlugin: found.sourcePlugin)
+            }
+            return .zone(CellResetZone(
+                key: ReferenceKey(resolved: found.id),
+                neverResets: found.zone.flags.contains(.neverResets),
+                isCleared: location.map { isCleared($0, in: store) } ?? false
+            ))
+        }
+        queries.zone = { scene in
+            guard
+                case let .zone(zone) = choice(scene.encounterZone, plugin: scene.ownerPluginName)
+            else { return nil }
+            return zone
+        }
+        queries.ownZone = { entry in
+            let links = entry.placedReference?.details.links ?? entry.placedActor?.details.links
+            return choice(links?["XEZN"], plugin: FormIDResolver.loadOrderSpaceName)
+        }
+    }
+
+    /// `NoZoneZone`, which stops the search for a zone.
+    private static let noZone = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x1E)
+
+    private static func isCleared(_ location: ResolvedFormID, in store: WorldStateStore) -> Bool {
+        store.component(ScriptedReferenceState.self, for: ReferenceKey(resolved: location))?
+            .flag(ScriptedStateName.cleared) == true
+    }
+
+    private static func isKeptByQuest(
+        _ entry: RuntimeReferenceEntry, scope: GameSessionScope
+    ) -> Bool {
+        let objects = scope.journal.runtime?.questObjectReferences(exceptOfQuestsHolding: nil) ?? []
+        guard !objects.contains(entry.key) else { return true }
+        let held = scope.worldState.component(ReferenceInventoryState.self, for: entry.key)
+        let questItems = scope.inventory.scriptItems.questItems
+        return held?.stacks.contains { questItems.contains($0.item) } ?? false
     }
 
     /// The actors of a cell that leaves are no longer at the High level, so what they kept
