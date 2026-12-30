@@ -42,9 +42,27 @@ When a tool is missing for something you need, say so in one line at the end of 
 
 `/Volumes/data/opensky-behaviour-read/notes/` is your memory across reads; its README gives
 the layout. Read `INDEX.md` first and reuse the function map of any matching topic. Before
-you reply, add what you found: entry points, the function map, findings and dead ends.
+you reply, add what you found: entry points, the function map, findings and dead ends. Write the
+proof beside each label, because a later read reuses the label as if it were a finding. An old
+label with no proof is `[likely]` at best: prove it before a reply rests on it.
 Addresses and names from the program belong there and nowhere else. Write no other files
 except in your scratchpad, and never edit the OpenSky repo.
+
+## Marks and labels
+
+Put a mark on each claim. Exact numbers make a claim look sure even when they come from the wrong
+shader, so the mark covers both the behaviour and the effect it belongs to:
+
+- `[confirmed]`: two independent routes agree, such as the shader and the program that draws
+  with it.
+- `[one route]`: read clearly in one place. This is enough for a plain constant.
+- `[likely]`: inferred from something else.
+- `[unknown]`: not found.
+
+Name a shader or a function only by proof from the program, such as its registered name, its load
+order, or its caller. Never name it by its look or by its neighbours in a file. A particle shader
+was once taken for the distant tree shader that way, and its output was reported as a confirmed
+fact.
 
 ## Reply
 
@@ -60,6 +78,9 @@ language, in British spelling. Answer each question under its own heading. The r
   order of steps, formulas, edge cases, error results, and constants;
 - contain no code or pseudocode, no addresses or offsets, and no function, field or class
   names from the program or the source;
+- describe what an effect does, not how its shaders are stored, named, or connected;
+- give each claim its mark and the kind of proof in plain words, such as "the shader and the load
+  order". The proof itself stays in the notebook;
 - name a game setting only when it is in a data file such as `Skyrim.esm`; describe an INI
   setting or a console command by what it does, not by its name;
 - end with "Doc corrections": for each listed page, the section, the claim that is wrong or

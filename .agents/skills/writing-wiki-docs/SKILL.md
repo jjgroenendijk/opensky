@@ -39,9 +39,10 @@ worked example. It lands in its own docs-only commit, before the code that uses 
 for a single issue.
 
 Behaviour from a clean-room read of the game program gets no source paragraph: the page does not
-name the read, its version, or that the rule is still unconfirmed. The behaviour stands on its
-own, and an observation in the reference game is cited once there is one (gate:
-`docs-sources.sh`; the decision pages are exempt).
+name the read or its version. The behaviour stands on its own, and an observation in the reference
+game is cited once there is one (gate: `docs-sources.sh`; the decision pages are exempt). Keep a
+`[likely]` or `[unknown]` mark from the reply on the page, because without it a guess reads as a
+fact.
 
 A Mermaid diagram beside the prose is preferred, not required. A diagram shows a missing
 state or branch that prose hides, GitHub renders it, and a diff shows each change. Leave it
