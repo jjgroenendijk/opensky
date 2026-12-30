@@ -5,6 +5,12 @@ import OpenSkyWorldInterface
 import simd
 
 extension DragonFlightCoordinator {
+    /// No forced order and no fight comes before the package.
+    func fliesPackagePath(_ candidate: DragonFlightCandidate) -> Bool {
+        candidate.packageFlight != nil && candidate.target == nil
+            && orders[candidate.key] == nil && !candidate.isDead
+    }
+
     /// The forced order, the fight, then the package. Without any the dragon lands. A
     /// death in the air waits until the dragon is down, so a dead dragon is on the ground.
     func goal(

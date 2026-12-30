@@ -111,7 +111,7 @@ nonisolated public enum DragonFlightGraphNames {
     }
 
     /// The variables one flight step writes, in write order. A target speed is the
-    /// cruise speed in the air and 0 on the ground.
+    /// gait's speed in the air and 0 on the ground.
     public static func inputs(
         _ state: DragonFlightState, settings: DragonFlightSettings
     ) -> [(name: String, value: BehaviorVariableValue)] {
@@ -124,7 +124,7 @@ nonisolated public enum DragonFlightGraphNames {
             ?? state.landingPoint.map { simd_distance($0, state.feet) } ?? noGoalDistance
         let target: Float = switch state.phase {
         case .grounded, .hovering, .perched: 0
-        case .takingOff, .cruising: settings.runSpeed
+        case .takingOff, .cruising: settings.gaitSpeed
         case .landing: settings.landingSpeed
         }
         let heading = Float.pi / 2 - goalYaw

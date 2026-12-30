@@ -76,6 +76,18 @@ struct DragonOrbitPackageTests {
         #expect(world.reachedPackageTargets.first == Self.dragon)
     }
 
+    /// docs/skyrim/world/dragon-flight.md: a forced order and a fight come before the package
+    /// path, which alone is flown at walk speed.
+    @Test func anOrderAndAFightComeBeforeThePackagePath() {
+        let (flight, world) = setUp(.orbit(Self.orbit))
+        #expect(flight.fliesPackagePath(world.candidates[0]))
+        var idle = world.candidates[0]
+        idle.packageFlight = nil
+        #expect(!flight.fliesPackagePath(idle))
+        flight.order(.takeOff, for: Self.dragon)
+        #expect(!flight.fliesPackagePath(world.candidates[0]))
+    }
+
     /// A dragon that is elsewhere flies to the hover point first.
     @Test func aCruisingDragonFliesToItsHoverPoint() {
         let (flight, world) = setUp(.orbit(Self.orbit))
