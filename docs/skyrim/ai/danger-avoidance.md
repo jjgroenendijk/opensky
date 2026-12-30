@@ -32,6 +32,9 @@ flowchart TD
     B -- no --> R3[Remove its threat]
 ```
 
+An object becomes a threat only when it takes damage, never at a load. It must have 3D and be
+neither disabled nor deleted.
+
 Nobody uses the threat of an object that stands still. Only two things read the list: the dodge
 below, which needs a threat that moves, and one voice line about a threat. So nobody dodges a
 resting barrel that is about to explode, a rune, or a mine. A player sees nothing until it explodes.
@@ -51,7 +54,8 @@ layer `L_AVOIDBOX`.
 ## When a threat counts for an actor
 
 - The threat moves toward the actor.
-- It lies within 60 degrees to each side of the actor's facing.
+- It lies within 60 degrees to each side of the actor's facing. Only the list of the next second
+  below uses this test, and not the checks of a dodge itself.
 - The space it sweeps touches the actor.
 - It is not the actor's own projectile. An ally's arrow counts.
 
@@ -63,8 +67,15 @@ layer `L_AVOIDBOX`.
 | Object about to explode | A ball of the explosion radius + 16 units |
 
 The actor counts as a capsule, with half its larger side size as the radius and its height. The
-capsule moves with the actor's real velocity. A beam or a flame uses the velocity of the shooter, so
-it mostly does not count while the shooter stands.
+capsule does not turn or lean. The test uses the difference of the two movements, so it asks whether
+both meet at the same moment. The actor's place ahead of time is:
+
+- on a path, the point of the path after path speed × time;
+- otherwise its velocity × time;
+- its present place, when the shift is over 32 units and the straight line there is not free.
+
+A beam or a flame uses the velocity of the shooter, so it mostly does not count while the shooter
+stands.
 
 ## Dodging
 
@@ -91,23 +102,61 @@ for each sample.
 1. When the actor moves, the game checks what standing still for 2 s
    (`fCombatDodgeAnticipateThreatTime`) would bring. When nothing would hit, the actor brakes and
    stands for up to 1 s, and then goes on with its old path.
-2. Otherwise it goes on only when the hit is not too near already: `fCombatDodgeReactionTime` (0.15
-   s) for a standing actor and `fCombatDodgeMovingReactionTime` (0.25 s) for a moving one.
-3. It takes the first threat in the list and leaves to the side of its line of travel on which it
-   already stands. The side is random when it is within half of its half width from the line.
-4. The length of the step is the threat's radius, less the actor's offset from the line on its own
-   side or plus it on the other side, plus the actor's full side-to-side width, plus
-   `fCombatDodgeBufferDistance` (64 units).
-5. The preferred side is tried first, then the other. The whole straight line must be free. The path
-   has no bends.
-6. A side is also rejected when the score along the move, with time = distance / the actor's move
-   speed, is at least `fCombatDodgeAcceptableThreatScoreMult` (0.5) times the score of the first
-   check, or when the move and the standing after it collect any score within 2 seconds. A score is
-   the sum of the counted threats' damage divided by the actor's present `Health`.
+2. Otherwise it compares two scores. The near score counts every threat that touches the actor within
+   `fCombatDodgeReactionTime` (0.15 s) for a standing actor, or `fCombatDodgeMovingReactionTime`
+   (0.25 s) for a moving one. The actor stands at its present place in this test, also when it moves.
+   The dodge goes on only when the near score is lower than the first score.
+3. It takes the threat with the most damage and leaves to the side of its line of travel on which it
+   already stands. The side is random when the actor's offset from the line is within half of its full
+   side-to-side width. The offset is measured flat, seen from above: the distance to the threat × the
+   tangent of the angle between the line of travel and the direction to the actor.
+4. The length of the step is the threat's radius, less the offset on the actor's own side or plus it
+   on the other side, plus the actor's full side-to-side width, plus `fCombatDodgeBufferDistance` (64
+   units). The radius includes the 16 units. A cone or a flame uses its radius at the start, not the
+   grown one, so a step out of a wide cone can end inside it.
+5. The preferred side is tried first, then the other. The whole straight line must be free, and the
+   path has no bends. Other actors block it too, at the places they are expected to reach soon
+   [likely]. That time ahead is the step length divided by the length without the 64 units, in
+   seconds, and at most 10.
+6. Each side gets a total score, and the total picks the side as below.
+
+| Example for step 2 | Result |
+| --- | --- |
+| One arrow that hits in 0.1 s | Both scores are equal: no dodge |
+| One arrow that hits in 0.6 s | The near score is 0: the dodge goes on |
+| One arrow that hits in 0.1 s and one in 0.6 s | The near score is lower: the dodge goes on |
+
+Example for step 4: the collision radius is 4, and the actor is 40 units wide and 5 units off the
+line. On its own side the step is 4 + 16 − 5 + 40 + 64 = 119 units. On the other side it is 129.
+
+A score is the sum of the counted threats' damage divided by the actor's present `Health`. The total
+of a side is the score along the move. The time of the move is the straight distance divided by the
+run speed to that side. An animal without side speeds uses its forward speed, and an actor without
+movement data uses 100. When the move is shorter than 2 s, the score of standing at its end for 2 s
+is added. For that part each threat starts at its place of now, not at the place it reaches when the
+actor arrives. So an arrow that crosses the end point before the actor gets there still counts, and
+one threat can count in both parts.
+
+```mermaid
+flowchart TD
+    A[Total of the preferred side] --> B{Total is 0?}
+    B -- yes --> T[Take this side]
+    B -- no --> C[Total of the other side]
+    C --> D[Refuse a side over 0.5 x the first score]
+    D --> E[Take the lower total of the sides left]
+    E --> F{None left?}
+    F -- yes --> N[No dodge]
+```
+
+The first score is the one of the check that started the roll, and the 0.5 is
+`fCombatDodgeAcceptableThreatScoreMult`. A total of exactly 0.5 times it is still allowed. Example:
+the first score is 0.8, the left side gives 0.3, and the right side 0.1. Both are allowed, and the
+actor goes right. On an exact tie, the side that was tried first stays.
 
 The dodge looks like a sideways run, not a sprint, with the body turned to the threat and ordinary
 movement animations. It uses 10 times the race's own acceleration and deceleration
-(`fCombatDodgeAccelerationMult`, `fCombatDodgeDecelerationMult`). It replaces only the movement: an
+(`fCombatDodgeAccelerationMult`, `fCombatDodgeDecelerationMult`), which the time of the move above
+does not count. It replaces only the movement: an
 attack, a block, a draw, and a cast go on.
 
 Every actor in combat can dodge: a mage, an animal, a follower, or one that flees. It must be on

@@ -93,8 +93,8 @@ An item in a container has no reference, but its base scripts still run:
 - A scripted item in an inventory gets a number from 1 to 65535 and a script instance, made from the
   base scripts. The game takes the lowest number that is free in that container, so two chests can
   both have a number 1. The items from the record of a container or an actor get one instance per
-  unit. What one `AddItem` of several units makes is
-  [not settled](../scripting/script-lifetime.md#stacks).
+  unit. One `AddItem` of several units makes
+  [one number at once](../scripting/script-lifetime.md#when-the-instance-is-made).
 - A holder that was never loaded or opened has no numbers and no instances.
 - `self` has
   [no real reference behind it](../scripting/script-lifetime.md#what-self-is-in-an-inventory),

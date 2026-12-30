@@ -326,7 +326,7 @@ member below it does not. For the group's best detection value of one target it 
 | --- | --- | --- |
 | High | Any | The real detection value |
 | Below High | High | None |
-| Below High | Below High, closer than 4,096 units | 1, so detected |
+| Below High | Below High, under 4,096 units | 1, so detected |
 | Below High | Below High, farther away | None |
 
 A second step, [once per second](detection-schedule.md#group-members-below-high), updates what the
@@ -351,10 +351,9 @@ is true:
 
 - The player sneaks, does not swim, and does not ride. This is when the
   [sneak eye](../ui/hud.md#the-sneak-eye) shows.
-- The player moves at 5 units a second or more.
-- **Not in combat:** the best detection value of the counted actors is below 0, and at least one
-  counted actor has the player in its view cone with a clear line.
-- **In combat:** the target value of the sneak eye is from 1 to 99.
+- **Not in combat:** the player moves at 5 units a second or more, the best detection value of the
+  counted actors is below 0 and above -1000, and at least one of them has the player in view.
+- **In combat:** the target value of the sneak eye is from 1 to 99. Standing still counts too.
 
 The counted actors are the ones of the sneak eye.
 
@@ -366,7 +365,8 @@ Becoming hidden in combat gives 2.5 uses more:
 - Starting to sneak while already hidden gives nothing, because the shown number is then set at
   once.
 
-UESP "Skyrim:Leveling" gives the same two numbers, and a range of "within ~45 feet".
+UESP "Skyrim:Leveling" gives the same two numbers. Its range of "within ~45 feet" does not exist:
+the game never reads its setting for a distance.
 
 ## Condition functions
 

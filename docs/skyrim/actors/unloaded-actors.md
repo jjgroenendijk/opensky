@@ -32,8 +32,10 @@ worldspace's persistent cell is loaded. Such an actor that walks out of the load
 that cell, changes its level, and walks on. When the clock
 went backwards, such as at midnight, the actor updates at once.
 
-The middle and low lists are walked in turn, each resuming where it stopped. They share a time
-budget per frame, checked every 10 actors: 5 ms at 30 frames per second or more, 0.5 ms below 10,
+The lists are walked in the order Middle-high, Middle-low, Low, each resuming where it stopped. They
+share a time budget per frame, so Low gets only the time that is left. The first two look at the
+clock after every 10 actors, and Low after each one. High has no budget, and Wait, Sleep, and fast
+travel have none either. The budget is 5 ms at 30 frames per second or more, 0.5 ms below 10,
 and (0.5 + 5) × fps / 40 ms between. Low actors are also spread over worker threads.
 
 One update covers (now − last update hour) × 3600 / timescale real seconds. An actor's first
@@ -46,6 +48,21 @@ effects end, its changes (place, cell, and values) are kept, and it leaves memor
 until the cell loads again. This also happens when the cell unloads during its walk, or when it
 walks out of the loaded area: it stops there and is stored at that place. Summoned and commanded
 actors are the exception. They stay.
+
+## Where an unloaded actor stands
+
+An unloaded actor keeps its own stored position, rotation, and cell, and its package moves that
+position. When a place is known only as a cell, the game takes the first of these in the cell:
+
+1. the marker for travel by console;
+2. a heading marker;
+3. a plain marker;
+4. the arrival point of the first load door;
+5. the first static object;
+6. the last reference.
+
+Outdoors the point must lie in the square of the cell, and it is raised to the ground or the water.
+An actor that arrives in an unloaded cell is placed again when the cell loads.
 
 ## Walking out of the loaded area
 

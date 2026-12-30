@@ -97,8 +97,8 @@ sequenceDiagram
     F->>L: if neither ran out, the rest of the time
 ```
 
-The time is checked after every 10 actors. Over budget, the pass stops, and the next frame goes on
-from the same place.
+The two middle levels check the time after every 10 actors, and Low after each one. Over budget, the
+pass stops, and the next frame goes on from the same place.
 
 All four levels run packages:
 

@@ -123,19 +123,25 @@ A spell needs no explosion to damage an object, but it needs a projectile that s
 without a projectile, such as one on the caster or a touch spell, never damages an object.
 
 ```text
-total  = sum over the detrimental effects of
+total  = sum over the effects that are both hostile and detrimental of
          magnitude                         when the first actor value is Health
          + magnitude x second value weight when the second actor value is Health
 damage = the larger of the projectile's own damage and total
 ```
 
-Example: a spell has one detrimental Health effect of magnitude 25 and one detrimental effect of
-magnitude 10 whose second value is Health with weight 0.5. The total is 25 + 5 = 30. Its projectile
-has damage 0, so the object takes 30.
+Example: a spell has one such Health effect of magnitude 25 and one such effect of magnitude 10
+whose second value is Health with weight 0.5. The total is 25 + 5 = 30. Its projectile has damage 0,
+so the object takes 30.
 
 - The magnitudes are those of the spell record. Dual casting, skill, and perks do not change them.
-  An effect with the "no magnitude" flag counts as 0, and so does an effect whose own conditions
-  fail for this caster and target.
+  An effect with the "no magnitude" flag counts as 0.
+- An effect counts only when the conditions of its magic effect record (`MGEF`) pass. The subject is
+  the struck object, and the target is the shooter, or nothing without one. The conditions that the
+  spell itself puts on the effect are not tested. An effect with Health as both values tests its
+  conditions once for each of the two.
+
+  Example: an effect of magnitude 25 has the condition "the subject is an actor". On the magic
+  effect record it gives a barrel 0 damage. On the spell's entry it gives 25.
 - The projectile's own damage is that of the weapon that shot it. A pure spell has 0. An enchanted
   arrow uses the larger of the arrow's damage and its spell's total.
 - A cone damages one object: the first on the line along its middle, when its front reaches the

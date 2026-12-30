@@ -89,8 +89,11 @@ moves all 5 arrows into the chest, and they still belong to the shopkeeper. `Che
   goes. From an actor the call is refused.
 - A base form: plain copies go first. Then come the separate copies, the newest first. For the
   player, a worn copy is passed over while there are enough other copies. Otherwise it is unequipped
-  and taken. A drop and a sale by a script or by code most likely use the same order. In a menu the
-  player picks the row.
+  and taken. A drop by base form and a crafting recipe use the same order.
+- A sale in the barter menu takes the first, newest copy of the row, before the plain units. A
+  number of a [scripted item](../scripting/script-lifetime.md#a-scripted-item) does not split a row.
+  When the first copy is smaller than the amount, or is worn while the row has more units, the order
+  of a base form counts instead.
 
 Items that move to another container keep their owner, enchantment, and quest item status. Gold
 keeps its owner too. Arrows and bolts (`AMMO`) that move to the player lose their owner. A copy that

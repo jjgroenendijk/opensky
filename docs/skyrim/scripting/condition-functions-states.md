@@ -198,10 +198,17 @@ enemy](../combat/approach.md#sprint).
 
 The water height is that of the water the actor is in, placed water included, else the cell's water
 height, else the worldspace's. So a placed water object can make the actor wet, but the damage flag
-still comes from the water type of the cell. The state is updated only for living actors with a
-loaded body. For others the old answer stays.
+still comes from the water type of the cell. The mark for "in water" is updated only for living
+actors with a loaded body, and others keep the last one. The water type is read at the call. An
+actor with no cell answers 0.
 
 `IsSneaking` and `IsSprinting` are not meant for a reference that is not an actor.
+
+## The chosen spell
+
+`IsCurrentSpell` compares its spell with the chosen spell of one casting source: 0 the left hand, 1
+the right hand, 2 the voice, 3 the instant source. An equipped shout or power is kept somewhere
+else, so it answers 0. Any other source, and a run-on that is no actor, answers 0 too.
 
 ## Weight, player actions, and bumps
 

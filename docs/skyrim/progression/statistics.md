@@ -50,7 +50,7 @@ Source for the rules below: the UESP page <https://en.uesp.net/wiki/Skyrim:Stati
 
 | Stat | Rises when |
 | --- | --- |
-| Quests Completed | A quest that is not miscellaneous is completed. A reset of a completed one lowers it by 1, and the stat of its type too |
+| Quests Completed | A quest that is not miscellaneous is completed. A reset or a new start of a completed one lowers it by 1, and the stat of its type too |
 | Misc Objectives Completed | A misc objective is completed |
 | Main Quests Completed | A main quest is completed |
 | Side Quests Completed | [A script raises it](#stats-only-scripts-raise) |

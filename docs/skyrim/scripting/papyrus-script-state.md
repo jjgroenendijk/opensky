@@ -59,10 +59,11 @@ Activate shows the message once every 5 s.
 ## Added forms
 
 `FormList.AddForm` appends a form once. `RemoveAddedForm` removes a form a script added, and
-`Revert` removes every added form. `LeveledItem`, `LeveledActor`, and `LeveledSpell` keep `AddForm`
-and `Revert` the same way, and each added entry keeps its level and, for `LeveledItem`, its count.
-The leveled roll reads the added entries ([leveled
-lists](../items/leveled-lists.md#script-changes)).
+`Revert` removes every added form. `RemoveAddedForm(None)` does nothing. The entry of a reference
+that was erased stays, `GetAt` gives None for it, and only `Revert` removes it. `LeveledItem`,
+`LeveledActor`, and `LeveledSpell` keep `AddForm` and `Revert` the same way, and each added entry
+keeps its level and, for `LeveledItem`, its count. The leveled roll reads the added entries
+([leveled lists](../items/leveled-lists.md#script-changes)).
 
 `FormList.GetAt(index)` counts from 0 through three groups, in this order:
 

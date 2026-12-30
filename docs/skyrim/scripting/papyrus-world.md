@@ -116,8 +116,10 @@ instance gets `OnContainerChanged`, `OnEquipped`, `OnUnequipped`, and `OnSell`. 
 `OnItemAdded` and `OnItemRemoved`, and the actor gets `OnObjectEquipped` and `OnObjectUnequipped`.
 
 A scripted item that `AddItem` makes from a base form gets `OnContainerChanged(new container,
-None)`, and then the container gets `OnItemAdded`. An item that is destroyed in a container gets
-nothing. The first contents of a container, and the pieces of an outfit, send no event.
+None)`, and then the container gets `OnItemAdded`. With several units, only the [numbered
+copy](script-lifetime.md#when-the-instance-is-made) has an instance that hears it. An item that is
+destroyed in a container gets nothing. The first contents of a container, and the pieces of an
+outfit, send no event.
 
 `UnequipItem`, `UnequipAll`, and `UnequipItemSlot` send `OnObjectUnequipped` on the actor and then
 `OnUnequipped` on the item, for each piece that comes off. When nothing comes off, no event is sent.

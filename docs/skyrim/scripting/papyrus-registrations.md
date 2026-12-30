@@ -28,7 +28,15 @@ The far limit of the camera is the only maximum distance.
 | Target | What blocks a ray | What does not block |
 | --- | --- | --- |
 | An actor | Unidentified, static, animated static, clutter, projectile, biped, trees, props, terrain, ground, and the target's own layer | Transparent, weapon, spell, water, trigger, trap, non-collidable, invisible wall, large clutter |
-| Anything else | Most likely what the collision layer `L_LOS` of `Skyrim.esm` lists. It also lists weapon, spell, and trap | |
+| Anything else | The same list, with the character controller as the target's layer | The same |
+
+For a target that is no actor the game reads the row of the collision layer `L_LOS`. The first sight
+or detection ray to an actor after the data load writes the actor list into that row, and it stays
+until the next data load. NPCs look all the time, so the 22 layers of the record, which also name
+weapon, spell, and trap, count only for a short time after the data load. [likely]
+
+- A body with no collision group always blocks. The player's own body never does.
+- A hit with no reference, such as ground, blocks.
 
 Example: an object 100 units high stands at Z 0. The rays go to 75, 50, and 25. A wall 60 high hides
 only the two lower points, so the object is seen.
@@ -43,6 +51,18 @@ that it has not detected.
 The game keeps the last result. Up to 1 s old it is used as it is. From 1 to 2 s it still answers,
 and a new one is asked for. Over 2 s the target counts as not seen until a new result comes.
 
+A registration that can never work is refused. It writes one error to the script log and registers
+nothing, so no event ever comes. All the calls of this family make the same tests, in this order:
+
+| Test | Error |
+| --- | --- |
+| The viewer is None | "Cannot register for LOS from a None actor" |
+| The target is None | "Cannot register for LOS for a None target" |
+| The viewer is not the player, and the target is not an actor | "Cannot register for LOS between a non-player actor and a non-actor" |
+
+Example: a script registers a guard as the viewer of a chest. The log gets one error, and neither
+`OnGainLOS` nor `OnLostLOS` comes.
+
 `HasLOS` writes two errors to the script log: "Cannot request LOS to a None object" and "Non-player
 actors cannot request LOS to a non-actor".
 
@@ -53,22 +73,25 @@ frame ends after one real check of a pair, with its up to three rays, or after o
 cheap refusal does not use up the check:
 
 - a missing viewer or target;
-- a target outside the player's view;
-- an NPC viewer with a target that is no actor.
+- a target outside the player's view.
 
 Example: 10 pairs all need rays. Each pair is checked in every 10th frame.
 
 ### Events and the end of a registration
 
-- **Full registration.** The first check always sends an event, gain or lost. For an NPC the first
-  one can be "lost" because no result exists yet, most likely with a "gain" soon after.
+- **Full registration.** The first check always sends an event, gain or lost.
+- **The first check of an NPC.** With no stored result the answer is "not seen", and a real check is
+  asked for. So `OnLostLOS` comes first, and a single lost registration fires and ends with it. A
+  stored result that detection already has is used.
 - **Single gain and single lost.** The event comes at the first check when the state is already
   true. Then the registration ends.
 - **The same receiver and pair twice** make no second entry. Only the kind is replaced. The last
   state stays, so no event is repeated.
-- While the viewer or the target is unloaded, there is no check and no event. The entry stays.
-- Death does not remove an entry. No step is known that removes it when the viewer or the target is
-  deleted.
+- **An unloaded or deleted viewer or target** is still checked while the reference is in memory. The
+  answer is "not seen", so one `OnLostLOS` comes when the last state was "seen". When the reference
+  is no longer in memory, there is no check and no event.
+- The death or the deletion of the viewer or the target does not remove an entry, and an entry does
+  not keep them alive.
 - An entry ends when its receiver is deleted or its magic effect ends.
 
 ## Tracked stats
@@ -86,17 +109,17 @@ event is sent, and this is fixed for each stat. These send it:
 - the bounty of each hold and of the Tribal Orcs;
 - Solstheim Locations Discovered.
 
-The Creation Kit wiki lists 27 of them
-([OnTrackedStatsEvent](https://ck.uesp.net/wiki/OnTrackedStatsEvent_-_Form)). Its list lacks
-Solstheim Locations Discovered, Potions Mixed, Poisons Mixed, and StalhrimItemsCrafted.
-
 Examples of stats that never send it: Food Eaten, Books Read, Chests Looted, Times Jailed, Training
 Sessions, Barters, Spells Learned, Souls Trapped, Murders, Assaults, Horses Stolen, Sneak Attacks,
 Gold Found, Items Stolen, Weapons Improved, Armor Improved, Days Passed.
 
 - The value is the new total, with two exceptions. `Level Increases` gives the new level.
-  `Skill Increases` most likely gives the new level of that skill.
-- A bounty sends the event only when it goes up.
+  `Skill Increases` gives the base level of that skill, cut to a whole number: the new level
+  [likely], and not the total, which goes up by 1.
+- No stat sends the event when it goes down. The bounties, the "Most" stats, and the level stats
+  send it only when the new value is higher.
+- Completing a quest raises the stat of its type with no event, and then "Quests Completed" with
+  one. When a completed quest is reset or starts again, both go down by 1 with no event.
 - `Game.IncrementStat` changes the value and never sends the event, for any stat.
 
 Example: `Game.IncrementStat("Locks Picked")` adds 1, and no script hears it. A lock that the player
@@ -114,4 +137,5 @@ The start is the time now, and the wished end is now plus the hours divided by 2
 
 A save keeps the registrations for updates, game-time updates, line of sight, sleep, tracked stats,
 inventory filters, and animation events. All come back after a load. A line of sight entry keeps its
-last state, so a load repeats no event.
+last state, so a load repeats no event. The line of sight entries come back in the same order, but
+the place where the round stopped is not kept.

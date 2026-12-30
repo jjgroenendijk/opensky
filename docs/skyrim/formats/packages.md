@@ -31,6 +31,10 @@ goes in order, section by section:
 3. `XNAM` starts the procedure tree.
 4. `POBA`, `POEA`, or `POCA` starts the action fragments.
 
+A package of kind 9, an [ambush](../ai/detection.md#ambush-packages), can also have a second
+location `PLD2` in its header, with the kinds and the 12 bytes of a `PLDT`. No file of the game has
+one.
+
 Only the `CTDA` conditions before `PKCU` decide whether the package runs. Conditions inside
 the procedure tree belong to one branch.
 

@@ -239,9 +239,14 @@ container there is no test whether the player may take the item, so the search r
 - For a container that is an actor, the search uses the base of that actor. So with several actors
   of one base it can give another one than the one the player opened.
 
-An item without its own owner takes the first of these: the door at the other end for a teleport
-door, the owner of the encounter zone (of the reference, else the cell, else the worldspace), and
-the owner of the cell. Activators, doors, and furniture use only the first of these.
+A reference takes the first owner that this search finds:
+
+1. Its own owner. For an actor the search ends here.
+2. For a load door, the owner of the door at the other end.
+3. For an activator, a door, or furniture the search ends here.
+4. The owner of its encounter zone. The zone is the reference's own, else the cell's, else the
+   worldspace's. The parent worldspace is not asked. The "no zone" record stops the search for a zone.
+5. The owner of its cell: the cell's own, else that of the cell's zone.
 
 The other story events do not use this search. `ADCR`, for example, carries the real actors of the
 crime. The crime rules use the same kind of search to choose the victim of a crime

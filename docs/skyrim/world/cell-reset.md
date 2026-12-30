@@ -26,9 +26,19 @@ A location is cleared when a script called `SetCleared` on it (the `cleared` fla
 [script state](../scripting/papyrus-script-state.md)). The location is the cell's `XLCN`. The game
 also clears a location when its bosses die ([cleared locations](../quests/cleared-locations.md)).
 
+**A cell with an encounter zone** uses the clock of the zone and not its own. The zone keeps the
+hour at which the player left it. When the player enters any cell of the zone after more than 240
+hours, or 720 when the location of the zone is cleared, the zone notes this hour as its reset. A
+cell of the zone resets when the player left the cell before that hour.
+
+Example: the player leaves one room of a dungeon at hour 100 and the dungeon at hour 120. They come
+back at hour 350. The dungeon was away for 230 hours, so nothing resets, not even the room.
+
+The zone is the cell's own, else the worldspace's. The parent worldspace is not asked. The "no zone"
+record stops the search, and the cell then uses its own clock.
+
 A cell does not reset when its encounter zone (`CELL XEZN`) has the ECZN "Never Resets" flag
-(`DATA` flags bit 0x01). An exterior cell with no zone of its own uses the worldspace's
-`WRLD XEZN`.
+(`DATA` flags bit 0x01). For an exterior cell the zone of the worldspace is `WRLD XEZN`.
 
 ## What resets
 
@@ -51,7 +61,19 @@ These are kept, as the wiki lists:
 - A container whose base has no CONT "Respawns" flag (`DATA` flags bit 0x02). A plain chest
   keeps what the player put in it.
 
-A reference with its own encounter zone, different from the cell's, follows its own zone.
+A reference with its own encounter zone, different from the cell's, follows its own zone. A dead
+actor counts by the hour it left the loaded area itself.
+
+| Actor at a reset | Result |
+| --- | --- |
+| Dead, due, respawns | Alive at its editor place |
+| Dead, due, Starts Dead | Stays dead, with a new inventory |
+| Dead, due, does not respawn | Removed |
+| Dead, not due, gone from the loaded area for more than 24 game hours, not Starts Dead | The body is removed |
+| Alive, does not respawn | Nothing changes |
+
+The two removals leave out an actor that is a quest object, holds a quest item, or started disabled.
+A reference from a plugin that a script deleted comes back when it passes the respawn test [likely].
 
 When the reset resurrects an actor with a Unique base (`ACBS` flag 0x20), the death count of that
 base goes down by 1, also when the actor was alive. An actor is resurrected when its base respawns
@@ -78,7 +100,8 @@ list. After a reset the letter is still there, and the gold is rolled again.
 
 Papyrus `Cell.Reset` flags a cell, interior or exterior, loaded or not. The cell resets on
 its next load, whatever the clock and the encounter zone say
-(<https://ck.uesp.net/wiki/Reset_-_Cell>). Leaving the cell again keeps the flag.
+(<https://ck.uesp.net/wiki/Reset_-_Cell>). Leaving the cell again keeps the flag. This reset also
+deletes references made at runtime, unless a quest needs them.
 
 ## A script reset of one actor
 

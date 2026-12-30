@@ -209,13 +209,17 @@ sequence of the reference's own model, not a behaviour graph:
 
 1. It stops every sequence whose name is not "Idle", the asked one too if it already plays.
 2. It starts the asked sequence with weight 1. With `abStartOver` true it starts from its first
-   frame; with false it goes on from where it last stopped.
+   frame; with false it is where it would be if it had never stopped.
 3. An ease-in above 0 blends the sequence in over that time; 0 or less makes it fully active at
    once.
 4. The reference counts as changed, so the save keeps the sequence.
 
-It returns false and writes one error, with the text of the object in front and a full stop at the
-end:
+Example with a 10-second loop: it starts at 100 s, and another sequence stops it at 104 s. Asked
+again at 107 s with `abStartOver` false, it stands at 7 seconds, not 4. A sequence that does not
+loop and whose length has passed shows its last frame. One that never ran on this copy of the model
+starts at 0, and one that already plays does not jump.
+
+It returns false and writes one [error about the object](papyrus-log.md#errors):
 
 - "has no 3d and cannot have an animation played on it";
 - "has no animation controller manager and cannot have an animation played on it";
@@ -224,8 +228,10 @@ end:
 **What a save keeps.** The state is written when a sequence other than "Idle" or "SpecialIdle" is
 active on the loaded model, or when the state was stored at a cell unload. A sequence that has
 reached its last frame still counts as active until something stops it. For each active sequence the
-save holds its name, its own time, its state (playing, blending in, or blending out), and its
-position in the animation. The length and start of the ease-in are not kept.
+save holds its name, its own time, its state (playing, blending in, or blending out), and the time
+since its start. This time grows past the length of the sequence: a 10-second loop saved after 34
+seconds holds 34, and goes on at 4 after the load. The length and start of the ease-in are not kept.
+A stopped sequence is not kept either, so on a new copy of the model it starts at 0.
 
 **After a load.** All running sequences stop. Each saved one starts again from its saved position,
 not from the first frame. An ease-in that still ran counts as finished, so the sequence is fully
@@ -243,8 +249,6 @@ A reference with a behaviour graph saves the state of that graph instead.
 
 `Game.UsingGamepad()` is true on a Steam Deck. Otherwise it is true when a gamepad is set up:
 `bGamepadEnable` (default 1) is on and a pad was found. The device last used plays no part.
-
-The device last used plays no part.
 
 `Game.ShakeController(afSmallMotorStrength, afBigMotorStreangth, afDuration)` keeps each strength
 from 0 to 1. The small strength drives the high-frequency motor, and the big one the

@@ -68,6 +68,10 @@ fight](fleeing.md#outside-a-fight). There the actor prefers a load door, and the
 
 A race flies when its `RACE` `DATA` flag 0x80 is set (UESP "Skyrim Mod:Mod File Format/RACE").
 
+No step of a flying fight asks whether the target flies too. A dragon aims at the real position of
+the target, height included, and its circle lies at least at the height of the centre. Where a
+ground attack on a target in the air lands is [unknown].
+
 ## Confidence and Assistance
 
 The AI Data tab gives each actor a Confidence and an Assistance
