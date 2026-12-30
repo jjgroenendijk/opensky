@@ -12,23 +12,28 @@ units per second and a rotation speed in degrees per second.
 
 ## The path
 
-Both kinds of move use one curve, a cubic Hermite curve. It goes from the start S to the target E. A
-tangent is the direction and strength with which the curve leaves S or reaches E. With the start
-tangent A, the end tangent B, and the progress t from 0 to 1:
+Both kinds of move use one curve, a cubic Hermite curve. It goes from the start $`S`$ to the target
+$`E`$. A tangent is the direction and strength with which the curve leaves $`S`$ or reaches $`E`$.
+With the start tangent $`A`$, the end tangent $`B`$, and the progress $`t`$ from 0 to 1:
 
-```text
-position(t) = (2t^3 - 3t^2 + 1) S + (t^3 - 2t^2 + t) A + (3t^2 - 2t^3) E + (t^3 - t^2) B
+```math
+P(t) = (2t^3 - 3t^2 + 1)\,S + (t^3 - 2t^2 + t)\,A + (3t^2 - 2t^3)\,E + (t^3 - t^2)\,B
 ```
 
-| Move | A | B | Rotation mode |
+| Move | $`A`$ | $`B`$ | Rotation mode |
 | --- | --- | --- | --- |
 | `TranslateTo`, `TranslateToRef` | 0 | 0 | 0 |
 | The spline moves | The magnitude times the forward direction of the start rotation | The magnitude times the forward direction of the target rotation | 1 |
 
-- Forward is the drawn +Y axis of the object after all three angles, with X, Y, and Z as its angles:
+- Forward is the drawn +Y axis of the object after all three angles, with $`X`$, $`Y`$, and $`Z`$ as
+  its angles:
 
-  ```text
-  forward = (cos Y sin Z,  cos X cos Z + sin X sin Y sin Z,  -sin X cos Z + cos X sin Y sin Z)
+  ```math
+  \mathrm{forward} = \begin{pmatrix}
+  \cos Y \sin Z \\
+  \cos X \cos Z + \sin X \sin Y \sin Z \\
+  -\sin X \cos Z + \cos X \sin Y \sin Z
+  \end{pmatrix}
   ```
 
   Example: X -30° and Z 90° give (1, 0, 0), so this object has no slope.
@@ -36,34 +41,45 @@ position(t) = (2t^3 - 3t^2 + 1) S + (t^3 - 2t^2 + t) A + (3t^2 - 2t^3) E + (t^3 
 - **Height.** When the square of the flat distance from start to target is over 0.001, the height
   does not follow the curve. It goes from the start height to the target height by the flat share.
   Only a nearly vertical move uses the curve for its height. The flat share is the projection of the
-  flat place P on the line from S to E:
+  flat place $`P`$ on the line from $`S`$ to $`E`$:
 
-  ```text
-  share = ((Px - Sx) (Ex - Sx) + (Py - Sy) (Ey - Sy)) / ((Ex - Sx)^2 + (Ey - Sy)^2)
+  ```math
+  \mathrm{share} = \frac{(P_x - S_x)(E_x - S_x) + (P_y - S_y)(E_y - S_y)}
+  {(E_x - S_x)^2 + (E_y - S_y)^2}
   ```
 
   It is not limited to 0 to 1. A spline that swings behind its start goes past the start height.
 - `SplineTranslateToRefNode` is the same move. It reads the world position and rotation of the node
   once, at the call. When the node moves later, the target stays. The node's scale plays no part. A
-  node with a Y angle of ±90° gives Z = 0, and X takes the whole turn.
+  node with a Y angle of ±90° gives $`Z = 0`$, and $`X`$ takes the whole turn.
 
 ## Speed
 
-The speed is nearly constant along the path, so t does not grow evenly. Each update looks for the
-next point on the curve at a straight distance of one step from the curve point at the present
-progress. A step is speed × frame time, and never under 0.05 units. The object's real place is not
-used.
+The speed is nearly constant along the path, so $`t`$ does not grow evenly. Each update looks for
+the next point on the curve at a straight distance of one step $`d`$ from the curve point at the
+present progress. The object's real place is not used. With the speed $`v`$ and the frame time
+$`\Delta t`$:
 
-1. The range goes from the present t to 1. The first guess is t + 1.5 × step / L, where L is the
-   straight distance from start to target, limited to the range.
+```math
+d = \max(v \cdot \Delta t,\ 0.05)
+```
+
+1. The range goes from the present $`t`$ to 1. The first guess is $`t + 1.5 \cdot d / L`$, limited
+   to the range. $`L`$ is the straight distance from start to target.
 2. A guess at 0.9 to 1.1 steps is taken.
 3. A nearer guess becomes the low end of the range, and a farther one the high end. The next guess
    is the middle of the range.
 
-The move ends when a guess that is still too near lies at the end of the range: at t = 1 minus a
-small width. The width is 0.1 × step / L × f, limited to 0.0001 to 0.1. The factor f is 0.1 when the
-target is more than one step away in a straight line, and otherwise 0.01. The object is then put
-exactly on the target. A curve that passes near its target early does not end there.
+The move ends when a guess that is still too near lies at the end of the range: at $`t = 1 - w`$,
+with the small width $`w`$:
+
+```math
+w = \mathrm{clamp}\left(0.1 \cdot \frac{d}{L} \cdot f,\ 0.0001,\ 0.1\right)
+```
+
+The factor $`f`$ is 0.1 when the target is more than one step away in a straight line, and otherwise
+0.01. The object is then put exactly on the target. A curve that passes near its target early does
+not end there.
 
 Example: 100 units a second at 60 frames a second gives about 1.67 units a frame.
 
@@ -72,17 +88,21 @@ Example: 100 units a second at 60 frames a second gives about 1.67 units a frame
 
 ## Rotation
 
-- **Mode 0.** The angle is the start angle plus the short way round times (3t² - 2t³). On a straight
-  move this is the share of the distance that is done, so the object turns evenly.
+- **Mode 0.** The angle is the start angle plus the short way round times $`3t^2 - 2t^3`$. On a
+  straight move this is the share of the distance that is done, so the object turns evenly.
 - **Mode 1.** The object faces along the path, with its sides level. It turns to the target rotation
   only after it has arrived. The slope uses the same height rule as the path. All three angles are
-  written, for the heading h and the slope s of the path:
+  written, for the heading $`h`$ and the slope $`s`$ of the path:
 
-  ```text
-  X = -atan2(sin s cos h, cos s)    Y = asin(sin s sin h)    Z = atan2(cos s sin h, cos h)
+  ```math
+  \begin{aligned}
+  X &= -\mathrm{atan2}(\sin s \cos h,\ \cos s) \\
+  Y &= \arcsin(\sin s \sin h) \\
+  Z &= \mathrm{atan2}(\cos s \sin h,\ \cos h)
+  \end{aligned}
   ```
 
-  | Heading h | Slope s | X | Y | Z |
+  | Heading $`h`$ | Slope $`s`$ | $`X`$ | $`Y`$ | $`Z`$ |
   | --- | --- | --- | --- | --- |
   | 0° | 30° | -30° | 0° | 0° |
   | 45° | 30° | -22.2° | 20.7° | 40.9° |
@@ -103,7 +123,7 @@ object stands at the target and turns for 2 more seconds.
 
 | Event | When |
 | --- | --- |
-| `OnTranslationAlmostComplete` | t passes 0.9. This is a share, not a time. On a straight move it is 97.2 % of the distance |
+| `OnTranslationAlmostComplete` | $`t`$ passes 0.9. This is a share, not a time. On a straight move it is 97.2 % of the distance |
 | `OnTranslationComplete` | The position has arrived, and the rest of the turn fits in the cap of one frame |
 | `OnTranslationFailed` | The move cannot start, or `StopTranslation` stops a running move |
 
@@ -179,8 +199,9 @@ the air. So the whole drop from the highest point counts, also the part that a s
 that stops in the air drops the actor. After 1 s in the air with a drop under 0.1 units the measure
 starts again.
 
-```text
-damage = ((fall - minimum) x multiplier) ^ exponent
+```math
+\mathrm{damage} =
+\bigl((\mathrm{fall} - \mathrm{minimum}) \cdot \mathrm{multiplier}\bigr)^{\mathrm{exponent}}
 ```
 
 | Actor | Minimum | Multiplier | Exponent |
@@ -207,7 +228,7 @@ as 4-byte little-endian floats:
 | Target rotation, radians | 3. `TranslateTo` saves the start rotation plus the short way round to the target. The spline moves save the angles as given |
 | Speed | 1 |
 | Max rotation speed | 1. No cap (0 in the call) is saved as the largest float |
-| Progress | 1. The curve parameter t from 0 to 1, not a distance |
+| Progress | 1. The curve parameter $`t`$ from 0 to 1, not a distance |
 | Rotation mode | `uint32`: 0 turns from the start to the target rotation along the move, 1 faces along the path, any other value turns the object towards the rotation 0, 0, 0. `TranslateTo` saves 0, and the spline moves save 1 |
 
 In a `.ess` save this is extra data type 161 on the reference's change form. On load the game

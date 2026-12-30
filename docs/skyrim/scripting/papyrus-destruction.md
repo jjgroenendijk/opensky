@@ -122,16 +122,20 @@ An actor with `DEST` stages follows its Health instead of these amounts ([actors
 A spell needs no explosion to damage an object, but it needs a projectile that strikes it. A spell
 without a projectile, such as one on the caster or a touch spell, never damages an object.
 
-```text
-total  = sum over the effects that are both hostile and detrimental of
-         magnitude                         when the first actor value is Health
-         + magnitude x second value weight when the second actor value is Health
-damage = the larger of the projectile's own damage and total
+The total is a sum over the effects that are both hostile and detrimental. For each effect, $`m`$ is
+the magnitude and $`w`$ the second value weight. $`h_1`$ is 1 when the first actor value is Health,
+and $`h_2`$ is 1 when the second one is. Otherwise they are 0.
+
+```math
+\begin{aligned}
+\mathrm{total} &= \sum (h_1 \cdot m + h_2 \cdot m \cdot w) \\
+\mathrm{damage} &= \max(\text{own damage of the projectile},\ \mathrm{total})
+\end{aligned}
 ```
 
 Example: a spell has one such Health effect of magnitude 25 and one such effect of magnitude 10
-whose second value is Health with weight 0.5. The total is 25 + 5 = 30. Its projectile has damage 0,
-so the object takes 30.
+whose second value is Health with weight 0.5. The total is $`25 + 10 \cdot 0.5 = 30`$. Its
+projectile has damage 0, so the object takes 30.
 
 - The magnitudes are those of the spell record. Dual casting, skill, and perks do not change them.
   An effect with the "no magnitude" flag counts as 0.
@@ -190,14 +194,14 @@ forced.
 The speed is the closing speed along the contact normal, in metres per second of the physics engine
 (game units / 69.99). At 500 or less there is no damage. Above it:
 
-```text
-damage = (1 + 0.0001 x speed) x class
+```math
+\mathrm{damage} = (1 + 0.0001 \cdot \mathrm{speed}) \cdot \mathrm{class}
 ```
 
-Example: a 60 kg body at 600 m/s gives (1 + 0.06) x 5 = 5.3 damage. But 500 m/s is about 35,000
-game units per second. No body moves that fast in play, so an impact does not break an object.
-The rule for an actor uses the same number 500 in game units per second
-([physics damage](../physics/impulses.md#physics-damage)).
+Example: a 60 kg body at 600 m/s gives $`(1 + 0.06) \cdot 5 = 5.3`$ damage. But 500 m/s is about
+35,000 game units per second. No body moves that fast in play, so an impact does not break an
+object. The rule for an actor uses the same number 500 in game units per second ([physics
+damage](../physics/impulses.md#physics-damage)).
 
 ## Actors
 

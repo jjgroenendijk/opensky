@@ -82,5 +82,16 @@
       "Writes the formulas in LaTeX with the dollar and backtick form, not as code spans",
       "Puts them in a table with a formula column, and writes \\lvert and \\rvert for the absolute value"
     ]
+  },
+  {
+    "skills": [
+      "writing-wiki-docs"
+    ],
+    "query": "How fast does an object move along the path of TranslateTo? The page shows the curve in a text block.",
+    "files": [],
+    "expected_behavior": [
+      "Answers the question from the page",
+      "Converts every plain-text formula on that page to LaTeX, without changing a number, a term, or a condition"
+    ]
   }
 ]

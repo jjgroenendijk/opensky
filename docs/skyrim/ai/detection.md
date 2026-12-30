@@ -29,19 +29,23 @@ Sources:
 The game computes one value for an observer and a target. The formula is the same for every
 target:
 
-```text
-Detection Value = fSneakBaseValue + Sound + Visual + Skill
-
-attenuation = ((range - distance) / range) ^ 2, never below 0
-range       = fSneakMaxDistance, times fSneakExteriorDistanceMult for an observer outdoors,
-              times fSneakFlyingDistanceMult when the observer or the target flies
-
-Skill  = fSneakSkillMult * (attenuation * Weight * Noticer - Sneaking * Sneaker)
-Sound  = fSneakSoundsMult * (Action + Movement) * attenuation
-         * (1 with line of sight, fSneakSoundLosMult without)
-         * (1 + Sleeping * fSneakSleepBonus)
-Visual = InViewCone * attenuation * Moving * Light * Blindness * Size
+```math
+\begin{aligned}
+\text{Detection Value} &= \mathrm{fSneakBaseValue} + \mathrm{Sound} + \mathrm{Visual} + \mathrm{Skill} \\
+A &= \left(\frac{\mathrm{range} - \mathrm{distance}}{\mathrm{range}}\right)^2 \\
+\mathrm{Skill} &= \mathrm{fSneakSkillMult} \cdot
+  (A \cdot \mathrm{Weight} \cdot \mathrm{Noticer} - \mathrm{Sneaking} \cdot \mathrm{Sneaker}) \\
+\mathrm{Sound} &= \mathrm{fSneakSoundsMult} \cdot (\mathrm{Action} + \mathrm{Movement}) \cdot A \cdot L
+  \cdot (1 + \mathrm{Sleeping} \cdot \mathrm{fSneakSleepBonus}) \\
+\mathrm{Visual} &= \mathrm{InViewCone} \cdot A \cdot \mathrm{Moving} \cdot \mathrm{Light}
+  \cdot \mathrm{Blindness} \cdot \mathrm{Size}
+\end{aligned}
 ```
+
+- $`A`$ is the attenuation, never below 0.
+- The range is `fSneakMaxDistance`, times `fSneakExteriorDistanceMult` for an observer outdoors, times
+  `fSneakFlyingDistanceMult` when the observer or the target flies.
+- $`L`$ is 1 with line of sight, and `fSneakSoundLosMult` without.
 
 Sound and Visual are never below 0.
 
@@ -51,27 +55,29 @@ The attenuation exponent is 2. The movement-noise base is 12 and the weight coef
 Skill:
 
 - Noticer is the observer's Sneak skill, mapped onto `fSneakPerceptionSkillMin` to
-  `fSneakPerceptionSkillMax`: `min + (max - min) * skill / 100`. This is a line, not a clamp.
-  The install sets 0 and 100, so Noticer is the skill itself.
-- Weight is `1 + InCombat * fSneakAlertMod + Sleeping * fSneakSleepMod + FightingAnother *
-  fSneakCombatMod`. InCombat is an observer in combat. FightingAnother is an observer whose
-  combat target is another actor. On the install the first two settings are 0 and
-  `fSneakCombatMod` is -0.4, so only a busy fighter notices less.
+  `fSneakPerceptionSkillMax`: $`\min + (\max - \min) \cdot \mathrm{skill} / 100`$. This is a line,
+  not a clamp. The install sets 0 and 100, so Noticer is the skill itself.
+- Weight is $`1 + c \cdot k_c + s \cdot k_s + f \cdot k_f`$. $`c`$ is 1 for an observer in combat,
+  $`s`$ for a sleeping one, and $`f`$ for one whose combat target is another actor. Otherwise each is
+  0. $`k_c`$ is `fSneakAlertMod` (0 on the install), $`k_s`$ is `fSneakSleepMod` (0), and $`k_f`$ is
+  `fSneakCombatMod` (-0.4), so only a busy fighter notices less.
 - An observer whose running package has type 9 (Ambush) in `PKDT` adds 2.5 to Weight for its
   [ambush target](#ambush-packages). Any other target adds `fSneakAmbushNonTargetMod`: -0.25
   by default, but `Skyrim.esm` sets it to 0.
 - Sneaking is 1 for a target in sneak mode, and 0 for any other target. So **a target that
   does not sneak loses nothing for its Sneak skill**. A standing player in plain view is seen
   even in a dark room.
-- Sneaker is the target's Sneak skill. For the player it is first `fPlayerDetectionSneakBase +
-  fPlayerDetectionSneakMult * skill` (10 and 0.4). Then the perk entry point Modify Detection
+- Sneaker is the target's Sneak skill. For the player it is first
+  $`b + k \cdot \mathrm{skill}`$, with `fPlayerDetectionSneakBase` (10) as $`b`$ and
+  `fPlayerDetectionSneakMult` (0.4) as $`k`$. Then the perk entry point Modify Detection
   Sneak Skill runs. The same player rule applies to Noticer when the observer is the player.
 - Only the observer's part is attenuated.
 
 Sound:
 
-- Movement is `(12 + 0.5 * equipped weight) * Movement Noise Mult` while the target moves, and
-  0 while it stands still. A target moves at a speed of 5 units per second or more.
+- Movement is $`(12 + 0.5 \cdot \text{equipped weight}) \cdot \text{Movement Noise Mult}`$ while the
+  target moves, and 0 while it stands still. A target moves at a speed of 5 units per second or
+  more.
 - Running is a speed at or above the walk-and-run blend that the jog interpolation sets.
   Running, and sprinting with it, multiplies movement noise by `fSneakRunningMult` (2). There
   is no separate sprint factor, and no crouch or sneak factor on movement noise.
@@ -83,14 +89,15 @@ Visual:
 
 - InViewCone needs a clear line of sight and a facing angle strictly below 95 degrees. It is
   0 when the target's Invisibility is above 0, so an invisible target can only be heard.
-- Moving is `1 + running * fSneakLightRunMult + moving * fSneakLightMoveMult`. Moving adds
-  0.01 and running adds 0.2; these are the defaults of two game settings that `Skyrim.esm`
-  does not set. A sprinting target that is moving therefore gives 1.21. Then the perk entry
-  point Mod Detection Movement runs.
-- Light is `light level * multiplier + fDetectionSneakLightMod`. The multiplier is
-  `fSneakLightMult` indoors and `fSneakLightExteriorMult` outdoors. So a fully dark interior
-  still gives 15.
-- Blindness is `(100 - observer Blindness) / 100`, and 0 for a sleeping observer.
+- Moving is
+  $`1 + \mathrm{running} \cdot \mathrm{fSneakLightRunMult} + \mathrm{moving} \cdot \mathrm{fSneakLightMoveMult}`$.
+  Moving adds 0.01 and running adds 0.2; these are the defaults of two game settings that
+  `Skyrim.esm` does not set. A sprinting target that is moving therefore gives 1.21. Then the perk
+  entry point Mod Detection Movement runs.
+- Light is $`\text{light level} \cdot \mathrm{multiplier} + \mathrm{fDetectionSneakLightMod}`$. The
+  multiplier is `fSneakLightMult` indoors and `fSneakLightExteriorMult` outdoors. So a fully dark
+  interior still gives 15.
+- Blindness is $`(100 - \text{observer Blindness}) / 100`$, and 0 for a sleeping observer.
 - Size is 0.5, 1, 1.5, or 2 for a small, normal, large, or very large target.
 - Crouching does not change Visual. Sneaking only subtracts the target's Sneaker skill in the
   skill term. Crouching also moves the [body points](body-points.md) down, raises the combat notice
@@ -168,12 +175,12 @@ gives the distances, what makes an event, and the sound levels.
 
 - Each actor caches one light value, a float: the total linear scene light at the sample point
   times 100. A total linear light of 1.0 reads as light level 100.
-- The sum adds the active light sources. A point light contributes the arithmetic average of
-  its red, green and blue channels, times its intensity, times `1 - (distance / radius)^2`.
-  A directional light adds its colour with no distance falloff. The cell's ambient and
-  directional terms are averaged the same way. The average is equal across the three
-  channels. There is no shadow test, no facing term, and no cap on how many lights are
-  summed.
+- The sum adds the active light sources. A point light contributes the arithmetic average of its
+  red, green and blue channels, times its intensity, times
+  $`1 - (\mathrm{distance} / \mathrm{radius})^2`$. A directional light adds its colour with no
+  distance falloff. The cell's ambient and directional terms are averaged the same way. The average
+  is equal across the three channels. There is no shadow test, no facing term, and no cap on how
+  many lights are summed.
 - The value is recalculated at most every 0.5 seconds for the player and every 2 seconds for
   another actor. An interior actor recalculates when the timer allows. An exterior actor
   recalculates only after its cache is marked for refresh and the timer allows. Asking for a
@@ -287,7 +294,8 @@ stateDiagram-v2
 - A sighting counts when the value is above 0 and either the points are 0 or the value is over
   the threshold: 25 for a standing target and 70 for a sneaking one. It sets the points to 0
   and stores the time and the target's true position.
-- Every 0.1 s, a positive or zero value takes `value * 3 * seconds` off the points.
+- Every 0.1 s, a positive or zero value takes $`\mathrm{value} \cdot 3 \cdot \mathrm{seconds}`$ off
+  the points.
 - For 10 s after a counting sighting, while the target stays within 768 units of where it was
   seen, the group's last known position follows the target's true position. This holds even
   when the value is 0 or less. It is the main reason a fighter keeps a target that steps into

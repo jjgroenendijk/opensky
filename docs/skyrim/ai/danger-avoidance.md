@@ -94,10 +94,10 @@ stateDiagram-v2
     Sidestep --> Watching: the path ends, or a stagger
 ```
 
-There is no limit of a score: any damage above 0 is enough. The chance is `fCombatDodgeChanceMin`
-(0) + (`fCombatDodgeChanceMax` (1) − the minimum) × the style's Avoid Threat Chance (`CSTY`), so it
-is the style's own value. Most vanilla styles have 0.2. It is rolled once for each new threat, not
-for each sample.
+There is no limit of a score: any damage above 0 is enough. The chance is
+$`\min + (\max - \min) \cdot a`$, with `fCombatDodgeChanceMin` (0), `fCombatDodgeChanceMax` (1), and
+the style's Avoid Threat Chance $`a`$ (`CSTY`), so it is the style's own value. Most vanilla styles
+have 0.2. It is rolled once for each new threat, not for each sample.
 
 1. When the actor moves, the game checks what standing still for 2 s
    (`fCombatDodgeAnticipateThreatTime`) would bring. When nothing would hit, the actor brakes and
