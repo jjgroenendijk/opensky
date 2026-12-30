@@ -35,21 +35,35 @@ nonisolated extension WeatherSystem {
         in records: EffectRecordStore,
         plugin: String
     ) -> [PrecipitationDraw] {
-        func particles(_ id: FormID?) -> (PrecipitationParticles, Weather.WeatherData?)? {
-            guard
-                let id, let weather = store.weather(id),
-                let link = weather.sky.precipitation,
-                let record = records.shaderParticles.resolve(link, fromPlugin: plugin)?.record,
-                let particles = PrecipitationParticles(record: record)
-            else { return nil }
-            return (particles, weather.data)
-        }
-        let new = particles(currentWeatherID)
-        let old = particles(outgoingWeatherID)
+        let new = particles(of: currentWeatherID, in: records, plugin: plugin)
+        let old = particles(of: outgoingWeatherID, in: records, plugin: plugin)
         return PrecipitationDraw.crossFade(
-            from: old.map { ($0.0, $0.1?.precipitationEndFadeOut ?? 1) },
-            to: new.map { ($0.0, $0.1?.precipitationBeginFadeIn ?? 0) },
+            from: old.map { ($0, data(of: outgoingWeatherID)?.precipitationEndFadeOut ?? 1) },
+            to: new.map { ($0, data(of: currentWeatherID)?.precipitationBeginFadeIn ?? 0) },
             progress: outgoingWeatherID == nil ? 1 : transitionFraction
         )
+    }
+
+    /// The record that aims the rain occlusion view: the new weather's from the first moment
+    /// of a change, or the old weather's when the new one has none.
+    public func leadingPrecipitation(
+        in records: EffectRecordStore, plugin: String
+    ) -> PrecipitationParticles? {
+        particles(of: currentWeatherID, in: records, plugin: plugin)
+            ?? particles(of: outgoingWeatherID, in: records, plugin: plugin)
+    }
+
+    private func data(of id: FormID?) -> Weather.WeatherData? {
+        id.flatMap { store.weather($0)?.data }
+    }
+
+    private func particles(
+        of id: FormID?, in records: EffectRecordStore, plugin: String
+    ) -> PrecipitationParticles? {
+        guard
+            let id, let link = store.weather(id)?.sky.precipitation,
+            let record = records.shaderParticles.resolve(link, fromPlugin: plugin)?.record
+        else { return nil }
+        return PrecipitationParticles(record: record)
     }
 }

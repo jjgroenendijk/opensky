@@ -52,6 +52,8 @@ nonisolated public struct RenderPlacement: Sendable {
     /// A beam's stretch: each shape grows by this along its own +Y, and no node moves
     /// (docs/skyrim/magic/lightning-beams.md).
     public var shapeStretch: Float = 1
+    /// Distant land, which stops no rain, unlike the distant objects of the same layer.
+    public var isDistantLand = false
     /// A water activator's rain ripple mesh: it shows only as strong as the rain.
     public var isRainRipple = false
     /// A weapon an actor holds or wears sheathed: a weapon membrane covers only these.
@@ -137,6 +139,8 @@ nonisolated public struct DrawInstance: Sendable {
     var skyStatic: UInt32 = 0
     /// A shape that blends only while its material alpha fades.
     var fadeChangesPass = false
+    /// See `RenderPlacement.isDistantLand`.
+    var isDistantLand = false
 
     /// True when neither box of the instance lies outside a plane of `frustum`.
     func isInside(_ frustum: Frustum) -> Bool {
@@ -354,6 +358,7 @@ nonisolated public struct RenderScene: Sendable {
         instance.fadesAsDecal = state.decal && !state.neverFades && material.effect == nil
         instance.fadeOut = placement.fadeOut
         instance.isRainRipple = placement.isRainRipple
+        instance.isDistantLand = placement.isDistantLand
         instance.isHeldWeapon = placement.isHeldWeapon
         instance.isOffHandWeapon = placement.isOffHandWeapon
         instance.skyStatic = placement.skyStatic

@@ -25,6 +25,7 @@ extension Renderer {
             cameraForward: frameInput.view.forward,
             state: frameInput.weather?.precipitation ?? .none,
             draws: precipitation.draws,
+            leading: frameInput.leadingPrecipitation,
             wind: frameInput.wind,
             deltaTime: deltaTime,
             exterior: drawsWeatherSky && sceneLighting == nil,

@@ -2,6 +2,7 @@
 
 import Metal
 import MetalKit
+import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsMesh
@@ -62,7 +63,9 @@ struct PrecipitationTests {
             fallSpeed: PrecipitationParticles.fallbackRain.fallSpeed,
             wind: WindState(direction: SIMD2(1, 0), speed: 0.7, meanderRange: 10)
         )
-        #expect(simd_distance(volume.fallDirection, simd_normalize(fall)) < 1e-4)
+        let view = try #require(volume.occlusionView)
+        #expect(simd_distance(view.axes.columns.2, simd_normalize(fall)) < 1e-4)
+        #expect(view.side == PrecipitationParticles.fallbackRain.boxSize)
 
         volume.update(update(camera: SIMD3(110, 220, 30), state: .init(.snow)))
         #expect(volume.snapshot.snowLiveCount == 3000)
@@ -87,6 +90,7 @@ struct PrecipitationTests {
         #expect(volume.snapshot.roofOccluded)
         #expect(volume.snapshot.rainLiveCount == 0)
         #expect(volume.drawItems.isEmpty)
+        #expect(volume.occlusionView == nil)
     }
 
     @Test(.enabled(if: Self.device != nil))
@@ -139,6 +143,55 @@ struct PrecipitationTests {
             )
         )
         #expect(precipitationOff == baselinePixels)
+    }
+
+    /// How many colour channels a rain shower changes under a wide roof above the box.
+    @MainActor
+    private static func rainUnderRoof(isDistantLand: Bool) throws -> Int {
+        let device = try #require(Self.device)
+        let texture = try OffscreenRendererFixture.solidTexture(device: device)
+        let model = Model(
+            meshes: [DemoScene.planeMesh(halfSize: 4000, uvRepeat: 1)],
+            materials: [Material.fallback], skippedShapeCount: 0
+        )
+        let transform = MatrixMath.translation(SIMD3(0, 0, 1800))
+        var roof = try RenderPlacement(
+            model: RenderModel(device: device, model: model) { _, _ in texture },
+            transform: transform,
+            bounds: ModelBounds.containing(model: model)?.transformed(by: transform),
+            castsShadows: false
+        )
+        roof.isDistantLand = isDistantLand
+        let renderer = try ShadowSceneFixture.makeRenderer(
+            device: device,
+            scene: RenderScene(merging: [
+                ShadowSceneFixture.cullingScene(device: device), RenderScene(instances: [roof])
+            ])
+        )
+        func pixels() throws -> [UInt8] {
+            try ShadowSceneFixture.readPixels(texture: renderer.renderOffscreen(
+                width: ShadowSceneFixture.width, height: ShadowSceneFixture.height,
+                animationTime: 0
+            ))
+        }
+        let dry = try pixels()
+        renderer.precipitation.update(PrecipitationUpdate(
+            cameraPosition: renderer.frameInput.view.position,
+            cameraForward: renderer.frameInput.view.forward, state: .init(.rainy),
+            draws: [PrecipitationDraw(particles: .fallbackRain, density: 10)],
+            wind: WindState(direction: SIMD2(1, 0), speed: 0.2, meanderRange: 0),
+            deltaTime: 0.05, exterior: true, enabled: true, roofAbove: nil
+        ))
+        let wet = try pixels()
+        return zip(dry, wet).count { $0 != $1 }
+    }
+
+    /// The roof casts no sun shadow, which plays no part in the rain.
+    @Test(.enabled(if: Self.device != nil))
+    @MainActor
+    func aRoofStopsRainAndDistantLandDoesNot() throws {
+        #expect(try Self.rainUnderRoof(isDistantLand: false) == 0)
+        #expect(try Self.rainUnderRoof(isDistantLand: true) > 100)
     }
 }
 

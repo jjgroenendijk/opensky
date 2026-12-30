@@ -43,6 +43,8 @@ public struct RenderFrameInput {
     public var celestial: CelestialSky?
     /// The weather's rain and snow records; nil keeps the current ones.
     public var precipitationDraws: [PrecipitationDraw]?
+    /// The record that aims the rain occlusion view; nil takes the first one drawn.
+    public var leadingPrecipitation: PrecipitationParticles?
     /// How strong the water activators' rain ripples show, 0 to 1.
     public var rainRippleStrength: Float = 0
     /// A script's fog for the loaded interior; ignored once the scene's lighting changes.

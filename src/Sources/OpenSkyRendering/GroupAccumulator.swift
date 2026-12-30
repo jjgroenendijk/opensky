@@ -16,6 +16,7 @@ nonisolated struct GroupAccumulator {
         let isSkyStatic: Bool
         let fadesByAlpha: Bool
         let treeIgnoresFadeOptions: Bool
+        let isDistantLand: Bool
 
         init(_ instance: DrawInstance) {
             castsShadows = instance.castsShadows
@@ -25,6 +26,7 @@ nonisolated struct GroupAccumulator {
             layer = instance.layer
             isSkyStatic = instance.skyStatic != 0
             fadesByAlpha = instance.alphaFade > 0
+            isDistantLand = instance.isDistantLand
             treeIgnoresFadeOptions = instance.treeMotion?.ignoresFadeOptions ?? false
         }
     }
