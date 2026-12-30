@@ -32,14 +32,17 @@ extension PerceptionRuntime {
         return max(0, SneakEye.open - Int(points))
     }
 
-    /// Whether this moment trains Sneak: the player moves, and is nearly found.
+    /// Whether this moment trains Sneak: the player is nearly found. In combat standing still
+    /// counts too.
     var trainsSneak: Bool {
-        guard let player = sneakingPlayer, player.gait != nil else { return false }
+        guard let player = sneakingPlayer else { return false }
         guard !player.isInCombat else {
             return (1 ..< SneakEye.open).contains(sneakEyeTarget ?? 0)
         }
+        guard player.gait != nil else { return false }
         let counted = countedPairs
-        return counted.allSatisfy { $0.breakdown.value < 0 }
+        guard let best = counted.map(\.breakdown.value).max() else { return false }
+        return best < 0 && best > DetectionBreakdown.uncheckedValue
             && counted.contains { $0.hasLineOfSight && $0.isInViewCone }
     }
 

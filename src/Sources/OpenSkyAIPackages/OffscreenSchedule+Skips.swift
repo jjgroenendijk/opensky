@@ -30,7 +30,7 @@ extension OffscreenSchedule {
     /// there at their next update.
     func run(_ pass: OffscreenSkipPass, world: any OffscreenScheduleWorld) {
         guard runtime != nil else { return }
-        turn = AIProcessTurn()
+        turns = [:]
         turnActors = [:]
         let actors = list(
             pass.levels, world: world, now: pass.clock.totalGameSeconds,

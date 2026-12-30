@@ -7,4 +7,6 @@ nonisolated public enum ProgressionCommand: Equatable, Sendable {
     case showNotification(String)
     /// Adds one to a misc stat, such as "Training Sessions".
     case incrementStat(String)
+    /// A skill rose to `level`, one of these for each level.
+    case countSkillIncrease(level: Int32)
 }

@@ -267,7 +267,11 @@ struct ProgressionCoordinatorTests {
             return
         }
         #expect(first.hasPrefix("\(name) rose to "))
-        #expect(commands.filter { $0 == .incrementStat("Skill Increases") }.count == 1)
+        let levels = commands.compactMap {
+            if case let .countSkillIncrease(level) = $0 { level } else { nil }
+        }
+        #expect(levels.count == 1)
+        #expect(first.hasSuffix(" \(levels.first ?? 0)"))
         #expect(commands.contains(.showNotification(ProgressionTexts.vanilla.levelUpAvailable)))
     }
 

@@ -45,9 +45,11 @@ public final class OffscreenSchedule {
     /// The level of each listed actor at the start of the last pass.
     public internal(set) var levels: [ReferenceKey: AIProcessLevel] = [:]
     var lastUpdates: [AIProcessLevel: Double] = [:]
-    /// The pass over the Low list, which goes on from its saved place next frame.
-    public internal(set) var turn = AIProcessTurn<ReferenceKey>()
+    /// The pass over each level's list, which goes on from its saved place next frame.
+    public internal(set) var turns: [AIProcessLevel: AIProcessTurn<ReferenceKey>] = [:]
     var turnActors: [ReferenceKey: OffscreenActor] = [:]
+    /// The levels of unloaded actors, in the order they share a frame's budget.
+    static let budgetOrder: [AIProcessLevel] = [.middleLow, .low]
     /// The budget of the last frame, in milliseconds.
     public private(set) var lastBudget: Double = 0
     /// The procedures of each actor, and its walk.
@@ -78,7 +80,7 @@ public final class OffscreenSchedule {
         steps = [:]
         levels = [:]
         lastUpdates = [:]
-        turn = AIProcessTurn()
+        turns = [:]
         turnActors = [:]
         wantedPaths = []
         placed = []
@@ -97,9 +99,10 @@ public final class OffscreenSchedule {
         }
     }
 
-    /// The Middle-low and Low levels' update. A pass starts when a level is due. Each
-    /// actor of that level outside `residents` takes its package and its place in turn,
-    /// inside the frame's budget. A pass that runs over goes on in the next frame.
+    /// The Middle-low and Low levels' update. A level's pass starts when it is due. Each
+    /// actor of that level outside `residents` takes its package and its place in turn. The
+    /// levels share the frame's budget, so Low gets the time that is left, and a pass that runs
+    /// over goes on in the next frame.
     public func advance(
         world: any OffscreenScheduleWorld, clock: GameClock, frameSeconds: Float = 0,
         residents: Set<ReferenceKey>, context: () -> ConditionContext
@@ -107,20 +110,25 @@ public final class OffscreenSchedule {
         let now = clock.totalGameSeconds
         lastBudget = AIProcessRule.budgetMilliseconds(frameSeconds: frameSeconds)
         guard runtime != nil else { return }
-        if !turn.isRunning {
-            beginPass(world: world, now: now, residents: residents)
-        }
+        beginPasses(world: world, now: now, residents: residents)
         let spent = world.offscreenStopwatch()
-        if turn.isRunning {
+        let running = Self.budgetOrder.filter { turns[$0]?.isRunning == true }
+        if !running.isEmpty {
             let shared = context()
-            turn.run(budget: lastBudget, spent: spent, update: { key in
-                guard
-                    let actor = turnActors[key], !residents.contains(key),
-                    choosePackage(for: actor, clock: clock, context: shared)
-                else { return }
-                runProcedures(of: actor, world: world, clock: clock, context: shared)
-            })
-            if !turn.isRunning {
+            for level in running where level == running.first || spent() <= lastBudget {
+                var turn = turns[level] ?? AIProcessTurn()
+                turn.run(
+                    actorsPerCheck: level.actorsPerCheck, budget: lastBudget, spent: spent
+                ) { key in
+                    guard
+                        let actor = turnActors[key], !residents.contains(key),
+                        choosePackage(for: actor, clock: clock, context: shared)
+                    else { return }
+                    runProcedures(of: actor, world: world, clock: clock, context: shared)
+                }
+                turns[level] = turn
+            }
+            if !turns.values.contains(where: \.isRunning) {
                 turnActors = [:]
             }
         }
@@ -160,13 +168,13 @@ public final class OffscreenSchedule {
         }
     }
 
-    /// Lists the actors of each level whose update is due.
-    private func beginPass(
+    /// Lists the actors of each level whose update is due and whose last pass is over.
+    private func beginPasses(
         world: any OffscreenScheduleWorld, now: Double, residents: Set<ReferenceKey>
     ) {
         let timescale = world.offscreenTimescale
-        let due = [AIProcessLevel.middleLow, .low].filter { level in
-            OffscreenScheduleCore.isDue(
+        let due = Self.budgetOrder.filter { level in
+            turns[level]?.isRunning != true && OffscreenScheduleCore.isDue(
                 now: now, last: lastUpdates[level],
                 interval: level.updateSeconds(timescale: timescale) ?? 0
             )
@@ -176,8 +184,11 @@ public final class OffscreenSchedule {
             world.respawnOffscreenActors(gameSeconds: now)
         }
         let listed = list(due, world: world, now: now, residents: residents)
-        turnActors = Dictionary(listed.map { ($0.key, $0) }) { first, _ in first }
-        turn.begin(listed.map(\.key))
+        turnActors.merge(listed.map { ($0.key, $0) }) { _, new in new }
+        for level in due {
+            turns[level, default: AIProcessTurn()]
+                .begin(listed.map(\.key).filter { (levels[$0] ?? .low) == level })
+        }
     }
 
     /// The actors of the `due` levels, which count as updated `now`. In a skip an actor keeps

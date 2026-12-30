@@ -73,6 +73,10 @@ extension ProgressionTrainingAdapter {
             switch command {
             case let .showNotification(text): game.hud.showNotification(text)
             case let .incrementStat(name): game.worldState.incrementMiscStat(name)
+            case let .countSkillIncrease(level):
+                var stats = game.worldState.miscStats
+                stats.countSkillIncrease(level: level)
+                game.worldState.set(stats, for: .player)
             }
         }
     }
