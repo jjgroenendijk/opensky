@@ -123,7 +123,11 @@ final class PairedIdleWorld: IdleWorld {
         self.props[actor] = props
     }
 
-    func idleAnimationEvent(_: String, on _: ReferenceKey) {}
+    private(set) var sentEvents: [String] = []
+
+    func idleAnimationEvent(_ name: String, on _: ReferenceKey) {
+        sentEvents.append(name)
+    }
 
     func raiseIdleEvent(_ name: String, state _: String?, on actor: ReferenceKey) -> Bool {
         raised.append((name, actor))

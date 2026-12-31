@@ -43,6 +43,20 @@ struct NPCPathEndTests {
         return world
     }
 
+    /// An actor that needs no turn at its goal forgets the turn it chose.
+    @Test func aTurnThatIsNotNeededIsDropped() {
+        var runtime = NPCMovementRuntime()
+        _ = runtime.start(Self.start(length: 400))
+        let clips = FakePathClips()
+        clips.endClips = [PathClipFixture.clip("NPC_TurnLeft90", turn: .pi / 2)]
+        while runtime.activeMoverCount > 0 {
+            runtime.advance(by: 1.0 / 60, world: Self.world(clips))
+        }
+        #expect(runtime.pathEnds[Self.actor] != nil)
+        runtime.dropPathEnd(of: Self.actor)
+        #expect(runtime.pathEnds[Self.actor] == nil)
+    }
+
     /// The page's example: 400 units and a radius of 50 give a choice after 175.5 units.
     @Test func theTurnIsChosenInTheMiddleOfTheLastStretch() throws {
         var start = Self.start(length: 400)

@@ -33,6 +33,30 @@ struct LocomotionBridgeFirstPersonTests {
         )
     }
 
+    /// An idle loads its set for both graphs, and a stop lets both go.
+    @Test func bothGraphsHoldTheSetOfAnIdle() {
+        let pair = Self.bridge()
+        let sets = ProjectClipSets(
+            sets: [AnimationSet(
+                name: "lute", triggers: ["IdleLute"], conditions: [], attacks: [], files: []
+            )],
+            clipPaths: []
+        )
+        for graph in [pair.third, pair.first] {
+            graph.clipSets = ActorClipSets(project: sets, source: InstallBehaviorClipSource(
+                fileSystem: InMemoryFileSource(), paths: []
+            ))
+        }
+        #expect(pair.bridge.prepareIdle("IdleLute", isInstantEntry: false))
+        #expect(pair.third.clipSets?.names["idle"] == "lute")
+        #expect(pair.first.clipSets?.names["idle"] == "lute")
+        pair.bridge.idleStopped(isInstant: false)
+        for graph in [pair.third, pair.first] {
+            graph.update(deltaTime: 2)
+            #expect(graph.clipSets?.names["idle"] == nil)
+        }
+    }
+
     /// A bridge and both instances it drives, so a test can assert on either
     /// side by name.
     private struct Pair {

@@ -41,6 +41,21 @@ struct PlayerBehaviorGraphClipTests {
         #expect(graph.clips.clip(named: Self.name, bindingIndex: -1) != nil)
     }
 
+    /// The set file names a project by its file name, whatever its folder.
+    @Test func aPlayerGraphTakesTheClipSetsOfItsProject() throws {
+        let text = [
+            "1", "DefaultMaleData\\DefaultMale.txt", "1", "1HMSolo.txt",
+            "V3", "0", "0", "0", "0", ""
+        ].joined(separator: "\r\n")
+        let library = ClipSetLibrary(files: InMemoryFileSource(
+            files: [ClipSetLibrary.path: Data(text.utf8)]
+        ))
+        let files = try Self.files()
+        let man = files.adding(library, project: PlayerBehaviorGraph.characterProjectPath)
+        #expect(man.clipSets?.sets.map(\.name) == ["1HMSolo.txt"])
+        #expect(files.adding(library, project: "meshes\\a\\wolfproject.hkx").clipSets == nil)
+    }
+
     @Test func anInlineReadMissesAnAbsentRelativeClip() throws {
         let graph = try PlayerBehaviorGraph.build(Self.files(), fileSystem: InMemoryFileSource())
         #expect(graph.clips.clip(named: Self.name, bindingIndex: -1) == nil)

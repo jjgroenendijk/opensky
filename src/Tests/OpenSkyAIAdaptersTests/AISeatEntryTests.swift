@@ -2,6 +2,7 @@
 
 @testable import OpenSkyAIAdapters
 import OpenSkyAIPackages
+import OpenSkyCombatInterface
 import OpenSkyConditions
 @testable import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
@@ -57,6 +58,13 @@ struct AISeatEntryTests {
         #expect(simd_distance(entry.pose.root, root + SIMD3(-52, 0, 0)) < 0.01)
         #expect(idles.planFurnitureCalls.map(\.uses) == [[uses[1]]])
         #expect(host.fakeFurniture.planEntryCalls.map(\.entry) == [entry])
+
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: SIMD3(1, 2, 3)
+        )
+        let worlds = adapter.furnitureWorlds
+        #expect(worlds.furnitureActorPose(Self.actor)?.root == SIMD3(1, 2, 3))
+        #expect(worlds.furnitureEntry(into: Self.seat, for: Self.actor) == .chosen(entry))
 
         idles.furnitureEntriesResult = []
         #expect(adapter.worlds.packageSeatEntry(Self.actor, into: Self.seat) == .noIdle)
