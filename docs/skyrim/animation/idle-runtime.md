@@ -20,7 +20,11 @@ no other path, so an actor without a graph plays no idle.
 
 The game turns an actor on the spot to the marker's facing, the Z rotation of the marker reference.
 Its first idle there starts when it faces within 1 degree; furniture uses 10 degrees and a heading
-marker 5.
+marker 5. The turn plays a [Path End
+idle](../ai/path-animations.md#turns-on-the-spot) when one fits.
+
+Once the actor faces within that 1 degree, the game puts it exactly on the marker's place and
+heading. Example: an actor that stops 20 units from a wall marker still leans against the wall.
 
 ## Selection
 
@@ -89,14 +93,13 @@ maximum. A zero maximum plays the clip once, unless the clip loops.
 `PlayIdle` returns false at once when the actor has no AI process (with the warning "has no AI
 process"), is not in high processing, has sit state 1, 2, 4, 5, 6, or 8, is dead or in a blocking
 knock state, when the idle's [tree](#trees) is not one of the actor's path, or when the idle's own
-conditions fail. The action of the tree does not matter here.
-It also returns false when the actor has no behaviour graph, such as before its 3D is built, and
-nothing is kept for later. Otherwise the game looks up the [clip set](clip-loading.md#how-a-set-is-found)
-of the event; the present state of the graph does not matter. With a set, the idle waits and
-`PlayIdle` returns true, also when the clips are in memory. A project with only one set always gives
-one. With no set, the event goes to the graph at once, and `PlayIdle` returns the graph's answer. A
-refused idle has no other effect, except that a true `bForceIdleStop` graph variable stops the
-current idle first.
+conditions fail. The action of the tree does not matter here. It also returns false when the actor
+has no behaviour graph, such as before its 3D is built, and nothing is kept for later. Otherwise the
+game looks up the [clip set](clip-loading.md#how-a-set-is-found) of the event; the present state of
+the graph does not matter. With a set, the idle waits and `PlayIdle` returns true, also when the
+clips are in memory. A project with only one set always gives one. With no set, the event goes to
+the graph at once, and `PlayIdle` returns the graph's answer. A refused idle has no other effect,
+except that a true `bForceIdleStop` graph variable stops the current idle first.
 
 Each actor has one waiting idle, and a newer one replaces it. A step once per frame, before the
 graph update, sends the waiting idles whose clips are ready, so a script's idle reaches the graph

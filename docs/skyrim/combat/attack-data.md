@@ -163,11 +163,9 @@ combo window.
 The attack travel is how far the actor's attack clips carry it up to their hits:
 
 1. Each race and sex has attack sets in `meshes\animationsetdatasinglefile.txt`, chosen by the
-   animation types of the two hands (`iLeftHandType`, `iRightHandType`). Only the conditions count
-   here, not the trigger events. The first set in file order that has attack entries and passes is
-   used, and a set without conditions never is. A condition on any other variable, such as
-   `iWantMountedWeaponAnims`, always passes. Each attack entry has an event name, a 0 or 1 flag, a
-   clip count, and the clip names.
+   animation types of the two hands (`iLeftHandType`, `iRightHandType`), as
+   [below](#the-attack-set-of-a-pair-of-hands). Each attack entry has an event name, a 0 or 1 flag,
+   a clip count, and the clip names.
 2. For each attack in the actor's attack data, the entry with the same event name gives its
    travel. Only the entry's first clip counts.
 3. That travel is the straight 3D length (x, y, and z) of the clip's root offset at its
@@ -176,12 +174,26 @@ The attack travel is how far the actor's attack clips carry it up to their hits:
    offset at the clip's end.
 4. A nonzero flag sets that attack's travel to -1. In vanilla, 124 entries have the flag, mostly
    normal and sprint attacks, and 613 do not, many of them power attacks.
-5. No matching entry, no clip, or no `HitFrame` gives that attack 0. Its strike time is then 0 too,
-   so it is never picked.
+5. No set, no matching entry, no clip, or no `HitFrame` gives that attack 0. Its strike time is
+   then 0 too, so it is never picked.
 6. The actor's travel is the largest of its attacks' travels, starting from 0, so it is never
    below 0.
 
 The game works the travel out again when the pair of hand animation types changes.
+
+### The attack set of a pair of hands
+
+- The equipment flags of the race (`RACE VNAM`) say which types its hands can hold. A type they
+  leave out has no set. Example: a giant has attacks with its club, but not with empty hands.
+- For types 5, 6, 7, and 12 (two-handed weapons, bow, and crossbow) the pair is the same type in
+  both hands. No other pair with one of these types has a set.
+- The game takes the first set in file order that has conditions and passes all of them. The trigger
+  events do not count. A condition on another variable, such as `iWantMountedWeaponAnims`, passes
+  when the set has attack entries, and fails when it has none.
+- When no set passes and the project has exactly one set, that set is used, and its conditions are
+  not tested. Most creatures are like this. A project with more sets has no fallback, so the base
+  set of a human is never used here.
+- A chosen set without attack entries counts as no set. Example: a draugr with a bow.
 
 The radii are the attacker's radius plus the target's. An actor's radius is the forward (Y) half
 size of its bounding box times its scale; a box with no size gives 16. Anything else uses its
@@ -198,7 +210,8 @@ behaviour graph; when the graph refuses it, the attack is removed and the pick d
 
 An attack is a candidate only when all of these hold:
 
-- the actor's current behaviour graph has timing data for its `ATKE` event;
+- its strike time is above 0. The time comes from the attack set of the hands the actor has now, and
+  from the `HitFrame` of the first clip of its `ATKE` event;
 - its recovery time has passed since it last started;
 - the attacker's Stamina is above 0, or the attack costs no stamina.
 
@@ -283,11 +296,11 @@ Every hit landed in the bash state is a bash, with the Block skill:
 | With a shield | Shield armour rating times `lerp(Block / 100, fShieldBashMin 0.05, fShieldBashMax 0.25)` |
 | Without a shield | Weapon base damage, 1 unarmed, times `lerp(Block / 100, 0.1, fWeaponBashMax 0.25)` |
 
-The player uses 0.1 to 0.25 with a shield and 0.1 to 0.5 without one. The damage is then changed,
-in order, by the Mod Bashing Damage entry point, the attack's damage multiplier (`bashStart` 0.5,
+The player uses 0.1 to 0.25 with a shield and 0.1 to 0.5 without one. The damage is then changed, in
+order, by the Mod Bashing Damage entry point, the attack's damage multiplier (`bashStart` 0.5,
 `bashPowerStart` 1.5), and the [order of every weapon hit](melee-damage.md#the-order-of-the-terms).
-The Mod Power Attack Damage entry point counts only for a power bash. A bash has a knockdown of 0, so
-it pushes nothing.
+The Mod Power Attack Damage entry point counts only for a power bash. A bash has a knockdown of 0,
+so it pushes nothing.
 
 Example: an NPC with Block 50 bashes with a shield of armour rating 20. It deals
 `20 * 0.15 * 0.5 = 1.5` before perks with `bashStart`, or 4.5 with `bashPowerStart`.
