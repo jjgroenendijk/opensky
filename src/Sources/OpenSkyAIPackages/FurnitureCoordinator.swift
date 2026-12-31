@@ -59,7 +59,9 @@ public final class FurnitureCoordinator {
     public internal(set) var ledger = FurnitureSeatLedger()
     public private(set) var occupancies: [ReferenceKey: FurnitureOccupancy] = [:]
     /// Actors whose exit clip still carries them out of the seat they left.
-    public private(set) var exits: [ReferenceKey: FurnitureOccupancy] = [:]
+    public internal(set) var exits: [ReferenceKey: FurnitureOccupancy] = [:]
+    /// Where the exit clip of each leaving actor ends, once it plays.
+    var exitEnds: [ReferenceKey: FurniturePose] = [:]
     /// Seated actors that an entry clip still moves.
     private var entering: Set<ReferenceKey> = []
     /// Where a seated actor's root is after an idle played over the seat moved it.
@@ -167,6 +169,7 @@ public final class FurnitureCoordinator {
         occupancies[actor] = taken
         displaced[actor] = nil
         exits[actor] = nil
+        exitEnds[actor] = nil
         approaches[actor] = nil
         if instantly {
             world?.placeSeated(actor, in: taken)
@@ -238,24 +241,7 @@ public final class FurnitureCoordinator {
         }
         runOutKeptSeats(by: delta)
         endStuckChanges(by: delta)
-        for (actor, occupancy) in exits {
-            let seat = occupancy.seat.seat
-            guard let sample = world.furnitureMotion(of: actor) else {
-                if world.furnitureExitIsLoading(actor), !givesControlsBack(actor) {
-                    world.moveFurnitureActor(actor, to: seat.seatedPose)
-                    continue
-                }
-                exits[actor] = nil
-                world.finishStanding(actor, at: seat.standingPose(entry: occupancy.entry))
-                continue
-            }
-            if sample.isFinished || givesControlsBack(actor) {
-                exits[actor] = nil
-                world.finishStanding(actor, at: seat.leavingPose(sample))
-            } else {
-                world.moveFurnitureActor(actor, to: seat.leavingPose(sample))
-            }
-        }
+        carryLeavers()
         for (actor, occupancy) in occupancies where !undecided.contains(actor) {
             let seat = occupancy.seat.seat
             let sample = world.furnitureMotion(of: actor)
@@ -301,6 +287,7 @@ public final class FurnitureCoordinator {
         ledger.releaseAll(heldBy: actor)
         keptSeats[actor] = nil
         exits[actor] = nil
+        exitEnds[actor] = nil
         entering.remove(actor)
         displaced[actor] = nil
         approaches[actor] = nil
