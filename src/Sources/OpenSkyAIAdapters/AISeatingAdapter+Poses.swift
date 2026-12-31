@@ -75,7 +75,9 @@ extension AISeatingAdapter {
         }
 
         func furnitureChange(of actor: ReferenceKey) -> FurnitureUse.SitState? {
-            switch game.idleWorld.idles.furnitureResolution.uses[actor]?.sitState {
+            // A bed reads as used while its entry idle loads, but the actor still gets on.
+            guard !game.idleWorld.idles.isEntryLoading(actor) else { return .readyToSit }
+            return switch game.idleWorld.idles.furnitureResolution.uses[actor]?.sitState {
             case .loading, .readyToSit: .readyToSit
             case .readyToStand: .readyToStand
             default: nil

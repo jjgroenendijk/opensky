@@ -228,6 +228,12 @@ extension IdleCoordinator {
                 || refusedSeatEvents.contains(actor))
     }
 
+    /// Whether the actor's entry idle still loads, so it has not left its place yet.
+    public func isEntryLoading(_ actor: ReferenceKey) -> Bool {
+        furnitureUses[actor] != nil
+            && sessions[actor]?.waiting?.source == Self.furnitureEntrySource
+    }
+
     /// Whether the actor's own graph has no way to take the entry or exit event now.
     func refusesSeatEvent(
         _ event: String?, source: String, on actor: ReferenceKey

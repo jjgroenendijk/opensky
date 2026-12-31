@@ -224,6 +224,8 @@ public final class FurnitureCoordinator {
     /// root motion left it. False when the actor holds no seat.
     @discardableResult
     public func freeByGraph(_ actor: ReferenceKey) -> Bool {
+        // The exit clip sends the event too, and it goes on.
+        guard occupancies[actor] != nil else { return false }
         let moved = displaced[actor]
         guard let occupancy = vacate(actor) else { return false }
         keep(occupancy.seat, for: actor)

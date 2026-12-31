@@ -300,6 +300,8 @@ struct FurnitureCoordinatorTests {
         furniture.stand(farmer)
         #expect(world.moved[farmer] == FurniturePose(root: .zero, heading: 0))
         #expect(world.stoodAt[farmer] == nil)
+        // The exit clip starts, and its graph sends the get-up event.
+        #expect(!furniture.freeByGraph(farmer))
         world.loadingExits = []
         world.motions[farmer] = Self.leftExit(at: 0.5)
         furniture.advance()
