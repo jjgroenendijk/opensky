@@ -105,14 +105,6 @@ final class FakePackageWorld: PackageWorld {
     var sights: [ReferenceKey: PackageSight] = [:]
     var radius: Float = 20
 
-    func packageSight(of _: ReferenceKey, toward target: ReferenceKey) -> PackageSight {
-        sights[target] ?? PackageSight()
-    }
-
-    func packageActorRadius(_: ReferenceKey) -> Float {
-        radius
-    }
-
     func packageActorPosition(_ key: ReferenceKey) -> SIMD3<Float>? {
         guard !missing.contains(key) else { return nil }
         return positions[key] ?? feet
@@ -169,8 +161,19 @@ final class FakePackageWorld: PackageWorld {
         instantSeatings += instantly ? 1 : 0
     }
 
-    func turnPackageActor(_: ReferenceKey, toHeading _: Float, within _: Float) -> Float? {
-        turnLeft
+    private(set) var turnedTo: [Float] = []
+
+    func turnPackageActor(_: ReferenceKey, toHeading heading: Float, within _: Float) -> Float? {
+        turnedTo.append(heading)
+        return turnLeft
+    }
+
+    /// The entry of each new walk to furniture.
+    var seatEntry = FurnitureEntryChoice.noIdle
+    private(set) var goalRadii: [PackageGoalRadius?] = []
+
+    func packageSeatEntry(_: ReferenceKey, into _: PackageSeat) -> FurnitureEntryChoice {
+        seatEntry
     }
 
     var sandboxOffers: [SandboxOffer] = []
@@ -204,6 +207,7 @@ final class FakePackageWorld: PackageWorld {
         gaits.append(move.gait)
         facingRequests.append(move.asksFacing)
         limits.append(move.limits)
+        goalRadii.append(move.goalRadius)
         walkRunBlends.append(move.walkRunBlend)
         moves.append(move.point)
         movers.append(move.actor)
@@ -554,5 +558,15 @@ extension FakePackageWorld {
 
     func packageActorIsHostileToPlayer(_ actor: ReferenceKey) -> Bool {
         actorsHostileToPlayer.contains(actor)
+    }
+}
+
+extension FakePackageWorld {
+    func packageSight(of _: ReferenceKey, toward target: ReferenceKey) -> PackageSight {
+        sights[target] ?? PackageSight()
+    }
+
+    func packageActorRadius(_: ReferenceKey) -> Float {
+        radius
     }
 }

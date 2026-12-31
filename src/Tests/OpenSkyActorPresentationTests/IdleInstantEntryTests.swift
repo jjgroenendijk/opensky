@@ -101,6 +101,20 @@ struct IdleInstantEntryTests {
         #expect(idles.furnitureUses[Self.dragon] == nil)
     }
 
+    /// The walk to a seat needs each passing entry with the motion of its clip.
+    @Test func theEntriesOfASeatWaitForTheirMotion() throws {
+        let idles = try idles(activateIdle: true, plansAtOnce: true)
+        #expect(idles.furnitureEntries(Self.dragon, uses: [Self.use]) == nil, "it is asked for")
+        idles.drainLoads()
+        let entries = try #require(idles.furnitureEntries(Self.dragon, uses: [Self.use]))
+        #expect(entries.map(\.use) == [Self.use])
+        #expect(entries.first?.motion == nil, "no animation data names its clip")
+        #expect(idles.furnitureUses[Self.dragon] == nil)
+        try #expect(#require(idles.furnitureEntries(Self.dragon, uses: [])).isEmpty)
+        let bare = try self.idles(activateIdle: false, plansAtOnce: true)
+        try #expect(#require(bare.furnitureEntries(Self.dragon, uses: [Self.use])).isEmpty)
+    }
+
     /// An actor that arrives before its clips waits at the marker.
     @Test func anEntryWaitsForItsClips() throws {
         let idles = try idles(activateIdle: true, plansAtOnce: true)

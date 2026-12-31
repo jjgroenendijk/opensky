@@ -4,6 +4,7 @@
 @testable import OpenSkyBehavior
 import OpenSkyEngineTesting
 import OpenSkyFormatsAnimation
+import OpenSkyGameData
 import simd
 import Testing
 
@@ -14,6 +15,7 @@ nonisolated private final class SetClipSource: BehaviorClipSource {
     }
 
     private var given: [String: Weak] = [:]
+    private(set) var priorities: [String: AssetLoadPriority] = [:]
     var loaded: Set<String>
 
     init(loaded: Set<String>) {
@@ -33,8 +35,11 @@ nonisolated private final class SetClipSource: BehaviorClipSource {
         BehaviorStaticClip(samples: [])
     }
 
-    func hold(named name: String?, bindingIndex _: Int, isAhead _: Bool) -> BehaviorClipHold {
+    func hold(
+        named name: String?, bindingIndex _: Int, priority: AssetLoadPriority
+    ) -> BehaviorClipHold {
         let name = name ?? ""
+        priorities[name] = priority
         if let hold = given[name]?.hold {
             return hold
         }
@@ -102,6 +107,28 @@ struct ActorClipSetsTests {
         )
         sets = ActorClipSets(project: Self.project, source: source)
         graph.clipSets = sets
+    }
+
+    /// The page's order: an instant entry, the player's weapon, an NPC's, the player's idles,
+    /// an NPC's, and last the base set of an actor behind a loaded save, which waits for none.
+    @Test func theSetsLoadInTheOrderOfTheGame() {
+        let test = Self(loaded: [])
+        #expect(test.source.priorities["base.hkx"] == .background)
+        test.graph.update(deltaTime: Self.step)
+        _ = test.sets.prepareIdle("IdleLute", in: test.graph)
+        _ = test.sets.prepareIdle("IdleChair", isInstantEntry: true, in: test.graph)
+        let player = Self(loaded: [])
+        player.graph.clipSets = ActorClipSets(
+            project: Self.project, source: player.source, isPlayer: true, waits: false
+        )
+        #expect(!player.graph.update(deltaTime: Self.step).bones.isEmpty, "it does not wait")
+        _ = player.graph.clipSets?.prepareIdle("IdleLute", in: player.graph)
+        let order = [
+            test.source.priorities["chair.hkx"], player.source.priorities["fists.hkx"],
+            test.source.priorities["fists.hkx"], player.source.priorities["lute.hkx"],
+            test.source.priorities["lute.hkx"], player.source.priorities["base.hkx"]
+        ].map { $0?.order ?? -1 }
+        #expect(order == Array(2 ..< 8))
     }
 
     private var rightHand: Int? {

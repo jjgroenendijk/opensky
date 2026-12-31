@@ -98,8 +98,10 @@ extension IdleWorldAdapter: IdleWorld {
         game.worldState.nextJournalSequence
     }
 
-    public func moveActor(_ actor: ReferenceKey, to point: SIMD3<Float>) -> NPCMoveCommandResult {
-        game.aiWorld.moveActor(actor, to: point)
+    public func walkActor(
+        _ actor: ReferenceKey, to point: SIMD3<Float>, heading: Float, within radius: Float
+    ) -> NPCMoveCommandResult {
+        placement.walkActor(actor, to: point, heading: heading, within: radius)
     }
 }
 

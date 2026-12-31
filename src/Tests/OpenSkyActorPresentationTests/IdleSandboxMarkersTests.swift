@@ -99,6 +99,38 @@ struct IdleSandboxMarkersTests {
         #expect(idles.sessions[Self.actor]?.marker?.reference == Self.near)
     }
 
+    /// The walk goes on to the exact place of the marker, and only its end is the arrival. An
+    /// actor that stands within the radius does not walk.
+    @Test func anActorWalksToTheExactPlaceOfItsMarker() throws {
+        let idles = try idles()
+        func stand(at x: Float) -> IdleActorPresence {
+            var presence = IdleActorPresence(
+                key: Self.actor, feet: SIMD3(x, 0, 0), procedure: .sandbox, isDead: false
+            )
+            presence.area = Self.area
+            return presence
+        }
+        world.actors = [stand(at: 300)]
+        idles.advance()
+        let walk = try #require(world.markerWalks.first)
+        #expect(walk.point == SIMD3(100, 0, 0) && walk.radius == 50 && walk.heading == 0)
+        #expect(world.markerWalks.count == 1)
+        #expect(idles.sessions[Self.actor]?.arrived == false)
+
+        world.actors = [stand(at: 140)]
+        world.actors[0].isWalking = true
+        idles.advance()
+        #expect(idles.sessions[Self.actor]?.arrived == false, "inside the radius it walks on")
+        world.actors[0].isWalking = false
+        idles.advance()
+        #expect(idles.sessions[Self.actor]?.arrived == true)
+
+        let near = try self.idles()
+        near.advance()
+        #expect(near.sessions[Self.actor]?.arrived == true)
+        #expect(world.markerWalks.count == 1)
+    }
+
     @Test func aMarkerThatWasLeftIsKeptForFiveSeconds() throws {
         let idles = try idles()
         let other = ReferenceKey.plugin(name: "base.esm", objectID: 0x21)

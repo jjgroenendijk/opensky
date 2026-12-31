@@ -3,68 +3,56 @@
 // See docs/skyrim/world/furniture.md.
 
 import Foundation
+import OpenSkyPlayer
 public import OpenSkyWorldInterface
 import simd
 
-/// A root position and a facing.
-nonisolated public struct FurniturePose: Equatable, Sendable {
-    public let root: SIMD3<Float>
-    /// Clockwise radians, as a reference's z rotation.
-    public let heading: Float
-
-    public init(root: SIMD3<Float>, heading: Float) {
-        self.root = root
-        self.heading = heading
-    }
-
-    /// Moves by an offset in this pose's own frame (+x right, +y forward) and turns by
-    /// `yaw` counter-clockwise radians, as clip root motion does.
-    public func moved(by offset: SIMD3<Float>, turning yaw: Float) -> FurniturePose {
-        let forward = SIMD2(sin(heading), cos(heading))
-        let right = SIMD2(forward.y, -forward.x)
-        let step = right * offset.x + forward * offset.y
-        return FurniturePose(root: root + SIMD3(step.x, step.y, offset.z), heading: heading - yaw)
-    }
-
-    /// Where a clip that ends on this pose after `offset` and `yaw` started.
-    public func start(beforeMoving offset: SIMD3<Float>, turning yaw: Float) -> FurniturePose {
-        let turned = FurniturePose(root: root, heading: heading + yaw)
-        let step = turned.moved(by: offset, turning: 0).root - root
-        return FurniturePose(root: root - step, heading: turned.heading)
-    }
-}
-
 /// An entry or exit clip's root motion at one moment, from the idle runtime.
 nonisolated public struct FurnitureMotionSample: Equatable, Sendable {
-    public let offset: SIMD3<Float>
-    /// Counter-clockwise radians.
-    public let yaw: Float
-    public let endOffset: SIMD3<Float>
-    public let endYaw: Float
-    public let isFinished: Bool
+    public let track: ClipTrack
+    /// Seconds into the clip.
+    public let elapsed: Float
     /// False for an idle a script played over the seat, such as the Helgen reaction.
     public var isSeatClip = true
 
-    public init(
-        offset: SIMD3<Float>, yaw: Float, endOffset: SIMD3<Float>, endYaw: Float, isFinished: Bool
-    ) {
-        self.offset = offset
-        self.yaw = yaw
-        self.endOffset = endOffset
-        self.endYaw = endYaw
-        self.isFinished = isFinished
+    public init(_ track: ClipTrack, elapsed: Float) {
+        self.track = track
+        self.elapsed = elapsed
+    }
+
+    public var offset: SIMD3<Float> {
+        track.rootOffset(at: elapsed)
+    }
+
+    /// Counter-clockwise radians.
+    public var yaw: Float {
+        track.yaw(at: elapsed)
+    }
+
+    public var isFinished: Bool {
+        elapsed >= track.seconds
     }
 }
 
 nonisolated extension FurnitureSeat {
-    public var seatedPose: FurniturePose {
-        FurniturePose(root: root, heading: heading)
+    /// An entry clip whose start is not known, such as after a load: it starts where its motion
+    /// leads back from the seat.
+    public func enteringPose(_ sample: FurnitureMotionSample) -> FurniturePose {
+        seatedPose.start(of: sample.track).moved(by: sample.offset, turning: sample.yaw)
     }
 
-    /// An entry clip ends on the seat, so it starts where its motion leads back from.
-    public func enteringPose(_ sample: FurnitureMotionSample) -> FurniturePose {
-        seatedPose.start(beforeMoving: sample.endOffset, turning: sample.endYaw)
-            .moved(by: sample.offset, turning: sample.yaw)
+    /// The clip of an actor that stands at `start` carries it, and a correction spread over the
+    /// clip ends it on the seat (docs/skyrim/ai/path-animations.md#how-the-clip-moves-the-actor).
+    func enteringPose(_ sample: FurnitureMotionSample, from start: FurniturePose) -> FurniturePose {
+        let track = sample.track
+        let place = ClipMotion(track, from: start.clipPlace, to: seatedPose.clipPlace, flow: nil)
+            .place(at: sample.elapsed)
+        let missing = root.z - start.root.z - track.rootOffset(at: track.seconds).z
+        let height = start.root.z + sample.offset.z
+            + ClipMotion.corrected(missing, by: track, at: sample.elapsed)
+        return FurniturePose(
+            root: SIMD3(place.position, height), heading: NPCYawMath.heading(fromYaw: place.yaw)
+        )
     }
 
     /// An exit clip starts on the seat.
@@ -75,5 +63,11 @@ nonisolated extension FurnitureSeat {
     /// Without an exit motion the actor stands `standDistance` out on its entry side.
     public func standingPose(entry: UInt16) -> FurniturePose {
         FurniturePose(root: standPoint(entry: entry), heading: heading)
+    }
+}
+
+nonisolated extension FurniturePose {
+    fileprivate var clipPlace: ClipPlace {
+        ClipPlace(position: SIMD2(root.x, root.y), yaw: NPCYawMath.yaw(fromHeading: heading))
     }
 }

@@ -15,6 +15,7 @@ nonisolated public final class FakePlayerPort: PlayerPort {
     public var playIdleCalls: [(name: String, state: String?)] = []
     public var raceGraphFailureReason: String?
     public var refreshBodyCallCount = 0
+    public var saveLoadedCallCount = 0
 
     public init() {}
 }
@@ -39,5 +40,9 @@ nonisolated extension FakePlayerPort {
 
     public func refreshBody() {
         refreshBodyCallCount += 1
+    }
+
+    public func saveLoaded() {
+        saveLoadedCallCount += 1
     }
 }

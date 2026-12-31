@@ -16,6 +16,7 @@ import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
 import OpenSkyWorldTesting
+import simd
 import Testing
 
 @MainActor
@@ -185,15 +186,18 @@ struct ActorGraphIdleTests {
         #expect(cloth.coordinator.readout.capes.isEmpty)
     }
 
-    @Test func idleCallsReachVehiclesAndTheAIWorld() {
+    @Test func idleCallsReachVehiclesAndTheStreamer() throws {
         let idles = IdleWorldAdapter(game: host, stage: nil)
-        host.fakeAiWorld.moveActorResult = .started
+        host.fakeStreamer.actors.moveActorResult = .started
         host.fakeWorldState.nextJournalSequence = 7
         idles.idleAnimationEvent("SitDown", on: Self.actor)
-        #expect(idles.moveActor(Self.actor, to: .one) == .started)
+        #expect(idles.walkActor(Self.actor, to: .one, heading: .pi / 2, within: 50) == .started)
         #expect(idles.idleStateSequence == 7)
         #expect(host.fakeVehicleWorld.handleIdleAnimationEventCalls.map(\.name) == ["SitDown"])
-        #expect(host.fakeAiWorld.moveActorCalls.map(\.actor) == [Self.actor])
+        let walk = try #require(host.fakeStreamer.actors.moveActorCalls.first)
+        #expect(walk.actor == Self.actor && walk.goalRadius == .units(50) && walk.asksFacing)
+        #expect(walk.limits.endsExactly)
+        #expect(try simd_distance(#require(walk.limits.goalFacing), SIMD2(1, 0)) < 0.001)
         #expect(idles.idleAnimationTime == nil)
     }
 

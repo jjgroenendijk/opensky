@@ -31,8 +31,8 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
     /// The clips nothing held at the last clean-up; the next one frees them.
     private var waitingForRelease: Set<String> = []
     private var drainsSinceCleanUp = 0
-    /// The loading clips nothing plays yet, which wait behind the ones that play.
-    private var askedAhead: Set<String> = []
+    /// How urgent each loading clip is that nothing plays yet.
+    private var askedAhead: [String: AssetLoadPriority] = [:]
     private var projectClips = BehaviorClipSet()
     /// The game cleans up clips in one frame of seven.
     static let drainsPerCleanUp = 7
@@ -73,7 +73,7 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
         let unlisted = project.unlistedClipPaths
         self.init(paths: project.clipPaths + unlisted, worker: worker)
         projectClips = BehaviorClipSet(unlisted.map {
-            hold(named: $0, bindingIndex: -1, isAhead: true)
+            hold(named: $0, bindingIndex: -1, priority: .prefetch)
         })
     }
 
@@ -141,7 +141,7 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
         guard let name else { return nil }
         let key = Self.key(name)
         waitingForRelease.remove(key)
-        let hold = holds[key] ?? hold(named: name, bindingIndex: bindingIndex, isAhead: false)
+        let hold = holds[key] ?? hold(named: name, bindingIndex: bindingIndex, priority: .needed)
         return hold.clip
     }
 
@@ -149,7 +149,9 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
         name.map { holds[Self.key($0)]?.isLoading ?? false } ?? false
     }
 
-    public func hold(named name: String?, bindingIndex _: Int, isAhead: Bool) -> BehaviorClipHold {
+    public func hold(
+        named name: String?, bindingIndex _: Int, priority: AssetLoadPriority
+    ) -> BehaviorClipHold {
         guard let name else { return BehaviorClipHold(.missing) }
         let key = Self.key(name)
         waitingForRelease.remove(key)
@@ -158,8 +160,8 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
             holds[key] = nil
         }
         if let hold = holds[key] {
-            if !isAhead, hold.isLoading, askedAhead.remove(key) != nil {
-                submit(key, isAhead: false)
+            if hold.isLoading, let asked = askedAhead[key], priority.order < asked.order {
+                submit(key, priority: priority)
             }
             return hold
         }
@@ -171,20 +173,18 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
         }
         let hold = BehaviorClipHold(.loading)
         holds[key] = hold
-        if isAhead {
-            askedAhead.insert(key)
-        }
-        submit(key, isAhead: isAhead)
+        submit(key, priority: priority)
         return hold
     }
 
-    private func submit(_ key: String, isAhead: Bool) {
+    private func submit(_ key: String, priority: AssetLoadPriority) {
         guard let path = pathsByName[key] else { return }
+        askedAhead[key] = priority == .needed ? nil : priority
         switch loading {
         case let .immediate(fileSystem):
             finish(attempt { try fileSystem.contents(forPath: path) }.flatMap(Self.decode), key)
         case let .worker(worker):
-            worker.submit(path, priority: isAhead ? .prefetch : .needed)
+            worker.submit(path, priority: priority)
         }
     }
 
@@ -224,7 +224,7 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
     }
 
     private func finish(_ clip: SplineBehaviorClip?, _ key: String) {
-        askedAhead.remove(key)
+        askedAhead[key] = nil
         // A clip that moved up loads twice; the first one counts.
         guard let hold = holds[key], hold.isLoading else { return }
         if let clip {

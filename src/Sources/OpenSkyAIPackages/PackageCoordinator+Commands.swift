@@ -288,8 +288,10 @@ extension PackageCoordinator {
             let world = host.world
             guard let seat = host.seatTurns[actor] else { return }
             let arrival = settings.furnitureArrival
+            let entry = host.movement.entry(of: actor, into: seat)
             let remaining = world?.turnPackageActor(
-                actor, toHeading: seat.seat.heading, within: arrival.angleToleranceRadians
+                actor, toHeading: entry?.pose.heading ?? seat.seat.heading,
+                within: arrival.angleToleranceRadians
             )
             guard FurnitureArrival.mayEnter(remainingTurn: remaining, settings: arrival)
             else { return }
@@ -304,6 +306,9 @@ extension PackageCoordinator {
                 let execution = host.executions[actor], let leaf = execution.runner.mover,
                 let seat = execution.seat(of: leaf), let feet = world?.packageActorPosition(actor)
             else { return false }
+            if let entry = host.movement.entry(of: actor, into: seat) {
+                return FurnitureArrival.hasArrived(feet: feet, at: entry)
+            }
             return FurnitureArrival.hasArrived(
                 feet: feet, seat: seat.seat,
                 askedRadius: execution.runner.running[leaf]?.setup.setup.radius ?? 0,

@@ -24,6 +24,16 @@ extension AIWorldAdapter {
             seating.furnitureActorPosition(actor)
         }
 
+        public func furnitureActorPose(_ actor: ReferenceKey) -> FurniturePose? {
+            seating.furnitureActorPose(actor)
+        }
+
+        public func furnitureEntry(
+            into seat: PackageSeat, for actor: ReferenceKey
+        ) -> FurnitureEntryChoice {
+            seating.furnitureEntry(into: seat, for: actor)
+        }
+
         public func furnitureIsSpecial(_ furniture: ReferenceKey) -> Bool {
             seating.furnitureIsSpecial(furniture)
         }

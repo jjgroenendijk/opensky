@@ -87,6 +87,24 @@ struct AssetLoaderTests {
         #expect(counter.loads.withLock { $0 } == ["now", "later", "last"])
     }
 
+    /// Workers with one queue load in one order, and equal loads in the order they came.
+    @Test func workersOfOneQueueShareTheirOrder() {
+        let counter = LoadCounter()
+        let serial = DispatchQueue(label: "asset-loader-test")
+        serial.suspend()
+        let queue = OrderedLoadQueue(serial)
+        let workers = (0 ..< 2).map { _ in SerialAssetLoadWorker(queue: queue, load: counter.load) }
+        workers[0].submit("idle", priority: .ahead(rank: 4))
+        workers[1].submit("weapon", priority: .ahead(rank: 1))
+        workers[0].submit("weapon too", priority: .ahead(rank: 1))
+        workers[1].submit("warm", priority: .prefetch)
+        workers[0].submit("now", priority: .needed)
+        serial.resume()
+        serial.sync {}
+        #expect(counter.loads.withLock { $0 } == ["now", "weapon", "weapon too", "idle", "warm"])
+        #expect(workers.map { $0.takeFinished().count } == [3, 2])
+    }
+
     @Test func theSerialWorkerHandsResultsToALaterDrain() async {
         let loader = AssetLoader<String, Int> { $0.count }
         #expect(loader.value(for: "abcd") == nil)

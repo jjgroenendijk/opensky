@@ -200,18 +200,19 @@ nonisolated public struct FurnitureSeat: Equatable, Sendable {
         Float.pi / 2 - heading
     }
 
-    /// The allowed entry bits, the one nearest to `point` on the ground first
-    /// (docs/skyrim/world/furniture.md#arriving-at-a-place).
-    public func entries(from point: SIMD3<Float>) -> [UInt16] {
-        [1, 2, 4, 8, 16].filter { entryPoints & $0 != 0 }.map { bit in
-            let offset = standPoint(entry: bit) - point
-            return (bit, simd_length_squared(SIMD2(offset.x, offset.y)))
-        }.sorted { $0.1 < $1.1 }.map(\.0)
+    /// The entry bits an actor may use; 0 alone for a seat without entry points.
+    public var allowedEntries: [UInt16] {
+        let allowed = [1, 2, 4, 8, 16].filter { entryPoints & $0 != 0 }
+        return allowed.isEmpty ? [0] : allowed
     }
 
-    /// The entry bit nearest to `point`, 0 for a seat without entry points.
+    /// The entry bit whose side is nearest to `point`, for a seat with no entry idle.
     public func entry(from point: SIMD3<Float>) -> UInt16 {
-        entries(from: point).first ?? 0
+        func distance(_ bit: UInt16) -> Float {
+            let offset = standPoint(entry: bit) - point
+            return simd_length_squared(SIMD2(offset.x, offset.y))
+        }
+        return allowedEntries.min { distance($0) < distance($1) } ?? 0
     }
 
     /// Where an actor that entered by `entry` stands up: `standDistance` out on that

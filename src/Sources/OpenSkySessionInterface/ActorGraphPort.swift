@@ -41,6 +41,8 @@ public protocol ActorGraphPort: AnyObject {
 
     func awaitEvent(_ event: String, on actor: ReferenceKey) -> UInt64?
     func tick(deltaTime: Float)
+    /// Called once a save is restored, before its actors show.
+    func saveLoaded()
     func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue?
     /// The root travel the actor's graph gave since the last call, whatever drives the
     /// actor; nil without a running graph. Travel is kept only while `collecting`.

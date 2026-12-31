@@ -37,8 +37,13 @@ nonisolated public struct ClipTrack: Equatable, Sendable {
     }
 
     public func offset(at time: Float) -> SIMD2<Float> {
-        let offset = motion.offset(at: min(max(time, 0), seconds))
-        return SIMD2(offset.x, offset.y) * scale
+        let offset = rootOffset(at: time)
+        return SIMD2(offset.x, offset.y)
+    }
+
+    /// The travel with its height.
+    public func rootOffset(at time: Float) -> SIMD3<Float> {
+        motion.offset(at: min(max(time, 0), seconds)) * scale
     }
 
     public func yaw(at time: Float) -> Float {

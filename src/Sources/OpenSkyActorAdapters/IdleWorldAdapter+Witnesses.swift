@@ -93,8 +93,10 @@ extension IdleWorldAdapter {
         placement.isGraphStarting(actor)
     }
 
-    public func prepareIdle(_ event: String, on actor: ReferenceKey) -> Bool {
-        placement.prepareIdle(event, on: actor)
+    public func prepareIdle(
+        _ event: String, isInstantEntry: Bool, on actor: ReferenceKey
+    ) -> Bool {
+        placement.prepareIdle(event, isInstantEntry: isInstantEntry, on: actor)
     }
 
     public func prepareFurniture(_ event: String?, on actor: ReferenceKey) {

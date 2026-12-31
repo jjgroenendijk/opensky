@@ -5,7 +5,7 @@ import OpenSkyActorsInterface
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
 import OpenSkyConditions
-import OpenSkyFormatsAnimation
+@testable import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -135,9 +135,8 @@ struct AIAdapterPartsTests {
         adapter.furnitureWorlds.finishStanding(Self.actor, at: pose)
         #expect(host.fakeStreamer.actors.restActorCalls.map(\.actor) == [
             Self.actor,
-            Self.actor,
             Self.actor
-        ])
+        ], "the entry clip moves it onto the seat")
     }
 
     /// An instant entry plays the instant idle. Without one the actor leaves the furniture.
@@ -241,25 +240,6 @@ struct AIAdapterPartsTests {
         #expect(host.fakeFurniture.vacateCalls == [.player])
         let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
         #expect(idles.leaveFurnitureCalls.map(\.actor) == [.player])
-    }
-
-    /// The clips of the way into a seat load while the actor walks there.
-    @Test func aReservedSeatAsksForItsEntryClips() throws {
-        let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
-        host.fakeFurniture.reserveResult = Self.seat
-        idles.planFurnitureResult = FurnitureUse(
-            sitState: .readyToSit, animationType: 1, entry: 4 << 16, furniture: Self.chair
-        )
-        let seat = adapter.worlds.packageSeat(in: Self.chair, actor: Self.actor, animation: 1)
-        #expect(seat == Self.seat)
-        host.fakeFurniture.sandboxSeatResult = Self.seat
-        #expect(adapter.worlds.packageSandboxSeat(
-            for: Self.actor, in: Self.chair, index: 0
-        ) == Self.seat)
-        #expect(idles.planFurnitureCalls.map(\.uses.first?.furniture) == [Self.chair, Self.chair])
-        #expect(host.fakeFurniture.planEntryCalls.map(\.entry) == [4, 4])
-        adapter.worlds.unseatPackageActor(Self.actor, from: nil)
-        #expect(idles.planFurnitureCalls.last?.uses.isEmpty == true)
     }
 
     @Test func thePlayerUsesOnlyTheFurnitureItSitsIn() {

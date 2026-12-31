@@ -14,6 +14,11 @@ public protocol FurnitureWorld: AnyObject {
     /// The seats of a loaded furniture reference, in marker order; nil when it is not loaded.
     func furnitureSeats(of furniture: ReferenceKey) -> [FurnitureSeat]?
     func furnitureActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>?
+    /// Where a loaded actor stands and faces.
+    func furnitureActorPose(_ actor: ReferenceKey) -> FurniturePose?
+    /// The entry whose start is nearest to the actor, of those whose idle passes. Its idle is
+    /// the one `placeSeated` plays.
+    func furnitureEntry(into seat: PackageSeat, for actor: ReferenceKey) -> FurnitureEntryChoice
     /// Whether the actor's base has the keyword (`KWDA`).
     func furnitureActorHasKeyword(_ actor: ReferenceKey, _ keyword: FormID) -> Bool
     func furnitureActorTraits(_ actor: ReferenceKey) -> FurnitureActorTraits
@@ -21,7 +26,8 @@ public protocol FurnitureWorld: AnyObject {
     func furnitureIsSpecial(_ furniture: ReferenceKey) -> Bool
     /// False when someone other than the actor or its faction owns the furniture.
     func furnitureOwnerAllows(_ actor: ReferenceKey, _ furniture: ReferenceKey) -> Bool
-    /// Sets the actor on the seat, starts its entry idle, and tells the scripts.
+    /// Starts the actor's entry idle and tells the scripts. An instant entry also sets it on
+    /// the seat.
     func placeSeated(_ actor: ReferenceKey, in occupancy: FurnitureOccupancy)
     /// Tells the scripts, and starts the idle of `exit`. With nil the actor's graph
     /// already left its furniture state.
@@ -65,7 +71,11 @@ public final class FurnitureCoordinator {
     /// The seat each NPC got up from, while it keeps it.
     var keptSeats: [ReferenceKey: KeptFurnitureSeat] = [:]
     /// The entry chosen when an actor's walk to its seat started.
-    private var plannedEntries: [ReferenceKey: (seat: PackageSeat, entry: UInt16)] = [:]
+    var plannedEntries: [ReferenceKey: (seat: PackageSeat, entry: FurnitureEntry)] = [:]
+    /// Where each actor that gets on started, until its entry clip is over.
+    var approaches: [ReferenceKey: FurnitureApproach] = [:]
+    /// The actors whose entry waits for the motion of its clip.
+    var undecided: Set<ReferenceKey> = []
     /// How long each actor has been getting on or off.
     var changes: [ReferenceKey: FurnitureChangeTime] = [:]
     weak let world: (any FurnitureWorld)?
@@ -151,27 +161,43 @@ public final class FurnitureCoordinator {
         holdsWithoutLimit(seat, actor: actor)
         let approach = world?.furnitureActorPosition(actor) ?? seat.seat.position
         let planned = plannedEntries.removeValue(forKey: actor)
-        let entry = planned?.seat == seat ? planned?.entry : nil
-        let occupancy = FurnitureOccupancy(
-            seat: seat, entry: entry ?? seat.seat.entry(from: approach), isInstant: instantly
+        let taken = FurnitureOccupancy(
+            seat: seat, entry: seat.seat.entry(from: approach), isInstant: instantly
         )
-        occupancies[actor] = occupancy
+        occupancies[actor] = taken
         displaced[actor] = nil
         exits[actor] = nil
-        world?.placeSeated(actor, in: occupancy)
+        approaches[actor] = nil
+        if instantly {
+            world?.placeSeated(actor, in: taken)
+        } else {
+            startEntry(of: actor, planned: planned?.seat == seat ? planned?.entry : nil)
+        }
         // The world frees the seat again when an instant entry finds no idle.
-        guard occupancies[actor] == occupancy else { return nil }
+        guard let occupancy = occupancies[actor], occupancy.seat == seat else { return nil }
         if actor == .player {
             turnPlayerView(occupancy)
         }
         return occupancy
     }
 
+    func takeSide(_ side: UInt16, actor: ReferenceKey) {
+        guard let taken = occupancies[actor] else { return }
+        occupancies[actor] = FurnitureOccupancy(
+            seat: taken.seat, entry: side, isInstant: taken.isInstant
+        )
+    }
+
     /// Frees every seat the actor holds or reserved and starts its exit. `advance` carries
     /// it out of the seat.
     @discardableResult
     public func stand(_ actor: ReferenceKey, exit: FurnitureExit = .normal) -> Bool {
-        let moved = displaced[actor]
+        // Nothing has started yet, so there is nothing to get out of.
+        guard !undecided.contains(actor) else {
+            vacate(actor)
+            return true
+        }
+        let moved = displaced[actor] ?? unstartedPose(of: actor)
         // A hit on an actor that already gets off picks its exit again.
         if exit == .quick, occupancies[actor] == nil, exits[actor] != nil {
             world?.repeatExit(of: actor)
@@ -207,6 +233,9 @@ public final class FurnitureCoordinator {
     /// exit whose clip is done. The player is placed every frame.
     public func advance(by delta: Float = 0) {
         guard let world else { return }
+        for actor in undecided.sorted() {
+            startEntry(of: actor)
+        }
         runOutKeptSeats(by: delta)
         endStuckChanges(by: delta)
         for (actor, occupancy) in exits {
@@ -227,16 +256,23 @@ public final class FurnitureCoordinator {
                 world.moveFurnitureActor(actor, to: seat.leavingPose(sample))
             }
         }
-        for (actor, occupancy) in occupancies {
+        for (actor, occupancy) in occupancies where !undecided.contains(actor) {
             let seat = occupancy.seat.seat
             let sample = world.furnitureMotion(of: actor)
             if let pose = displacedPose(of: actor, on: seat, sample: sample) {
                 world.moveFurnitureActor(actor, to: pose)
                 continue
             }
+            if let pose = approachPose(of: actor, on: seat, sample: sample) {
+                world.moveFurnitureActor(actor, to: pose)
+                entering.insert(actor)
+                continue
+            }
             // The last entry frame goes back on the seat itself.
             guard sample != nil || entering.contains(actor) || actor == .player else { continue }
-            world.moveFurnitureActor(actor, to: sample.map(seat.enteringPose) ?? seat.seatedPose)
+            world.moveFurnitureActor(
+                actor, to: sample.map { seat.enteringPose($0) } ?? seat.seatedPose
+            )
             if sample == nil {
                 entering.remove(actor)
             } else {
@@ -258,26 +294,6 @@ public final class FurnitureCoordinator {
         return displaced[actor]
     }
 
-    /// The player greets `actor`. A seat whose furniture is Must Exit To Talk lets it up
-    /// (Creation Kit wiki "Furniture").
-    @discardableResult
-    public func greet(_ actor: ReferenceKey) -> Bool {
-        guard actor != .player, occupancies[actor]?.seat.seat.rules.mustExitToTalk == true else {
-            return false
-        }
-        return stand(actor)
-    }
-
-    /// Whether an exit clip still carries the actor, so nothing else should move it.
-    public func isLeavingSeat(_ actor: ReferenceKey) -> Bool {
-        exits[actor] != nil
-    }
-
-    /// Whether an idle played over the seat moved the actor's root off it.
-    public func isDisplaced(_ actor: ReferenceKey) -> Bool {
-        displaced[actor] != nil
-    }
-
     /// Forgets the actor's seat and reservations without standing it up, for an actor
     /// that something else moved away, such as a teleport.
     @discardableResult
@@ -287,27 +303,13 @@ public final class FurnitureCoordinator {
         exits[actor] = nil
         entering.remove(actor)
         displaced[actor] = nil
+        approaches[actor] = nil
+        undecided.remove(actor)
         changes[actor] = nil
         if actor == .player {
             sittingRotation = 0
         }
         return occupancies.removeValue(forKey: actor)
-    }
-
-    public func planEntry(_ entry: UInt16, into seat: PackageSeat, for actor: ReferenceKey) {
-        plannedEntries[actor] = (seat, entry)
-    }
-
-    /// Frees the seats the actor reserved but does not sit in.
-    public func releaseReservations(of actor: ReferenceKey) {
-        plannedEntries[actor] = nil
-        ledger.releaseAll(heldBy: actor)
-        if let kept = occupancies[actor]?.seat {
-            ledger.hold(kept, by: actor)
-        }
-        if let kept = keptSeats[actor]?.seat {
-            ledger.hold(kept, by: actor)
-        }
     }
 
     /// Whether an actor holds `marker`, or any marker when nil. A reserved marker whose
@@ -358,5 +360,39 @@ public final class FurnitureCoordinator {
     /// The game keeps the sitting view within a quarter turn of the seat's facing.
     public static func sittingOffset(degrees: Float) -> Float {
         min(max(degrees, -90), 90) * .pi / 180
+    }
+}
+
+extension FurnitureCoordinator {
+    /// The player greets `actor`. A seat whose furniture is Must Exit To Talk lets it up
+    /// (Creation Kit wiki "Furniture").
+    @discardableResult
+    public func greet(_ actor: ReferenceKey) -> Bool {
+        guard actor != .player, occupancies[actor]?.seat.seat.rules.mustExitToTalk == true else {
+            return false
+        }
+        return stand(actor)
+    }
+
+    /// Whether an exit clip still carries the actor, so nothing else should move it.
+    public func isLeavingSeat(_ actor: ReferenceKey) -> Bool {
+        exits[actor] != nil
+    }
+
+    /// Whether an idle played over the seat moved the actor's root off it.
+    public func isDisplaced(_ actor: ReferenceKey) -> Bool {
+        displaced[actor] != nil
+    }
+
+    /// Frees the seats the actor reserved but does not sit in.
+    public func releaseReservations(of actor: ReferenceKey) {
+        plannedEntries[actor] = nil
+        ledger.releaseAll(heldBy: actor)
+        if let kept = occupancies[actor]?.seat {
+            ledger.hold(kept, by: actor)
+        }
+        if let kept = keptSeats[actor]?.seat {
+            ledger.hold(kept, by: actor)
+        }
     }
 }

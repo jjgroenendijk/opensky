@@ -127,8 +127,8 @@ extension AISeatingAdapter {
             gameSession.seatPlayer(at: root, head: head)
         }
 
-        /// An NPC rests on the seat and activates it, so its scripts get `OnActivate`. The
-        /// player's own activation already did; the frame step keeps the player seated.
+        /// An NPC activates the seat, so its scripts get `OnActivate`. The player's own
+        /// activation already did. The frame step carries both onto the seat.
         public func placeSeated(_ actor: ReferenceKey, in occupancy: FurnitureOccupancy) {
             let seat = occupancy.seat
             let use = FurnitureUse(
@@ -141,12 +141,10 @@ extension AISeatingAdapter {
                 game.furniture.vacate(actor)
                 return
             }
-            if actor == .player, let gameSession = game.gameSession {
-                seatPlayer(at: seat.seat.seatedPose, gameSession: gameSession)
-            } else if actor != .player {
-                game.streamer.restActor(actor, at: ReferenceTransformOverride(
-                    position: seat.seat.root, rotation: SIMD3(0, 0, seat.seat.heading)
-                ))
+            if occupancy.isInstant {
+                moveFurnitureActor(actor, to: seat.seat.seatedPose)
+            }
+            if actor != .player {
                 game.scripts.bridge?.activate(seat.furniture, by: actor, togglesOpen: false)
             }
             owner.holdAssociatedSpell(of: seat.seat, on: actor, while: true)
@@ -178,10 +176,7 @@ extension AISeatingAdapter {
             guard let playing = game.idleWorld.idles.rootMotion(of: actor) else { return nil }
             let (motion, elapsed) = playing
             var sample = FurnitureMotionSample(
-                offset: motion.offset(at: elapsed), yaw: motion.yaw(at: elapsed),
-                endOffset: motion.offset(at: motion.duration),
-                endYaw: motion.yaw(at: motion.duration),
-                isFinished: elapsed >= motion.duration
+                ClipTrack(motion, scale: owner.clipScale(of: actor)), elapsed: elapsed
             )
             sample.isSeatClip = game.idleWorld.idles.playsSeatIdle(actor)
             return sample

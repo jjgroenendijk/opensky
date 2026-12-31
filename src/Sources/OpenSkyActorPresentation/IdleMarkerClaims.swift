@@ -113,7 +113,10 @@ extension IdleCoordinator {
                     )
                 else { continue }
                 let arrived = simd_distance(actor.feet, marker.position) <= arrivalRadius
-                if !arrived, world.moveActor(key, to: marker.position) != .started {
+                let walk: NPCMoveCommandResult = arrived ? .started : world.walkActor(
+                    key, to: marker.position, heading: marker.heading, within: arrivalRadius
+                )
+                if walk != .started {
                     unreachable[key, default: []].insert(marker.reference)
                     continue
                 }

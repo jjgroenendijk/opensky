@@ -35,8 +35,11 @@ OpenSky builds the furniture part of this:
 - A walk to a seat that gives up inside the furniture radius counts as arrived. The radius is
   the larger of the furniture radius and the radius the package asks for. A walk that reaches
   the end of its path arrives as before.
-- At the seat, the actor turns to the seat's heading at the normal turn speed. The entry clip
-  starts when the turn left is inside the furniture angle.
+- The walk leads to the [entry point](../../skyrim/world/furniture.md#the-entry-point), which
+  `PackageMovement` asks for each time it makes the path. The step waits while the motion of an
+  entry clip loads.
+- At the entry point, the actor turns to the heading its entry clip starts with. The clip starts
+  when the turn left is inside the furniture angle.
 - The player and a flying dragon do not turn first.
 - An NPC's behaviour graph hears that the walk stopped before the entry idle reaches it. An
   entry raised while the graph still walks waits for the update after `moveStop`, because the
@@ -46,17 +49,19 @@ OpenSky builds the furniture part of this:
 
 ## Sitting down and standing up
 
-On arrival the actor's root is set below the seat's point, at the furniture's own height,
-facing the marker heading plus the reference's own z rotation. The marker itself sits on the
-seat, but the furniture clips put the root on the floor. Observed on the install:
+The seated pose is the root below the seat's point, at the furniture's own height, facing the
+marker heading plus the reference's own z rotation. The marker itself sits on the seat, but the
+furniture clips put the root on the floor. During the entry clip, `FurnitureCoordinator` places the
+actor with the same clip motion a path animation uses, and corrects it onto the seated pose. The
+player starts on the entry point and an NPC where it stands.
 
 Dropping the marker's own z offset is OpenSky's reading of the clip data; no source states the rule.
 `openskycli nif <mesh>` prints a mesh's markers.
 
-The entry side and the entry idle are planned when a package reserves the seat
-(`IdleCoordinator.planFurniture`): the nearest allowed side whose `ActionActivate` idle passes. An
-actor with no plan, such as the player, gets both when it sits down. The idle runtime then plays the
-entry idle
+The entry side and the entry idle are planned when the walk's path is made
+(`IdleCoordinator.planFurniture`): of the allowed sides whose `ActionActivate` idle passes, the one
+with the nearest entry point. An actor with no plan, such as the player, gets both when it sits
+down. The idle runtime then plays the entry idle
 ([idles](../animation/idle-runtime.md)), and the actor's scripts get `OnSit`. An NPC also
 activates the seat, so the seat's scripts get `OnActivate`. The player's own activation already
 sends that event. When a package seats the AI-driven player, as in the

@@ -68,7 +68,8 @@ nonisolated public struct PlayerBehaviorGraph {
     static func build(
         _ files: PlayerBehaviorGraphFiles,
         fileSystem: any GameFileSource,
-        clipWorker: (any AssetLoadWorking<String, SplineBehaviorClip>)? = nil
+        clipWorker: (any AssetLoadWorking<String, SplineBehaviorClip>)? = nil,
+        waitsForSets: Bool = true
     ) -> PlayerBehaviorGraph {
         let clips = clipWorker.map {
             InstallBehaviorClipSource(
@@ -93,7 +94,9 @@ nonisolated public struct PlayerBehaviorGraph {
         instance.characterProperties = files.characterProperties
         instance.speedSamples = files.speedSamples
         instance.activate()
-        instance.clipSets = files.clipSets.map { ActorClipSets(project: $0, source: clips) }
+        instance.clipSets = files.clipSets.map {
+            ActorClipSets(project: $0, source: clips, isPlayer: true, waits: waitsForSets)
+        }
         instance.holdStartClips()
         return PlayerBehaviorGraph(
             instance: instance, skeleton: files.rig, clips: clips, referenceSource: references

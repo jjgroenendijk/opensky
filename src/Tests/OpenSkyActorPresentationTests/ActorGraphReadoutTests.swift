@@ -21,6 +21,8 @@ private final class OneActorGraphWorld: ActorGraphWorld {
         [candidate]
     }
 
+    var isActorGraphWorldCovered = false
+
     func actorGraphFired(_: String, from _: ReferenceKey) {}
     func actorGraphSentObjectEvents(_: [String], from _: ReferenceKey) {}
 

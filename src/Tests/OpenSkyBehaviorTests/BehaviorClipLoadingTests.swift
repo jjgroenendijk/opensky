@@ -6,6 +6,7 @@ import Foundation
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsAnimation
 import OpenSkyGameData
+import Synchronization
 import Testing
 
 /// A table source whose named clips report loading until `arrive` is called.
@@ -34,8 +35,12 @@ nonisolated private final class LoadingClipSource: BehaviorClipSource {
         name.map(loading.contains) ?? false
     }
 
-    func hold(named name: String?, bindingIndex: Int, isAhead: Bool) -> BehaviorClipHold {
-        if isAhead, let name {
+    func hold(
+        named name: String?,
+        bindingIndex: Int,
+        priority: AssetLoadPriority
+    ) -> BehaviorClipHold {
+        if priority != .needed, let name {
             askedAhead.append(name)
         }
         if let clip = clip(named: name, bindingIndex: bindingIndex) {
@@ -44,6 +49,23 @@ nonisolated private final class LoadingClipSource: BehaviorClipSource {
         return BehaviorClipHold(
             isLoading(named: name, bindingIndex: bindingIndex) ? .loading : .missing
         )
+    }
+}
+
+/// Loads nothing and keeps what was asked for.
+nonisolated private final class AskedClipWorker: AssetLoadWorking {
+    private let asked = Mutex([AssetLoadPriority]())
+
+    var priorities: [AssetLoadPriority] {
+        asked.withLock { $0 }
+    }
+
+    func submit(_: String, priority: AssetLoadPriority) {
+        asked.withLock { $0.append(priority) }
+    }
+
+    func takeFinished() -> [AssetLoadCompletion<String, SplineBehaviorClip>] {
+        []
     }
 }
 
@@ -59,7 +81,11 @@ nonisolated private struct OneHoldClipSource: BehaviorClipSource {
         hold.isLoading
     }
 
-    func hold(named _: String?, bindingIndex _: Int, isAhead _: Bool) -> BehaviorClipHold {
+    func hold(
+        named _: String?,
+        bindingIndex _: Int,
+        priority _: AssetLoadPriority
+    ) -> BehaviorClipHold {
         hold
     }
 }
@@ -106,6 +132,22 @@ private func twoStateGraph(clips: any BehaviorClipSource) -> BehaviorGraphInstan
 
 struct BehaviorClipLoadingTests {
     private static let step: Float = 0.1
+
+    /// A clip on its way moves up only for a more urgent holder.
+    @Test func aMoreUrgentHolderMovesAClipUp() {
+        let worker = AskedClipWorker()
+        let source = InstallBehaviorClipSource(paths: ["meshes\\a\\walk.hkx"], worker: worker)
+        var holds: [BehaviorClipHold] = []
+        for rank in [5, 7, 1, 1] {
+            holds.append(source.hold(
+                named: "walk.hkx", bindingIndex: -1, priority: .ahead(rank: rank)
+            ))
+        }
+        holds.append(source.hold(named: "walk.hkx", bindingIndex: -1, priority: .needed))
+        holds.append(source.hold(named: "walk.hkx", bindingIndex: -1, priority: .needed))
+        #expect(holds.map(\.isLoading) == Array(repeating: true, count: 6))
+        #expect(worker.priorities == [.ahead(rank: 5), .ahead(rank: 1), .needed])
+    }
 
     /// No bone is written while the clip loads, so the bones rest at the reference pose.
     @Test func aStateWhoseClipIsLoadingWritesNoBones() {
@@ -202,7 +244,7 @@ struct BehaviorClipLoadingTests {
             paths: ["meshes\\actors\\character\\animations\\idle.hkx"],
             worker: ImmediateAssetLoadWorker<String, SplineBehaviorClip> { _ in clip }
         )
-        let hold = source.hold(named: "idle.hkx", bindingIndex: -1, isAhead: true)
+        let hold = source.hold(named: "idle.hkx", bindingIndex: -1, priority: .prefetch)
         #expect(hold.isLoading)
         source.drain()
         #expect(hold.clip != nil)
@@ -212,7 +254,9 @@ struct BehaviorClipLoadingTests {
     @Test func theInstallSourceLoadsAnyNumberOfClips() throws {
         let names = (0 ..< 600).map { "clip\($0)" }
         let source = try Self.source(names: names)
-        let holds = names.map { source.hold(named: $0 + ".hkx", bindingIndex: -1, isAhead: true) }
+        let holds = names.map {
+            source.hold(named: $0 + ".hkx", bindingIndex: -1, priority: .prefetch)
+        }
         source.drain()
         #expect(BehaviorClipSet(holds).isReady)
         #expect(holds.allSatisfy { $0.clip != nil })
@@ -221,8 +265,12 @@ struct BehaviorClipLoadingTests {
 
     @Test func aClipGoesAtTheSecondCleanUpAfterItsLastHolder() throws {
         let source = try Self.source(names: ["a", "b"])
-        var hold: BehaviorClipHold? = source.hold(named: "a.hkx", bindingIndex: -1, isAhead: false)
-        let kept = source.hold(named: "b.hkx", bindingIndex: -1, isAhead: false)
+        var hold: BehaviorClipHold? = source.hold(
+            named: "a.hkx",
+            bindingIndex: -1,
+            priority: .needed
+        )
+        let kept = source.hold(named: "b.hkx", bindingIndex: -1, priority: .needed)
         Self.drain(source, times: 3 * InstallBehaviorClipSource.drainsPerCleanUp)
         #expect(hold?.clip != nil)
         hold = nil
@@ -235,9 +283,9 @@ struct BehaviorClipLoadingTests {
 
     @Test func aClipWantedAgainBeforeItGoesNeedsNoLoad() throws {
         let source = try Self.source(names: ["a"])
-        _ = source.hold(named: "a.hkx", bindingIndex: -1, isAhead: false)
+        _ = source.hold(named: "a.hkx", bindingIndex: -1, priority: .needed)
         Self.drain(source, times: InstallBehaviorClipSource.drainsPerCleanUp)
-        let again = source.hold(named: "a.hkx", bindingIndex: -1, isAhead: false)
+        let again = source.hold(named: "a.hkx", bindingIndex: -1, priority: .needed)
         Self.drain(source, times: 2 * InstallBehaviorClipSource.drainsPerCleanUp)
         #expect(again.clip != nil)
         #expect(source.loadedCount == 1)
@@ -245,13 +293,17 @@ struct BehaviorClipLoadingTests {
 
     @Test func aMissingFileIsLookedUpAgainByTheNextHolder() throws {
         let source = try Self.source(names: ["a"], failing: ["a"])
-        var hold: BehaviorClipHold? = source.hold(named: "a.hkx", bindingIndex: -1, isAhead: false)
+        var hold: BehaviorClipHold? = source.hold(
+            named: "a.hkx",
+            bindingIndex: -1,
+            priority: .needed
+        )
         source.drain()
         #expect(hold?.isMissing == true)
-        #expect(source.hold(named: "a.hkx", bindingIndex: -1, isAhead: false).isMissing)
+        #expect(source.hold(named: "a.hkx", bindingIndex: -1, priority: .needed).isMissing)
         #expect(source.missCount == 1)
         hold = nil
-        #expect(source.hold(named: "a.hkx", bindingIndex: -1, isAhead: false).isLoading)
+        #expect(source.hold(named: "a.hkx", bindingIndex: -1, priority: .needed).isLoading)
         source.drain()
         #expect(source.missCount == 2)
     }

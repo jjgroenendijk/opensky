@@ -2,7 +2,9 @@
 // body rebuild on an equipment change, and the two readout snapshots.
 
 import Foundation
+@testable import OpenSkyBehavior
 import OpenSkyEngineTesting
+@testable import OpenSkyFormatsAnimation
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 @testable import OpenSkyPhysics
@@ -10,6 +12,36 @@ import OpenSkyEngineTesting
 @testable import OpenSkyRendering
 import OpenSkyWorldInterface
 import Testing
+
+/// A source with no files, whose reads wait until the test ends.
+nonisolated private final class HeldFileSource: GameFileSource {
+    private let gate = DispatchGroup()
+
+    init() {
+        gate.enter()
+    }
+
+    func release() {
+        gate.leave()
+    }
+
+    func exists(_: String) -> Bool {
+        false
+    }
+
+    func contents(forPath path: String) throws -> Data {
+        gate.wait()
+        throw VFSError.fileNotFound(path: path)
+    }
+
+    func archiveEntries() -> [VFSEntry] {
+        []
+    }
+
+    func fileNames(inDirectory _: String) -> [String] {
+        []
+    }
+}
 
 @MainActor
 struct PlayerCoordinatorTests {
@@ -135,6 +167,36 @@ struct PlayerCoordinatorTests {
         #expect(player.graphProject == nil)
         #expect(world.playerLocomotion?.graph === graph.instance)
         #expect(provider.bodyRequests.last == [FormID(0x12EB7)])
+    }
+
+    /// The body of a new race waits for its base set, but not behind a loaded save.
+    @Test(arguments: [false, true])
+    func aNewRaceWaitsForItsClipsUnlessASaveWasLoaded(isLoaded: Bool) throws {
+        let files = HeldFileSource()
+        defer { files.release() }
+        let race = try PlayerBehaviorGraphClipTests.files(clipSets: ProjectClipSets(
+            sets: [AnimationSet(
+                name: "base", triggers: [], conditions: [], attacks: [],
+                files: [AnimationSetFile(path: PlayerBehaviorGraphClipTests.path)]
+            )],
+            clipPaths: [PlayerBehaviorGraphClipTests.path]
+        ))
+        let world = FakePlayerWorld()
+        let player = PlayerCoordinator(
+            input: CameraInputState(), world: world,
+            source: FakePlayerRigSource(fileSystem: files),
+            graphWorker: ImmediateAssetLoadWorker { _ in .success(race) }
+        )
+        player.attach(graph: .fixture(), firstPerson: .success(.fixture()))
+        let project = "meshes\\actors\\werewolfbeast\\werewolfbeastproject.hkx"
+        world.playerBehaviorProject = project
+        if isLoaded {
+            player.saveLoaded()
+        }
+        for _ in 0 ..< 3 {
+            player.drainClipLoads()
+        }
+        #expect(player.graphProject == (isLoaded ? project : nil))
     }
 
     /// The male character project is what the character graphs already run, so it loads

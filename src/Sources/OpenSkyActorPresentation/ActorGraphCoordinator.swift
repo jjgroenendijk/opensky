@@ -58,6 +58,8 @@ nonisolated extension ActorGraphCandidate {
 public protocol ActorGraphWorld: AnyObject {
     /// Every loaded, living actor whose race names a graph.
     func actorGraphCandidates() -> [ActorGraphCandidate]
+    /// Whether a loading screen covers the world.
+    var isActorGraphWorldCovered: Bool { get }
     /// Where the cutoff distance is measured from. Nil steps every graph at full rate.
     var actorGraphViewer: SIMD3<Float>? { get }
     /// Each event a graph fires, by actor, in fire order.
@@ -198,6 +200,9 @@ public final class ActorGraphCoordinator {
         }
     }
 
+    /// The actors of a loaded save come up without a wait for their clips, until its loading
+    /// screen closes (docs/skyrim/animation/clip-loading.md#when-an-actor-holds-them).
+    private var isBehindSave = false
     public var cutoff = ActorGraphCutoff.standard
     /// Papyrus `Debug.SetFootIK`, for every actor graph.
     public var footIk = true
@@ -209,6 +214,11 @@ public final class ActorGraphCoordinator {
         self.files = files
     }
 
+    /// A save was restored.
+    public func saveLoaded() {
+        isBehindSave = true
+    }
+
     /// Takes finished project loads, starts graphs for new actors, drops departed ones,
     /// and steps each graph the cutoff allows, in key order.
     public func tick(deltaTime: Float) {
@@ -218,6 +228,9 @@ public final class ActorGraphCoordinator {
         guard isEnabled, let world else { return }
         let candidates = world.actorGraphCandidates().sorted { $0.key < $1.key }
         sync(candidates)
+        if !world.isActorGraphWorldCovered {
+            isBehindSave = false
+        }
         for case let .ready(project) in projects.values {
             project.clips.drain()
         }
@@ -306,7 +319,7 @@ public final class ActorGraphCoordinator {
         instance.speedSamples = project.speedSamples
         instance.activate()
         instance.clipSets = project.clipSets.map {
-            ActorClipSets(project: $0, source: project.clips)
+            ActorClipSets(project: $0, source: project.clips, waits: !isBehindSave)
         }
         project.startClipNames = instance.holdStartClips(project.startClipNames)
         let entry = Running(project: project, instance: instance)
@@ -481,7 +494,7 @@ extension ActorGraphCoordinator {
             asset = loaded.asset
             objects = SharedBehaviorObjectSource(graph: loaded.asset.objectGraph)
             let worker = SerialAssetLoadWorker<String, SplineBehaviorClip>(
-                queue: AssetLoadQueue.background,
+                queue: AssetLoadQueue.clips,
                 load: InstallBehaviorClipSource.load(fileSystem: files)
             )
             clips = InstallBehaviorClipSource(project: loaded.asset, worker: worker)

@@ -80,7 +80,7 @@ extension FakeFurniturePort {
     }
 
     nonisolated public struct PlanEntryCall: CustomStringConvertible {
-        public let entry: UInt16
+        public let entry: FurnitureEntry
         public let seat: PackageSeat
         public let actor: ReferenceKey
 
@@ -181,7 +181,11 @@ nonisolated extension FakeFurniturePort {
         return reserveResult
     }
 
-    public func planEntry(_ entry: UInt16, into seat: PackageSeat, for actor: ReferenceKey) {
+    public func planEntry(
+        _ entry: FurnitureEntry,
+        into seat: PackageSeat,
+        for actor: ReferenceKey
+    ) {
         planEntryCalls.append(PlanEntryCall(entry: entry, seat: seat, actor: actor))
     }
 

@@ -98,6 +98,39 @@ struct PackageKeptSeatTests {
         ).lateInstantSeatings == 1)
     }
 
+    /// The walk leads to the entry point, which is chosen when its path is made. The actor
+    /// turns the way the clip starts, and only a walk that ends near the point counts.
+    @Test func aWalkToASeatLeadsToItsEntryPoint() throws {
+        let world = FakePackageWorld()
+        world.targetReference = Self.block
+        world.offeredSeat = Self.seat
+        world.seatEntry = .loading
+        let coordinator = try Self.coordinator(in: world)
+        #expect(coordinator.runOverride(Self.firstAction, actor: Self.actor) == .running)
+        #expect(world.moves.isEmpty, "the motion of the entry clips loads")
+
+        let pose = FurniturePose(root: SIMD3(100, 63.5, 0), heading: .pi)
+        world.seatEntry = .chosen(FurnitureEntry(side: 1, pose: pose, hasMotion: true))
+        world.turnLeft = 1
+        coordinator.advance()
+        #expect(world.moves == [pose.root])
+        #expect(world.goalRadii == [.units(50)])
+        #expect(world.facingRequests == [true])
+        #expect(world.limits.last?.endsExactly == true)
+        #expect(try simd_distance(#require(world.limits.last?.goalFacing), SIMD2(0, -1)) < 0.001)
+
+        world.feet = SIMD3(100, 0, 0)
+        #expect(!coordinator.reachedFurniture(Self.actor), "the seat is 63.5 from the entry")
+        world.feet = SIMD3(100, 20, 0)
+        #expect(coordinator.reachedFurniture(Self.actor))
+        coordinator.movementSettled(actor: Self.actor, reason: .arrival)
+        #expect(world.turnedTo.last == pose.heading)
+        #expect(world.seatings.isEmpty)
+        world.turnLeft = 0.1
+        coordinator.turnToSeat(Self.actor)
+        #expect(world.seatings == [Self.seat])
+    }
+
     @Test func aNextPackageWithoutTheSeatGetsTheActorUp() throws {
         let (coordinator, world) = try Self.seatedOnTheBlock()
 
@@ -144,6 +177,15 @@ struct PackageKeptSeatTests {
     }
 
     private static func walkingToTheBlock() throws -> (PackageCoordinator, FakePackageWorld) {
+        let world = FakePackageWorld()
+        let coordinator = try coordinator(in: world)
+        #expect(coordinator.runOverride(firstAction, actor: actor) == .running)
+        #expect(world.moves.last == seat.seat.root, "the first action walks to the seat")
+        return (coordinator, world)
+    }
+
+    /// The actor lingers, and the block has a seat for it.
+    private static func coordinator(in world: FakePackageWorld) throws -> PackageCoordinator {
         let target = [Package.DataInput(index: 0, type: "PTDA", value: .target(
             Package.Target(rawKind: 0, value: 0x900, countOrDistance: 0)
         ))]
@@ -162,7 +204,6 @@ struct PackageKeptSeatTests {
         let actors: [UInt32: ActorBase] = try [
             0x610: PackageRuntimeFixture.actorBase(id: 0x610, packages: [0x111])
         ]
-        let world = FakePackageWorld()
         world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x610)]
         world.targetReference = block
         world.offeredSeat = seat
@@ -174,9 +215,7 @@ struct PackageKeptSeatTests {
             ), conditionFunctions: .standard)
         )
         coordinator.advance()
-        #expect(coordinator.runOverride(firstAction, actor: actor) == .running)
-        #expect(world.moves.last == seat.seat.root, "the first action walks to the seat")
-        return (coordinator, world)
+        return coordinator
     }
 
     private static func override(slot: UInt32, package: UInt32) -> PackageOverride {
