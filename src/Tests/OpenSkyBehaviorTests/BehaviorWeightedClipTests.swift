@@ -32,7 +32,7 @@ struct BehaviorWeightedClipTests {
     private static let animationNames = [0x7F0, 0x810]
     private static let direction = "TweenEntryDirection"
 
-    private static func graph() throws -> HKXObjectGraph {
+    private static func graph(mirrored: Int = 1) throws -> HKXObjectGraph {
         var fixture = HKBNodeFixture(payloadSize: 0x840)
         fixture.addObject("hkbBehaviorGraph", at: behaviorGraph)
         fixture.addObject("hkbBehaviorGraphData", at: graphData)
@@ -68,6 +68,7 @@ struct BehaviorWeightedClipTests {
         writeBlender(&fixture)
         writeClip(&fixture, 0, name: "Straight", speed: 1)
         writeClip(&fixture, 1, name: "Left", speed: 2)
+        fixture.setUInt8(4, at: clips[mirrored] + 0x73) // m_flags
         return try fixture.buildGraph()
     }
 
@@ -97,7 +98,6 @@ struct BehaviorWeightedClipTests {
         fixture.setString(name, at: base + 0x38, storage: clipNames[index])
         fixture.setString("\(name).hkx", at: base + 0x48, storage: animationNames[index])
         fixture.setFloat(speed, at: base + 0x64)
-        fixture.setUInt8(index == 1 ? 4 : 0, at: base + 0x73) // m_flags: the second mirrors
     }
 
     private static func clips(_ variables: [String: Float]) throws -> [BehaviorWeightedClip] {
@@ -129,6 +129,15 @@ struct BehaviorWeightedClipTests {
 
     @Test func withoutTheVariableTheBlenderKeepsItsOwnParameter() throws {
         #expect(try Self.clips([:]).map(\.weight) == [1])
+    }
+
+    /// The clip an event enters says that it plays mirrored.
+    @Test(arguments: [0, 1])
+    func theEnteredClipKnowsItsMirrorFlag(mirrored: Int) throws {
+        let graph = try Self.graph(mirrored: mirrored)
+        let index = BehaviorEventClipIndex { $0 == "test.hkx" ? graph : nil }
+        let clip = try #require(index.clip(forEvent: "Land", behaviorFile: "test.hkx"))
+        #expect(clip.isMirrored == ((clip.generatorName == "Left" ? 1 : 0) == mirrored))
     }
 
     @Test func anEventNoTransitionNamesPlaysNothing() throws {

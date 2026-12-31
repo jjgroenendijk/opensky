@@ -4,6 +4,7 @@ public import OpenSkyBehavior
 import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyFormatsAnimation
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyNavigation
@@ -163,6 +164,13 @@ extension IdlePlacementAdapter {
         guard actor == .player else { return game.actorGraphWorld.rootBehavior(of: actor) }
         let project = game.player.graphProject ?? PlayerBehaviorGraph.characterProjectPath
         return game.actorRecords?.rootBehaviors[project]
+    }
+
+    public func animationProject(of actor: ReferenceKey) -> String? {
+        guard actor == .player else { return game.actorGraphWorld.animationProject(of: actor) }
+        return SpeedSampleTable.key(
+            forFile: game.player.graphProject ?? PlayerBehaviorGraph.characterProjectPath
+        )
     }
 
     public func isGraphStarting(_ actor: ReferenceKey) -> Bool {

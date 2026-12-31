@@ -61,8 +61,6 @@ nonisolated extension BehaviorEventClipIndex {
         let variables: [String: Float]
         var visited: Set<HKXPointerTarget> = []
 
-        private static let mirrorFlag = 0x4
-
         mutating func clips(
             below target: HKXPointerTarget,
             weight: Float
@@ -78,7 +76,7 @@ nonisolated extension BehaviorEventClipIndex {
                 guard let name = clip.node.name else { return [] }
                 return [BehaviorWeightedClip(
                     generatorName: name, weight: weight, playbackSpeed: clip.playbackSpeed,
-                    mirrored: clip.flags & Self.mirrorFlag != 0
+                    mirrored: clip.isMirrored
                 )]
             case let machine as HKBStateMachine:
                 let states = BehaviorEventClipIndex.states(of: machine, in: graph)
@@ -177,5 +175,12 @@ nonisolated extension BehaviorEventClipIndex {
             else { return nil }
             return variables[name]
         }
+    }
+}
+
+nonisolated extension HKBClipGenerator {
+    /// `m_flags` 4 (docs/skyrim/animation/behavior-runtime.md#mirrored-clips).
+    var isMirrored: Bool {
+        flags & 0x4 != 0
     }
 }

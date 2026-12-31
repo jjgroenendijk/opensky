@@ -15,6 +15,8 @@ nonisolated public final class FakeActorGraphWorldPort: ActorGraphWorldPort {
     public var canRunGraphResult = false
     public var rootBehaviorCalls: [ReferenceKey] = []
     public var rootBehaviorResult: String?
+    public var animationProjectCalls: [ReferenceKey] = []
+    public var animationProjectResult: String?
 
     public init() {}
 }
@@ -40,5 +42,10 @@ nonisolated extension FakeActorGraphWorldPort {
     public func rootBehavior(of actor: ReferenceKey) -> String? {
         rootBehaviorCalls.append(actor)
         return rootBehaviorResult
+    }
+
+    public func animationProject(of actor: ReferenceKey) -> String? {
+        animationProjectCalls.append(actor)
+        return animationProjectResult
     }
 }

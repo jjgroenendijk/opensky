@@ -112,6 +112,8 @@ nonisolated public struct IdleClipTravel: Equatable, Sendable {
     public var turn: Float = 0
     /// The root's flat speed over the clip's last frame, in units per second.
     public var endSpeed: Float = 0
+    /// The motion of the one clip; nil for a blend of clips.
+    public var motion: AnimationRootMotion?
 
     public init(travel: SIMD3<Float>, seconds: Float) {
         self.travel = travel
@@ -120,6 +122,7 @@ nonisolated public struct IdleClipTravel: Equatable, Sendable {
 
     public init(_ motion: AnimationRootMotion) {
         self.init(travel: motion.offset(at: motion.duration), seconds: motion.duration)
+        self.motion = motion
         turn = motion.yaw(at: motion.duration)
         let frame = min(Self.endFrame, motion.duration)
         if frame > 0 {

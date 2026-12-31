@@ -25,6 +25,12 @@ final class PairedIdleWorld: IdleWorld {
         rootBehavior
     }
 
+    var animationProject: String?
+
+    func animationProject(of _: ReferenceKey) -> String? {
+        animationProject
+    }
+
     func idleGraphFlag(_ name: String, on _: ReferenceKey) -> Bool {
         graphFlags.contains(name)
     }
