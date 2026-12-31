@@ -16,9 +16,9 @@ nonisolated extension CombatStyleReadout {
         let settings = combatAI.applyingRanges(to: base, tuning: tuning)
         let flight = settings.flight
         return unsafe String(
-            format: "Advance: walk inside %.0f u, arrive at %.0f u, weapon hold x%.2f"
+            format: "Advance: walk inside %.0f u, arrive at %.0f u"
                 + "\nFlight: orbit %.0f u, air %.1f s, perch %.1f s (%.0f%%), ground %.1f s",
-            settings.walkRadius, settings.backOffRadius, settings.weaponRangeHoldMult,
+            settings.walkRadius, settings.backOffRadius,
             flight.orbitDistance, flight.airSeconds,
             flight.perchSeconds, flight.perchChance * 100, flight.groundSeconds
         )

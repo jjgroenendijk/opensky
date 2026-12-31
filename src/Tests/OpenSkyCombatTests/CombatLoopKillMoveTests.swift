@@ -12,13 +12,13 @@ import Testing
 struct CombatLoopKillMoveTests {
     private typealias Fixture = CombatLoopFixture
 
-    /// Out of reach, but inside the distance a swing may start from with a hold of 3.
+    /// Out of reach, but inside the distance a swing may start from with a slack below 0.
     private static let holdFeet = SIMD3<Float>(250, 0, 0)
 
     private static func spacedSession() -> (CombatLoopRuntime, FakeCombatWorld) {
         let (runtime, world) = Fixture.session()
         var settings = runtime.behaviorSettings
-        settings.weaponRangeHoldMult = 3
+        settings.reachSlack = -200
         runtime.behaviorSettings = settings
         Fixture.engage(runtime, world)
         step(runtime, until: .spacing)

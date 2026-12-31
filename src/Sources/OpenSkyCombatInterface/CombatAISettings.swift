@@ -39,8 +39,6 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
     /// The stagger, group, sprint, and timer settings of the approach. A fighter's style and
     /// the radii above fill the rest.
     public var advance = CombatAdvanceSettings()
-    /// `fCombatCurrentWeaponAbsoluteMaxRangeMult`: the weapon in use keeps to reach times this.
-    public var currentWeaponAbsoluteMaxRangeMult: Float = 1.25
     /// `fCombatOrbitDistance`: how far a flying actor circles from its target.
     public var orbitDistance: Float = 4000
     /// `fCombatHoverTimeMin`, `fCombatPerchAttackTimeMin`, `fCombatGroundAttackTimeMin`,
@@ -143,7 +141,6 @@ nonisolated extension CombatAISettings {
             ("fCombatAdvanceOuterRadiusMid", \.advanceOuterRadius.mid),
             ("fCombatAdvanceOuterRadiusMax", \.advanceOuterRadius.high),
             ("fCombatApproachTargetSlowdownDistance", \.approachSlowdownDistance),
-            ("fCombatCurrentWeaponAbsoluteMaxRangeMult", \.currentWeaponAbsoluteMaxRangeMult),
             ("fCombatOrbitDistance", \.orbitDistance),
             ("fCombatHoverTimeMin", \.hoverTimeMin),
             ("fCombatPerchAttackTimeMin", \.perchAttackTimeMin),

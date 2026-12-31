@@ -26,7 +26,6 @@ nonisolated extension CombatAISettings {
         advance.outerRadius = advanceOuterRadius
         settings.advance = advance
         settings.slowdownDistance = Self.nonNegative(approachSlowdownDistance)
-        settings.weaponRangeHoldMult = Self.atLeastOne(currentWeaponAbsoluteMaxRangeMult)
         settings.flight = flight(style: style.flight)
         if let tuning {
             settings.closeRange = closeRange.settings(
@@ -58,10 +57,6 @@ nonisolated extension CombatAISettings {
     private static func scaled(_ minimum: Float, by styleTime: Float) -> Float {
         let base = nonNegative(minimum)
         return max(base, base * nonNegative(styleTime) * 2)
-    }
-
-    private static func atLeastOne(_ value: Float) -> Float {
-        value.isFinite ? max(1, value) : 1
     }
 
     private static func nonNegative(_ value: Float) -> Float {
