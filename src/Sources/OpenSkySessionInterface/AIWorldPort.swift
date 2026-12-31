@@ -32,7 +32,6 @@ public protocol AIWorldPort: AnyObject, PapyrusFurnitureBridge {
     func shoutAimPoint(of target: ReferenceKey) -> SIMD3<Float>?
     /// What `GetLightLevel` returns for `actor`.
     func scriptLightLevel(of actor: ReferenceKey) -> Float
-    func moveActor(_ actor: ReferenceKey, to point: SIMD3<Float>) -> NPCMoveCommandResult
     func movePackageActor(_ move: PackageMove) -> PackageMoveResult
     func packageActorActivity(_ actor: ReferenceKey) -> PackageActorActivity
     func packageActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>?

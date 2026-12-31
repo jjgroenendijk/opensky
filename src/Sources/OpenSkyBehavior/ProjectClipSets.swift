@@ -59,10 +59,28 @@ nonisolated public struct ProjectClipSets: Sendable {
         return nil
     }
 
-    func hold(_ index: Int, from source: any BehaviorClipSource) -> BehaviorClipSet {
+    func hold(
+        _ index: Int, from source: any BehaviorClipSource, priority: AssetLoadPriority
+    ) -> BehaviorClipSet {
         BehaviorClipSet(clipNames[index].map {
-            source.hold(named: $0, bindingIndex: -1, isAhead: true)
+            source.hold(named: $0, bindingIndex: -1, priority: priority)
         })
+    }
+}
+
+/// The order in which the sets of all actors load
+/// (docs/skyrim/animation/clip-loading.md#when-an-actor-holds-them).
+nonisolated enum ClipSetRank: Int {
+    case instantFurniture
+    case playerWeapon
+    case actorWeapon
+    case playerIdle
+    case actorIdle
+    /// Behind a loaded save, where nothing waits for it.
+    case base
+
+    var priority: AssetLoadPriority {
+        .ahead(rank: rawValue)
     }
 }
 

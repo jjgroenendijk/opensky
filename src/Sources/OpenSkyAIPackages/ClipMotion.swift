@@ -129,6 +129,13 @@ nonisolated public struct ClipMotion: Equatable, Sendable {
         )
     }
 
+    /// The part of `missing` that a correction from rest to rest has made up at `time`.
+    static func corrected(_ missing: Float, by track: ClipTrack, at time: Float) -> Float {
+        ClipCorrection(
+            total: missing, start: 0, end: 0, window: track.window, seconds: track.seconds
+        ).done(at: time)
+    }
+
     /// Goes on by one frame: how far the actor moves in it, and the yaw it then has.
     public mutating func advance(by frameTime: Float) -> (step: SIMD2<Float>, yaw: Float) {
         let before = place(at: elapsed).position

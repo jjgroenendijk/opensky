@@ -67,6 +67,8 @@ nonisolated public struct IdleActorPresence: Sendable {
     /// The idle list of the actor's current package, played while it stands still.
     public var packageIdles: IdlePackageList?
     public var isStill = false
+    /// A walk to a marker goes on to its exact place.
+    public var isWalking = false
     /// A kill-move hold's timer waits while the actor flies.
     public var isFlying = false
 

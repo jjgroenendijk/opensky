@@ -32,6 +32,15 @@ nonisolated enum FurnitureArrival {
     /// The smallest height difference at which a walk still counts as arrived.
     static let heightLimit: Float = 100
 
+    /// An actor this close to its entry point on the ground has arrived.
+    static let entryRadius: Float = 50
+
+    static func hasArrived(feet: SIMD3<Float>, at entry: FurnitureEntry) -> Bool {
+        let offset = feet - entry.pose.root
+        return simd_length(SIMD2(offset.x, offset.y)) <= entryRadius
+            && abs(offset.z) <= heightLimit
+    }
+
     /// The larger of the furniture radius and the radius the walk asks for. The height limit
     /// grows with the asked radius too.
     static func hasArrived(

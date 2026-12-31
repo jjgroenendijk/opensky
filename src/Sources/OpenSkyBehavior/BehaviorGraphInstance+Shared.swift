@@ -2,6 +2,7 @@
 // payloads, and the deactivation sweep.
 
 public import OpenSkyFormatsAnimation
+import OpenSkyGameData
 
 nonisolated extension BehaviorGraphInstance {
     /// The decoded object at `target` as `Value`, or nil.
@@ -90,7 +91,7 @@ nonisolated extension BehaviorGraphInstance {
     public func holdStartClips(_ known: [String]? = nil) -> [String] {
         let names = known ?? childGraphs.startClipNames()
         nodeMemory.startClips = BehaviorClipSet(names.map {
-            clipSource.hold(named: $0, bindingIndex: -1, isAhead: true)
+            clipSource.hold(named: $0, bindingIndex: -1, priority: .prefetch)
         })
         return names
     }

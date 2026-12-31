@@ -71,9 +71,9 @@ nonisolated extension LocomotionBridge {
     }
 
     /// Loads the clips of an idle for both graphs. True when both have them.
-    public func prepareIdle(_ event: String) -> Bool {
+    public func prepareIdle(_ event: String, isInstantEntry: Bool) -> Bool {
         [graph, firstPersonGraph].compactMap(\.self).map {
-            $0.clipSets?.prepareIdle(event, in: $0) ?? true
+            $0.clipSets?.prepareIdle(event, isInstantEntry: isInstantEntry, in: $0) ?? true
         }.allSatisfy(\.self)
     }
 

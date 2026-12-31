@@ -5,6 +5,7 @@ import Foundation
 @testable import OpenSkyBehavior
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsAnimation
+import OpenSkyGameData
 import Testing
 
 /// Answers every name with one hold.
@@ -19,7 +20,11 @@ nonisolated private struct HeldClipSource: BehaviorClipSource {
         hold.isLoading
     }
 
-    func hold(named _: String?, bindingIndex _: Int, isAhead _: Bool) -> BehaviorClipHold {
+    func hold(
+        named _: String?,
+        bindingIndex _: Int,
+        priority _: AssetLoadPriority
+    ) -> BehaviorClipHold {
         hold
     }
 }

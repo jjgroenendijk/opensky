@@ -45,14 +45,8 @@ extension IdleCoordinator {
     @discardableResult
     public func planFurniture(_ actor: ReferenceKey, uses: [FurnitureUse]) -> FurnitureUse? {
         plannedEntries[actor] = nil
-        let current = furnitureUses[actor]
-        defer { furnitureUses[actor] = current }
-        let roots = store?.roots(underAction: Self.furnitureEntryAction) ?? []
         for use in uses {
-            var entering = use
-            entering.sitState = .readyToSit
-            furnitureUses[actor] = entering
-            let selection = selector(for: actor).select(roots: roots)
+            let selection = entrySelection(of: actor, trying: use)
             guard let chosen = selection.chosen else { continue }
             plannedEntries[actor] = PlannedFurnitureEntry(use: use, selection: selection)
             world?.prepareFurniture(chosen.record.animationEvent, on: actor)
@@ -60,6 +54,37 @@ extension IdleCoordinator {
         }
         world?.prepareFurniture(nil, on: actor)
         return nil
+    }
+
+    /// Each of `uses` whose entry idle passes, with the motion of its clip. Nil while a motion
+    /// still loads (docs/skyrim/world/furniture.md#the-entry-point).
+    public func furnitureEntries(
+        _ actor: ReferenceKey, uses: [FurnitureUse]
+    ) -> [(use: FurnitureUse, motion: AnimationRootMotion?)]? {
+        guard let store, let plans else { return [] }
+        var entries: [(use: FurnitureUse, motion: AnimationRootMotion?)] = []
+        var isLoading = false
+        for use in uses {
+            guard let chosen = entrySelection(of: actor, trying: use).chosen else { continue }
+            // One fixed variant, because a new roll each time would load for ever.
+            let state = plans.plan(for: planKey(
+                store.withTreeFile(chosen), for: actor, variant: 0
+            ))
+            isLoading = isLoading || (state.plan == nil && state.failure == nil)
+            entries.append((use, state.plan?.rootMotion))
+        }
+        return isLoading ? nil : entries
+    }
+
+    /// The idle the tree picks for an actor that gets ready to sit by `use`.
+    private func entrySelection(of actor: ReferenceKey, trying use: FurnitureUse) -> IdleSelection {
+        let current = furnitureUses[actor]
+        defer { furnitureUses[actor] = current }
+        var entering = use
+        entering.sitState = .readyToSit
+        furnitureUses[actor] = entering
+        return selector(for: actor)
+            .select(roots: store?.roots(underAction: Self.furnitureEntryAction) ?? [])
     }
 
     /// The idle planned for this entry, else the one the tree picks now.

@@ -33,6 +33,7 @@ public protocol ActorGraphWorldHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var idleWorld: any IdleWorldPort { get }
     var inventory: any InventoryPort { get }
+    var loadingScreens: any LoadingScreenPort { get }
     var objectAnimationWorld: any ObjectAnimationWorldPort { get }
     var ragdoll: any RagdollPort { get }
     var streamer: any CellStreamerPort { get }
@@ -132,6 +133,10 @@ extension ActorGraphWorldAdapter: ActorGraphWorld {
 
     public func canRunGraph(_ actor: ReferenceKey) -> Bool {
         graphs.isEnabled && GraphReads(owner: self).graph(of: actor) != nil
+    }
+
+    public var isActorGraphWorldCovered: Bool {
+        game.loadingScreens.isCovering
     }
 
     public var actorGraphViewer: SIMD3<Float>? {

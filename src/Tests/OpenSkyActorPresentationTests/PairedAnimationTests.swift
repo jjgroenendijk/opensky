@@ -66,7 +66,7 @@ final class PairedIdleWorld: IdleWorld {
     var preparedFurniture: [String?] = []
     var stoppedIdles: [(actor: ReferenceKey, isInstant: Bool)] = []
 
-    func prepareIdle(_ event: String, on _: ReferenceKey) -> Bool {
+    func prepareIdle(_ event: String, isInstantEntry _: Bool, on _: ReferenceKey) -> Bool {
         !loadingSets.contains(event)
     }
 
@@ -98,8 +98,19 @@ final class PairedIdleWorld: IdleWorld {
         realSeconds
     }
 
-    func moveActor(_: ReferenceKey, to _: SIMD3<Float>) -> NPCMoveCommandResult {
-        .started
+    struct MarkerWalk {
+        let point: SIMD3<Float>
+        let heading: Float
+        let radius: Float
+    }
+
+    private(set) var markerWalks: [MarkerWalk] = []
+
+    func walkActor(
+        _: ReferenceKey, to point: SIMD3<Float>, heading: Float, within radius: Float
+    ) -> NPCMoveCommandResult {
+        markerWalks.append(MarkerWalk(point: point, heading: heading, radius: radius))
+        return .started
     }
 
     func turnActor(_: ReferenceKey, toHeading _: Float, within _: Float) -> Float? {

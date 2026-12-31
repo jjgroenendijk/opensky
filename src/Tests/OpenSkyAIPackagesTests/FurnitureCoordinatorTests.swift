@@ -9,7 +9,7 @@ import simd
 import Testing
 
 @MainActor
-private final class FakeFurnitureWorld: FurnitureWorld {
+final class FakeFurnitureWorld: FurnitureWorld {
     var seats: [ReferenceKey: [FurnitureSeat]] = [:]
     var positions: [ReferenceKey: SIMD3<Float>] = [:]
     var seated: [ReferenceKey: FurnitureOccupancy] = [:]
@@ -30,6 +30,17 @@ private final class FakeFurnitureWorld: FurnitureWorld {
 
     func furnitureActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>? {
         positions[actor]
+    }
+
+    var poses: [ReferenceKey: FurniturePose] = [:]
+    var entry = FurnitureEntryChoice.noIdle
+
+    func furnitureActorPose(_ actor: ReferenceKey) -> FurniturePose? {
+        poses[actor]
+    }
+
+    func furnitureEntry(into _: PackageSeat, for _: ReferenceKey) -> FurnitureEntryChoice {
+        entry
     }
 
     var keywords: [ReferenceKey: Set<FormID>] = [:]
@@ -274,8 +285,7 @@ struct FurnitureCoordinatorTests {
     /// A chair exit that steps 50 to the left and turns left, as `Chair_LeftExit` does.
     private static func leftExit(at fraction: Float) -> FurnitureMotionSample {
         FurnitureMotionSample(
-            offset: [-50 * fraction, 0, 0], yaw: .pi / 2 * fraction,
-            endOffset: [-50, 0, 0], endYaw: .pi / 2, isFinished: fraction >= 1
+            PathClipFixture.track(travel: SIMD2(-50, 0), turn: .pi / 2), elapsed: fraction
         )
     }
 
@@ -312,8 +322,7 @@ struct FurnitureCoordinatorTests {
         // `Chair_LeftEnter`: forward 50, then a left turn onto the seat.
         let enter = { (fraction: Float) in
             FurnitureMotionSample(
-                offset: [0, 50 * fraction, 0], yaw: .pi / 2 * fraction,
-                endOffset: [0, 50, 0], endYaw: .pi / 2, isFinished: fraction >= 1
+                PathClipFixture.track(travel: SIMD2(0, 50), turn: .pi / 2), elapsed: fraction
             )
         }
         world.motions[farmer] = enter(0)
@@ -326,11 +335,10 @@ struct FurnitureCoordinatorTests {
         #expect(world.moved[farmer] == FurniturePose(root: .zero, heading: 0))
     }
 
-    /// A script idle that moves the root off the seat and has not ended.
+    /// A script idle that moved the root off the seat.
     private static var reaction: FurnitureMotionSample {
         var reaction = FurnitureMotionSample(
-            offset: [13, -187, 0], yaw: 0, endOffset: [13, -187, 0], endYaw: 0,
-            isFinished: false
+            PathClipFixture.track(travel: SIMD2(13, -187)), elapsed: 1
         )
         reaction.isSeatClip = false
         return reaction

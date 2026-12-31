@@ -5,13 +5,25 @@
 public import Foundation
 import Synchronization
 
-nonisolated public enum AssetLoadPriority: Sendable {
+nonisolated public enum AssetLoadPriority: Equatable, Sendable {
     /// Something waits for the asset now.
     case needed
     /// Something waits for the asset, but may get it late.
     case background
+    /// Asked for ahead of its use; a lower rank loads first.
+    case ahead(rank: Int)
     /// The last rank, such as a warm-up for a later use.
     case prefetch
+
+    /// The place in the queue: a lower one loads first.
+    public var order: Int {
+        switch self {
+        case .needed: 0
+        case .background: 1
+        case let .ahead(rank): 2 + rank
+        case .prefetch: .max
+        }
+    }
 }
 
 nonisolated public struct AssetLoadFailure: Error, Equatable, Sendable, CustomStringConvertible {
@@ -62,52 +74,66 @@ nonisolated public enum AssetLoadQueue {
     public static let background = DispatchQueue(
         label: "nl.jjgroenendijk.opensky.assetload.background", qos: .utility
     )
+
+    /// The clips of every actor and the player, in one order
+    /// (docs/skyrim/animation/clip-loading.md#when-an-actor-holds-them).
+    public static let clips = OrderedLoadQueue(DispatchQueue(
+        label: "nl.jjgroenendijk.opensky.assetload.clips", qos: .userInitiated
+    ))
+}
+
+/// One serial queue for several workers: the most urgent load of them all runs first, and equal
+/// ones run in the order they came.
+nonisolated public final class OrderedLoadQueue: Sendable {
+    private let queue: DispatchQueue
+    private let pending = Mutex([Int: [@Sendable () -> Void]]())
+
+    public init(_ queue: DispatchQueue) {
+        self.queue = queue
+    }
+
+    func submit(_ priority: AssetLoadPriority, _ load: @escaping @Sendable () -> Void) {
+        pending.withLock { $0[priority.order, default: []].append(load) }
+        // One block per load; each block runs the most urgent one that waits.
+        queue.async { [self] in
+            next()?()
+        }
+    }
+
+    private func next() -> (@Sendable () -> Void)? {
+        pending.withLock { pending in
+            guard let order = pending.keys.min(), var loads = pending[order] else { return nil }
+            let load = loads.removeFirst()
+            pending[order] = loads.isEmpty ? nil : loads
+            return load
+        }
+    }
 }
 
 /// Runs each load on a serial queue, by priority.
 nonisolated public final class SerialAssetLoadWorker<Key: Hashable & Sendable, Value: Sendable>:
     AssetLoadWorking, Sendable
 {
-    nonisolated private struct Pending {
-        var needed: [Key] = []
-        var background: [Key] = []
-        var prefetch: [Key] = []
-
-        mutating func next() -> Key? {
-            if !needed.isEmpty {
-                return needed.removeFirst()
-            }
-            if !background.isEmpty {
-                return background.removeFirst()
-            }
-            return prefetch.isEmpty ? nil : prefetch.removeFirst()
-        }
-    }
-
     private let load: @Sendable (Key) throws -> Value
-    private let queue: DispatchQueue
-    private let pending = Mutex(Pending())
+    private let queue: OrderedLoadQueue
     private let finished = Mutex([AssetLoadCompletion<Key, Value>]())
 
-    public init(
-        queue: DispatchQueue = AssetLoadQueue.shared,
-        load: @escaping @Sendable (Key) throws -> Value
-    ) {
+    /// Shares the order of `queue` with its other workers.
+    public init(queue: OrderedLoadQueue, load: @escaping @Sendable (Key) throws -> Value) {
         self.queue = queue
         self.load = load
     }
 
+    /// Orders only its own loads.
+    public convenience init(
+        queue: DispatchQueue = AssetLoadQueue.shared,
+        load: @escaping @Sendable (Key) throws -> Value
+    ) {
+        self.init(queue: OrderedLoadQueue(queue), load: load)
+    }
+
     public func submit(_ key: Key, priority: AssetLoadPriority) {
-        pending.withLock {
-            switch priority {
-            case .needed: $0.needed.append(key)
-            case .background: $0.background.append(key)
-            case .prefetch: $0.prefetch.append(key)
-            }
-        }
-        // One block per submit; each block runs the most urgent pending key.
-        queue.async { [self] in
-            guard let key = pending.withLock({ $0.next() }) else { return }
+        queue.submit(priority) { [self] in
             let result = Result { try load(key) }.mapError(AssetLoadFailure.init)
             finished.withLock { $0.append(AssetLoadCompletion(key: key, result: result)) }
         }

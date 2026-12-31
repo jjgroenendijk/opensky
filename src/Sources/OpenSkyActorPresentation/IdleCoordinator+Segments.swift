@@ -107,3 +107,30 @@ extension ActorClipLoader {
         }
     }
 }
+
+extension IdleCoordinator {
+    /// Whether the clips of `plan`, or the clip set its event needs, still load.
+    func isLoading(
+        _ plan: IdlePlaybackPlan, skeleton: String?, source: String, on actor: ReferenceKey
+    ) -> Bool {
+        if let skeleton, clips?.isLoading(plan, skeleton: skeleton) == true {
+            return true
+        }
+        guard let event = plan.event else { return false }
+        let isInstant = source == Self.instantSource
+        return world?.prepareIdle(event, isInstantEntry: isInstant, on: actor) == false
+    }
+
+    /// An idle replaced before its end leaves its state, which sends the exit events.
+    func leaveState(of actor: ReferenceKey, now: Float) {
+        guard let playing = sessions[actor]?.playing, now < playing.end else { return }
+        playing.exitEvents.forEach { world?.idleAnimationEvent($0, on: actor) }
+    }
+
+    func finish(_ report: IdleReport, timer: Float?, now: Float) -> IdleReport {
+        sessions[report.actor]?.reselectAt = IdleCore.nextSelection(
+            after: now, playSeconds: report.seconds, timer: timer
+        ) + max(0, markerSettings.idleWait)
+        return record(report)
+    }
+}

@@ -36,7 +36,11 @@ public protocol IdleWorld: AnyObject {
     var idleAnimationTime: Float? { get }
     /// A real-time clock in seconds that keeps running in menus; nil without a renderer.
     var idleRealSeconds: Double? { get }
-    func moveActor(_ actor: ReferenceKey, to point: SIMD3<Float>) -> NPCMoveCommandResult
+    /// Walks the actor to the exact place of a marker, where it faces `heading`. Within
+    /// `radius` it may stop when something blocks it.
+    func walkActor(
+        _ actor: ReferenceKey, to point: SIMD3<Float>, heading: Float, within radius: Float
+    ) -> NPCMoveCommandResult
     /// Turns a standing actor towards `heading` and returns how far it still has to turn,
     /// in radians. Nil when it cannot turn at all, such as a vehicle's rider.
     func turnActor(_ actor: ReferenceKey, toHeading heading: Float, within tolerance: Float)
@@ -46,9 +50,9 @@ public protocol IdleWorld: AnyObject {
     /// Sends an idle's event to an actor that runs its own behavior graph. `state` is the
     /// graph state the event enters, when the graph walk found it. False when no graph took it.
     func raiseIdleEvent(_ name: String, state: String?, on actor: ReferenceKey) -> Bool
-    /// Loads the clips of the idle that `event` starts. True when the graph has them, or the
-    /// actor runs none.
-    func prepareIdle(_ event: String, on actor: ReferenceKey) -> Bool
+    /// Loads the clips of the idle that `event` starts, those of an instant furniture entry
+    /// before all others. True when the graph has them, or the actor runs none.
+    func prepareIdle(_ event: String, isInstantEntry: Bool, on actor: ReferenceKey) -> Bool
     /// Loads the clips of the furniture entry `event` starts; nil lets them go.
     func prepareFurniture(_ event: String?, on actor: ReferenceKey)
     /// The actor's idle stopped, at once or at its own end, so its clips may go.
@@ -394,7 +398,7 @@ public final class IdleCoordinator {
             }
         }
         if
-            let marker = session.marker, !session.arrived,
+            let marker = session.marker, !session.arrived, !actor.isWalking,
             simd_distance(actor.feet, marker.position) <= markerSettings.arrivalRadius
         {
             session.arrived = true
@@ -468,10 +472,7 @@ extension IdleCoordinator {
         }
         let skeleton = actorPlayback(actor)?.clip.skeletonMeshPath
             ?? (actor == .player ? Self.playerSkeletonPath : nil)
-        if let skeleton, clips?.isLoading(plan, skeleton: skeleton) == true {
-            return wait(waiting, on: actor, chosen: chosen, plan: plan)
-        }
-        if let event = plan.event, world?.prepareIdle(event, on: actor) == false {
+        if isLoading(plan, skeleton: skeleton, source: source, on: actor) {
             return wait(waiting, on: actor, chosen: chosen, plan: plan)
         }
         var failure: String?
@@ -584,18 +585,5 @@ extension IdleCoordinator {
             throughGraph: graphPlays,
             rootMotion: plan.rootMotion, graphEvent: plan.event
         )
-    }
-
-    /// An idle replaced before its end leaves its state, which sends the exit events.
-    private func leaveState(of actor: ReferenceKey, now: Float) {
-        guard let playing = sessions[actor]?.playing, now < playing.end else { return }
-        playing.exitEvents.forEach { world?.idleAnimationEvent($0, on: actor) }
-    }
-
-    private func finish(_ report: IdleReport, timer: Float?, now: Float) -> IdleReport {
-        sessions[report.actor]?.reselectAt = IdleCore.nextSelection(
-            after: now, playSeconds: report.seconds, timer: timer
-        ) + max(0, markerSettings.idleWait)
-        return record(report)
     }
 }

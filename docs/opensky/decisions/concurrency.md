@@ -138,12 +138,17 @@ than Release, so the numbers are an upper bound.
 
 ## The shared play-time worker
 
-Loads during play use two serial queues. The loads a frame needs, such as meshes and textures,
-share `nl.jjgroenendijk.opensky.assetload`. One queue keeps these loads from competing with the
-cell build worker for cores. Behavior graph projects, their clips, effect graph projects, and
-effect nodes use a second serial queue at a lower priority,
-`nl.jjgroenendijk.opensky.assetload.background`. Hundreds of clip loads would otherwise delay the
-loads a frame needs. Inside one loader, a load that something waits for runs before a prefetch.
+Loads during play use three serial queues, so a long list of one kind does not hold up another:
+
+- `nl.jjgroenendijk.opensky.assetload` holds the loads a frame needs, such as meshes and textures.
+  One queue keeps these loads from competing with the cell build worker for cores.
+- `nl.jjgroenendijk.opensky.assetload.clips` holds the clips of every actor and of the player. Their
+  loaders share one order, because the game puts the clip sets of all actors in one order
+  ([clip loading](../../skyrim/animation/clip-loading.md#when-an-actor-holds-them)).
+- `nl.jjgroenendijk.opensky.assetload.background` holds behavior graph projects, effect graph
+  projects, and effect nodes. It has a lower priority.
+
+Inside one loader, and between the clip loaders, a load that something waits for runs first.
 Loads on different queues have no order between them. Each loader keeps its finished values and its
 failures on the main actor, and `GameSession.assetDrains` drains them all at the start of the world
 update.

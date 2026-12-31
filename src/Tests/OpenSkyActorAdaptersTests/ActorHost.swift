@@ -58,6 +58,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
     let fakeJournal = FakeJournalPort()
+    let fakeLoadingScreens = FakeLoadingScreenPort()
     let fakeMagic = FakeMagicPort()
     let fakeMagicWorld = FakeMagicWorldPort()
     let fakeMapWorld = FakeMapWorldPort()
@@ -222,6 +223,10 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var menuWorld: any MenuWorldPort {
         fakeMenuWorld
+    }
+
+    var loadingScreens: any LoadingScreenPort {
+        fakeLoadingScreens
     }
 
     var messages: any MessageCoordinatorPort {

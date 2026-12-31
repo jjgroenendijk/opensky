@@ -40,6 +40,12 @@ extension PackageWorld {
         nil
     }
 
+    public func packageSeatEntry(
+        _: ReferenceKey, into _: PackageSeat
+    ) -> FurnitureEntryChoice {
+        .noIdle
+    }
+
     public func unseatPackageActor(_: ReferenceKey, from _: PackageSeat?) {}
 
     public func packageProcedure(_: PackageScriptEvent) {}

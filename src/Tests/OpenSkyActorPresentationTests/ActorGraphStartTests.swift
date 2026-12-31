@@ -26,6 +26,8 @@ private final class StartWorld: ActorGraphWorld {
         [candidate]
     }
 
+    var isActorGraphWorldCovered = false
+
     func actorGraphFired(_: String, from _: ReferenceKey) {}
     func actorGraphSentObjectEvents(_: [String], from _: ReferenceKey) {}
 
@@ -215,7 +217,38 @@ struct ActorGraphStartTests {
         let world: StartWorld
     }
 
-    private static func started(behavior: HKBBehaviorGraph) throws -> Started {
+    /// The actors of a loaded save show at once, until the loading screen closes.
+    @Test(arguments: [false, true])
+    func onlyAnActorBehindALoadedSaveSkipsTheWaitForItsClips(isLoaded: Bool) throws {
+        let started = try Self.started(
+            behavior: BehaviorProjectFixture.behavior,
+            clipSets: ProjectClipSets(
+                sets: [AnimationSet(
+                    name: "base", triggers: [], conditions: [], attacks: [],
+                    files: [AnimationSetFile(path: Self.slowClip)]
+                )],
+                clipPaths: [Self.slowClip]
+            )
+        )
+        let graphs = started.graphs
+        started.world.isActorGraphWorldCovered = true
+        if isLoaded {
+            graphs.saveLoaded()
+        }
+        graphs.tick(deltaTime: 0)
+        try #expect(#require(graphs.instance(of: Self.actor)?.clipSets).waits == !isLoaded)
+        started.world.isActorGraphWorldCovered = false
+        graphs.tick(deltaTime: 0)
+        graphs.startAnew(Self.actor)
+        graphs.tick(deltaTime: 0)
+        try #expect(#require(graphs.instance(of: Self.actor)?.clipSets).waits)
+    }
+
+    private static let slowClip = "meshes\\actors\\test\\animations\\slow.hkx"
+
+    private static func started(
+        behavior: HKBBehaviorGraph, clipSets: ProjectClipSets? = nil
+    ) throws -> Started {
         let project = try BehaviorProjectFixture.asset()
         let asset = try BehaviorProjectAsset(
             projectPath: project.projectPath, behaviorPath: project.behaviorPath,
@@ -228,7 +261,7 @@ struct ActorGraphStartTests {
         ))
         let graphs = ActorGraphCoordinator(world: world) { nil }
         let loaded = LoadedActorGraphProject(
-            asset: asset, referencePaths: [:], boneLOD: nil, speedSamples: nil, clipSets: nil
+            asset: asset, referencePaths: [:], boneLOD: nil, speedSamples: nil, clipSets: clipSets
         )
         graphs.projects[asset.projectPath] = .ready(
             ActorGraphCoordinator.Project(loaded, files: InMemoryFileSource())

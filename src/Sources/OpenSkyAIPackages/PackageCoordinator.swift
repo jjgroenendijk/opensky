@@ -101,6 +101,9 @@ public protocol PackageWorld: AnyObject {
     /// Reserves one offered seat for the actor.
     func packageSandboxSeat(for actor: ReferenceKey, in furniture: ReferenceKey, index: Int)
         -> PackageSeat?
+    /// The entry a walk to `seat` leads to. It is chosen anew for each path
+    /// (docs/skyrim/world/furniture.md#arriving-at-the-seat).
+    func packageSeatEntry(_ actor: ReferenceKey, into seat: PackageSeat) -> FurnitureEntryChoice
     /// The actor sits down in `seat`.
     /// With `instantly` the actor is in its seat at once, with no entry clip.
     func seatPackageActor(_ actor: ReferenceKey, in seat: PackageSeat, instantly: Bool)
@@ -328,11 +331,6 @@ public final class PackageCoordinator {
     /// Holds `actor` out of scheduled selection, as a conversation does.
     public func suspend(_ actor: ReferenceKey) {
         runtime?.setSuspended(true, actor: actor)
-    }
-
-    /// Whether `actor` is held out of scheduled selection.
-    public func isSuspended(_ actor: ReferenceKey) -> Bool {
-        runtime?.isSuspended(actor) ?? false
     }
 
     /// `actor` stands where it is, as after a conversation, until `endStanding(_:)` or

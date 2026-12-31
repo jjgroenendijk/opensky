@@ -6,6 +6,7 @@
 
 import Foundation
 public import OpenSkyFormatsAnimation
+import OpenSkyGameData
 import simd
 
 /// The playing part of a clip, in animation-local seconds.
@@ -132,7 +133,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
         }
         let hold = graph.clipSource.hold(
             named: generator.animationName, bindingIndex: generator.animationBindingIndex,
-            isAhead: false
+            priority: .needed
         )
         graph.nodeMemory.clipHolds[target] = hold
         if hold.isLoading {

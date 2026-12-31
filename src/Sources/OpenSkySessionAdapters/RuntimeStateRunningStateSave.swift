@@ -15,9 +15,11 @@ import OpenSkyWorldState
 /// What `RuntimeStateRunningStateSave` reads from the session.
 @MainActor
 public protocol RuntimeStateRunningStateHost: AnyObject, SendableMetatype {
+    var actorGraphWorld: any ActorGraphWorldPort { get }
     var dialogue: any DialoguePort { get }
     var idleWorld: any IdleWorldPort { get }
     var nodeControllers: any NodeControllerPort { get }
+    var player: any PlayerPort { get }
     var scripts: any ScriptPort { get }
     var storyManager: any StoryManagerPort { get }
     var storyWorld: any StoryWorldPort { get }
@@ -65,6 +67,8 @@ public enum RuntimeStateRunningStateSave {
     /// where they would only go stale.
     public static func restore(into game: any RuntimeStateRunningStateHost) {
         let store = game.worldState
+        game.actorGraphWorld.graphs.saveLoaded()
+        game.player.saveLoaded()
         game.idleWorld.idles.restoreIdlePlays(take(SavedIdlePlay.self, from: store))
         game.scripts.bridge?.restoreTranslations(take(SavedTranslation.self, from: store))
         game.nodeControllers.restoreSequences(take(SavedObjectSequence.self, from: store))

@@ -5,6 +5,7 @@
 import Foundation
 public import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
+public import OpenSkyGameData
 
 /// One loadable animation, as the evaluator needs it: how long it runs and what
 /// the bones look like at a time inside it.
@@ -66,9 +67,10 @@ nonisolated public protocol BehaviorClipSource {
     func clip(named name: String?, bindingIndex: Int) -> (any BehaviorClip)?
     /// True while the clip is being read off the main actor, so nil means "not yet".
     func isLoading(named name: String?, bindingIndex: Int) -> Bool
-    /// The same clip, kept loaded for as long as the caller keeps the answer. `isAhead` marks
+    /// The same clip, kept loaded for as long as the caller keeps the answer. `priority` marks
     /// a clip that nothing plays yet, which loads after the ones that play.
-    func hold(named name: String?, bindingIndex: Int, isAhead: Bool) -> BehaviorClipHold
+    func hold(named name: String?, bindingIndex: Int, priority: AssetLoadPriority)
+        -> BehaviorClipHold
 }
 
 nonisolated extension BehaviorClipSource {
@@ -78,7 +80,11 @@ nonisolated extension BehaviorClipSource {
     }
 
     /// A source that keeps every clip has nothing to release.
-    public func hold(named name: String?, bindingIndex: Int, isAhead _: Bool) -> BehaviorClipHold {
+    public func hold(
+        named name: String?,
+        bindingIndex: Int,
+        priority _: AssetLoadPriority
+    ) -> BehaviorClipHold {
         if let clip = clip(named: name, bindingIndex: bindingIndex) {
             return BehaviorClipHold(.loaded(clip))
         }

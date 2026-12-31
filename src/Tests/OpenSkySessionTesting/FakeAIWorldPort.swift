@@ -35,8 +35,6 @@ nonisolated public final class FakeAIWorldPort: AIWorldPort {
     public var shoutAimPointResult: SIMD3<Float>?
     public var scriptLightLevelCalls: [ReferenceKey] = []
     public var scriptLightLevelResult: Float = 0
-    public var moveActorCalls: [(actor: ReferenceKey, point: SIMD3<Float>)] = []
-    public var moveActorResult: NPCMoveCommandResult?
     public var movePackageActorCalls: [PackageMove] = []
     public var movePackageActorResult: PackageMoveResult?
     public var packageActorActivityCalls: [ReferenceKey] = []
@@ -164,14 +162,6 @@ nonisolated extension FakeAIWorldPort {
     public func scriptLightLevel(of actor: ReferenceKey) -> Float {
         scriptLightLevelCalls.append(actor)
         return scriptLightLevelResult
-    }
-
-    public func moveActor(_ actor: ReferenceKey, to point: SIMD3<Float>) -> NPCMoveCommandResult {
-        moveActorCalls.append((actor: actor, point: point))
-        guard let moveActorResult else {
-            preconditionFailure("FakeAIWorldPort.moveActor has no result")
-        }
-        return moveActorResult
     }
 
     public func movePackageActor(_ move: PackageMove) -> PackageMoveResult {

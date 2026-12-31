@@ -12,6 +12,7 @@ import OpenSkyQuestsInterface
 import OpenSkySaveInterface
 import OpenSkyScriptingInterface
 @testable import OpenSkySessionAdapters
+import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -94,6 +95,9 @@ struct SaveSessionFlowTests {
         host.fakeWorldState.componentResult = nil
         RuntimeStateRunningStateSave.restore(into: host)
         #expect(host.fakeDialogue.endCommentWaitCallCount == 1)
+        let graphs = try #require(host.actorGraphWorld.graphs as? FakeActorGraphPort)
+        let player = try #require(host.player as? FakePlayerPort)
+        #expect(graphs.saveLoadedCallCount == 1 && player.saveLoadedCallCount == 1)
         let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
         #expect(idles.restoreIdlePlaysCalls == [[:]])
         #expect(host.fakeStoryManager.social.restoreCalls.count == 1)

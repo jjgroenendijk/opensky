@@ -66,7 +66,8 @@ extension IdlePlacementAdapter {
             )
             presence.area = game.packages.sandboxArea(of: $0.key)
             presence.packageIdles = current[$0.key].flatMap(packageIdleList)
-            presence.isStill = game.streamer.isActorWalking($0.key) == false
+            presence.isWalking = game.streamer.isActorWalking($0.key)
+            presence.isStill = !presence.isWalking
             presence.isFlying = game.dragonFlight.phase(of: $0.key) != .grounded
             return presence
         }
@@ -81,6 +82,18 @@ extension IdlePlacementAdapter {
 
     var idleAnimationTime: Float? {
         game.renderer?.animationTime
+    }
+
+    /// docs/skyrim/animation/idle-runtime.md#marker-claim
+    public func walkActor(
+        _ actor: ReferenceKey, to point: SIMD3<Float>, heading: Float, within radius: Float
+    ) -> NPCMoveCommandResult {
+        var request = ActorMoveRequest(actor, to: point)
+        request.goalRadius = .units(radius)
+        request.asksFacing = true
+        request.limits.goalFacing = SIMD2(sin(heading), cos(heading))
+        request.limits.endsExactly = true
+        return game.streamer.actors.moveActor(request)
     }
 
     public func turnActor(
@@ -187,12 +200,16 @@ extension IdlePlacementAdapter {
         return true
     }
 
-    public func prepareIdle(_ event: String, on actor: ReferenceKey) -> Bool {
+    public func prepareIdle(
+        _ event: String, isInstantEntry: Bool, on actor: ReferenceKey
+    ) -> Bool {
         guard actor != .player else {
-            return game.gameSession?.locomotion.prepareIdle(event) ?? true
+            return game.gameSession?.locomotion
+                .prepareIdle(event, isInstantEntry: isInstantEntry) ?? true
         }
         guard let graph = game.actorGraphWorld.graphs.instance(of: actor) else { return true }
-        return graph.clipSets?.prepareIdle(event, in: graph) ?? true
+        return graph.clipSets?
+            .prepareIdle(event, isInstantEntry: isInstantEntry, in: graph) ?? true
     }
 
     /// The player sits down where it stands, so only an NPC asks ahead.

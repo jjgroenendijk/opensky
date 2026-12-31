@@ -45,25 +45,56 @@ extension AISeatingAdapter {
     public func packageSeat(
         in furniture: ReferenceKey, actor: ReferenceKey, animation: UInt16
     ) -> PackageSeat? {
-        let seat = game.furniture.reserve(in: furniture, for: actor, animation: animation)
-        plan(seat, for: actor)
-        return seat
+        game.furniture.reserve(in: furniture, for: actor, animation: animation)
     }
 
-    /// Chooses the way into `seat` when the actor starts to walk there.
-    private func plan(_ seat: PackageSeat?, for actor: ReferenceKey) {
-        guard let seat, game.furniture.occupancies[actor]?.seat != seat else { return }
-        let entries = seat.seat.entries(
-            from: furnitureActorPosition(actor) ?? seat.seat.position
-        )
-        let uses = (entries.isEmpty ? [0] : entries).map { entry in
+    /// The entry a walk to `seat` leads to, which the actor then takes when it arrives.
+    public func packageSeatEntry(
+        _ actor: ReferenceKey, into seat: PackageSeat
+    ) -> FurnitureEntryChoice {
+        guard game.furniture.occupancies[actor]?.seat != seat else { return .noIdle }
+        let choice = furnitureEntry(into: seat, for: actor)
+        if case let .chosen(entry) = choice {
+            game.furniture.planEntry(entry, into: seat, for: actor)
+        }
+        return choice
+    }
+
+    /// Of the entries whose idle passes, the one that starts nearest to the actor.
+    public func furnitureEntry(
+        into seat: PackageSeat, for actor: ReferenceKey
+    ) -> FurnitureEntryChoice {
+        let idles = game.idleWorld.idles
+        let uses = seat.seat.allowedEntries.map { entry in
             FurnitureUse(
                 sitState: .readyToSit, animationType: UInt32(seat.seat.animationType),
                 entry: UInt32(entry) << 16, furniture: seat.furniture
             )
         }
-        guard let planned = game.idleWorld.idles.planFurniture(actor, uses: uses) else { return }
-        game.furniture.planEntry(UInt16(planned.entry >> 16), into: seat, for: actor)
+        guard let passing = idles.furnitureEntries(actor, uses: uses) else { return .loading }
+        let place = furnitureActorPosition(actor) ?? seat.seat.root
+        let scale = clipScale(of: actor)
+        let entries = passing.map { use, motion in
+            (use: use, entry: FurnitureEntry(
+                side: UInt16(use.entry >> 16), onto: seat.seat,
+                by: motion.map { ClipTrack($0, scale: scale) }
+            ))
+        }
+        let nearest = entries.min {
+            simd_distance_squared($0.entry.pose.root, place)
+                < simd_distance_squared($1.entry.pose.root, place)
+        }
+        guard let nearest else {
+            idles.planFurniture(actor, uses: [])
+            return .noIdle
+        }
+        idles.planFurniture(actor, uses: [nearest.use])
+        return .chosen(nearest.entry)
+    }
+
+    /// The scale of the actor, which the travel of its clips grows with.
+    func clipScale(of actor: ReferenceKey) -> Float {
+        game.streamer.referenceEntry(key: actor)?.placedActor?.scale ?? 1
     }
 
     public func packageSandboxOffers(
@@ -82,9 +113,7 @@ extension AISeatingAdapter {
     public func packageSandboxSeat(
         for actor: ReferenceKey, in furniture: ReferenceKey, index: Int
     ) -> PackageSeat? {
-        let seat = game.furniture.sandboxSeat(for: actor, in: furniture, index: index)
-        plan(seat, for: actor)
-        return seat
+        game.furniture.sandboxSeat(for: actor, in: furniture, index: index)
     }
 
     /// A package that seats the AI-driven player activates the furniture for it, as its
@@ -174,6 +203,11 @@ extension AISeatingAdapter {
 
     public func furnitureActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>? {
         packageMoves.packageActorPosition(actor)
+    }
+
+    public func furnitureActorPose(_ actor: ReferenceKey) -> FurniturePose? {
+        game.actorWorld.combatActor(key: actor)
+            .map { FurniturePose(root: $0.feet, heading: $0.heading) }
     }
 
     /// A crafting station: its furniture names a workbench type. A chair names none.

@@ -38,6 +38,8 @@ public final class PlayerCoordinator {
     private var failedProject: String?
     /// The graph of a new race, which waits for the clips of its base set.
     private var arrivingRace: (project: String, graph: PlayerBehaviorGraph)?
+    /// A save was loaded, and its race shows without that wait.
+    private var isBehindSave = false
     /// Why the race project did not load. The body then rebuilds on the character graphs.
     public private(set) var raceGraphFailureReason: String?
     /// The set the newest rigs were requested for, to detect a change.
@@ -92,9 +94,18 @@ public final class PlayerCoordinator {
         GraphDrain(owner: self).drainGraphs()
         followRaceProject()
         showArrivedRace()
+        if loadingProject == nil {
+            isBehindSave = false
+        }
         graph?.clips.drain()
         firstPersonGraph?.clips.drain()
         drainRigs()
+    }
+
+    /// The race of a loaded save does not wait for its clips
+    /// (docs/skyrim/animation/clip-loading.md#when-an-actor-holds-them).
+    public func saveLoaded() {
+        isBehindSave = true
     }
 
     /// The locomotion bridge drops every write until a graph is attached.
@@ -154,7 +165,8 @@ public final class PlayerCoordinator {
         switch result {
         case let .success(files):
             arrivingRace = (project, PlayerBehaviorGraph.build(
-                files, fileSystem: fileSystem, clipWorker: Self.clipWorker(fileSystem)
+                files, fileSystem: fileSystem, clipWorker: Self.clipWorker(fileSystem),
+                waitsForSets: !isBehindSave
             ))
         case let .failure(error):
             loadingProject = nil
@@ -172,7 +184,9 @@ public final class PlayerCoordinator {
     private func showArrivedRace() {
         guard let arriving = arrivingRace else { return }
         arriving.graph.clips.drain()
-        guard arriving.graph.instance.clipSets?.isBaseReady ?? true else { return }
+        guard isBehindSave || arriving.graph.instance.clipSets?.isBaseReady ?? true else {
+            return
+        }
         (loadingProject, arrivingRace) = (nil, nil)
         let sharesFirstPerson = PlayerBehaviorGraph.isCharacterProject(arriving.project)
         show(
@@ -289,11 +303,15 @@ public final class PlayerCoordinator {
 }
 
 extension PlayerCoordinator {
-    /// Clips read on the shared play-time queue (docs/opensky/decisions/concurrency.md).
+    /// Clips read in one order with those of the actors
+    /// (docs/opensky/decisions/concurrency.md).
     private static func clipWorker(
         _ fileSystem: any GameFileSource
     ) -> SerialAssetLoadWorker<String, SplineBehaviorClip> {
-        SerialAssetLoadWorker(load: InstallBehaviorClipSource.load(fileSystem: fileSystem))
+        SerialAssetLoadWorker(
+            queue: AssetLoadQueue.clips,
+            load: InstallBehaviorClipSource.load(fileSystem: fileSystem)
+        )
     }
 }
 

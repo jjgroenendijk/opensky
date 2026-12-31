@@ -62,6 +62,12 @@ public final class AIWorlds {
         seating.packageSandboxSeat(for: actor, in: furniture, index: index)
     }
 
+    public func packageSeatEntry(
+        _ actor: ReferenceKey, into seat: PackageSeat
+    ) -> FurnitureEntryChoice {
+        seating.packageSeatEntry(actor, into: seat)
+    }
+
     public func seatPackageActor(
         _ actor: ReferenceKey, in seat: PackageSeat, instantly: Bool
     ) {

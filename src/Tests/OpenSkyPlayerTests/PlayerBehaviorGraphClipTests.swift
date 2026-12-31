@@ -11,17 +11,18 @@ import Testing
 
 struct PlayerBehaviorGraphClipTests {
     private static let name = "..\\SharedKillMoves\\Human&SabreCat\\Paired_1HMKillMove.hkx"
-    private static let path =
+    static let path =
         "meshes\\actors\\sharedkillmoves\\human&sabrecat\\paired_1hmkillmove.hkx"
 
-    private static func files() throws -> PlayerBehaviorGraphFiles {
+    static func files(clipSets: ProjectClipSets? = nil) throws -> PlayerBehaviorGraphFiles {
         try PlayerBehaviorGraphFiles(
             behaviorPath: BehaviorProjectFixture.folder + "\\behaviors\\0_master.hkx",
             objectGraph: BehaviorProjectFixture.objectGraph(),
             behavior: BehaviorProjectFixture.behavior,
             rig: BehaviorProjectFixture.rig,
             ragdoll: nil,
-            clipPaths: [path]
+            clipPaths: [path],
+            clipSets: clipSets
         )
     }
 
@@ -35,7 +36,7 @@ struct PlayerBehaviorGraphClipTests {
                 return clip
             }
         )
-        _ = graph.clips.hold(named: Self.name, bindingIndex: -1, isAhead: true)
+        _ = graph.clips.hold(named: Self.name, bindingIndex: -1, priority: .prefetch)
         #expect(graph.clips.drain() == 1)
         #expect(graph.clips.clip(named: Self.name, bindingIndex: -1) != nil)
     }

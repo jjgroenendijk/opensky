@@ -28,9 +28,11 @@ whose procedure name contains `IdleMarker`. A dead actor does not look.
   `fSandboxCylinderTop` ([sandbox](../ai/sandbox.md)).
 - The actor walks to the marker through the normal move command. A marker it cannot reach
   is skipped for that actor, so it does not retry every frame.
-- The actor has arrived when it stands within `fAIMarkerDestinationRadius` (50 units) of the
-  marker.
+- The walk ends at the exact place of the marker, facing its way. The actor has arrived when the
+  walk is over and it stands within `fAIMarkerDestinationRadius` (50 units) of the marker. An actor
+  that already stands that near does not walk.
 - Once it stops walking, the actor turns on the spot to the marker's facing, the Z rotation of
+  its reference.
 - The actor lets go of the marker when it dies, leaves the loaded cells, or changes to a
   package that does not use markers. A playing idle finishes first.
 - A sandboxing actor also lets go when its activity time runs out. Its idle stops at once.

@@ -3,6 +3,7 @@
 
 import Foundation
 public import OpenSkyFormatsAnimation
+import OpenSkyGameData
 import simd
 
 nonisolated public final class ActorClipSets {
@@ -63,6 +64,9 @@ nonisolated public final class ActorClipSets {
 
     private let project: ProjectClipSets
     private let source: any BehaviorClipSource
+    private let isPlayer: Bool
+    /// Whether the graph starts only once its first sets are loaded.
+    let waits: Bool
     /// The player's other graph, whose clips this one waits for too.
     public weak var companion: ActorClipSets?
 
@@ -80,11 +84,19 @@ nonisolated public final class ActorClipSets {
     private var isStarted = false
     private var lastContext: BehaviorCharacterContext?
 
-    public init(project: ProjectClipSets, source: any BehaviorClipSource) {
+    /// The graph of an actor waits for its first sets, but not behind a loaded save.
+    public init(
+        project: ProjectClipSets, source: any BehaviorClipSource, isPlayer: Bool = false,
+        waits: Bool = true
+    ) {
         self.project = project
         self.source = source
+        self.isPlayer = isPlayer
+        self.waits = waits
+        isStarted = !waits
         base = project.set(for: "") { _ in nil }.map {
-            Held(index: $0, clips: project.hold($0, from: source))
+            let priority = waits ? .background : ClipSetRank.base.priority
+            return Held(index: $0, clips: project.hold($0, from: source, priority: priority))
         }
     }
 
@@ -111,10 +123,15 @@ nonisolated public final class ActorClipSets {
 
     /// Holds the set of the idle that `event` starts, in place of the last idle's. True when its
     /// clips are there, also for an event with no set.
-    public func prepareIdle(_ event: String, in graph: BehaviorGraphInstance) -> Bool {
+    public func prepareIdle(
+        _ event: String, isInstantEntry: Bool = false, in graph: BehaviorGraphInstance
+    ) -> Bool {
         if idle?.event != event.lowercased() {
             let asked = ahead.first { $0.value.event == event.lowercased() }
-            guard let set = asked?.value ?? idleSet(for: event, in: graph) else { return true }
+            let rank: ClipSetRank? = isInstantEntry ? .instantFurniture : nil
+            guard let set = asked?.value ?? idleSet(for: event, rank: rank, in: graph) else {
+                return true
+            }
             idle = set
             if let asked {
                 ahead[asked.key] = nil
@@ -139,13 +156,19 @@ nonisolated public final class ActorClipSets {
         ahead[use] = nil
     }
 
-    private func idleSet(for event: String, in graph: BehaviorGraphInstance) -> IdleSet? {
+    private func idleSet(
+        for event: String, rank: ClipSetRank? = nil, in graph: BehaviorGraphInstance
+    ) -> IdleSet? {
         project.set(for: event) { Self.value($0, in: graph) }.map {
             IdleSet(
                 event: event.lowercased(),
-                set: Held(index: $0, clips: project.hold($0, from: source))
+                set: held($0, rank: rank ?? (isPlayer ? .playerIdle : .actorIdle))
             )
         }
+    }
+
+    private func held(_ index: Int, rank: ClipSetRank) -> Held {
+        Held(index: index, clips: project.hold(index, from: source, priority: rank.priority))
     }
 
     /// The idle stopped. After an instant stop its set stays until the actor moves. An actor
@@ -193,9 +216,10 @@ nonisolated public final class ActorClipSets {
         let turn = (last.worldRotation.inverse * now.worldRotation).angle
         return speed >= movingSpeed || min(turn, 2 * .pi - turn) >= movingTurn
     }
+}
 
-    // MARK: - Weapons
-
+/// The set of the weapons, and the step of every frame.
+nonisolated extension ActorClipSets {
     /// Takes a write of a hand type, which the graph shows once the new set is loaded.
     func takes(
         _ value: BehaviorVariableValue, named name: String, in graph: BehaviorGraphInstance
@@ -265,7 +289,7 @@ nonisolated public final class ActorClipSets {
         request = WeaponRequest(
             key: key,
             set: project.weaponSet(for: key.hands) { Self.value($0, in: graph) }.map {
-                Held(index: $0, clips: project.hold($0, from: source))
+                held($0, rank: isPlayer ? .playerWeapon : .actorWeapon)
             }
         )
     }

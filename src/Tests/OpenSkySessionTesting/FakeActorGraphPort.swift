@@ -44,6 +44,7 @@ nonisolated public final class FakeActorGraphPort: ActorGraphPort {
     public var awaitEventCalls: [(event: String, actor: ReferenceKey)] = []
     public var awaitEventResult: UInt64?
     public var tickCalls: [Float] = []
+    public var saveLoadedCallCount = 0
     public var variableCalls: [(name: String, actor: ReferenceKey)] = []
     public var variableResult: BehaviorVariableValue?
     public var takeRootTravelCalls: [(actor: ReferenceKey, collecting: Bool)] = []
@@ -168,6 +169,10 @@ nonisolated extension FakeActorGraphPort {
 
     public func tick(deltaTime: Float) {
         tickCalls.append(deltaTime)
+    }
+
+    public func saveLoaded() {
+        saveLoadedCallCount += 1
     }
 
     public func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {

@@ -64,7 +64,7 @@ struct BehaviorRelativeClipTests {
                 return clip
             }
         )
-        _ = source.hold(named: "Walk.hkx", bindingIndex: -1, isAhead: true)
+        _ = source.hold(named: "Walk.hkx", bindingIndex: -1, priority: .prefetch)
         #expect(source.drain() == 1)
         #expect(source.clip(named: "walk.hkx", bindingIndex: -1) != nil)
     }
@@ -76,7 +76,7 @@ struct BehaviorRelativeClipTests {
             worker: ImmediateAssetLoadWorker<String, SplineBehaviorClip> { _ in clip }
         )
         let name = "..\\SharedKillMoves\\x.hkx"
-        _ = source.hold(named: name, bindingIndex: -1, isAhead: true)
+        _ = source.hold(named: name, bindingIndex: -1, priority: .prefetch)
         #expect(source.drain() == 0)
         #expect(source.clip(named: name, bindingIndex: -1) == nil)
         #expect(!source.isLoading(named: name, bindingIndex: -1))

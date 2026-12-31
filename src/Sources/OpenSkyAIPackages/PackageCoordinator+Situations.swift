@@ -9,6 +9,11 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension PackageCoordinator {
+    /// Whether `actor` is held out of scheduled selection.
+    public func isSuspended(_ actor: ReferenceKey) -> Bool {
+        runtime?.isSuspended(actor) ?? false
+    }
+
     /// The counted warnings of each guard that warns an intruder now, for
     /// `GetTrespassWarningLevel`.
     public var trespassWarnings: [ReferenceKey: Int] {

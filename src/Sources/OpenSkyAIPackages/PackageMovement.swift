@@ -35,6 +35,8 @@ final class PackageMovement {
     private var walks: [ReferenceKey: [SIMD3<Float>]] = [:]
     /// The walks that something other than the package stopped, such as the end of a fight.
     private var halted: [ReferenceKey: [SIMD3<Float>]] = [:]
+    /// The furniture entry each actor's newest walk leads to.
+    private var entries: [ReferenceKey: (seat: PackageSeat, entry: FurnitureEntry)] = [:]
     private var nextTicket = 0
     /// How many paths the packages may still ask for in this frame
     /// (docs/skyrim/ai/package-schedules.md#a-walk-whose-path-fails).
@@ -69,6 +71,12 @@ final class PackageMovement {
     func forget(_ actor: ReferenceKey) {
         endWalk(of: actor)
         paces[actor] = nil
+        entries[actor] = nil
+    }
+
+    /// The entry into `seat` that the actor walked to; nil when it walked to the seat itself.
+    func entry(of actor: ReferenceKey, into seat: PackageSeat) -> FurnitureEntry? {
+        entries[actor].flatMap { $0.seat == seat ? $0.entry : nil }
     }
 
     /// The package itself wants no walk any more.
@@ -136,6 +144,9 @@ final class PackageMovement {
         turnedAway = turnedAway || requestsLeft <= 0
         halted[actor] = nil
         walks[actor] = points
+        let goal = walker == actor
+            ? seatGoal(of: actor, at: point, for: execution) : FurnitureEntryChoice.noIdle
+        guard goal != .loading else { return queue(actor, along: points) }
         var move = PackageMove(
             walker, to: point,
             direct: execution?.isDirect ?? false,
@@ -153,6 +164,9 @@ final class PackageMovement {
             move.limits.goalFacing = machine.goalFacing
             move.limits.flight = machine.flight
         }
+        if case let .chosen(entry) = goal {
+            move.lead(to: entry)
+        }
         let result = world.map { world in
             requestsLeft > 0 ? world.movePackageActor(move) : .busy
         }
@@ -165,6 +179,35 @@ final class PackageMovement {
         if result == .failed || result == nil {
             settled(actor, .giveUp)
         }
+    }
+}
+
+extension PackageMovement {
+    /// Chooses the entry of a walk to furniture, while the frame still allows a path.
+    private func seatGoal(
+        of actor: ReferenceKey, at point: SIMD3<Float>, for execution: PackageOverrideExecution?
+    ) -> FurnitureEntryChoice {
+        entries[actor] = nil
+        guard
+            requestsLeft > 0, let world, let execution, let leaf = execution.runner.mover,
+            let seat = execution.seat(of: leaf), seat.seat.root == point
+        else { return .noIdle }
+        let choice = world.packageSeatEntry(actor, into: seat)
+        if case let .chosen(entry) = choice {
+            entries[actor] = (seat, entry)
+        }
+        return choice
+    }
+}
+
+nonisolated extension PackageMove {
+    /// Ends the walk on the entry point itself, the way its clip starts.
+    fileprivate mutating func lead(to entry: FurnitureEntry) {
+        point = entry.pose.root
+        goalRadius = .units(FurnitureArrival.entryRadius)
+        asksFacing = true
+        limits.goalFacing = SIMD2(heading: entry.pose.heading)
+        limits.endsExactly = true
     }
 }
 
