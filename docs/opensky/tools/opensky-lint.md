@@ -8,15 +8,16 @@ tags: [tool, lint, swift, imports]
 
 # OpenSky linter
 
-`make lint-fast` runs `tools/opensky-lint/`, a linter in Rust for the mistakes that SwiftFormat and
-SwiftLint do not find. `make compile`, `make test-package`, and every `xcodebuild` run print its
-warnings first. It checks the files the branch changed. It changes no file, and a warning fails
-nothing. CI does not run it.
+`tools/opensky-lint.sh` is a command-line linter in Rust for the mistakes that SwiftFormat and
+SwiftLint do not find. The script builds the source in `tools/opensky-lint/` when it changed, then
+passes its arguments on. There is no `make` target for it. `make compile`, `make test-package`, and
+every `xcodebuild` run print its warnings first. It checks the files the branch changed. It changes
+no file, and a warning fails nothing. CI does not run it.
 
 ## Commands
 
-`ARGS` passes arguments on, so `make lint-fast ARGS=--help` prints the help. Each command has its own
-page, such as `ARGS="check --help"`.
+`tools/opensky-lint.sh --help` prints the help. Each command has its own page, such as
+`tools/opensky-lint.sh check --help`.
 
 | Command | What it does |
 | --- | --- |
@@ -49,7 +50,7 @@ A rule that must block a merge is a gate in `tools/lint/`, with a self-check.
 2. Add it to `RULES` in `rules/mod.rs`, with a summary and an explanation for the `rules` command.
 3. Add a small tree with one planted mistake to `tests.rs`. The tests run each time the linter is
    built, which is once per change to its source.
-4. Run it over the whole tree with `make lint-fast ARGS=--all`. The tree on `main` is
+4. Run it over the whole tree with `tools/opensky-lint.sh check --all`. The tree on `main` is
    correct, so each finding there is a real leftover or a false one. `missing_import` skips such
    a run, because it needs unchanged files to compare with.
 
