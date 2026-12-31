@@ -29,11 +29,7 @@ blend of the others. OpenSky reads no float tracks here.
 Sampling goes through the spline animation decoder, behind a clip interface, so the runtime does
 not care who loads the bytes.
 
-Clips load lazily. Nothing loads with the project. A clip loads when its generator becomes active,
-with a use count per list entry, and the clip activates again once the load is done; a pending
-load is checked on every update. A file that is in no archive and not loose marks the clip
-unavailable, and it is not tried again. On deactivation, a pending load is cancelled and a loaded
-clip is released.
+When the game loads and frees a clip is on [its own page](../../skyrim/animation/clip-loading.md).
 
 ## Clip synchronization
 

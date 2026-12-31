@@ -35,11 +35,13 @@ in the clip's own path is ignored, and when two list entries have the same file 
 wins. The file loaded is the list entry's path, relative to the project folder, the folder that
 holds the `behaviors` folder. The game resolves `.` and `..` in it.
 
-There is no fallback. A clip whose file name is not in the list never gets an animation, and no
-other folder is searched. The first-person set reuses the third-person names, such as
-`mt_idle.hkx`, under `_1stperson\animations\`. So a first-person graph that searched the
-third-person folder would play third-person clips: the hands hang at the hips, and the `Camera1st`
-track gets the third-person camera, 56.5 units behind the head.
+An actor has no fallback. A clip whose file name is not in the list never gets an animation, and no
+other folder is searched. An object that is not an actor loads such a clip from the path that the
+clip itself names ([loading](clip-loading.md#a-clip-without-an-animation)). The first-person set
+reuses the third-person names, such as `mt_idle.hkx`, under `_1stperson\animations\`. So a
+first-person graph that searched the third-person folder would play third-person clips: the hands
+hang at the hips, and the `Camera1st` track gets the third-person camera, 56.5 units behind the
+head.
 
 The list also names files outside the graph's own folder. The third-person list has 104 entries
 that start with `..\`, and the first-person list has 165 entries under
@@ -52,10 +54,8 @@ nothing in a first-person graph that names them. Two examples from the install:
 - `..\Animations\horse_rider\Saddle_offset.hkx` from `meshes\actors\character\_1stperson` is
   `meshes\actors\character\animations\horse_rider\...`.
 
-A clip with no animation is 0.01333 s long. A play-once clip reaches its end on its first update,
-so its end-relative triggers fire at once; a looping one stays at time 0. Its authored triggers
-stay, but it has no annotations. It writes no bone transforms, yet it still takes its full pose
-weight.
+A clip with no animation, or whose file still loads, acts as an empty clip of 0.01333 s
+([loading of animation clips](clip-loading.md)).
 
 ## Clip triggers and annotations
 
