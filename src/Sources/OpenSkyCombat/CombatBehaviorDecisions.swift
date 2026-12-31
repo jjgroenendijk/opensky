@@ -46,7 +46,7 @@ nonisolated extension CombatBehaviorInputs {
         if let archery {
             return archery.farthest
         }
-        return strikingDistance(settings: settings) * max(1, settings.weaponRangeHoldMult)
+        return strikingDistance(settings: settings)
     }
 
     /// A point `radius` from the target, `step` radians further round than the actor.

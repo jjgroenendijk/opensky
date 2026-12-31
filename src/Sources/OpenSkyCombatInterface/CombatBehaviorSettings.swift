@@ -63,9 +63,6 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
     public var backOffRadius: Float = 0
     /// How the two radii change in a fight, and the timers of the pace. Nil keeps the radii.
     public var advance: CombatAdvanceSettings?
-    /// A fighter in reach keeps waiting for its next swing until the target is farther
-    /// than its striking distance times this.
-    public var weaponRangeHoldMult: Float = 1
     /// The stage times of a flying actor.
     public var flight = CombatFlightSettings()
     /// The chance, 0 through 1, that an actor in reach starts an attack on one roll. A combat

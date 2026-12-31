@@ -32,15 +32,14 @@ struct CombatGameSettingsBehaviorTests {
         #expect(slower.contains { $0.command != nil && $0.pace == .fastWalk })
     }
 
-    @Test func theWeaponInUseHoldsPastTheStrikingDistance() {
-        var settings = Fixture.unblocking
-        settings.weaponRangeHoldMult = 1.25
+    @Test func aWaitingFighterClosesAgainPastItsStrikingDistance() {
+        let settings = Fixture.unblocking
         let striking = Fixture.reach - settings.reachSlack
         var machine = Self.engaged(settings, inputs: Fixture.inputs())
         Fixture.run(&machine, until: { $0.phase == .spacing }, inputs: Fixture.inputs())
-        _ = machine.step(seconds: Fixture.step, inputs: Fixture.inputs(distance: striking * 1.2))
+        _ = machine.step(seconds: Fixture.step, inputs: Fixture.inputs(distance: striking * 0.95))
         #expect(machine.phase == .spacing)
-        _ = machine.step(seconds: Fixture.step, inputs: Fixture.inputs(distance: striking * 1.3))
+        _ = machine.step(seconds: Fixture.step, inputs: Fixture.inputs(distance: striking * 1.05))
         #expect(machine.phase == .approaching)
     }
 
@@ -73,7 +72,6 @@ struct CombatGameSettingsMappingTests {
     @Test func theNeutralStyleWalksAtTheMidRadius() {
         let settings = CombatAISettings.vanilla.applyingRanges(to: .standard, tuning: nil)
         #expect(settings.walkRadius == 256)
-        #expect(settings.weaponRangeHoldMult == 1.25)
     }
 
     @Test func anAggressiveStyleRunsInCloser() {
