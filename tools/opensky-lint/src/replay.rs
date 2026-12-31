@@ -19,7 +19,8 @@ pub fn run(list: &str) -> i32 {
         }
     };
     let files = read_tree();
-    let index = Index::new(files);
+    let all: Vec<_> = files.iter().collect();
+    let index = Index::new(files, &all, &all);
     let found = parallel(files, |file| missing(&index, file, None));
     // A branch changes some files and the rest prove what is noise. So a finding is false
     // when no file outside of its own fold has the same one.
@@ -29,34 +30,50 @@ pub fn run(list: &str) -> i32 {
             folds.entry(item.proof).or_default().insert(at % FOLDS);
         }
     }
-    let is_new = |proof: &Proof<'_>| folds.get(proof).is_none_or(|folds| folds.len() == 1);
-    let noisy = found
-        .iter()
-        .filter(|items| items.iter().any(|item| item.modules.len() == 1 && is_new(&item.proof)));
-    let noisy = noisy.count();
-    let (mut caught, mut total) = (0, 0);
-    for line in list.lines() {
-        let Some((path, module)) = line.split_once(' ') else {
-            continue;
-        };
-        let Some(file) = files.iter().find(|file| file.path == path) else {
-            continue;
-        };
-        if !file.imports.iter().any(|import| import.module == module) {
-            continue;
-        }
-        total += 1;
-        let hit = missing(&index, file, Some(module)).iter().any(|item| {
-            item.modules.len() == 1
-                && item.modules.contains(module)
-                && !folds.contains_key(&item.proof)
-        });
-        if hit {
-            caught += 1;
-        } else {
-            println!("[INFO] not caught: {line}");
+    let is_new = |proof: &Proof<'_>| {
+        matches!(proof, Proof::System(..)) || folds.get(proof).is_none_or(|folds| folds.len() == 1)
+    };
+    let mut noisy = HashSet::default();
+    for (file, items) in files.iter().zip(&found) {
+        for item in items.iter().filter(|item| item.modules.len() == 1 && is_new(&item.proof)) {
+            println!("[INFO] false: {} {}:{} {:?}", item.proof, file.path, item.line, item.modules);
+            noisy.insert(file.path);
         }
     }
+    let noisy = noisy.len();
+    let by_path: HashMap<&str, _> = files.iter().map(|file| (file.path, file)).collect();
+    let real: Vec<_> = list
+        .lines()
+        .filter_map(|line| {
+            let (path, module) = line.split_once(' ')?;
+            let file = *by_path.get(path)?;
+            let imports = file.imports.iter().any(|import| import.module == module);
+            imports.then_some((line, file, module))
+        })
+        .collect();
+    let missed = parallel(&real, |(line, file, module)| {
+        let items = missing(&index, file, Some(module));
+        let near: Vec<_> = items.iter().filter(|item| item.modules.contains(module)).collect();
+        let vetoed =
+            |proof: &Proof<'_>| !matches!(proof, Proof::System(..)) && folds.contains_key(proof);
+        if near.iter().any(|item| item.modules.len() == 1 && !vetoed(&item.proof)) {
+            return None;
+        }
+        // What it saw and could not use: another file has it too, or several modules do.
+        let why: Vec<String> = near
+            .iter()
+            .map(|item| {
+                let reason = if vetoed(&item.proof) { "vetoed" } else { "ambiguous" };
+                format!("{} {reason}", item.proof)
+            })
+            .collect();
+        Some(format!("{line}: {}", why.join(", ")))
+    });
+    let missed: Vec<String> = missed.into_iter().flatten().collect();
+    for line in &missed {
+        println!("[INFO] not caught: {line}");
+    }
+    let (caught, total) = (real.len() - missed.len(), real.len());
     let visibility: usize =
         files.iter().map(|file| public_import::mismatches(&index, file).len()).sum();
     println!("[INFO] caught {caught} of {total} missing imports");

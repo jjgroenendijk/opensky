@@ -1,8 +1,9 @@
 //! What the whole tree declares, for every rule that needs more than one file.
 
-use crate::file::{Access, Parameter, SwiftFile};
+use crate::file::{Access, Declaration, Parameter, SwiftFile};
 use crate::hash::{HashMap, HashSet};
 use crate::resolve::agreed;
+use crate::system::Name;
 use crate::types::Type;
 
 #[derive(Clone)]
@@ -27,32 +28,93 @@ pub struct Index<'a> {
     owned: HashMap<&'a str, HashMap<&'a str, Vec<Place<'a>>>>,
     parents: HashMap<&'a str, Vec<&'a str>>,
     associated: HashMap<&'a str, &'a Type<'a>>,
+    protocols: HashSet<&'a str>,
+    /// The protocols that declare each associated type.
+    ports: HashMap<&'a str, Vec<&'a str>>,
     pub aliases: HashMap<&'a str, Vec<&'a str>>,
     pub types: HashMap<&'a str, Vec<Place<'a>>>,
     pub reach: HashMap<&'a str, HashSet<&'a str>>,
     pub testable: HashSet<(&'a str, &'a str)>,
     direct: HashSet<(&'a str, &'a str)>,
+    /// Every declaration of a name, whatever type it sits in.
+    pub named: HashMap<&'a str, Vec<Place<'a>>>,
     /// The modules that declare each name.
     pub homes: HashMap<&'a str, HashSet<&'a str>>,
     pub declaring: HashSet<&'a str>,
     /// Each module with the types it declares, private ones too.
     pub own_types: HashSet<(&'a str, &'a str)>,
+    /// The system module that every user of a name imports.
+    pub system: HashMap<Name<'a>, &'a str>,
+    /// The members that a file of another module uses and imports.
+    pub vouched: HashMap<&'a str, u32>,
+}
+
+const fn place<'a>(file: &'a SwiftFile<'a>, item: &'a Declaration<'a>) -> Place<'a> {
+    Place {
+        is_type: item.is_type,
+        module: file.module,
+        access: item.access,
+        owner: item.owner,
+        result: &item.result,
+        parameters: item.parameters.as_slice(),
+    }
+}
+
+fn declarations<'a>(
+    files: &'a [SwiftFile<'a>],
+) -> impl Iterator<Item = (&'a SwiftFile<'a>, &'a Declaration<'a>)> {
+    files.iter().flat_map(|file| file.declarations.iter().map(move |item| (file, item)))
 }
 
 impl<'a> Index<'a> {
-    pub fn new(files: &'a [SwiftFile<'a>]) -> Self {
+    pub fn new(
+        files: &'a [SwiftFile<'a>],
+        sound: &[&'a SwiftFile<'a>],
+        asked: &[&'a SwiftFile<'a>],
+    ) -> Self {
+        // The three large tables share nothing, so each gets a thread.
+        let (named, homes, owned) = std::thread::scope(|scope| {
+            let named = scope.spawn(|| {
+                let mut named: HashMap<&str, Vec<Place<'_>>> = HashMap::default();
+                for (file, item) in declarations(files) {
+                    named.entry(item.name).or_default().push(place(file, item));
+                }
+                named
+            });
+            let homes = scope.spawn(|| {
+                let mut homes: HashMap<&str, HashSet<&str>> = HashMap::default();
+                for (file, item) in declarations(files) {
+                    homes.entry(item.name).or_default().insert(file.module);
+                }
+                homes
+            });
+            let mut owned: HashMap<&str, HashMap<&str, Vec<Place<'_>>>> = HashMap::default();
+            for (file, item) in declarations(files) {
+                if let Some(owner) = item.owner {
+                    let members = owned.entry(owner).or_default();
+                    members.entry(item.name).or_default().push(place(file, item));
+                }
+            }
+            let done = "a table panicked";
+            (named.join().expect(done), homes.join().expect(done), owned)
+        });
         let mut index = Index {
-            owned: HashMap::default(),
+            owned,
             parents: HashMap::default(),
             associated: HashMap::default(),
+            ports: HashMap::default(),
+            protocols: HashSet::default(),
             aliases: HashMap::default(),
             types: HashMap::default(),
             reach: HashMap::default(),
             testable: HashSet::default(),
             direct: HashSet::default(),
-            homes: HashMap::default(),
+            named,
+            homes,
             declaring: HashSet::default(),
             own_types: HashSet::default(),
+            system: HashMap::default(),
+            vouched: HashMap::default(),
         };
         let mut imports: HashMap<&str, HashSet<&str>> = HashMap::default();
         for file in files {
@@ -65,19 +127,6 @@ impl<'a> Index<'a> {
             }
             for item in &file.declarations {
                 index.declaring.insert(file.module);
-                index.homes.entry(item.name).or_default().insert(file.module);
-                let place = Place {
-                    is_type: item.is_type,
-                    module: file.module,
-                    access: item.access,
-                    owner: item.owner,
-                    result: &item.result,
-                    parameters: &item.parameters,
-                };
-                if let Some(owner) = place.owner {
-                    let names = index.owned.entry(owner).or_default();
-                    names.entry(item.name).or_default().push(place.clone());
-                }
                 if item.is_type {
                     index.own_types.insert((file.module, item.name));
                 }
@@ -85,10 +134,14 @@ impl<'a> Index<'a> {
                     continue;
                 }
                 if item.is_type {
-                    index.types.entry(item.name).or_default().push(place);
+                    index.types.entry(item.name).or_default().push(place(file, item));
                 }
             }
             index.associated.extend(file.associated.iter().map(|(name, port)| (*name, port)));
+            index.protocols.extend(&file.protocols);
+            for (name, port) in &file.associated_in {
+                index.ports.entry(name).or_default().push(port);
+            }
             for (name, targets) in &file.aliases {
                 index.aliases.entry(name).or_default().extend(targets.iter().copied());
             }
@@ -108,7 +161,27 @@ impl<'a> Index<'a> {
             }
             index.reach.insert(module, seen);
         }
+        (index.system, index.vouched) = crate::system::learn(sound, asked, &index);
         index
+    }
+
+    /// Whether a bare type name in the file can mean the associated type of a protocol.
+    pub fn is_associated(&self, file: &SwiftFile<'a>, name: &str) -> bool {
+        let Some(ports) = self.ports.get(name) else {
+            return false;
+        };
+        let scopes = file.scopes.iter().copied();
+        let mut queue: Vec<&str> = scopes.filter(|scope| self.protocols.contains(scope)).collect();
+        let mut seen: HashSet<&str> = HashSet::default();
+        while let Some(next) = queue.pop() {
+            if ports.contains(&next) {
+                return true;
+            }
+            if seen.insert(next) {
+                queue.extend(self.parents.get(next).into_iter().flatten().copied());
+            }
+        }
+        false
     }
 
     pub fn is_testable(&self, module: &str, of: &str) -> bool {
@@ -165,6 +238,14 @@ impl<'a> Index<'a> {
             queue.extend(self.parents.get(next).into_iter().flatten().copied());
         }
         None
+    }
+
+    /// The values a case holds, in order, when only one case has the name.
+    pub fn payload(&self, owner: &str, name: &str) -> &'a [Parameter<'a>] {
+        match self.places(owner, name).map(Vec::as_slice) {
+            Some([place]) => place.parameters,
+            _ => &[],
+        }
     }
 
     /// The type of a parameter; a struct without an `init` takes its properties.
