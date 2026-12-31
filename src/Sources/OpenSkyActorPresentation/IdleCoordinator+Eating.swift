@@ -32,6 +32,9 @@ extension IdleCoordinator {
             meals[actor] = nil
             return .plays
         }
+        // A standing graph refuses the idle of a seated eater, so the entry goes first
+        // (docs/skyrim/world/furniture-instant-entry.md).
+        guard furnitureUses[actor] == nil || !entryWaitsForGraph(of: actor) else { return .waits }
         guard let store, let food = meals[actor] ?? randomFood(of: wanted) else { return .noFood }
         meals[actor] = food
         guard let now = world?.idleAnimationTime, sessions[actor]?.waiting?.source != source
