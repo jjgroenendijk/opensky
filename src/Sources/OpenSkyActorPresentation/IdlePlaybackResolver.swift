@@ -23,6 +23,8 @@ nonisolated public final class IdlePlaybackResolver {
     private var skeletonBones: [String: [String]] = [:]
     /// The animation data of each project folder, read once.
     var motionProjects: [String: [IdleMotionProject]] = [:]
+    /// The project of the plan in work, whose clips move the actor.
+    var animationProject: String?
 
     public init(
         files: any GameFileSource, animatedObjects: TypedRecordStore<AnimatedObject>
@@ -50,12 +52,17 @@ nonisolated public final class IdlePlaybackResolver {
 
     public func plan(
         for idle: ResolvedRecord<IdleAnimation>, from position: BehaviorStatePosition? = nil,
-        variant: Int = 0, variables: [String: Float] = [:]
+        variant: Int = 0, variables: [String: Float] = [:], animationProject: String? = nil
     ) -> IdlePlaybackPlan {
-        let key = IdlePlanKey(idle, from: position, variant: variant, variables: variables)
+        let key = IdlePlanKey(
+            idle, from: position, variant: variant, variables: variables,
+            animationProject: animationProject
+        )
         if let cached = plans[key] {
             return cached
         }
+        self.animationProject = animationProject
+        defer { self.animationProject = nil }
         var plan = resolve(idle.record, from: position, roll: key.roll)
         if !variables.isEmpty, let event = plan.event, let behavior = idle.record.fileName {
             plan.blendedTravel = blendedTravel(
@@ -120,7 +127,8 @@ nonisolated public final class IdlePlaybackResolver {
             followUps: followUps,
             position: clip.position
         )
-        plan.rootMotion = clip.generatorName.flatMap { rootMotion(generator: $0, project: project) }
+        let motion = clip.generatorName.flatMap { rootMotion(generator: $0, project: project) }
+        plan.rootMotion = clip.isMirrored ? motion?.mirrored : motion
         plan.leavingTriggers = clip.leavingTriggers
         return plan
     }
@@ -229,6 +237,9 @@ nonisolated public struct IdlePlanKey: Hashable, Sendable {
     /// Graph variables by name that weigh the event's blenders, such as a dragon's
     /// `TweenEntryDirection`; empty for a plan that needs no blended travel.
     public let variables: [String: Float]
+    /// The actor's own animation project, such as `defaultmale`: a man and a woman move
+    /// differently in a clip of the same name. Nil takes the first project of the folder.
+    public let animationProject: String?
 
     /// Few enough that the plan cache stays small; 12 splits evenly into 2, 3, 4, and 6.
     static let variants = 12
@@ -237,8 +248,10 @@ nonisolated public struct IdlePlanKey: Hashable, Sendable {
         _ idle: ResolvedRecord<IdleAnimation>,
         from position: BehaviorStatePosition? = nil,
         variant: Int = 0,
-        variables: [String: Float] = [:]
+        variables: [String: Float] = [:],
+        animationProject: String? = nil
     ) {
+        self.animationProject = animationProject
         self.idle = idle
         self.position = position
         self.variant = variant
@@ -252,7 +265,7 @@ nonisolated public struct IdlePlanKey: Hashable, Sendable {
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.idle.id == rhs.idle.id && lhs.position == rhs.position && lhs.variant == rhs.variant
-            && lhs.variables == rhs.variables
+            && lhs.variables == rhs.variables && lhs.animationProject == rhs.animationProject
     }
 
     public func hash(into hasher: inout Hasher) {
@@ -260,6 +273,7 @@ nonisolated public struct IdlePlanKey: Hashable, Sendable {
         hasher.combine(position)
         hasher.combine(variant)
         hasher.combine(variables)
+        hasher.combine(animationProject)
     }
 }
 
@@ -290,7 +304,7 @@ nonisolated extension IdlePlaybackResolver {
                 .withLock {
                     $0.plan(
                         for: key.idle, from: key.position, variant: key.variant,
-                        variables: key.variables
+                        variables: key.variables, animationProject: key.animationProject
                     )
                 }
         }

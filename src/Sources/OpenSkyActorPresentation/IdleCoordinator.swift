@@ -27,6 +27,8 @@ public protocol IdleWorld: AnyObject {
     func runsOwnGraph(_ actor: ReferenceKey) -> Bool
     /// The behavior file whose idle trees the actor uses; nil finds no idle.
     func rootBehavior(of actor: ReferenceKey) -> String?
+    /// The project whose animation data moves the actor, such as `defaultmale`.
+    func animationProject(of actor: ReferenceKey) -> String?
     /// Whether the actor will run its own graph, which is not up yet. False for the rider of
     /// a vehicle, which has none.
     func isGraphStarting(_ actor: ReferenceKey) -> Bool
@@ -454,7 +456,7 @@ extension IdleCoordinator {
             return record(.refused(chosen, by: selection, source: source, on: actor))
         }
         let waiting = Waiting(selection: selection, source: source, timer: timer, variant: variant)
-        let loaded = plans.plan(for: IdlePlanKey(chosen, from: positions[actor], variant: variant))
+        let loaded = plans.plan(for: planKey(chosen, for: actor, variant: variant))
         guard let plan = loaded.plan else {
             guard let failure = loaded.failure else {
                 return wait(waiting, on: actor, chosen: chosen, plan: nil)

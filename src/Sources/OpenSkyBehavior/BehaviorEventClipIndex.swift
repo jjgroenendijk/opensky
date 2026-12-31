@@ -12,6 +12,8 @@ nonisolated public struct BehaviorEventClip: Equatable, Sendable {
     public let animationName: String
     /// The clip generator's own name, which the project's animation data keys clips by.
     public var generatorName: String?
+    /// The generator plays the clip mirrored, so its travel and turn are mirrored too.
+    public var isMirrored = false
     public var behaviorFiles: [String]
     /// String payloads of events below the target state, in walk order. A prop
     /// event such as `AnimObjDraw` names its ANIO editor ID here.

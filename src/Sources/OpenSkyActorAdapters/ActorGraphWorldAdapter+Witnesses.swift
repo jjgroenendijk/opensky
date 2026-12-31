@@ -41,6 +41,10 @@ extension ActorGraphWorldAdapter {
         graphEvents.rootBehavior(of: actor)
     }
 
+    public func animationProject(of actor: ReferenceKey) -> String? {
+        graphEvents.animationProject(of: actor)
+    }
+
     public func actorGraphSentObjectEvents(_ events: [String], from actor: ReferenceKey) {
         graphEventsHost.idleWorld.idles.hearObjectEvents(events, from: actor)
     }

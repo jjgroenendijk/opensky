@@ -114,6 +114,17 @@ extension IdleCoordinator {
         return runsGraph || actor == .player ? 0 : random(IdlePlanKey.variants)
     }
 
+    /// The plan of `idle` from where the actor's graph is, with the clips of its own project.
+    func planKey(
+        _ idle: ResolvedRecord<IdleAnimation>, for actor: ReferenceKey, variant: Int,
+        variables: [String: Float] = [:]
+    ) -> IdlePlanKey {
+        IdlePlanKey(
+            idle, from: positions[actor], variant: variant, variables: variables,
+            animationProject: world?.animationProject(of: actor)
+        )
+    }
+
     /// A held idle that started before the actor's graph ran goes to the graph once it
     /// runs, so the graph enters the idle's state and takes later events there.
     func handToGraph(_ playing: inout Playing, on actor: ReferenceKey) {

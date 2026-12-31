@@ -12,6 +12,8 @@ public protocol ActorGraphWorldPort: AnyObject {
     func canRunGraph(_ actor: ReferenceKey) -> Bool
     /// The root behaviour file of a loaded NPC's race, relative to `meshes` and lowercased.
     func rootBehavior(of actor: ReferenceKey) -> String?
+    /// The project whose animation data moves a loaded NPC, such as `defaultmale`.
+    func animationProject(of actor: ReferenceKey) -> String?
 }
 
 extension ActorGraphWorldPort {

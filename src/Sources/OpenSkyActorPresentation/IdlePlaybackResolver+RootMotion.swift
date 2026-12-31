@@ -10,6 +10,8 @@ import OpenSkyWorldInterface
 
 /// One project's clip list and motion table.
 nonisolated struct IdleMotionProject {
+    /// The file name of the project without its extension, lowercased.
+    let name: String
     let clips: AnimationDataProject
     let motions: AnimationMotionTable
 }
@@ -17,12 +19,17 @@ nonisolated struct IdleMotionProject {
 nonisolated extension IdlePlaybackResolver {
     static let animationDataFolder = "meshes\\animationdata\\"
 
-    /// The first project in the folder that knows the generator. The character folder
-    /// holds two projects, `defaultfemale` and `defaultmale`.
+    /// The motion in the actor's own project, else in the first project of the folder that
+    /// knows the generator. The character folder holds `defaultfemale` and `defaultmale`.
     func rootMotion(generator: String, project folder: String) -> AnimationRootMotion? {
-        for project in motionProjects(in: folder) {
+        let projects = motionProjects(in: folder)
+        let own = projects.filter { $0.name == animationProject }
+        for project in own + projects {
             if let clip = project.clips.clip(named: generator) {
-                return project.motions.motions[clip.motionIndex]
+                var motion = project.motions.motions[clip.motionIndex]
+                motion?.tweenStart = clip.time(of: "PathTweenerStart")
+                motion?.tweenEnd = clip.time(of: "PathTweenerEnd")
+                return motion
             }
         }
         return nil
@@ -84,7 +91,7 @@ nonisolated extension IdlePlaybackResolver {
                     let motionText = text(motionPath),
                     let motions = attempt({ try AnimationMotionTable(text: motionText) })
                 else { return nil }
-                return IdleMotionProject(clips: clips, motions: motions)
+                return IdleMotionProject(name: stem, clips: clips, motions: motions)
             }
         motionProjects[folder] = projects
         return projects
@@ -92,5 +99,12 @@ nonisolated extension IdlePlaybackResolver {
 
     private func text(_ path: String) -> String? {
         attempt { try files.contents(forPath: path) }.flatMap { String(bytes: $0, encoding: .utf8) }
+    }
+}
+
+nonisolated extension AnimationDataClip {
+    /// When the clip's first trigger of that name fires.
+    fileprivate func time(of trigger: String) -> Float? {
+        triggers.first { $0.name.caseInsensitiveCompare(trigger) == .orderedSame }?.time
     }
 }

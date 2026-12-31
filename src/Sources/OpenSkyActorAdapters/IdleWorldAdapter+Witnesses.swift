@@ -85,6 +85,10 @@ extension IdleWorldAdapter {
         placement.rootBehavior(of: actor)
     }
 
+    public func animationProject(of actor: ReferenceKey) -> String? {
+        placement.animationProject(of: actor)
+    }
+
     public func isGraphStarting(_ actor: ReferenceKey) -> Bool {
         placement.isGraphStarting(actor)
     }

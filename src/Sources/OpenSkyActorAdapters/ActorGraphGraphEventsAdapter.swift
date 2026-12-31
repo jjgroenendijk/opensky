@@ -119,6 +119,14 @@ extension ActorGraphGraphEventsAdapter {
         return game.actorRecords?.rootBehaviors[project]
     }
 
+    /// The project its graph runs, so an actor with the other sex's graph moves by its data.
+    public func animationProject(of actor: ReferenceKey) -> String? {
+        guard let placed = game.streamer.residentActorEntry(key: actor)?.placedActor else {
+            return nil
+        }
+        return graphBase(of: actor, base: placed.base)?.path.map(SpeedSampleTable.key(forFile:))
+    }
+
     public func actorSoundSources() -> [ActorSoundSource] {
         ActorGraphSoundReads(game: game, state: state).actorSoundSources()
     }

@@ -36,9 +36,9 @@ extension IdleCoordinator {
         let roots = store.roots(underAction: action)
         return selector(for: actor, target: target).passing(roots: roots).compactMap { picked in
             guard let event = picked.record.animationEvent else { return nil }
-            let key = IdlePlanKey(
-                store.withTreeFile(picked), from: positions[actor],
-                variant: planVariant(for: actor), variables: variables
+            let key = planKey(
+                store.withTreeFile(picked), for: actor, variant: planVariant(for: actor),
+                variables: variables
             )
             let plan = plans?.plan(for: key).plan
             return (event, plan?.blendedTravel ?? plan?.rootMotion.map(IdleClipTravel.init))
@@ -60,9 +60,8 @@ extension IdleCoordinator {
         }
         for picked in walk.passing(roots: store.roots(underAction: action)) {
             guard let event = picked.record.animationEvent else { continue }
-            let key = IdlePlanKey(
-                store.withTreeFile(picked), from: positions[actor],
-                variant: planVariant(for: actor), variables: [:]
+            let key = planKey(
+                store.withTreeFile(picked), for: actor, variant: planVariant(for: actor)
             )
             let state = plans.plan(for: key)
             guard state.plan != nil || state.failure != nil else { return nil }

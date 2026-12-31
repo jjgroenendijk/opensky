@@ -19,6 +19,9 @@ nonisolated public struct AnimationRootMotion: Equatable, Sendable {
     public let duration: Float
     public let translations: [TranslationKey]
     public let rotations: [RotationKey]
+    /// The times of the clip's `PathTweenerStart` and `PathTweenerEnd` triggers.
+    public var tweenStart: Float?
+    public var tweenEnd: Float?
 
     public init(duration: Float, translations: [TranslationKey], rotations: [RotationKey]) {
         self.duration = duration
@@ -38,6 +41,25 @@ nonisolated public struct AnimationRootMotion: Equatable, Sendable {
         let identity = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
         let keys = [RotationKey(time: 0, rotation: identity)] + rotations.filter { $0.time > 0 }
         return Self.sample(keys, at: time, \.time) { simd_slerp($0.rotation, $1.rotation, $2) }
+    }
+
+    /// The motion of the clip played mirrored: the travel to the side and the turn change sign.
+    public var mirrored: AnimationRootMotion {
+        var mirrored = AnimationRootMotion(
+            duration: duration,
+            translations: translations.map {
+                TranslationKey(time: $0.time, offset: $0.offset * SIMD3(-1, 1, 1))
+            },
+            rotations: rotations.map { key in
+                let turn = key.rotation.vector
+                return RotationKey(
+                    time: key.time,
+                    rotation: simd_quatf(ix: turn.x, iy: -turn.y, iz: -turn.z, r: turn.w)
+                )
+            }
+        )
+        (mirrored.tweenStart, mirrored.tweenEnd) = (tweenStart, tweenEnd)
+        return mirrored
     }
 
     /// The turn about z at `time`, in radians.
