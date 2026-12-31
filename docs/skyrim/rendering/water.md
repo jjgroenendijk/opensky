@@ -177,9 +177,15 @@ surface's own [motion](temporal-aa.md#motion-vectors). The history weighs
 ### Rain and wading
 
 The game holds a rain ripple shader and a rain height map shader but never runs them. The
-displacement only runs for wading: in steps of 0.025 s, while something wades, and for 10 s
-after. Each step, `v' = v + 0.2 x Laplacian(h)` and `h' = h + 1.7 v'`, both times 0.99. These
-constants are fixed; they do not come from `WATR`.
+displacement runs only for wading and splashes: in steps of 0.025 s, while something wades, and for
+10 s after the last mark. Each step, `v' = v + 0.2 x Laplacian(h)` and `h' = h + 1.7 v'`, both
+times 0.99. These constants are fixed; they do not come from `WATR`.
+
+The displacement covers a square map of 1024 units with the player in its middle, so nothing further
+than 512 units along x or y leaves a mark. A wading step marks the way from its old place to its new
+one. A splash counts as one small step of a fixed size, 0.01 of the map: its mark runs from the
+splash point to a point 5.12 units further on x and on y. The size of the splash does not change it,
+and neither does the height of the point.
 
 The only rain rings of the water renderer are `Meshes\Water\DefaultWaterRipples.nif`: three
 additive 4096-unit quads with `waterrainripples.dds`, 5 units above the water. They are placed
