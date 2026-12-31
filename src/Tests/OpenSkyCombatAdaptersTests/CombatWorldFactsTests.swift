@@ -2,7 +2,7 @@
 
 import OpenSkyActorsInterface
 import OpenSkyCombat
-import OpenSkyCombatAdapters
+@testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyCrimeInterface
 @testable import OpenSkyFormatsESM
@@ -32,6 +32,15 @@ struct CombatWorldFactsTests {
     /// Without combat records no behaviour project loads, so no attack events are known.
     @Test func withoutRecordsAnActorHasNoAttackEvents() {
         #expect(adapter.attackEvents(of: Self.foe, right: .sword, left: .handToHand) == nil)
+    }
+
+    @Test func theRacesOfAProjectShareTheirEquipmentFlags() {
+        var shared = SharedEquipmentFlags()
+        #expect(shared.flags(ofProject: "defaultmale", race: 0x1FFF) == 0x1FFF)
+        #expect(shared.flags(ofProject: "defaultmale", race: 0x0FFF) == 0x1FFF)
+        #expect(shared.flags(ofProject: "defaultfemale", race: 0x0FFF) == 0x0FFF)
+        #expect(shared.flags(ofProject: "wolfproject", race: nil) == nil)
+        #expect(shared.flags(ofProject: "wolfproject", race: 1) == nil)
     }
 
     @Test func aHealthHitLandsWithoutAScriptBridge() {

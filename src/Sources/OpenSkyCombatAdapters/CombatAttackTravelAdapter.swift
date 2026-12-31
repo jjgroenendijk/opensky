@@ -62,11 +62,26 @@ final class AttackTravelProjects {
     }
 }
 
+/// The equipment flags each animation project uses. The first race asked for decides for every
+/// race of the project; men and women have projects of their own.
+nonisolated struct SharedEquipmentFlags {
+    private var byProject: [String: UInt32?] = [:]
+
+    mutating func flags(ofProject project: String, race: UInt32?) -> UInt32? {
+        if let known = byProject[project] {
+            return known
+        }
+        byProject[project] = .some(race)
+        return race
+    }
+}
+
 @MainActor
 final class CombatAttackTravelAdapter {
     let game: any CombatWorldHost
     let impactEffects: CombatImpactEffectsAdapter
     private var projects: AttackTravelProjects?
+    private var equipmentFlags = SharedEquipmentFlags()
 
     init(game: any CombatWorldHost, impactEffects: CombatImpactEffectsAdapter) {
         self.game = game
@@ -120,10 +135,13 @@ final class CombatAttackTravelAdapter {
             let project = project(of: key),
             let loaded = projects?.project(project)
         else { return nil }
+        let flags = equipmentFlags.flags(
+            ofProject: project, race: impactEffects.raceDetails(of: key)?.equipmentFlags
+        )
         return (loaded, AnimationSet.attackSet(
             in: loaded.sets,
             hands: AnimationHandTypes(right: Int(right.rawValue), left: Int(left.rawValue)),
-            equipmentFlags: impactEffects.raceDetails(of: key)?.equipmentFlags
+            equipmentFlags: flags
         ))
     }
 
