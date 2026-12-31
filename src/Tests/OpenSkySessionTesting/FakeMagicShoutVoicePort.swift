@@ -38,12 +38,14 @@ extension FakeMagicShoutVoicePort {
         public let spell: ReferenceKey
         public let target: ReferenceKey
         public let holder: ActorValueHolder
+        public let justHeadtracks: Bool
 
         public var description: String {
             [
                 "spell: " + String(describing: spell),
                 "target: " + String(describing: target),
-                "holder: " + String(describing: holder)
+                "holder: " + String(describing: holder),
+                "justHeadtracks: " + String(describing: justHeadtracks)
             ].joined(separator: ", ")
         }
     }
@@ -73,12 +75,14 @@ nonisolated extension FakeMagicShoutVoicePort {
     }
 
     public func startPackageShout(
-        _ spell: ReferenceKey, at target: ReferenceKey, by holder: ActorValueHolder
+        _ spell: ReferenceKey, at target: ReferenceKey, by holder: ActorValueHolder,
+        justHeadtracks: Bool
     ) -> Bool {
         startPackageShoutCalls.append(StartPackageShoutCall(
             spell: spell,
             target: target,
-            holder: holder
+            holder: holder,
+            justHeadtracks: justHeadtracks
         ))
         return startPackageShoutResult
     }

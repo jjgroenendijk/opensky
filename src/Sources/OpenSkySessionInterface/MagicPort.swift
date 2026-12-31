@@ -144,7 +144,8 @@ public protocol MagicShoutVoicePort {
     @discardableResult func npcShout(_ spell: ReferenceKey, by holder: ActorValueHolder) -> Bool
     /// Starts the shout of a Shout package. False when the voice cannot start.
     func startPackageShout(
-        _ spell: ReferenceKey, at target: ReferenceKey, by holder: ActorValueHolder
+        _ spell: ReferenceKey, at target: ReferenceKey, by holder: ActorValueHolder,
+        justHeadtracks: Bool
     ) -> Bool
     /// Whom the shout or the breath that a package started aims at. Nil for any other voice
     /// cast.

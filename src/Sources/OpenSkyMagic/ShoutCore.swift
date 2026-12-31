@@ -16,6 +16,10 @@ nonisolated public struct ShoutSettings: Equatable, Sendable {
     public var thirdWordHold: Float = 0.9
     /// `fShoutTimeout`: a voice cast not ended this long after the request is cancelled.
     public var timeout: Float = 8
+    /// `fAIShoutMinAimSeconds`: how much of a busy voice counts toward the retry delay.
+    public var minAimSeconds: Float = 2
+    /// `fAIShoutRetryDelaySeconds`: a package tries a lost shout again after this.
+    public var retryDelay: Float = 4
 
     public static let vanilla = Self()
 
@@ -26,6 +30,8 @@ nonisolated public struct ShoutSettings: Equatable, Sendable {
         store.read("fShoutTime1", into: &settings, \.secondWordHold)
         store.read("fShoutTime2", into: &settings, \.thirdWordHold)
         store.read("fShoutTimeout", into: &settings, \.timeout)
+        store.read("fAIShoutMinAimSeconds", into: &settings, \.minAimSeconds)
+        store.read("fAIShoutRetryDelaySeconds", into: &settings, \.retryDelay)
         return settings
     }
 }

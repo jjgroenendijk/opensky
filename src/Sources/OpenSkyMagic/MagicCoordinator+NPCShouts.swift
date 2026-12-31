@@ -46,10 +46,13 @@ extension MagicCoordinator.ShoutVoice {
 
     /// Starts the shout of a Shout package, which asks `packageShout(of:)` how it goes.
     public func startPackageShout(
-        _ spell: ReferenceKey, at target: ReferenceKey, by holder: ActorValueHolder
+        _ spell: ReferenceKey, at target: ReferenceKey, by holder: ActorValueHolder,
+        justHeadtracks: Bool
     ) -> Bool {
         guard npcShout(spell, by: holder) else { return false }
-        coordinator.shoutState.packageShouts[holder.key] = PackageShout()
+        coordinator.shoutState.packageShouts[holder.key] = PackageShout(
+            justHeadtracks: justHeadtracks, settings: coordinator.rules.shouts
+        )
         coordinator.shoutState.packageTargets[holder.key] = target
         return true
     }

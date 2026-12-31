@@ -208,8 +208,12 @@ struct NPCShoutTests {
         let holder = try #require(world.holders[Self.dragon])
         #expect(voice.packageShout(of: Self.dragon) == nil)
         let shout = spell(ShoutPluginFixture.Form.spell2)
-        #expect(voice.startPackageShout(shout, at: .player, by: holder))
-        #expect(!voice.startPackageShout(shout, at: Self.dragon, by: holder))
+        #expect(voice.startPackageShout(
+            shout, at: .player, by: holder, justHeadtracks: false
+        ))
+        #expect(!voice.startPackageShout(
+            shout, at: Self.dragon, by: holder, justHeadtracks: false
+        ))
         #expect(voice.packageShoutTarget(of: Self.dragon) == .player)
         voice.hearNPCGraphEvent("BeginCastVoice", from: Self.dragon)
         _ = voice.advanceNPCShouts(delta: 0.95) { _ in nil }
@@ -223,16 +227,23 @@ struct NPCShoutTests {
         #expect(voice.packageShoutTarget(of: Self.dragon) == nil)
     }
 
-    /// The voice went quiet without the spell: after 4 s the package may start again.
-    @Test func aLostPackageShoutIsForgottenAfterFourSeconds() throws {
+    /// The package starts again more than 4 s after it lost the shout. The busy voice counts,
+    /// for at most 2 s, when the actor only turns its head.
+    @Test(arguments: [(false, 8), (true, 4)])
+    func aLostPackageShoutIsForgotten(justHeadtracks: Bool, quietHalves: Int) throws {
         let (coordinator, world) = try session()
         let voice = coordinator.shoutVoice
         let holder = try #require(world.holders[Self.dragon])
         #expect(voice.startPackageShout(
-            spell(ShoutPluginFixture.Form.spell2), at: .player, by: holder
+            spell(ShoutPluginFixture.Form.spell2), at: .player, by: holder,
+            justHeadtracks: justHeadtracks
         ))
+        for _ in 0 ..< 6 {
+            _ = voice.advanceNPCShouts(delta: 0.5) { _ in nil }
+            #expect(voice.packageShout(of: Self.dragon) == .waiting)
+        }
         voice.voiceReleaseFailed(of: Self.dragon)
-        for _ in 0 ..< 7 {
+        for _ in 0 ..< quietHalves {
             _ = voice.advanceNPCShouts(delta: 0.5) { _ in nil }
             #expect(voice.packageShout(of: Self.dragon) == .waiting)
         }
