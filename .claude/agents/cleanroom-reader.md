@@ -59,6 +59,19 @@ shader, so the mark covers both the behaviour and the effect it belongs to:
 - `[likely]`: inferred from something else.
 - `[unknown]`: not found.
 
+Try to disprove each claim before you mark it, because replies marked as sure have been wrong.
+Reading the same code twice is still one route. Routes that count as independent are:
+
+- the code that writes a value, and the code that uses it at the end, because a value that is
+  computed can be replaced later;
+- the callers, with their branches: player and NPC, in and outside a fight, missing data;
+- the game data, with a number you calculate from it and compare with the claim.
+
+When two routes disagree, settle it before you reply. For a claim that stays `[one route]` or
+`[likely]`, name the observation in the running game that would settle it, and what each answer
+predicts. When a reply changes an earlier one, say which other claims rested on the same proof, and
+check those again too.
+
 Name a shader or a function only by proof from the program, such as its registered name, its load
 order, or its caller. Never name it by its look or by its neighbours in a file. A particle shader
 was once taken for the distant tree shader that way, and its output was reported as a confirmed

@@ -99,6 +99,9 @@ runs, and go on with work that does not need the answer.
    Never ask for the proof or check it, because it is code. Before large or surprising work, start
    a second reader after the first one. Give it the question only, not the first answer, and tell
    it not to open the notebook page for that topic. Then compare the two replies.
+   A claim that code will rest on needs `[confirmed]`. For the others, and for every claim that
+   shares its proof with a corrected one, start a fresh `cleanroom-reader` that must try to
+   disprove the pages. The first reader tends to confirm its own notes.
 4. Write the description into the matching `docs/` page. For a source, cite the file and
    commit as "behaviour described from"; a read of the program gets no source paragraph.
    Document every behaviour the read returns, preferably with a diagram
