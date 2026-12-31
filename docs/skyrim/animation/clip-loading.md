@@ -38,9 +38,9 @@ has no animation, and acts as a clip of 0.01333 s:
 
 - It writes no bones. In a blend, a bone that one child leaves out takes its full value from the
   children that write it. A bone that no child writes gets the reference pose of the skeleton.
-- A play-once clip reaches its end on its first update, and fires its authored triggers. - A looping
-  clip stays at its start time and fires no trigger of its cycle. Acyclic triggers still run on
-  their own clock.
+- A play-once clip reaches its end on its first update, and fires its authored triggers.
+- A looping clip stays at its start time and fires no trigger of its cycle. Acyclic triggers still
+  run on their own clock.
 - It has no annotations.
 - It moves the actor by zero. In a blend this zero counts with the clip's normal weight, so it can
   slow the actor.
@@ -122,8 +122,8 @@ which is the set `1HMSolo` with 178 files.
 | Base | with the 3D of the actor | when its graph goes away |
 | Weapon | with the 3D, and at a change of the hand types, a mount, or a dismount | when a new one replaces it, or its graph goes away |
 | Idle | when an idle is queued | when the set of a new idle replaces it, or 1.0 s after the idle stops |
-| Furniture | at an instant entry, or while the actor walks to the marker | when another replaces it, or the use is cancelled |
-| Turn | when the path is planned | when the turn starts or is cancelled |
+| Furniture | at an instant entry, or when the path to the marker is made | when another replaces it, or the use is cancelled |
+| Turn | when its idle is chosen | when path following goes on after the turn, or at a new path or a stop |
 
 The 3D of an actor waits for its base set and its weapon set. After a save is loaded it does not
 wait.
@@ -165,11 +165,24 @@ frame, and there is no time limit. A file that does not exist is left out, so it
 others. An instant furniture entry waits in the same way: the sit state and the place change at
 once, and the actor keeps its pose until the event goes out.
 
-For a normal furniture entry the set is asked for while the actor walks. An actor that arrives first
-waits at the marker.
+For a normal furniture entry the set is asked for when the path to the furniture is made, with the
+[entry idle](../world/furniture.md#arriving-at-a-place) that is chosen then. An actor that arrives
+before its set waits at the marker.
 
-A turn at the start or the end of a path plays only when its set is ready at the moment the movement
-starts it. Otherwise it is cancelled and does not play.
+A walker stands still until the set of the turn at the [start of its
+path](../ai/static-pathing-patrols.md#start-moving-animation) is ready. The turn's set does not get
+the extra 1.0 s of an idle.
+
+### When the actor changes
+
+| Event | Requests and sets |
+| --- | --- |
+| Death with an idle that waits | The set can still arrive, but the idle does not play |
+| Death at furniture, or on the way there | The furniture set or its request is let go |
+| Disable, or leaving the highest AI process level | Waiting idles, turns, and furniture entries are dropped. A seated actor most likely keeps its furniture set |
+| Unload | The base and weapon sets are freed |
+| Race change | The graph is built again, with sets of the new race. For a beast form the new base set loads before the change |
+| A second weapon change during the wait | The first request is cancelled, and the actor changes only to the last weapon |
 
 The 1.0 s of an idle's set starts when the idle stops. After an instant stop that the graph accepts,
 it starts only when the actor moves at 5 units a second or more, or turns by 1 degree or more. This

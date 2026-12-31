@@ -55,18 +55,35 @@ arrives this way: it is seated only by a perch landing or the instant entry
   goal of a Travel, and any other reference ask for no turn at the end.
 - The radius is measured on the ground plane only. Arrival also needs the height difference to
   be at most the larger of `fAIMinLocationHeight` (100 units) and the radius the walk asks for.
-- A walk to a furniture entry marker asks to end facing the marker's heading. The allowed
-  difference is the game's furniture angle, 10 degrees. The entry clip starts when that walk is
-  complete. There is no time limit on the turn, and the actor does not give up.
+- A walk to a furniture entry point asks to end facing the heading of that [entry
+  point](#the-entry-point). The allowed difference is the game's furniture angle, 10 degrees. The
+  entry clip starts when that walk is complete. There is no time limit on the turn, and the actor
+  does not give up.
 
-How the actor gets onto the entry point, most likely:
+The entry point and the entry idle are chosen when the path to the furniture is made:
+
+1. The game takes the entry points whose entry idle passes its conditions, and of those the one
+   nearest to the actor.
+2. It keeps that entry point and its idle, and asks for the [clip
+   set](../animation/clip-loading.md#events-that-wait) of the idle.
+3. On arrival the actor plays the kept idle. The conditions are not tested again. The game does test
+   whether another actor holds the place; then the actor does not sit.
+
+Only a new plan of the walk, such as after the target moved, chooses again.
+
+How the actor gets onto the seat:
 
 - An NPC is not moved by hand. It gets a path to the entry point with a radius of 50 units, the
-  marker's heading as the end heading, and 10 degrees allowed. So the movement system turns it
-  while it arrives, at its normal turn speed, 2π radians a second. It has arrived within 50 units
-  of the point.
+  entry point's heading as the end heading, and 10 degrees allowed. The movement system turns it
+  there: a [Path End idle](../ai/path-animations.md#animation-at-the-end-of-a-path) first, and
+  without one the [normal turn](../ai/path-animations.md#the-normal-turn). It has arrived within 50
+  units of the point. The entry clip then starts where the NPC stands. The game [corrects
+  it](../ai/path-animations.md#how-the-clip-moves-the-actor), so that it ends on the seated pose.
+  The place correction is the entry point minus the NPC's place, and the turn correction is the
+  entry point's heading minus the NPC's heading. Without motion data the NPC is put on the entry
+  point just before the idle.
 - The player's movement is stopped, and the player is placed exactly on the entry point with the
-  marker's heading.
+  heading of the entry point.
 - An actor in one furniture state that is already within 50 units on the ground plane is stopped
   and placed on the point.
 
@@ -83,9 +100,42 @@ flowchart TD
     R -- yes --> E{Entry marker goal?}
     E -- no --> Done[Arrived]
     E -- yes --> T{Heading within<br/>the furniture angle?}
-    T -- no --> Turn[Turn toward the marker heading] --> T
+    T -- no --> Turn[Turn toward the entry point's heading] --> T
     T -- yes --> Clip[Play the entry clip]
 ```
+
+Example: a walk ends 40 units to the side of the left entry point of a chair. The clip lasts 1.77 s,
+so the correction runs for 1.67 s. The NPC has slid 6 units after 0.42 s, 20 after 0.83 s, and 40
+after 1.67 s. There is no jump.
+
+### The entry point
+
+The entry point comes from the entry clip, run backwards from the seated pose:
+
+1. The seated pose is the marker's x and y at the height of the furniture's origin, with the
+   marker's heading, placed in the world with the furniture.
+2. The heading at the entry point is the seated heading minus the clip's turn.
+3. The entry point is the seated place minus the clip's travel in that heading. The travel is first
+   multiplied by the actor's scale.
+
+This is done for the idle of each side that the model's entry flags and the `FURN` record allow. The
+point nearest to the actor in 3D wins. The vanilla values for an actor of scale 1:
+
+| Furniture | Entry | Distance from the marker | Heading at the entry point |
+| --- | --- | --- | --- |
+| Chair | front | 63.5 | 180° from the seated heading |
+| Chair | left or right | 52.1 | 90° from it, toward the seat |
+| Jarl's chair | front | 40.0 | 180° from it |
+| Bed | left / right | 74.9 / 77.2 | 90° from it, toward the bed |
+| Bed roll | left / right / front | 53.0 / 50.0 / 114.0 | 90° / 90° / 180° |
+| Rail lean | behind | 48.5 | the marker's |
+| Table lean, and most workbenches | | 0 | the marker's |
+| Sharpening wheel | | 1.3, in front | the marker's |
+
+Example: the marker of `CommonChair01` is at (0, 0, 34) with heading 0, so the seated actor faces
++y. The left clip goes 52.09 forward and turns 90° left. So the left entry point is (−52.09, 0, 0)
+with heading 90°, the right one (52.09, 0, 0) with heading 270°, and the front one (0, 63.51, 0)
+with heading 180°.
 
 ## Sitting down and standing up
 
@@ -132,8 +182,8 @@ player out of first person. A keyword of the furniture record decides how long i
 | A workbench | Never. The normal third-person view is used |
 | A bed that opens the sleep menu | Never |
 
-The player [cannot save](../ui/system-menu.md#which-rows-can-be-chosen) while the furniture camera is
-on. So a player who sits still on a common chair can save.
+The player [cannot save](../ui/system-menu.md#which-rows-can-be-chosen) while the furniture camera
+is on. So a player who sits still on a common chair can save.
 
 ### Getting up
 

@@ -174,8 +174,10 @@ letter: 88 X, 89 Y, 90 Z.
   `GetPathingTargetSpeedAngle` (622), `GetPathingCurrentSpeed` (683), and
   `GetPathingCurrentSpeedAngle` (684). An actor that is not in high process gives no value.
 - Their angles are degrees from 0 to 360, growing clockwise; 360 itself can occur.
-  - 620 about Z is the path's direction where the actor stands minus its heading. Example:
-    facing north with the path going west gives 270, and going east gives 90. About X it is 0;
+  - 620 about Z is, for Path Start, the path's direction where the actor stands minus its heading.
+    Example: facing north with the path going west gives 270, and going east gives 90. For [Path
+    End](../ai/path-animations.md#animation-at-the-end-of-a-path) it is the goal facing minus
+    the direction of the path at its end, or minus the heading at the goal. About X it is 0;
     about Y it is minus the actor's roll.
   - 622 about Z is 0, because the target velocity points straight ahead.
   - 684 about Z is the world heading of the actor's velocity, 0 for north.
@@ -183,9 +185,11 @@ letter: 88 X, 89 Y, 90 Z.
     of 0 gives 270 for 622.
 - `IsMoving` (25) is 1 when `GetMovementDirection` is not 0.
 - `GetMovementSpeed` (623) answers the body's speed in units per second. During an idle check,
-  `GetPathingCurrentSpeed` (683) answers the same.
+  `GetPathingCurrentSpeed` (683) answers the same, except for a Path End check on the way to the
+  goal: there it is the walk or run speed the path asks for.
 - `IsPathing` (704) is 1 while the actor walks to a waypoint. During an idle check,
-  `GetPathingTargetSpeed` (621) is the walk or run speed of the actor's movement type.
+  `GetPathingTargetSpeed` (621) is the walk or run speed of the actor's movement type for Path
+  Start, and 0 for Path End.
 - `GetHeadingAngle` (99) is the angle from the run-on's heading to the direction of the
   parameter reference, from −180 to 180.
 - `GetWithinDistance` (639) takes the distance as a float in parameter 2. It is 1 when the

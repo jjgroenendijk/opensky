@@ -9,7 +9,8 @@ tags: [engine, animation, actor, ai, dialogue]
 
 The [head](head-tracking.md) follows a look target by itself. The body turns too, but only once the
 target is [out of the head's reach](head-tracking.md#the-reach-of-the-head). It starts to turn above
-95 degrees and stops within 5 degrees of the target.
+95 degrees and stops within 5 degrees of the target. The turn itself is a [turn on the
+spot](../ai/path-animations.md#turns-on-the-spot).
 
 ## When the body does not turn
 
