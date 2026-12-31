@@ -136,12 +136,10 @@ fires holds the whole opening at stage 130.
 
 Each update the actor looks at the target and equips the shout. It is ready when:
 
-- without Just Headtrack, the actor turns its body and faces the target within
-  `fAIShoutToleranceDegrees` (5°);
+- without Just Headtrack, the actor turns its body and [faces the
+  target](#facing-the-target-of-a-shout-package);
 - with Just Headtrack, the body does not turn and the actor does not go to the location; the head
-  turns to the target, and the actor is ready at once. An aim time rises by the frame time while
-  the head's yaw and pitch to the target are both within 5°, falls (to no less than 0) outside,
-  and stops at `fAIShoutMinAimSeconds` (2 s), but nothing reads it;
+  turns to the target, and the actor is ready at once, wherever the head points;
 - without Just Headtrack, a sitting or sleeping actor first gets up, and does nothing else on
   that update, before it travels or turns. With Just Headtrack it stays seated;
 - with Hold When Blocked, no other actor blocks the shout. An actor blocks when it is nearer to
@@ -158,6 +156,28 @@ the cast's target is the shouter. `dunCGAlduinAShoutWhilePerchedPkg` works this 
 breathes fire from the perch along his casting node, as [his clip](#a-breath-from-a-perch) turns
 it.
 
+#### Facing the target of a Shout package
+
+Without Just Headtrack, the test depends on the weapon in the right hand:
+
+| Right hand | Angles | Limit |
+| --- | --- | --- |
+| Bow, crossbow, or staff | Yaw and pitch, from the `Weapon` node to the target's aim point, or from the feet without that node | Half of `fAIShoutToleranceDegrees` (5°) each, so 2.5° |
+| Anything else, or nothing | Yaw only, from the actor's position to the target's position | 35°, or 70° when the target is a dead actor |
+
+The 35° and 70° are built in. The yaw is measured from the heading of the body, and the pitch from
+its pitch. A failed test keeps the actor waiting and turning, without a time limit. Example: a
+target 20° to the side is ready for an actor with a sword, but not for one with a bow.
+
+The package asks for the turn on each update until the step ends, also after the shout has started.
+Losing the angle then does not stop the shout. The yaw turns with the actor's normal limits and ends
+within 1°. The pitch goes all the way in one update. It is measured from 0.75 times the actor's
+height above its feet and held to 90° up and down; the pitch of a flying actor goes to 0. The weapon
+is not drawn. While a graph sets `bAimActive`, the pitch and the yaw correction come from the
+graph's own aim.
+
+#### Casting
+
 Once ready, and when the voice is free, the actor casts the shout with the target as the
 cast's target. What the target does depends on the spell's delivery:
 
@@ -170,10 +190,19 @@ cast's target. What the target does depends on the spell's delivery:
 
 When the voice is already busy at that moment, the procedure stops that cast and ends without a
 shout. A refused start is tried again on the next update. The procedure then waits for the spell
-to fire and the voice to be free, and is done. When the voice goes idle for 4 s without the spell
-firing, the procedure starts again from its first step. The 4 s is built into the game, not a
-setting. A scene that runs a Sit and then a Shout package waits until the actor sits fully
-on the asked seat.
+to fire and the voice to be free, and is done. A scene that runs a Sit and then a Shout package
+waits until the actor sits fully on the asked seat.
+
+A retry clock starts at 0 with the request. Above `fAIShoutRetryDelaySeconds` (4 s, a built-in value
+no plugin sets) without the spell firing, the procedure starts again from its first step:
+
+- While the voice is busy, the clock rises only with Just Headtrack and a head node, and stops at
+  `fAIShoutMinAimSeconds` (2 s).
+- While the voice is free, the clock rises.
+
+So the wait after a lost shout is 4 s minus the busy time, which counts for at most 2 s. Example: a
+shout with Just Headtrack hangs for 3 s and is lost. The next try comes 2 s later. Without Just
+Headtrack it comes 4 s later.
 
 The cast start itself does not test if the actor sits. A dragon's graph sends `BeginCastVoice` only
 while `bWantCastVoice` is true and `IsShouting` and `IsBusy` are false.

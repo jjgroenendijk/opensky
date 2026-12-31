@@ -43,7 +43,7 @@ Each face moves toward one goal. The goal is the first rule that fits:
 
 | Emotion or mood | Line target | Mood target | `Mood` value |
 | --- | --- | --- | --- |
-| Neutral | nothing | nothing | 0 |
+| Neutral | nothing | `MoodNeutral` | 0 |
 | Anger | `DialogueAnger` | `MoodAnger` | 1 |
 | Fear | `DialogueFear` | `MoodFear` | 2 |
 | Happy | `DialogueHappy` | `MoodHappy` | 3 |
@@ -53,7 +53,7 @@ Each face moves toward one goal. The goal is the first rule that fits:
 | Disgust | `DialogueDisgusted` | `MoodDisgusted` | 7 |
 
 The target names were read from `malehead.tri` on the install. It has no `MoodNeutral` shape, so
-a neutral mood shows nothing. The `Mood` order is the order of the `Mood*` slots in the
+a neutral mood moves nothing, but it still picks the [eye movement](#eye-movement). The `Mood` order is the order of the `Mood*` slots in the
 `SetExpressionOverride` list (<https://ck.uesp.net/wiki/SetExpressionOverride_-_Actor>).
 
 A line's emotion does not end with the line. It ends when the actor's next line sets another one, or
@@ -122,24 +122,58 @@ crowd does not blink together. The wiki gives these four settings their meaning 
 
 ### Eye movement
 
-The eyes drift to a new point every `fAIHeadTrackPickNewOffsetTimer` seconds (2). The point is
-random inside the range of the emotion the face shows:
+The eyes of a face drift to a new random point now and then. The drift runs for a loaded head that
+is not hidden and has the expression shapes, and not while the face is held with its eyes shut, as
+on a dead actor. The player's eyes always drift. The eyes of an NPC drift only while it has a [head
+tracking target](../animation/head-tracking.md) at this moment; a point on its path does not count.
 
-| Emotion | Settings |
-| --- | --- |
-| Anger | `fEyeHeadingMinOffsetEmotionAngry`, `...Max...`, `fEyePitchMinOffsetEmotionAngry`, `...Max...` |
-| Fear | the same, ending in `Fear` |
-| Happy | the same, ending in `Happy` |
-| Sad | the same, ending in `Sad` |
-| Any other, or none | the same, ending in `Neutral` |
+Each face has a timer that counts down. At 0 or less, the face rolls a new offset. The strongest
+expression of the face picks the row below; on a tie, the first one in the order `Dialogue*`,
+`Mood*`, `Combat*` wins.
 
-Vanilla heading ranges are about -0.05 to 0.1, and pitch ranges are smaller; a sad face looks
-down. `fEyePitchMaxOffsetEmotionSad`, `fEyePitchMinOffsetEmotionAngry`, and
-`fEyePitchMinOffsetEmotionHappy` are not in `Skyrim.esm` and keep the wiki values.
+| Strongest expression | Chance to look straight | Next roll after that | Next roll after another offset | Ranges |
+| --- | --- | --- | --- | --- |
+| None, `DialogueAnger`, `MoodAnger` | 30 % | 2 to 3 s | 0.5 to 1.5 s | `Angry` |
+| `MoodNeutral` | 30 % | 3 to 4 s | 0.5 to 1.5 s | `Neutral` |
+| `DialogueHappy`, `DialogueSurprise`, `MoodHappy` | 30 % | 3 to 4 s | 0.5 to 1.5 s | `Happy` |
+| `DialogueSad`, `MoodSad` | 30 % | 2 to 3 s | 2 to 3 s | `Sad` |
+| `DialogueFear`, `MoodFear` | 50 % | 0.5 to 1.5 s | 0.5 to 1.5 s | `Fear`, pitch always 0 |
+| Any other | | no new roll; the last offset stays | | |
 
-The drift drives the `LookLeft`, `LookRight`, `LookUp`, and `LookDown` targets of the
-expression TRI. A full weight is a turn of `fTrackEyeXY` (28 degrees) to the side or
-`fTrackEyeZ` (20 degrees) up or down. Positive heading looks left and positive pitch looks up.
+So a silent calm NPC uses the neutral ranges, because it shows `MoodNeutral`. While it speaks a
+neutral line it shows no expression, and it uses the angry ranges.
 
-Source for every value: the Creation Kit wiki page "Category:Settings"
-(<https://ck.uesp.net/wiki/Category:Settings>), read again from `Skyrim.esm`.
+The ranges are game settings such as `fEyeHeadingMinOffsetEmotionAngry`, in radians. Each axis is an
+even random value between its two ends:
+
+| Ranges | Heading | Pitch |
+| --- | --- | --- |
+| `Angry` | -0.05 to 0.05 | -0.05 to 0.1 |
+| `Neutral` | -0.05 to 0.1 | -0.025 to 0.1 |
+| `Happy` | -0.05 to 0.1 | -0.05 to 0.1 |
+| `Sad` | -0.05 to 0.1 | -0.05 to -0.015 |
+| `Fear` | -0.05 to 0.1 | not used |
+
+`fEyePitchMinOffsetEmotionAngry`, `fEyePitchMinOffsetEmotionHappy`, and
+`fEyePitchMaxOffsetEmotionSad` (-0.05 each) are not in `Skyrim.esm`; these are built-in values. The
+game never uses `fEyePitchMinOffsetEmotionFear` and `fEyePitchMaxOffsetEmotionFear`.
+
+Each update moves each axis of the eye toward the offset by at most `fTrackSpeed` (5 radians per
+second) times the frame time. The eye is held to `fTrackEyeXY` (28 degrees) to each side and
+`fTrackEyeZ` (20 degrees) up and down. The weight of a shape is the angle divided by that limit:
+
+- a heading of 0 or more drives `LookRight`, a negative one `LookLeft`;
+- a pitch of 0 or more drives `LookUp`, a negative one `LookDown`;
+- the opposite shape gets 0.
+
+The drift writes over these four weights of a lip track, a script, and an automatic expression.
+Turning the eye bones through the behaviour graph is separate, and both show together.
+
+Example: at 60 frames a second a step is 5 / 60 = 0.083. A new offset of 0.1 heading and -0.02 pitch
+takes two frames to reach. Then `LookRight` is 0.1 / 0.489 = 0.20 and `LookDown` is 0.02 / 0.349 =
+0.06.
+
+A new face starts with its eyes straight, its offset 0, and its timer 0. When an NPC loses its
+target, the drift stops: the weights, the offset, and the timer keep their values, and go on from
+there with the next target. A lip track or a script that moves these shapes meanwhile takes them
+over at once. A blink does not.

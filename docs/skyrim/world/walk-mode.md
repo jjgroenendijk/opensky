@@ -133,8 +133,11 @@ breathing, and death let it finish. It is cut off only when the player's object 
     cell water is not damaging. A water ripple of size 0.01 starts at the same point.
   - Example: an NPC whose bound radius is 60 jumps off a dock and enters the water falling at
     350 units a second, 5 Havok units a second. It plays `CWaterHumanoid` at volume
-    `0.1^3 = 0.001` and `CWaterLarge`, with two particles at scale 1. Wading in slowly
+    `0.1^3 = 0.001` and `CWaterLarge`, with a particle at its feet at scale 1. Wading in slowly
     plays nothing, because the actor is not in the air.
+  - Both particles start in one update and [share one
+    model](../physics/impulses.md#shared-splash-models), so only the one at the feet shows when both
+    may show.
 - In damaging water, an actor loses the water type's damage value x the frame seconds of health each
   frame. Any wetness of 1 % of its height or more counts, and water walking stops it. The player and
   NPCs alike lose it, scaled by the difficulty: the damage taken by the player, or the damage dealt

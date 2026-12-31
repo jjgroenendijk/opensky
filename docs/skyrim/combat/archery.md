@@ -50,8 +50,9 @@ Every name comes from the behavior census over the install. Each is declared by 
 | `bowDrawStart` | The draw clip's own mark, fired back after `bowAttackStart` |
 
 The game never writes `bBowDrawn`: only the Dawnguard idle `CrossbowReleaseDuringReload` reads it,
-as a condition. `bowZoom` and `bAimActive` are not written either: no graph on the install reads
-them. `bowZoomAmt` is written in each frame: `1hm_behavior.hkx` uses it as the weight of the zoom
+as a condition. `bowZoom` is not written either, and no graph on the install reads it. The game does
+not write `bAimActive`, but it reads it: the aim parts of `1hm_behavior.hkx` and `magicbehavior.hkx`
+set it, and while it is true the game takes the aim pitch from the graph. `bowZoomAmt` is written in each frame: `1hm_behavior.hkx` uses it as the weight of the zoom
 layer ([field of view](../camera/field-of-view.md#the-bow-zoom)).
 
 The crossbow release clips carry `bowZoomStop` right after `arrowRelease`. It ends the bow zoom

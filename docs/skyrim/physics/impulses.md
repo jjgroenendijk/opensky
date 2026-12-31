@@ -151,6 +151,7 @@ water.
   `fSplashSoundHeavy` (35) plays `CWaterLarge` at scale `fSplashScale1` (1), over
   `...Medium` (20) `CWaterMedium` at `fSplashScale2` (0.75), and over `...Light` (5)
   `CWaterSmall` at `fSplashScale3` (0.4). A lighter body splashes in silence.
+- At most three of these particles show at once ([shared splash models](#shared-splash-models)).
 - Two splashes of loose bodies or dead bodies keep `fSplashSoundTimer` (0.25) seconds apart. The
   timer and `fSplashSoundOutMult` do not apply to living actors.
 - A living actor splashes by its own rule ([walk mode, other water
@@ -166,3 +167,29 @@ water.
   `fWaterKnockdownSizeSmall` (0.6), `...Normal` (0.75), `...Large` (1.25), or
   `...VeryLarge` (1.5), by the RACE `DATA` size. The fastest vanilla water type,
   `RiverWaterFlowSE`, flows at about 2.8, so nothing in the unmodded game passes.
+
+### Shared splash models
+
+The game prepares three objects of the model `sSplashParticles` names, `Effects\waterSplash.nif`. The
+splashes of actors, loose bodies, dead bodies, and [cone
+projectiles](../magic/spell-delivery.md) use only these. An impact record with the same model uses
+them too, such as the vanilla `PHYWaterSplashImpact` of an arrow that hits water.
+
+- An effect takes the first free object. When all three are in use, its particle does not show, also
+  not later. Its sound, ripple, and decal still come.
+- A splash holds its object for 1.0 s. An impact holds it for its effect duration, or else for the
+  longest animation of the model, at least 0.1 s.
+- Two effects that start in the same update take the same object. The later one places it, so only
+  that one shows. An actor's fall starts two splashes at once, and only the one at the feet shows.
+- An effect that ends takes its object out of the scene, also when another effect shares it. So an
+  impact that shares an object with a splash disappears after 1.0 s.
+- The splash of an explosion, and an impact with any other model, has no such limit.
+
+Six more settings name a model the game prepares in the same way, for impacts that use that file:
+`sBloodParticleDefault`, `sBloodParticleMeleeDefault`, `sDismemberParticleDefault`,
+`sDismemberRobotParticleDefault`, `sImpactParticleWoodDefault`, and `sImpactParticleMetalDefault`.
+They name no file in the unmodded game. The path is compared whole. Letter case, the kind of slash,
+and anything up to `meshes\` do not count.
+
+Example: five barrels fall into a lake within half a second, each in its own update. Three show a
+splash. All five make their sound and ripple.

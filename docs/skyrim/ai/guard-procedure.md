@@ -46,7 +46,7 @@ warns by the [aggro radius](aggro-radius.md) rules, with these distances:
   (`Unequip`), unless its package has the weapon drawn flag. It then picks its package again and
   searches again. Both event names were read from the human graph of the install.
 - `fAITrespassWarningTimer` belongs only to trespass in a home. `iGuardWarnings` (2) is in
-  `Skyrim.esm`, but the game never reads it.
+  `Skyrim.esm`, but only code that never runs reads it.
 - When the guard warn list (`GWOR`) gives a valid package, that package runs in place of the
   warning. The intruder is its threat, and the area's reference its guarded place.
 
