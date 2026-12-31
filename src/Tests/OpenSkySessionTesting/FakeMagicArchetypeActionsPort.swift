@@ -17,8 +17,8 @@ nonisolated public final class FakeMagicArchetypeActionsPort: MagicArchetypeActi
     public var isGrabbedResult = false
     public var isHeldUprightCalls: [ReferenceKey] = []
     public var isHeldUprightResult = false
-    public var isInvisibleCalls: [ReferenceKey] = []
-    public var isInvisibleResult = false
+    public var invisibilityEffectsCalls: [ReferenceKey] = []
+    public var invisibilityEffectsResult: [UInt64: Bool] = [:]
     public var breakConcealmentCalls: [ReferenceKey] = []
     public var breakConcealmentResult = 0
     public var endCalmCalls: [ReferenceKey] = []
@@ -56,9 +56,9 @@ nonisolated extension FakeMagicArchetypeActionsPort {
         return isHeldUprightResult
     }
 
-    public func isInvisible(_ key: ReferenceKey) -> Bool {
-        isInvisibleCalls.append(key)
-        return isInvisibleResult
+    public func invisibilityEffects(on key: ReferenceKey) -> [UInt64: Bool] {
+        invisibilityEffectsCalls.append(key)
+        return invisibilityEffectsResult
     }
 
     @discardableResult

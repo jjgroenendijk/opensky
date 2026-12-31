@@ -86,20 +86,6 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
 
         public init() {}
 
-        /// The strength an Invisibility effect gives; nil when it bends nothing. `maximum` is
-        /// `fInvisibilityMaxRefraction`.
-        public static func refraction(invisibility: Float, maximum: Float) -> Float? {
-            guard invisibility > 0 else { return nil }
-            let shown = 1 - simd_clamp(invisibility, 0, 100) / 100
-            let strength = leastRefraction + (maximum - leastRefraction) * shown
-            return strength > 0 ? min(strength, 1) : nil
-        }
-
-        /// `fInvisibilityMaxRefraction` in `Skyrim.esm`.
-        public static let vanillaMaximumRefraction: Float = 0.5
-        /// A game setting's built-in value that no vanilla plugin sets.
-        private static let leastRefraction: Float = 0.01
-
         var alpha: Float {
             (1 - 0.01 * simd_clamp(invisibility, 0, 100)) * simd_clamp(scriptAlpha ?? 1, 0, 1)
         }

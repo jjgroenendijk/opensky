@@ -278,7 +278,8 @@ public protocol MagicArchetypeActionsPort {
     /// Whether that Grab Actor holds `key` on its feet, because nothing knocks it down.
     func isHeldUpright(_ key: ReferenceKey) -> Bool
     /// Whether an Invisibility effect runs on `key`.
-    func isInvisible(_ key: ReferenceKey) -> Bool
+    /// The sequences of `key`'s Invisibility effects; false while conditions hold one back.
+    func invisibilityEffects(on key: ReferenceKey) -> [UInt64: Bool]
     /// Ends `key`'s Invisibility and Etherealize, because it acted. Returns how many ended.
     @discardableResult func breakConcealment(of key: ReferenceKey) -> Int
     /// Ends every Calm effect on an attacked actor.
