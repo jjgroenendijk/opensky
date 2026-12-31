@@ -72,6 +72,8 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var useWeaponCalls: [(use: WeaponUse, actor: ReferenceKey)] = []
     public var useWeaponResult: WeaponUseProgress?
     public var endWeaponUseCalls: [ReferenceKey] = []
+    public var turnToWarnCalls: [TurnToWarnCall] = []
+    public var turnToWarnResult = false
     public var wouldAttackCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
     public var wouldAttackResult = false
     public var startCombatCalls: [(actor: ReferenceKey, target: ReferenceKey)] = []
@@ -94,6 +96,20 @@ extension FakeCombatLoopRuntimePort {
                 "actor: " + String(describing: actor),
                 "commander: " + String(describing: commander),
                 "isRaised: " + String(describing: isRaised)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct TurnToWarnCall: CustomStringConvertible {
+        public let intruder: ReferenceKey
+        public let key: ReferenceKey
+        public let starts: Bool
+
+        public var description: String {
+            [
+                "intruder: " + String(describing: intruder),
+                "key: " + String(describing: key),
+                "starts: " + String(describing: starts)
             ].joined(separator: ", ")
         }
     }
@@ -273,6 +289,13 @@ nonisolated extension FakeCombatLoopRuntimePort {
 
     public func endWeaponUse(by actor: ReferenceKey) {
         endWeaponUseCalls.append(actor)
+    }
+
+    @discardableResult
+    public
+    func turnToWarn(_ intruder: ReferenceKey, by key: ReferenceKey, starts: Bool) -> Bool {
+        turnToWarnCalls.append(TurnToWarnCall(intruder: intruder, key: key, starts: starts))
+        return turnToWarnResult
     }
 
     public func wouldAttack(_ target: ReferenceKey, observer: ReferenceKey) -> Bool {

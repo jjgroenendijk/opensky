@@ -156,6 +156,12 @@ extension AIWorlds {
         guards.suspects(of: actor, matching: query, among: candidates)
     }
 
+    public func packageActorTurnsToWarn(
+        _ actor: ReferenceKey, intruder: ReferenceKey
+    ) -> Bool {
+        guards.turnsToWarn(intruder, by: actor)
+    }
+
     public func packageActorIsDown(_ actor: ReferenceKey) -> Bool {
         guards.isDown(actor)
     }

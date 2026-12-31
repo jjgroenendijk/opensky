@@ -113,6 +113,22 @@ struct NPCFacingHoldTests {
         }
     }
 
+    /// An actor with a face target of its own asks for no idle.
+    @Test func aFaceTargetTurnsWithoutAnIdle() {
+        var runtime = NPCMovementRuntime()
+        let clips = FakePathClips()
+        clips.endClips = [PathClipFixture.clip("Turn", turn: 1.4)]
+        #expect(!runtime.isTurning(Self.actor))
+        runtime.face(Self.face(90, pace: .faceTarget))
+        runtime.advance(by: 0.1, world: Self.world(clips))
+        #expect(clips.asked.isEmpty)
+        #expect(runtime.isTurning(Self.actor))
+        for _ in 0 ..< 40 {
+            runtime.advance(by: 0.1, world: Self.world(clips))
+        }
+        #expect(!runtime.isTurning(Self.actor))
+    }
+
     /// A clip that travels moves the actor over the ground.
     @Test func aClipThatTravelsMovesTheActor() {
         var runtime = NPCMovementRuntime()

@@ -214,9 +214,10 @@ extension AIPackageActsAdapter.Speech {
         return .lasts(seconds: Float(SocialLimits.dialogueActivateAnswerSeconds))
     }
 
-    /// The guard draws its weapon and holds its head on the intruder.
+    /// The guard draws its weapon, turns to the intruder, and holds its head on the intruder.
     func threaten(_ intruder: ReferenceKey, from guardKey: ReferenceKey) -> PackageActionResult {
         _ = game.actorGraphWorld.graphs.raise(AIPackageActsAdapter.drawWeaponEvent, on: guardKey)
+        game.combat.loop?.turnToWarn(intruder, by: guardKey, starts: true)
         return watch(intruder, from: guardKey)
     }
 

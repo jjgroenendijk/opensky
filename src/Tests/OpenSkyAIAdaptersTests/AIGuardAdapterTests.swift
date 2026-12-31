@@ -84,6 +84,16 @@ struct AIGuardAdapterTests {
         #expect(suspects(nil, center: Self.bandit) == [.player])
     }
 
+    @Test func aGuardTurnsThroughTheCombatLoop() {
+        loop.turnToWarnResult = false
+        #expect(!adapter.worlds.packageActorTurnsToWarn(Self.guardKey, intruder: Self.bandit))
+        #expect(loop.turnToWarnCalls.map(\.starts) == [false])
+        _ = adapter.worlds.packageAction(.threaten(Self.bandit), actor: Self.guardKey)
+        #expect(loop.turnToWarnCalls.map(\.starts) == [false, true])
+        host.fakeCombat.loop = nil
+        #expect(adapter.worlds.packageActorTurnsToWarn(Self.guardKey, intruder: Self.bandit))
+    }
+
     @Test func aBaseIsMatchedAlsoThroughNestedLists() {
         #expect(suspects(1, 0x601) == [Self.bandit])
         #expect(suspects(1, Self.list) == [Self.bandit])

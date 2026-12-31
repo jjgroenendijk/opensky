@@ -118,6 +118,10 @@ extension CellStreamerPort {
         actors.turnActor(actor, toHeading: heading, within: tolerance, pace: pace)
     }
 
+    public func isActorTurning(_ actor: ReferenceKey) -> Bool {
+        actors.isActorTurning(actor)
+    }
+
     public func isActorWalking(_ actor: ReferenceKey) -> Bool {
         actors.isActorWalking(actor)
     }

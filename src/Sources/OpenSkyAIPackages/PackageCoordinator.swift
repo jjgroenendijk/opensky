@@ -40,6 +40,9 @@ public protocol PackageWorld: AnyObject {
         of actor: ReferenceKey, matching query: GuardSuspectQuery,
         among candidates: [GuardCandidate]
     ) -> [GuardSuspect]
+    /// Turns a guard to the intruder it warns, and tells whether it faces it closely enough
+    /// for its line.
+    func packageActorTurnsToWarn(_ actor: ReferenceKey, intruder: ReferenceKey) -> Bool
     /// Whether the actor is dead, knocked down, paralysed, or unconscious.
     func packageActorIsDown(_ actor: ReferenceKey) -> Bool
     /// What a guard knows of its intruder.

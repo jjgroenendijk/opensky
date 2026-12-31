@@ -58,6 +58,7 @@ struct CellStreamerNPCMovementTests {
             pace: .plain
         ))
         #expect(abs(first) > tolerance)
+        #expect(streamer.actors.isActorTurning(Self.actor))
         var remaining = first
         for _ in 0 ..< 600 where abs(remaining) > tolerance {
             streamer.actors.advanceNPCMovement(frameTime: 1.0 / 60)

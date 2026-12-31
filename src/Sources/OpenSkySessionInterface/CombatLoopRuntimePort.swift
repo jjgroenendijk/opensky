@@ -80,6 +80,10 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     /// One attack of a UseWeapon package outside a fight, asked for until it counts.
     func useWeapon(_ use: WeaponUse, by actor: ReferenceKey) -> WeaponUseProgress
     func endWeaponUse(by actor: ReferenceKey)
+    /// Turns the guard `key` to the `intruder` it warns, and tells whether it faces it
+    /// closely enough to say its line. `starts` is true for the first turn.
+    @discardableResult
+    func turnToWarn(_ intruder: ReferenceKey, by key: ReferenceKey, starts: Bool) -> Bool
     /// The reaction test of the aggro radius: whether `observer` regards `target` as
     /// someone it may attack.
     func wouldAttack(_ target: ReferenceKey, observer: ReferenceKey) -> Bool

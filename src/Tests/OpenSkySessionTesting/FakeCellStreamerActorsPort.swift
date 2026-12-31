@@ -80,6 +80,8 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var raiseFallenActorCalls: [ReferenceKey] = []
     public var turnActorCalls: [TurnActorCall] = []
     public var turnActorResult: Float?
+    public var isActorTurningCalls: [ReferenceKey] = []
+    public var isActorTurningResult = false
     public var isActorWalkingCalls: [ReferenceKey] = []
     public var isActorWalkingResult = false
     public var npcPathAheadCalls: [ReferenceKey] = []

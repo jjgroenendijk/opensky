@@ -1,10 +1,12 @@
 // The combat world moves actors, drives their graphs, and plays impacts through its ports.
 
+import Foundation
 import OpenSkyBehavior
 import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyPhysics
 @testable import OpenSkyPlayer
@@ -285,5 +287,36 @@ struct CombatMotionTests {
     @Test func withoutFootstepRecordsThereIsNoImpact() {
         #expect(adapter.impact(dataSet: FormID(0x10), material: nil) == nil)
         #expect(adapter.impact(dataSetEditorID: "WPNBlade1HandImpactSet", material: nil) == nil)
+    }
+}
+
+extension CombatMotionTests {
+    /// A later turn of a warning waits for the one that runs; an aim does not.
+    @Test func aWarningTurnsByTheRaceAndAnAimWithinOneDegree() throws {
+        let actors = host.fakeStreamer.actors
+        host.fakeEffectsWorld.raceResult = try Self.race(angularTolerance: 45)
+        adapter.movement.turnActor(Self.foe, toHeading: 1, as: .warningStart)
+        adapter.movement.turnActor(Self.foe, toHeading: 1, as: .warning)
+        actors.isActorTurningResult = true
+        adapter.movement.turnActor(Self.foe, toHeading: 1, as: .warning)
+        adapter.movement.turnActor(Self.foe, toHeading: 1, as: .aimedWeapon)
+        #expect(actors.turnActorCalls.map(\.pace) == [.package, .package, .faceTarget])
+        let degrees = actors.turnActorCalls.map { ($0.tolerance * 180 / .pi).rounded() }
+        #expect(degrees == [5, 45, 1])
+        host.fakeHeadTracking.holdsBodyResult = true
+        adapter.movement.turnActor(Self.foe, toHeading: 1, as: .aimedWeapon)
+        #expect(actors.turnActorCalls.count == 3)
+    }
+
+    private static func race(angularTolerance: Float) throws -> Race {
+        var data = Data(count: 120)
+        data.appendFloat32(angularTolerance)
+        data.append(Data(count: 40))
+        return try Race(
+            record: ESMFixture.parseRecord(ESMFixture.record(
+                "RACE", formID: 0x10, data: ESMFixture.field("DATA", data)
+            )),
+            localized: false
+        )
     }
 }

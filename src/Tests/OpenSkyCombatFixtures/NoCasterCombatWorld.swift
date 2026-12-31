@@ -17,6 +17,14 @@ public protocol NoCasterCombatWorld: StillCombatWorld {}
 public protocol StillCombatWorld: CombatLoopWorld, NoSurfaceWorld {}
 
 extension StillCombatWorld {
+    public func turnCombatActor(
+        _ actor: CombatActorObservation, toward point: SIMD3<Float>, as _: CombatTurn
+    ) {
+        turnCombatActor(actor.key, toward: point)
+    }
+}
+
+extension StillCombatWorld {
     public func combatSideRunSpeeds(of _: ReferenceKey) -> CombatSideSpeeds? {
         nil
     }

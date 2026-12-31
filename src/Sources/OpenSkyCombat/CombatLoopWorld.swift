@@ -225,6 +225,10 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
     func combatWalkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds?
     /// Turns `key` in place towards `point`, such as to aim a shout.
     func turnCombatActor(_ key: ReferenceKey, toward point: SIMD3<Float>)
+    /// Turns `actor` in place towards `point` outside a fight.
+    func turnCombatActor(
+        _ actor: CombatActorObservation, toward point: SIMD3<Float>, as turn: CombatTurn
+    )
     /// Holds `key`'s head on the `target` it warns, or with `seconds` lets go after them:
     /// the target then gives way to any other look target.
     func lookCombatActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?)

@@ -129,12 +129,7 @@ public final class AIWorlds {
     public func hasClearLine(
         from observer: ReferenceKey, toBodyOf target: ReferenceKey
     ) -> Bool {
-        guard let eye = bodyPoints(of: observer)?.eye, let body = bodyPoints(of: target) else {
-            return false
-        }
-        return [body.eye, body.upper, body.middle, body.lower].contains {
-            perceptionHasLineOfSight(from: eye, to: $0)
-        }
+        perceptionSense.hasClearLine(from: observer, toBodyOf: target)
     }
 
     public func combatAimPoint(
