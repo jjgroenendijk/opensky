@@ -73,7 +73,7 @@ struct ActorGraphRealDataTests {
             ("DogRace", "actors\\canine\\behaviors\\dogbehavior.hkx")
         ] {
             let model = try #require(
-                races.values.first { $0.editorID == race }?.details.behaviorGraphs.male
+                races.first { $0.editorID == race }?.details.behaviorGraphs.male
             )
             let path = try BehaviorProjectAsset.rootBehaviorPath(
                 fileSystem: files, projectPath: ActorGraphCore.projectPath(modelPath: model.path)
