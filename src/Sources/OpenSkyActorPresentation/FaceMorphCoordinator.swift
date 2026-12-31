@@ -15,11 +15,18 @@ public protocol FaceMorphWorld: AnyObject {
     var faceMorphPlaybacks: [FaceMorphPlayback] { get }
     /// The fear, combat, and mood state the face of `actor` shows.
     func faceMood(of actor: FormID) -> FaceMoodInput
+    /// Whether the eyes of `actor` move on their own now: the player's always do, an NPC's
+    /// while its head has a target.
+    func eyesDrift(on actor: FormID) -> Bool
 }
 
 extension FaceMorphWorld {
     public func faceMood(of _: FormID) -> FaceMoodInput {
         .calm
+    }
+
+    public func eyesDrift(on _: FormID) -> Bool {
+        true
     }
 }
 
@@ -40,6 +47,7 @@ public final class FaceMorphCoordinator {
         var blinkStart: Float?
         /// The expression weights on screen, easing toward the goal.
         var shown: [String: Float] = [:]
+        var eyes = EyeDrift()
     }
 
     weak let world: (any FaceMorphWorld)?
@@ -49,6 +57,11 @@ public final class FaceMorphCoordinator {
     public var eyeMovementEnabled = true
     /// A number in 0 ..< 1 for blink gaps. A test fixes it.
     var random: () -> Float = { [stream = RandomStream(seed: 0x4641_4345)] in
+        stream.float(in: 0 ..< 1)
+    }
+
+    /// The same for the eyes, which a blink gap must not shift.
+    var eyeRandom: () -> Float = { [stream = RandomStream(seed: 0x4559_4553)] in
         stream.float(in: 0 ..< 1)
     }
 
@@ -186,18 +199,15 @@ public final class FaceMorphCoordinator {
     private func advance(_ playback: FaceMorphPlayback, now: Float, elapsed: Float) {
         let actor = playback.actor
         var face = faces[actor] ?? FaceState(nextBlink: now + blinkDelay())
-        let held = emotions[actor]
         let mood = world?.faceMood(of: actor) ?? .calm
         let goal = dialogueExpressionsEnabled
             ? FacialMoodRules.goal(mood, speaking: speaking(actor, mood: mood)) : [:]
         let step = FacialMoodRules.rate(toward: goal) * elapsed
         face.shown = FacialExpressionCore.ease(face.shown, toward: goal, step: step)
-        let eyes = eyeMovementEnabled ? FacialExpressionCore.eyeWeights(
-            eyeOffset(of: actor, held: held, now: now), settings: settings
-        ) : [:]
         let blink = automaticBlinkingEnabled ? blinkClosure(of: &face, now: now) : 0
         playback.setExpressionWeights(
-            FacialExpressionCore.weights(emotion: face.shown, eyes: eyes, blink: blink)
+            FacialExpressionCore.weights(emotion: face.shown, blink: blink),
+            eyes: eyeShapes(of: &face, on: actor, elapsed: elapsed)
         )
         faces[actor] = face
     }
@@ -220,13 +230,16 @@ public final class FaceMorphCoordinator {
         return FacialExpressionCore.blinkClosure(elapsed: elapsed, settings: settings)
     }
 
-    private func eyeOffset(of actor: FormID, held: HeldEmotion?, now: Float) -> HeadLook {
-        let interval = settings.eyePickNewOffset
-        let spread = Float(actor.rawValue % 1000) / 1000 * max(interval, 0)
-        return FacialExpressionCore.eyeOffset(
-            at: now + spread, seed: actor.rawValue,
-            range: settings.eyeRange(for: held?.emotion), interval: interval
+    /// Eyes without a target stand still with their offset and timer, and go on from there.
+    private func eyeShapes(
+        of face: inout FaceState, on actor: FormID, elapsed: Float
+    ) -> FaceEyeShapes {
+        guard eyeMovementEnabled else { return .free }
+        guard world?.eyesDrift(on: actor) == true else { return .held }
+        face.eyes.advance(
+            elapsed, showing: face.shown, settings: settings, random: eyeRandom
         )
+        return .driven(face.eyes.weights(settings: settings))
     }
 }
 

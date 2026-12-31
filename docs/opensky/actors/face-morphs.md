@@ -67,9 +67,9 @@ OpenSky follows the speaking rules on the Skyrim page, and `openskycli game stat
 speaker's value under `emotions`. After the line, OpenSky lowers the value once per frame. The entry
 stays until the next line or the end of the conversation.
 
-OpenSky reads the eye offsets as radians: 0.1 radians is about 6 degrees, a small but
-visible drift. Read as degrees they would not show. The pick timer, the sign, and the scale by
-`fTrackEyeXY` and `fTrackEyeZ` are OpenSky's reading, not observed in the game.
+The [eye drift](../../skyrim/actors/face-morphs.md#eye-movement) is a layer over all others: it
+replaces the four `Look*` weights instead of adding to them. An NPC whose head has no target keeps
+the last weights until its lip track moves one of them.
 
 The automatic weights are uploaded only when they change, so a still face costs nothing.
 

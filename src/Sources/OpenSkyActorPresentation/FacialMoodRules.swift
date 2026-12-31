@@ -47,7 +47,7 @@ nonisolated public struct FaceEmotion: Equatable, Sendable {
 
 nonisolated public enum FacialMoodRules {
     /// `Mood*` targets in `Mood` actor value order. The head TRI has no `MoodNeutral`
-    /// shape, so a neutral mood shows nothing.
+    /// shape, so a neutral mood only picks how the eyes move.
     public static let moodTargets = [
         "MoodNeutral", "MoodAnger", "MoodFear", "MoodHappy", "MoodSad", "MoodSurprise",
         "MoodPuzzled", "MoodDisgusted"
@@ -70,7 +70,7 @@ nonisolated public enum FacialMoodRules {
                 ? FacialExpressionCore.moodWeights(speaking.emotion, value: speaking.value)
                 : FacialExpressionCore.emotionWeights(speaking.emotion, value: speaking.value)
         }
-        guard input.mood > 0, moodTargets.indices.contains(input.mood) else { return [:] }
+        guard moodTargets.indices.contains(input.mood) else { return [:] }
         return [moodTargets[input.mood]: restingMoodWeight]
     }
 

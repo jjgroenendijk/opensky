@@ -66,6 +66,7 @@ public final class HeadTrackingCoordinator {
     public var isEnabled = true {
         didSet {
             guard !isEnabled else { return }
+            lookingActors = []
             for subject in world?.headTrackingSubjects ?? [] {
                 world?.steerHead(of: subject.key, toward: nil)
             }
@@ -76,6 +77,8 @@ public final class HeadTrackingCoordinator {
     /// Actors whose clip sent `HeadTrackingOff`: they look ahead until `HeadTrackingOn`.
     public private(set) var heldForward: Set<ReferenceKey> = []
     private(set) var clock: Float = 0
+    /// The actors whose head had a target at the last tick.
+    private var lookingActors: Set<ReferenceKey> = []
     /// Where each actor stood at the last tick, which gives its real speed.
     private var lastFeet: [ReferenceKey: SIMD3<Float>] = [:]
     private var endedTalks: Set<ReferenceKey> = []
@@ -158,6 +161,10 @@ public final class HeadTrackingCoordinator {
             && world?.isLookOutOfReach(of: actor) == true
     }
 
+    public func hasLookTarget(_ actor: ReferenceKey) -> Bool {
+        lookingActors.contains(actor)
+    }
+
     public func talksWithPlayer(_ actor: ReferenceKey) -> Bool {
         slots[actor]?.target(in: .dialogue) == .player
     }
@@ -187,6 +194,7 @@ public final class HeadTrackingCoordinator {
         lastFeet = lastFeet.filter { present.contains($0.key) }
         sceneFacings = sceneFacings.filter { present.contains($0.key) }
         turningBodies.formIntersection(present)
+        lookingActors.formIntersection(present)
         pathedBodies.formIntersection(present)
     }
 
@@ -207,6 +215,7 @@ public final class HeadTrackingCoordinator {
         }
         guard !subject.look.isOff, !heldForward.contains(key) else {
             slots[key] = state
+            lookingActors.remove(key)
             world.steerHead(of: key, toward: nil)
             stepBody(of: subject, at: nil, in: world)
             return
@@ -215,6 +224,11 @@ public final class HeadTrackingCoordinator {
         slots[key] = state
         let target = settings.ini.isDisabled ? nil : chosen.flatMap { target in
             target == key || world.isDoor(target) ? nil : target
+        }
+        if target == nil {
+            lookingActors.remove(key)
+        } else {
+            lookingActors.insert(key)
         }
         if subject.usesGraph {
             let point = target.flatMap(world.headPosition(of:)).map { glancing($0, by: subject) }

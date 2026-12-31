@@ -1,6 +1,6 @@
-// The automatic face: a dialogue emotion held on the speaker's face, blinking, and eye
-// drift. Target names are the expression TRI's own (`DialogueAnger`, `BlinkLeft`,
-// `LookLeft`, ...), read from the head TRI on the install. See docs/skyrim/actors/face-morphs.md.
+// The automatic face: a dialogue emotion held on the speaker's face, and blinking.
+// Target names are the expression TRI's own (`DialogueAnger`, `BlinkLeft`, ...), read from the head
+// TRI on the install. See docs/skyrim/actors/face-morphs.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -50,39 +50,6 @@ nonisolated public enum FacialExpressionCore {
         return up > 0 ? 1 - (elapsed - down) / up : 0
     }
 
-    /// The eye drift at `time` for one emotion's range, in radians: a new point in the
-    /// range every `interval` seconds. `seed` gives each actor its own drift.
-    static func eyeOffset(
-        at time: Float, seed: UInt32, range: EyeOffsetRange, interval: Float
-    ) -> HeadLook {
-        guard time.isFinite, time >= 0, interval > 0 else { return .forward }
-        let cycle = UInt32(truncatingIfNeeded: Int((time / interval).rounded(.down)))
-        let roll = SeededRoll(seed: seed, cycle: cycle)
-        return HeadLook(
-            yaw: HeadTrackingCore.lerp(range.headingMin, range.headingMax, roll.value(5)),
-            pitch: HeadTrackingCore.lerp(range.pitchMin, range.pitchMax, roll.value(6))
-        )
-    }
-
-    /// The `Look` targets that show `offset`; a full weight is the eye track limit.
-    public static func eyeWeights(
-        _ offset: HeadLook, settings: FaceAnimationSettings
-    ) -> [String: Float] {
-        func weight(_ angle: Float, limit: Float) -> Float {
-            limit > 0 ? min(abs(angle) * 180 / .pi / limit, 1) : 0
-        }
-        var weights: [String: Float] = [:]
-        let heading = weight(offset.yaw, limit: settings.eyeTrackXY)
-        let pitch = weight(offset.pitch, limit: settings.eyeTrackZ)
-        if heading > 0 {
-            weights[offset.yaw > 0 ? "LookLeft" : "LookRight"] = heading
-        }
-        if pitch > 0 {
-            weights[offset.pitch > 0 ? "LookUp" : "LookDown"] = pitch
-        }
-        return weights
-    }
-
     /// `current` moved toward `goal` by at most `step` on each target; a target missing
     /// from one side counts as 0.
     public static func ease(
@@ -104,10 +71,10 @@ nonisolated public enum FacialExpressionCore {
         closed > 0 ? ["BlinkLeft": closed, "BlinkRight": closed] : [:]
     }
 
-    /// One frame's automatic weights: the emotion and the eyes, plus a blink on top.
+    /// One frame's automatic weights: the emotion, plus a blink on top.
     public static func weights(
-        emotion: [String: Float], eyes: [String: Float] = [:], blink: Float
+        emotion: [String: Float], blink: Float
     ) -> [String: Float] {
-        emotion.merging(eyes) { max($0, $1) }.merging(blinkWeights(blink)) { max($0, $1) }
+        emotion.merging(blinkWeights(blink)) { max($0, $1) }
     }
 }

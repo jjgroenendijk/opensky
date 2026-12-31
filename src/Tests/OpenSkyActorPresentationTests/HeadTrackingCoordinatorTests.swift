@@ -104,7 +104,10 @@ struct HeadTrackingCoordinatorTests {
         #expect(tick() == Self.playerHead)
         #expect(tracking.defaultLookTarget(of: Self.actor) == .player)
         #expect(tracking.lookTarget(of: Self.actor)?.slot == nil)
+        #expect(tracking.hasLookTarget(Self.actor))
+        #expect(!tracking.hasLookTarget(Self.other))
         tracking.isEnabled = false
+        #expect(!tracking.hasLookTarget(Self.actor))
         #expect(world.points.last == .some(nil), "the head goes back when the setting goes off")
     }
 

@@ -3,10 +3,9 @@
 // docs/skyrim/actors/face-morphs.md.
 
 import Foundation
-import OpenSkyFormatsESM
 public import OpenSkyGameData
 
-/// How far the eyes drift for one emotion, in radians. Positive heading looks left,
+/// How far the eyes drift for one emotion, in radians. Positive heading looks right,
 /// positive pitch looks up.
 nonisolated public struct EyeOffsetRange: Equatable, Sendable {
     public var headingMin: Float
@@ -31,7 +30,7 @@ nonisolated public struct EyeOffsetRange: Equatable, Sendable {
 }
 
 nonisolated public struct FaceAnimationSettings: Equatable, Sendable {
-    /// The game names eye ranges for these emotions only; the others use `Neutral`.
+    /// The game names eye ranges for these emotions only.
     public static let eyeEmotions = ["Angry", "Fear", "Happy", "Neutral", "Sad"]
 
     /// `fBlinkDelayMin` and `fBlinkDelayMax`: seconds between blinks.
@@ -43,7 +42,7 @@ nonisolated public struct FaceAnimationSettings: Equatable, Sendable {
     /// `fEyeHeading...OffsetEmotion<Name>` and `fEyePitch...OffsetEmotion<Name>`.
     public var eyeRanges: [String: EyeOffsetRange] = [
         "Angry": EyeOffsetRange(-0.05, 0.05, -0.05, 0.1),
-        "Fear": EyeOffsetRange(-0.05, 0.1, 0.01, 0.01),
+        "Fear": EyeOffsetRange(-0.05, 0.1, 0, 0),
         "Happy": EyeOffsetRange(-0.05, 0.1, -0.05, 0.1),
         "Neutral": EyeOffsetRange(-0.05, 0.1, -0.025, 0.1),
         "Sad": EyeOffsetRange(-0.05, 0.1, -0.015, -0.05)
@@ -51,24 +50,13 @@ nonisolated public struct FaceAnimationSettings: Equatable, Sendable {
     /// `fTrackEyeXY` and `fTrackEyeZ`: degrees of eye turn a full `Look` morph shows.
     public var eyeTrackXY: Float = 28
     public var eyeTrackZ: Float = 20
-    /// `fAIHeadTrackPickNewOffsetTimer`: seconds between two eye drifts.
-    public var eyePickNewOffset: Float = 2
+    /// `fTrackSpeed`: how fast the eyes turn, in radians per second.
+    public var trackSpeed: Float = 5
     public var speakingEmotion = SpeakingEmotionSettings()
 
     public static let vanilla = Self()
 
     public init() {}
-
-    func eyeRange(for emotion: TopicInfo.ResponseEmotion?) -> EyeOffsetRange {
-        let name = switch emotion {
-        case .anger?: "Angry"
-        case .fear?: "Fear"
-        case .happy?: "Happy"
-        case .sad?: "Sad"
-        default: "Neutral"
-        }
-        return eyeRanges[name] ?? eyeRanges["Neutral"] ?? .still
-    }
 
     public static func resolve(store: GameSettingStore) -> Self {
         var settings = vanilla
@@ -80,13 +68,16 @@ nonisolated public struct FaceAnimationSettings: Equatable, Sendable {
             var range = settings.eyeRanges[name] ?? .still
             store.read("fEyeHeadingMinOffsetEmotion\(name)", into: &range, \.headingMin)
             store.read("fEyeHeadingMaxOffsetEmotion\(name)", into: &range, \.headingMax)
-            store.read("fEyePitchMinOffsetEmotion\(name)", into: &range, \.pitchMin)
-            store.read("fEyePitchMaxOffsetEmotion\(name)", into: &range, \.pitchMax)
+            // A fearful face keeps its eyes level, so the game has no use for its pitch.
+            if name != "Fear" {
+                store.read("fEyePitchMinOffsetEmotion\(name)", into: &range, \.pitchMin)
+                store.read("fEyePitchMaxOffsetEmotion\(name)", into: &range, \.pitchMax)
+            }
             settings.eyeRanges[name] = range
         }
         store.read("fTrackEyeXY", into: &settings, \.eyeTrackXY)
         store.read("fTrackEyeZ", into: &settings, \.eyeTrackZ)
-        store.read("fAIHeadTrackPickNewOffsetTimer", into: &settings, \.eyePickNewOffset)
+        store.read("fTrackSpeed", into: &settings, \.trackSpeed)
         var speaking = settings.speakingEmotion
         store.read("iGameplayiSpeakingEmotionListenValue", into: &speaking, \.listenValue)
         store.read("iGameplayiSpeakingEmotionDeltaChange", into: &speaking, \.settleStep)
