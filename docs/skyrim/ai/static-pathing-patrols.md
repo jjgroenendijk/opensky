@@ -117,6 +117,11 @@ tried depends on the speed of the walker:
   already never plays a start animation.
 - It is refused when the race avoids others and a collision is predicted within 1 s, and when an
   actor that cannot move sideways has a face target and must turn more than 160 degrees.
+- An actor that can move sideways and has a face target of its own never plays a start animation,
+  and makes no start turn. It walks off at once and keeps its face on the target.
+
+An actor can move sideways when its movement type has all four side speeds: left and right, walk and
+run. Nearly every type of a person has them. The sprint type and the drunk type have none.
 
 1. The candidates come from the Path Start action. The game walks its idle tree depth first, and
    every idle whose conditions pass is a candidate. Before the walk it fills in the values the
