@@ -61,6 +61,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var looks: [ReferenceKey: AggroLook] = [:]
     /// The last point each actor turned toward.
     public var turns: [ReferenceKey: SIMD3<Float>] = [:]
+    public var turnKinds: [ReferenceKey: [CombatTurn]] = [:]
     /// Where each archer's arrow would meet its target.
     public var aimPoints: [ReferenceKey: SIMD3<Float>] = [:]
     /// Each warning line said: the speaker, then its target.
@@ -460,6 +461,13 @@ extension FakeCombatWorld {
 extension FakeCombatWorld {
     public func sayCombatBash(by key: ReferenceKey, to target: ReferenceKey) {
         bashLines.append([key, target])
+    }
+
+    public func turnCombatActor(
+        _ actor: CombatActorObservation, toward point: SIMD3<Float>, as turn: CombatTurn
+    ) {
+        turnKinds[actor.key, default: []].append(turn)
+        turnCombatActor(actor.key, toward: point)
     }
 
     public func turnCombatActor(_ key: ReferenceKey, toward point: SIMD3<Float>) {

@@ -82,8 +82,8 @@ extension PackageCoordinator.CommandSteps {
         senses.isInsideArea = senses.watched.map { point in
             isInCell(of: machine.center, intruder: point, watched: intruder, actor: actor)
         } ?? false
-        if machine.isWarning, let point = senses.watched {
-            senses.facesWatched = faces(point, from: feet, actor: actor, world: world)
+        if machine.isWarning {
+            senses.facesWatched = world.packageActorTurnsToWarn(actor, intruder: intruder)
         }
         return senses
     }
@@ -97,18 +97,6 @@ extension PackageCoordinator.CommandSteps {
             let point = world.packageActorPosition(key)
         else { return nil }
         return (key, point)
-    }
-
-    private func faces(
-        _ point: SIMD3<Float>, from feet: SIMD3<Float>, actor: ReferenceKey,
-        world: any PackageWorld
-    ) -> Bool {
-        let offset = point - feet
-        let tolerance = AggroRadiusRule.lineFacingRadians
-        let left = world.turnPackageActor(
-            actor, toHeading: atan2f(offset.x, offset.y), within: tolerance
-        )
-        return left.map { abs($0) <= tolerance } ?? true
     }
 
     /// Whether the intruder is in the cell that holds `point`: the guard's interior, or

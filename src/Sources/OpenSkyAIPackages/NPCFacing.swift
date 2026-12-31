@@ -314,7 +314,7 @@ nonisolated extension NPCFacingHold {
 
     @MainActor
     private mutating func chooseClip(hooks: NPCPathClipHooks?) {
-        guard let hooks else {
+        guard let hooks, pace != .faceTarget else {
             phase = .steering
             return
         }

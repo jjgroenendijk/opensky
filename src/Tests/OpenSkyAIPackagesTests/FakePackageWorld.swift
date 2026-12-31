@@ -569,4 +569,8 @@ extension FakePackageWorld {
     func packageActorRadius(_: ReferenceKey) -> Float {
         radius
     }
+
+    func packageActorTurnsToWarn(_: ReferenceKey, intruder _: ReferenceKey) -> Bool {
+        abs(turnLeft ?? 0) <= AggroRadiusRule.lineFacingRadians
+    }
 }

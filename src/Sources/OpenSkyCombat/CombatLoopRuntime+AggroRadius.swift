@@ -63,6 +63,7 @@ extension CombatFightJoining {
             for actor in watchers {
                 guard let seen = aggroTarget(of: actor, among: targets, world: world)
                 else { continue }
+                let starts = owner.aggroWatches[actor.key] == nil
                 var watch = owner.aggroWatches[actor.key] ?? AggroWatch()
                 if watch.target != seen.target.key {
                     watch = AggroWatch()
@@ -78,10 +79,7 @@ extension CombatFightJoining {
                 }
                 live[actor.key] = step.watch
                 world.stopCombatMovement(of: actor.key)
-                world.turnCombatActor(
-                    actor.key,
-                    toward: aimPoint(of: actor, at: seen.target, world: world)
-                )
+                turn(actor, to: seen.target, starts: starts, world: world)
                 world.lookCombatActor(actor.key, at: seen.target.key, seconds: nil)
                 if step.outcome == .warns {
                     world.sayCombatWarning(by: actor.key, to: seen.target.key)
@@ -130,6 +128,31 @@ extension CombatFightJoining {
                 return
             }
             owner.groupSteps?.startFight(key, against: target.key, cause: .sight)
+        }
+
+        /// The weapon in the right hand decides how far the actor turns.
+        func turn(
+            _ actor: CombatActorObservation, to target: AggroTarget, starts: Bool,
+            world: any CombatLoopWorld
+        ) {
+            let hand = world.combatWeapon(of: actor.key).handType
+            let aims = hand == .bow || hand == .crossbow || hand == .staff
+            if aims {
+                noteMotion(of: target)
+            }
+            world.turnCombatActor(
+                actor, toward: aimPoint(of: actor, at: target, world: world),
+                as: aims ? .aimedWeapon : starts ? .warningStart : .warning
+            )
+        }
+
+        /// The aim leads the target by its speed since the last look at it.
+        private func noteMotion(of target: AggroTarget) {
+            let now = owner.stepSeconds
+            var track = owner.archers.targetTracks[target.key]
+                ?? TargetTrack(feet: target.feet, step: now)
+            track.note(target.feet, step: now, seconds: Float(now - track.step))
+            owner.archers.targetTracks[target.key] = track
         }
 
         /// A bow or crossbow turns the body to where its arrow would meet the target;
@@ -236,6 +259,23 @@ extension CombatLoopRuntime {
             reaction: reaction, aggression: world.combatAggression(of: observer),
             targetAggression: world.combatAggression(of: judged)
         )
+    }
+
+    /// Turns the guard `key` to the `intruder` it warns, and tells whether it faces it
+    /// closely enough to say its line.
+    @discardableResult
+    public func turnToWarn(
+        _ intruder: ReferenceKey, by key: ReferenceKey, starts: Bool
+    ) -> Bool {
+        guard
+            let world, let actor = world.combatActor(key: key),
+            let feet = intruder == world.combatPlayer.key
+            ? world.combatPlayer.feet : world.combatActor(key: intruder)?.feet
+        else { return true }
+        CombatFightJoining.AggroWatches(owner: self).turn(
+            actor, to: AggroTarget(key: intruder, feet: feet), starts: starts, world: world
+        )
+        return AggroRadiusRule.faces(feet, from: actor.feet, yaw: actor.yaw)
     }
 
     public func aggroZone(of key: ReferenceKey) -> AggroZone? {

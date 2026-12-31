@@ -143,14 +143,14 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
         let weapon = world.combatWeapon(of: actor.key)
         switch attack.phase {
         case .ready:
-            world.turnCombatActor(actor.key, toward: attack.use.aim)
+            world.turnCombatActor(actor, toward: attack.use.aim, as: .aimedWeapon)
             if weapon.handType.isRanged {
                 startShot(attack.use, of: actor, bow: weapon)
             } else {
                 startSwing(attack.use, of: actor, with: weapon)
             }
         case let .drawing(seconds, isDrawn):
-            world.turnCombatActor(actor.key, toward: attack.use.aim)
+            world.turnCombatActor(actor, toward: attack.use.aim, as: .aimedWeapon)
             guard
                 isDrawn, seconds >= ScriptedAttack.drawSeconds,
                 !attack.use.options.contains(.aimsOnly),

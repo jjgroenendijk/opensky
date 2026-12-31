@@ -58,6 +58,7 @@ struct ScriptedAttackTests {
         ask(use(), seconds: 2)
         #expect(runtime.drawState(of: Self.archer) == .drawn)
         #expect(events.last == "attackStart")
+        #expect(Set(world.turnKinds[Self.archer] ?? []) == [.aimedWeapon])
         #expect(world.damage[Self.victim] == nil)
         runtime.hearGraphEvent(CombatGraphNames.preHitFrame, from: Self.archer)
         #expect(world.notedGrips == [Self.archer])

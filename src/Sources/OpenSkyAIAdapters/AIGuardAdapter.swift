@@ -71,6 +71,14 @@ struct AIGuardAdapter {
         }
     }
 
+    /// A guard that cannot turn, such as a flying one, still says its line.
+    func turnsToWarn(_ intruder: ReferenceKey, by guardKey: ReferenceKey) -> Bool {
+        guard !packageMoves.packageActorFlies(guardKey), let loop = game.combat.loop else {
+            return true
+        }
+        return loop.turnToWarn(intruder, by: guardKey, starts: false)
+    }
+
     func isDown(_ key: ReferenceKey) -> Bool {
         game.worldState.component(ActorDeathState.self, for: key)?.isDead == true
             || game.ragdoll.knockdowns.isKnockedDown(key)

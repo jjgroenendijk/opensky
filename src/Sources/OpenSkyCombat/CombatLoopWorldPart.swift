@@ -288,6 +288,12 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         WorldReads(owner: self).turnCombatActor(key, toward: point)
     }
 
+    func turnCombatActor(
+        _ actor: CombatActorObservation, toward point: SIMD3<Float>, as turn: CombatTurn
+    ) {
+        WorldReads(owner: self).turnCombatActor(actor, toward: point, as: turn)
+    }
+
     func lookCombatActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?) {
         WorldReads(owner: self).lookCombatActor(key, at: target, seconds: seconds)
     }

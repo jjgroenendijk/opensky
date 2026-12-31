@@ -20,8 +20,9 @@ player's teammate:
 - A warning starts once the actor has noticed the target. It goes on for 5 s after the actor last
   detected the target.
 - A warning actor stops, turns, draws, and holds its head on the target. With a bow or a
-  crossbow it turns to where its arrow would meet the target. It sheathes when the target
-  leaves without a fight.
+  crossbow it turns to where its arrow would meet the target. A later turn by the race's angular
+  tolerance waits until the running turn ends. The actor sheathes when the target leaves without
+  a fight.
 - The warned target has the highest look slot, above a dialogue target. When it leaves, it moves
   to the lowest slot for 5 s, so any other look target wins at once.
 - An NPC target that the actor attacks becomes its foe, so the two fight. The actor stays
@@ -59,6 +60,6 @@ with its own distances:
 - While the guard warns, a suspect nearer to the centre takes the place of the intruder. The count of
   warnings goes on.
 - The time between two warnings is `fWarningTimer`. It runs on while the guard speaks.
-- When the warning starts, the guard draws and turns to the intruder. A warning needs the guard to
-  face and detect the intruder, as above.
+- When the warning starts, the guard draws and turns to the intruder. The combat loop makes the turn
+  for both kinds of warning. A warning needs the guard to face and detect the intruder, as above.
 - The weapon stays out when the guard attacks, or when another package takes over.

@@ -120,6 +120,16 @@ extension CombatLoopWorldPart {
             owner.shared.world.movement.faceActor(key, toward: point)
         }
 
+        func turnCombatActor(
+            _ actor: CombatActorObservation, toward point: SIMD3<Float>, as turn: CombatTurn
+        ) {
+            let offset = point - actor.feet
+            guard offset.x != 0 || offset.y != 0 else { return }
+            owner.shared.world.movement.turnActor(
+                actor.key, toHeading: atan2f(offset.x, offset.y), as: turn
+            )
+        }
+
         func lookCombatActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?) {
             owner.shared.world.movement.lookActor(key, at: target, seconds: seconds)
         }

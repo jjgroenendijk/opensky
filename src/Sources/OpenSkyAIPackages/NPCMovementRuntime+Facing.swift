@@ -50,6 +50,11 @@ extension NPCMovementRuntime {
         return hold.isDone
     }
 
+    /// Whether `actor` still turns to a heading.
+    public func isTurning(_ actor: ReferenceKey) -> Bool {
+        facings[actor].map { !$0.isDone } ?? false
+    }
+
     /// The actor stands at its goal and needs no turn there.
     public mutating func dropPathEnd(of actor: ReferenceKey) {
         pathEnds[actor] = nil

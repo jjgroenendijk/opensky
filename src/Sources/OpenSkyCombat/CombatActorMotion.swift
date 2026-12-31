@@ -60,6 +60,8 @@ public protocol CombatActorMotion: StuckArrowWorld {
     func presentSpeed(of key: ReferenceKey) -> Float
     /// Turns `key` in place to face `point`.
     func faceActor(_ key: ReferenceKey, toward point: SIMD3<Float>)
+    /// Turns `key` in place to `heading` outside a fight.
+    func turnActor(_ key: ReferenceKey, toHeading heading: Float, as turn: CombatTurn)
     /// Holds `key`'s head on the `target` it warns, or with `seconds` lets go after them:
     /// the target then gives way to any other look target.
     func lookActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?)
@@ -211,6 +213,8 @@ extension CombatActorMotion {
     }
 
     public func faceActor(_: ReferenceKey, toward _: SIMD3<Float>) {}
+
+    public func turnActor(_: ReferenceKey, toHeading _: Float, as _: CombatTurn) {}
 
     public func damageDestructible(
         _: ReferenceKey, amount _: Float, by _: ReferenceKey?

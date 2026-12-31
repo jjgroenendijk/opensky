@@ -239,6 +239,11 @@ nonisolated extension FakeCellStreamerActorsPort {
         return turnActorResult
     }
 
+    public func isActorTurning(_ actor: ReferenceKey) -> Bool {
+        isActorTurningCalls.append(actor)
+        return isActorTurningResult
+    }
+
     public func isActorWalking(_ actor: ReferenceKey) -> Bool {
         isActorWalkingCalls.append(actor)
         return isActorWalkingResult

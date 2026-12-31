@@ -85,6 +85,10 @@ extension CellStreamer.ActorSteps {
         return remaining
     }
 
+    public func isActorTurning(_ actor: ReferenceKey) -> Bool {
+        npcMovement.isTurning(actor)
+    }
+
     /// Releases a facing hold, leaving the actor where it now stands.
     /// - Returns: true when there was a hold to release.
     @discardableResult

@@ -328,6 +328,15 @@ extension AIPerceptionSenseAdapter {
             }
     }
 
+    func hasClearLine(from observer: ReferenceKey, toBodyOf target: ReferenceKey) -> Bool {
+        guard let eye = points(of: observer)?.eye, let body = points(of: target) else {
+            return false
+        }
+        return [body.eye, body.upper, body.middle, body.lower].contains {
+            perceptionHasLineOfSight(from: eye, to: $0)
+        }
+    }
+
     /// The current combat target is aimed at where the shooter sees it now, else in the
     /// middle. See docs/skyrim/ai/body-points.md#the-aim-point-of-an-npc.
     func combatAimPoint(

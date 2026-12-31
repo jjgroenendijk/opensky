@@ -15,7 +15,7 @@ public import simd
 /// `CellStreamerPort`.
 public protocol CellStreamerActorsPort {
     associatedtype NPCMovementRuntime: NPCMovementRuntimePort
-    /// `toleranceDegrees` replaces the race's angular tolerance; nil keeps it.
+    /// The turn ends within `toleranceDegrees`; nil is 5 degrees.
     @discardableResult func faceActor(
         _ actor: ReferenceKey, towards point: SIMD3<Float>, toleranceDegrees: Float?
     ) -> Bool
@@ -101,6 +101,8 @@ public protocol CellStreamerActorsPort {
         within tolerance: Float,
         pace: NPCTurnPace
     ) -> Float?
+    /// Whether the actor turns on the spot now.
+    func isActorTurning(_ actor: ReferenceKey) -> Bool
     func isActorWalking(_ actor: ReferenceKey) -> Bool
     /// The point the actor's walk heads for now, or nil when it does not walk.
     /// The points of the actor's path that still lie ahead. Empty when it does not walk.

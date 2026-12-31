@@ -133,6 +133,10 @@ extension CombatMotionAdapter {
         PlacementCalls(owner: self).faceActor(key, toward: point)
     }
 
+    public func turnActor(_ key: ReferenceKey, toHeading heading: Float, as turn: CombatTurn) {
+        CombatStandingTurns(game: game).turnActor(key, toHeading: heading, as: turn)
+    }
+
     public func stopActor(_ key: ReferenceKey) {
         game.streamer.stopActor(key)
     }
