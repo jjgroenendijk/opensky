@@ -294,8 +294,9 @@ struct FurnitureCoordinatorTests {
         let furniture = FurnitureCoordinator(world: world)
         let seat = try #require(furniture.reserve(in: bench, for: farmer, animation: 1))
         furniture.sit(farmer, in: seat)
-        // The exit idle still loads: the farmer stays on the seat.
+        // The exit idle still loads, and the seat idle is over: the farmer stays on the seat.
         world.loadingExits = [farmer]
+        world.motions[farmer] = Self.leftExit(at: 1)
         furniture.stand(farmer)
         #expect(world.moved[farmer] == FurniturePose(root: .zero, heading: 0))
         #expect(world.stoodAt[farmer] == nil)
@@ -308,7 +309,8 @@ struct FurnitureCoordinatorTests {
         #expect(abs(halfway.heading + .pi / 4) < 0.001)
         #expect(world.stoodAt[farmer] == nil)
 
-        world.motions[farmer] = Self.leftExit(at: 1)
+        // The idle is gone before the step that would see its last frame.
+        world.motions[farmer] = nil
         furniture.advance()
         #expect(!furniture.isLeavingSeat(farmer))
         #expect(try simd_distance(#require(world.stoodAt[farmer]), [-50, 0, 0]) < 0.001)
