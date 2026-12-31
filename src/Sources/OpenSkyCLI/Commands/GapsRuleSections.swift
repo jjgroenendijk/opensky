@@ -76,6 +76,7 @@ extension GapsGatherer {
             _ = MeleeSkillUseSettings.resolve(store: store)
             _ = ArrowSettings.resolve(store: store)
             _ = SandboxSettings.resolve(store: store)
+            _ = ShoutPackageAim.toleranceDegrees(store: store)
             _ = BumpReactionSettings.resolve(store: store)
             _ = FollowSettings.resolve(store: store)
             _ = FlightDistances.resolve(store: store)
@@ -89,6 +90,7 @@ extension GapsGatherer {
             _ = PainSettings.resolve(store: store)
             _ = CameraShakeSettings.resolve(store: store)
             _ = BloodEffectSettings.resolve(store: store)
+            _ = SharedEffectModels.resolve(store: store)
         }
     }
 
@@ -146,6 +148,7 @@ extension GapsGatherer {
             _ = KillCamSettings.resolve(store: store)
             _ = LeveledListSettings.resolve(store: store)
             _ = SkySettings.resolve(store: store)
+            _ = InvisibilityRefraction.maximum(store: store)
         }
     }
 
@@ -203,6 +206,7 @@ extension GapsGatherer {
             _ = GameSettingTexts<RechargeText>.resolve(store: store)
             _ = GameSettingTexts<ShoutMenuText>.resolve(store: store)
             _ = GameSettingTexts<CraftingTabText>.resolve(store: store)
+            _ = GameSettingTexts<CraftingLineText>.resolve(store: store)
             _ = GameSettingTexts<ActivationChoiceText>.resolve(store: store)
             _ = GameSettingTexts<CraftingCategoryText>.resolve(store: store)
             _ = GameSettingTexts<CraftingMenuText>.resolve(store: store)

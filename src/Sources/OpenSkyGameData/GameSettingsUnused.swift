@@ -57,9 +57,6 @@ nonisolated public enum GameSettingUnusedReason: String, CaseIterable, Sendable 
     case ingredientUses
     /// Settings the game binary holds but no code path reads, as OpenSky observed.
     case neverRead
-    /// Impact particle models the game loads once at start and never places, as OpenSky
-    /// observed. Nothing on screen comes from them.
-    case preloadOnly
     /// Settings of values a hit only notes. The game rolls the explode and dismember marks
     /// on a killing blow and scales the limb damage kept with a hit on the player, but no
     /// step acts on them
@@ -92,12 +89,24 @@ nonisolated public enum GameSettingsUnused: Sendable {
             "iIngredientUseEffectThreshold", "iIngredientWortcraftUses"
         ],
         .neverRead: [
-            "fAISocialchanceForConversationInterior", "fCombatItemRestoreTimer",
+            "fAIInDialogueModeWithPlayerDistance",
+            "fAISocialchanceForConversationInterior", "fAIUseWeaponDistance",
+            "fBlockAmountWeaponMult", "fBlockMax", "fBlockSkillMult",
+            "fCombatAbsoluteMaxRangeMult", "fCombatCurrentWeaponAbsoluteMaxRangeMult",
+            "fCombatHealthRegenRateMult", "fCombatItemRestoreTimer",
+            "fCombatSneakAttackBonusMult",
             "fCombatThreatProximityExplosionAvoidTime", "fConcussionTimer",
+            "fCommentOnPlayerKnockingThings", "fDamageSneakAttackMult",
             "fDialogSpeechDelaySeconds", "fTeleportDoorActivateDelayTimer",
+            "fEyePitchMaxOffsetEmotionFear", "fEyePitchMinOffsetEmotionFear",
             "fGuardPackageAttackRadiusMult",
-            "fPlayerDetectActorValue",
+            "fHeadTrackSpeedMax", "fHeadTrackSpeedMaxAngle",
+            "fHeadTrackSpeedMin", "fHeadTrackSpeedMinAngle",
+            "fMagicLightForwardOffset", "fMagicLightHeightOffset", "fMagicLightSideOffset",
+            "fPlayerDetectActorValue", "fPowerAttackDefaultBonus",
             "fStaggerBlockAttackMult",
+            "fTrackDeadZoneXY", "fTrackDeadZoneZ",
+            "iAICombatRestoreHealthPercentage", "iCrimeGoldWerewolf", "iGuardWarnings",
             "iMessIntactLimbDismemberChance", "sGenericCraftKeywordName09",
             "sGenericCraftKeywordName10"
         ] + neverReadTextSettings,
@@ -123,10 +132,9 @@ nonisolated public enum GameSettingsUnused: Sendable {
             "sRetryText"
         ],
         .favourPoints: ["iFavorPointsRestore"],
-        .preloadOnly: ["sImpactParticleMetalDefault", "sImpactParticleWoodDefault"],
         .unusedMark: [
             "fCombatPlayerLimbDamageMult", "iCombatDismemberPartChance",
-            "iCombatExplodePartChance", "sDismemberParticleDefault"
+            "iCombatExplodePartChance"
         ]
     ]
 }
@@ -261,8 +269,7 @@ nonisolated private let firearmsSettings = [
     "fWeaponConditionSpread6",
     "fWeaponConditionSpread7",
     "fWeaponConditionSpread8",
-    "fWeaponConditionSpread9",
-    "sDismemberRobotParticleDefault"
+    "fWeaponConditionSpread9"
 ]
 
 nonisolated private let falloutSystemsSettings = [
