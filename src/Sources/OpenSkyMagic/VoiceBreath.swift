@@ -37,14 +37,21 @@ nonisolated struct VoiceBreath: Sendable {
 
 /// The shout one Shout package asked for.
 nonisolated struct PackageShout: Equatable, Sendable {
-    /// The voice was idle this long without the spell: the procedure starts again.
-    static let quietLimit: Float = 4
     /// A package that stopped asking has ended, and the next one starts afresh.
     static let forgottenAfter: Float = 1
 
     var hasFired = false
-    private var quiet: Float = 0
+    /// The retry clock: past the retry delay the procedure starts again.
+    private var clock: Float = 0
+    private let busyLimit: Float
+    private let retryDelay: Float
     private var sinceAsked: Float = 0
+
+    /// A busy voice counts only for a shout that just turns the head.
+    init(justHeadtracks: Bool, settings: ShoutSettings) {
+        busyLimit = justHeadtracks ? settings.minAimSeconds : 0
+        retryDelay = settings.retryDelay
+    }
 
     mutating func asked() {
         sinceAsked = 0
@@ -53,8 +60,12 @@ nonisolated struct PackageShout: Equatable, Sendable {
     /// - Returns: false once the shout is lost or nobody asks for it any more.
     mutating func advance(_ delta: Float, isCasting: Bool) -> Bool {
         sinceAsked += delta
-        quiet = isCasting || hasFired ? 0 : quiet + delta
-        return quiet < Self.quietLimit && sinceAsked < Self.forgottenAfter
+        if isCasting {
+            clock = max(clock, min(clock + delta, busyLimit))
+        } else if !hasFired {
+            clock += delta
+        }
+        return clock <= retryDelay && sinceAsked < Self.forgottenAfter
     }
 
     func progress(isCasting: Bool) -> PackageShoutProgress {

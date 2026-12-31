@@ -3,21 +3,28 @@
 // casts the highest word of the shout and waits until it is spoken. See
 // docs/skyrim/magic/shouts.md#an-npc-shout.
 
+import Foundation
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
+import OpenSkyPhysics
 public import OpenSkySessionInterface
 import OpenSkyWorldInterface
 import OpenSkyWorldState
-import simd
+public import simd
 
 /// What `AIPackageShoutAdapter` reads from the session.
 @MainActor
 public protocol AIPackageShoutHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
+    var aiRecords: (any AIRecordsPort)? { get }
+    var aiWorld: any AIWorldPort { get }
+    func animatedPose(for key: ReferenceKey) -> [String: float4x4]?
+    var dragonFlightWorld: any DragonFlightWorldPort { get }
     var furniture: any FurniturePort { get }
+    var inventory: any InventoryPort { get }
     var magic: any MagicPort { get }
     var ragdoll: any RagdollPort { get }
     var streamer: any CellStreamerPort { get }
@@ -51,7 +58,9 @@ extension AIPackageShoutAdapter {
         let voice = game.magic.shoutVoice
         // A shout under way: done once its spell is out and the voice is free.
         if let progress = voice.packageShout(of: actor) {
-            return progress == .spoken ? .done : wait
+            guard progress != .spoken else { return .done }
+            turn(actor, for: request, aimPoint: aimPoint)
+            return wait
         }
         // A selector that gives no shout waits for ever; it does not fail.
         guard let spell = spell(of: request.selector, holder: holder, namedSpell: namedSpell)
@@ -59,13 +68,22 @@ extension AIPackageShoutAdapter {
         if let wait = readiness(of: actor, for: request, aimPoint: aimPoint) {
             return wait
         }
-        // A voice busy with another cast loses it, and the procedure ends without a shout.
-        guard (voice.npcVoiceCast(of: actor)?.words ?? 0) == 0 else {
-            voice.interruptVoice(of: actor)
+        return start(spell, for: request, by: holder)
+    }
+
+    /// A voice busy with another cast loses it, and the procedure ends without a shout.
+    private func start(
+        _ spell: ReferenceKey, for request: Request, by holder: ActorValueHolder
+    ) -> PackageActionResult {
+        let voice = game.magic.shoutVoice
+        guard (voice.npcVoiceCast(of: holder.key)?.words ?? 0) == 0 else {
+            voice.interruptVoice(of: holder.key)
             return .done
         }
         if let target = request.target {
-            _ = voice.startPackageShout(spell, at: target, by: holder)
+            _ = voice.startPackageShout(
+                spell, at: target, by: holder, justHeadtracks: request.options.justHeadtracks
+            )
         }
         return wait
     }
@@ -92,15 +110,72 @@ extension AIPackageShoutAdapter {
                 game.furniture.stand(actor)
                 return wait
             }
-            if !ShoutPackageAim.faces(yaw: shouter.yaw, from: shouter.feet, to: aim) {
-                game.streamer.faceActor(actor, towards: aim)
-                return wait
-            }
+            turn(actor, for: request, aimPoint: aimPoint)
+            guard faces(shouter, target: target, at: aim) else { return wait }
         }
         if request.options.holdsWhenBlocked, isBlocked(shouter, target: target, at: aim) {
             return wait
         }
         return nil
+    }
+
+    /// The package asks for the turn on each update, also while the actor shouts.
+    private func turn(
+        _ actor: ReferenceKey, for request: Request,
+        aimPoint: (ReferenceKey) -> SIMD3<Float>?
+    ) {
+        guard
+            !request.options.justHeadtracks, let target = request.target, target != actor,
+            let aim = aimPoint(target)
+        else { return }
+        game.streamer.faceActor(
+            actor, towards: aim, toleranceDegrees: ShoutPackageAim.turnToleranceDegrees
+        )
+    }
+
+    private func faces(
+        _ shouter: CombatActorObservation, target: ReferenceKey, at aim: SIMD3<Float>
+    ) -> Bool {
+        let stance = ShoutStance(
+            feet: shouter.feet, yaw: shouter.yaw, height: shouter.capsule.height * shouter.scale,
+            isFlying: game.dragonFlightWorld.isFlying(shouter.key),
+            aimedWeapon: holdsAimedWeapon(shouter.key)
+                ? weaponPoint(of: shouter.key) ?? shouter.feet : nil
+        )
+        let tolerance = (game.aiRecords?.gameSettings)
+            .map(ShoutPackageAim.toleranceDegrees(store:))
+        return ShoutPackageAim.faces(
+            stance,
+            target: ShoutTarget(
+                position: game.aiWorld.packageActorPosition(target) ?? aim, aim: aim,
+                isDeadActor: game.aiWorld.packageActorActivity(target) == .dead
+            ),
+            toleranceDegrees: tolerance ?? ShoutPackageAim.vanillaToleranceDegrees
+        )
+    }
+
+    private func holdsAimedWeapon(_ actor: ReferenceKey) -> Bool {
+        let held = game.inventory.scriptItems.scriptEquippedWeapon(on: actor, leftHand: false)
+        guard
+            let weapon = held.flatMap(\.self),
+            let kind = game.inventory.itemDefinitions?.weapon(weapon)?.animationType
+        else { return false }
+        return [.bow, .crossbow, .staff].contains(kind)
+    }
+
+    /// The `Weapon` node of the drawn body.
+    private func weaponPoint(of actor: ReferenceKey) -> SIMD3<Float>? {
+        guard
+            let placed = game.streamer.referenceEntry(key: actor)?.placedActor,
+            let node = game.animatedPose(for: actor)?.first(where: {
+                $0.key.caseInsensitiveCompare("Weapon") == .orderedSame
+            })?.value
+        else { return nil }
+        let frame = game.streamer.drawnFrame(
+            of: actor, placed: placed.placement, scale: placed.scale
+        )
+        let point = (frame.actorToWorld * node).columns.3
+        return SIMD3(point.x, point.y, point.z)
     }
 
     private func isBlocked(

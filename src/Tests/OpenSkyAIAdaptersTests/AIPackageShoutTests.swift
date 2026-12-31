@@ -9,11 +9,13 @@ import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import OpenSkyWorldTesting
 import simd
 import Testing
 
@@ -51,6 +53,7 @@ struct AIPackageShoutTests {
             key: Self.dragon, feet: .zero, name: "dragon"
         )
         host.fakeAiWorld.bodyPointsResult = Self.points(feet: .zero)
+        host.fakeAiWorld.packageActorActivityResult = .free
         adapter = AIWorldAdapter(game: host, stage: nil)
     }
 
@@ -209,5 +212,73 @@ struct AIPackageShoutTests {
         let aim = try #require(adapter.worlds.shoutAimPoint(of: Self.dragon))
         #expect(abs(aim.z - (30 + 128 * 0.85)) < 0.001)
         #expect(aim.x == 10 && aim.y == 20)
+    }
+}
+
+extension AIPackageShoutTests {
+    private static let marker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0xA700C)
+    private static let bow = FormID(0x40)
+
+    @discardableResult
+    private func shoutAtMarker(
+        _ aim: SIMD3<Float>, options: ShoutPackageOptions = ShoutPackageOptions()
+    ) -> PackageActionResult {
+        voice.npcShoutsResult = Array(store.shouts.values)
+        return adapter.packageActs.shout.shout(
+            AIPackageShoutAdapter.Request(
+                selector: Self.shoutType, target: Self.marker, options: options
+            ),
+            by: Self.dragon, namedSpell: { _ in nil }, aimPoint: { _ in aim }
+        )
+    }
+
+    private func holdBow(node: SIMD3<Float>) throws {
+        let record = ESMFixture.record(
+            "WEAP", formID: Self.bow.rawValue, data: ESMFixture.field(
+                "DATA", InventoryFixture.weaponData(value: 1, weight: 1, damage: 7)
+            ) + ESMFixture.field("DNAM", InventoryFixture.weaponDNAM(
+                animation: 7, speed: 1, reach: 1, flags: 0
+            ))
+        )
+        let runtime = FakeWorldItemRuntimePort()
+        runtime.inventory.baselinesValue = try InventoryBaselineResolver.build(from: ESMFile(
+            data: ESMFixture.tes4(masters: []) + ESMFixture.topGroup("WEAP", contents: record)
+        ))
+        host.fakeInventory.runtime = runtime
+        let items = FakeInventoryScriptItemsPort()
+        items.scriptEquippedWeaponResult = .some(Self.bow)
+        host.fakeInventory.scriptItems = items
+        var pose = matrix_identity_float4x4
+        pose.columns.3 = SIMD4(node, 1)
+        host.poses[Self.dragon] = ["Weapon": pose]
+        host.fakeStreamer.referenceEntryKeyResult = try RuntimeReferenceEntry(
+            key: Self.dragon, formID: FormID(0x20), isPersistent: false,
+            record: .actor(placedActor(position: .zero))
+        )
+    }
+
+    /// Empty hands need only the body's side; a bow needs its own line to the target.
+    @Test func aBowInTheHandMustPointAtTheTarget() throws {
+        shoutAtMarker(SIMD3(300, 1000, 0))
+        #expect(voice.startPackageShoutCalls.count == 1)
+        try holdBow(node: SIMD3(0, 0, 96))
+        shoutAtMarker(SIMD3(300, 1000, 0))
+        #expect(voice.startPackageShoutCalls.count == 1)
+        shoutAtMarker(SIMD3(0, 1000, 96))
+        #expect(voice.startPackageShoutCalls.count == 2)
+    }
+
+    /// The turn is asked for on each update, also during the shout; not with Just Headtrack.
+    @Test func theTurnIsAskedForOnEachUpdate() {
+        func turns() -> [Float?] {
+            host.fakeStreamer.actors.faceActorCalls.map(\.toleranceDegrees)
+        }
+        shoutAtMarker(SIMD3(0, 1000, 0), options: ShoutPackageOptions(justHeadtracks: true))
+        #expect(turns().isEmpty)
+        shoutAtMarker(SIMD3(0, 1000, 0))
+        #expect(turns() == [ShoutPackageAim.turnToleranceDegrees])
+        voice.packageShoutResult = .waiting
+        shoutAtMarker(SIMD3(0, 1000, 0))
+        #expect(turns().count == 2)
     }
 }
