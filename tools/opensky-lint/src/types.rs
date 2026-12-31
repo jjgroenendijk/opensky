@@ -9,6 +9,33 @@ pub enum Type<'a> {
     List(Box<Self>),
     /// A dictionary, by its value.
     Map(Box<Self>),
+    /// An optional list or dictionary: its `map` gets the whole list, not each element.
+    Maybe(Box<Self>),
+}
+
+impl<'a> Type<'a> {
+    /// The same type with `Self` replaced by a name.
+    pub fn meaning(self, own: &'a str) -> Self {
+        let inside = |inner: Box<Self>| Box::new(inner.meaning(own));
+        match self {
+            Self::Named("Self") => Self::Named(own),
+            Self::Named(_) => self,
+            Self::List(inner) => Self::List(inside(inner)),
+            Self::Map(inner) => Self::Map(inside(inner)),
+            Self::Maybe(inner) => Self::Maybe(inside(inner)),
+        }
+    }
+
+    pub fn unwrapped(&self) -> &Self {
+        if let Self::Maybe(inner) = self { inner } else { self }
+    }
+
+    pub fn optional(self) -> Self {
+        match self {
+            Self::List(_) | Self::Map(_) => Self::Maybe(Box::new(self)),
+            Self::Named(_) | Self::Maybe(_) => self,
+        }
+    }
 }
 
 const PREFIXES: &[&str] =
@@ -92,13 +119,14 @@ pub fn parse<'a>(tokens: &[Token<'a>], start: usize) -> (Option<Type<'a>>, usize
             "Set" | "Array" | "ArraySlice" | "ContiguousArray" => {
                 argument.map(|a| Type::List(Box::new(a)))
             }
-            "Optional" => argument,
+            "Optional" => argument.map(Type::optional),
             _ => Some(Type::Named(name)),
         };
     } else {
         return (None, at);
     }
-    while is(tokens, at, "?") || is(tokens, at, "!") {
+    while tokens.get(at).is_some_and(|t| (t.is("?") || t.is("!")) && !t.spaced) {
+        found = found.map(Type::optional);
         at += 1;
     }
     if is(tokens, at, "&") || is(tokens, at, ".") || is(tokens, at, "-") && is(tokens, at + 1, ">")

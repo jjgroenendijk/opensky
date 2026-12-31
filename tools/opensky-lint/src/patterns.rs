@@ -43,6 +43,13 @@ impl<'t> Resolver<'_, 't> {
         } else if conditional && !typed {
             kind = self.lookup(name, at);
         }
+        if conditional {
+            kind = kind.map(|kind| kind.unwrapped().clone());
+        }
+        // `var name: Kind { return .first }`.
+        if typed && self.sign(end, "{") {
+            self.opening.entry(end).or_default().result.clone_from(&kind);
+        }
         // A property of a type is found through the index, which knows its access.
         if self.scopes.last().is_some_and(|scope| scope.is_type) {
             return;
@@ -59,17 +66,18 @@ impl<'t> Resolver<'_, 't> {
         let Some(brace) = self.body(within + 1) else {
             return;
         };
-        let element = match list {
+        let element = match list.map(|list| list.unwrapped().clone()) {
             Some(Type::List(element)) if within == at + 2 => Some(*element),
             _ => None,
         };
-        let mut scope = Scope::default();
+        let mut scope = Scope { flows: true, ..Scope::default() };
         for i in at + 1..within {
             if !self.word(i).is_empty() && !self.tokens[i].after_dot {
                 scope.bindings.push(Binding {
                     name: self.word(i),
                     kind: element.clone(),
                     from: brace,
+                    until: usize::MAX,
                 });
             }
         }
@@ -103,8 +111,10 @@ impl<'t> Resolver<'_, 't> {
             return;
         };
         let mut i = start;
-        while i < self.tokens.len() && !self.sign(i, ":") {
-            if self.sign(i, ".") {
+        while i < self.tokens.len() && !self.sign(i, ":") && self.word(i) != "where" {
+            // `Layout.first` names its own type.
+            let is_member = i > at + 1 && self.tokens[i - 1].kind == Kind::Word;
+            if self.sign(i, ".") && !is_member {
                 self.record(Some(&subject), self.word(i + 1), i + 1);
                 if self.sign(i + 2, "(") {
                     self.payload(&subject, self.word(i + 1), i + 2, self.after(i + 2));
@@ -170,7 +180,7 @@ impl<'t> Resolver<'_, 't> {
                         None
                     };
                     let kind = written.or_else(|| element.clone().filter(|_| single));
-                    scope.bindings.push(Binding { name, kind, from: at });
+                    scope.bindings.push(Binding { name, kind, from: at, until: usize::MAX });
                 }
                 return;
             }
@@ -186,6 +196,6 @@ impl<'t> Resolver<'_, 't> {
             }
             at += 1;
         }
-        scope.bindings.push(Binding { name: "$", kind: element, from: open });
+        scope.bindings.push(Binding { name: "$", kind: element, from: open, until: usize::MAX });
     }
 }

@@ -1,10 +1,9 @@
 #!/bin/sh
-# Run OpenSky's own linter over the changed Swift files (docs/opensky/tools/opensky-lint.md).
-# It changes no file, and a warning fails nothing. The linter is built and tested once per
-# source hash, in the shared cache of the main checkout.
+# Run OpenSky's own linter (docs/opensky/tools/opensky-lint.md). It changes no file. The
+# linter is built and tested once per source hash, in the shared cache of the main checkout.
 #
-# Usage: tools/opensky-lint.sh
-# Env:   OPENSKY_CHECK_ALL  1 checks every file, not only those the branch changed
+# Usage: tools/opensky-lint.sh [ARGUMENT]...
+#        Without an argument it checks the changed Swift files. `--help` lists the commands.
 #
 # In CI or without cargo it does nothing.
 set -eu
@@ -46,7 +45,4 @@ if [ ! -x "$linter" ]; then
     rm -rf "$build"
 fi
 
-cd "$(git rev-parse --show-toplevel)"
-files="$(checks_swift_files | grep -E '^src/(Sources|Tests)/' || true)"
-[ -n "$files" ] || { echo "[ OK ] no changed Swift file to check"; exit 0; }
-printf '%s\n' "$files" | "$linter"
+exec "$linter" "$@"

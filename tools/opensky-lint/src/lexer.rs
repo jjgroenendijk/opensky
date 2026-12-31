@@ -18,6 +18,8 @@ pub struct Token<'a> {
     pub starts_line: bool,
     /// A `.` stands directly before the word.
     pub after_dot: bool,
+    /// White space stands before it: `a ? b` is no `a?.b`.
+    pub spaced: bool,
 }
 
 impl Token<'_> {
@@ -30,32 +32,45 @@ impl Token<'_> {
 }
 
 pub fn tokens(source: &str) -> Vec<Token<'_>> {
-    let mut lexer = Lexer {
-        source,
-        bytes: source.as_bytes(),
-        at: 0,
-        line: 1,
-        fresh: true,
-        out: Vec::with_capacity(source.len() / 5),
-    };
-    lexer.code(false);
-    lexer.out
+    let mut out = Vec::with_capacity(source.len() / 5);
+    read(source, &mut out);
+    out
 }
 
-struct Lexer<'a> {
+/// Fills `out` with the tokens. A buffer that many files share saves an allocation for each.
+pub fn read<'a>(source: &'a str, out: &mut Vec<Token<'a>>) {
+    out.clear();
+    let mut lexer = Lexer { source, bytes: source.as_bytes(), at: 0, line: 1, fresh: true, out };
+    lexer.code(false);
+}
+
+struct Lexer<'a, 'b> {
     source: &'a str,
     bytes: &'a [u8],
     at: usize,
     line: u32,
     fresh: bool,
-    out: Vec<Token<'a>>,
+    out: &'b mut Vec<Token<'a>>,
 }
 
-const fn is_word(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || byte == b'_' || byte >= 0x80
+/// Whether each byte can stand in a name.
+const WORD: [bool; 256] = {
+    let mut table = [false; 256];
+    let mut at = 0;
+    let mut byte = 0u8;
+    while at < table.len() {
+        table[at] = byte.is_ascii_alphanumeric() || byte == b'_' || byte >= 0x80;
+        at += 1;
+        byte = byte.wrapping_add(1);
+    }
+    table
+};
+
+fn is_word(byte: u8) -> bool {
+    WORD[usize::from(byte)]
 }
 
-impl Lexer<'_> {
+impl Lexer<'_, '_> {
     fn peek(&self, offset: usize) -> u8 {
         self.bytes.get(self.at + offset).copied().unwrap_or(0)
     }
@@ -76,6 +91,7 @@ impl Lexer<'_> {
             line: self.line,
             starts_line: self.fresh,
             after_dot,
+            spaced: start > 0 && self.bytes[start - 1].is_ascii_whitespace(),
         });
         self.fresh = false;
     }
@@ -87,9 +103,8 @@ impl Lexer<'_> {
             let byte = self.peek(0);
             match byte {
                 b'/' if self.peek(1) == b'/' => {
-                    while self.at < self.bytes.len() && self.peek(0) != b'\n' {
-                        self.at += 1;
-                    }
+                    let rest = &self.source[self.at..];
+                    self.at += rest.find('\n').unwrap_or(rest.len());
                 }
                 b'/' if self.peek(1) == b'*' => self.block_comment(),
                 b'"' => self.string(0),
@@ -139,9 +154,8 @@ impl Lexer<'_> {
     }
 
     fn word_end(&mut self) {
-        while is_word(self.peek(0)) {
-            self.at += 1;
-        }
+        let rest = &self.bytes[self.at..];
+        self.at += rest.iter().position(|byte| !is_word(*byte)).unwrap_or(rest.len());
     }
 
     fn block_comment(&mut self) {

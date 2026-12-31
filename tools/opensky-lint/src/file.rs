@@ -2,13 +2,15 @@
 
 use crate::declarations;
 use crate::hash::{HashMap, HashSet};
-use crate::lexer::{Kind, Token, tokens};
+use crate::lexer::{self, Kind, Token};
 use crate::types::{self, Type};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Access {
     Hidden,
     Internal,
+    /// Visible in each module of the Swift package.
+    Package,
     Public,
 }
 
@@ -20,11 +22,31 @@ pub struct Import<'a> {
     pub line: u32,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum What {
+    /// A struct, a class, or an actor: it holds stored properties.
+    Holder,
+    Enum,
+    Protocol,
+    Alias,
+    Function,
+    Property,
+    Case,
+}
+
 /// A declaration other files can name: a type, or a member of a type.
 #[derive(Debug)]
 pub struct Declaration<'a> {
     pub name: &'a str,
+    pub line: u32,
+    pub what: What,
     pub access: Access,
+    /// The access to change a property: `private(set)`.
+    pub setter: Access,
+    /// A protocol asks its types for it.
+    pub required: bool,
+    /// A property that takes room in each value.
+    pub stored: bool,
     pub is_type: bool,
     /// The type or extension around it.
     pub owner: Option<&'a str>,
@@ -40,15 +62,23 @@ pub struct Parameter<'a> {
     pub kind: Option<Type<'a>>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Part {
+    Member,
+    /// A stored property or a case: the compiler counts its type as public at any access.
+    Layout,
+    /// The first line of a type, up to its body.
+    Head,
+    /// An extension that only adds conformances.
+    Conformance,
+}
+
 /// The names in the part of a declaration that clients see.
 #[derive(Clone, Debug)]
 pub struct Signature<'a> {
     pub line: u32,
     pub public: bool,
-    /// A stored property or a case: the compiler counts its type as public at any access.
-    pub layout: bool,
-    /// An extension that only adds conformances.
-    pub conformance: bool,
+    pub part: Part,
     pub names: Vec<&'a str>,
     /// The initial value of a property with no written type.
     pub values: Vec<&'a str>,
@@ -74,11 +104,15 @@ pub struct SwiftFile<'a> {
     pub labelled: HashMap<(&'a str, &'a str), u32>,
     /// `associatedtype Name: Port` in a protocol.
     pub associated: Vec<(&'a str, Type<'a>)>,
+    /// Each associated type with every type its line names.
+    pub constraints: Vec<(&'a str, Vec<&'a str>)>,
     /// Each associated type with the protocol around it.
     pub associated_in: Vec<(&'a str, &'a str)>,
     /// The types the file declares or extends.
     pub scopes: Vec<&'a str>,
     pub protocols: Vec<&'a str>,
+    /// The generic parameters: `Item` in `struct Shelf<Item>`.
+    pub generics: Vec<&'a str>,
     /// Each `typealias` with the type names it is written with.
     pub aliases: Vec<(&'a str, Vec<&'a str>)>,
     /// Each type with the names after its colon.
@@ -123,12 +157,18 @@ pub const MODIFIERS: &[&str] = &[
     "distributed",
 ];
 
-pub fn read<'a>(path: &'a str, module: &'a str, source: &'a str) -> SwiftFile<'a> {
-    let tokens = tokens(source);
+/// `tokens` is only a buffer to use again.
+pub fn read<'a>(
+    path: &'a str,
+    module: &'a str,
+    source: &'a str,
+    tokens: &mut Vec<Token<'a>>,
+) -> SwiftFile<'a> {
+    lexer::read(source, tokens);
     let mut file = SwiftFile { path, module, ..SwiftFile::default() };
-    let imports = file.read_imports(&tokens);
-    file.read_uses(&tokens, &imports);
-    declarations::read(&tokens, &mut file);
+    let imports = file.read_imports(tokens);
+    file.read_uses(tokens, &imports);
+    declarations::read(tokens, &mut file);
     file.source = source;
     file
 }
@@ -173,6 +213,8 @@ pub fn modifiers<'a>(tokens: &[Token<'a>], keyword: usize) -> Vec<&'a str> {
             }
             if tokens[open - 1].kind == Kind::Marked {
                 found.push(tokens[open - 1].text);
+            } else if tokens[open + 1].is("set") {
+                found.push(setter_mark(tokens[open - 1].text));
             }
             at = open - 1;
         } else {
@@ -182,12 +224,36 @@ pub fn modifiers<'a>(tokens: &[Token<'a>], keyword: usize) -> Vec<&'a str> {
     found
 }
 
+const fn setter_mark(access: &str) -> &'static str {
+    match access.as_bytes() {
+        b"private" | b"fileprivate" => "private(set)",
+        b"internal" => "internal(set)",
+        b"package" => "package(set)",
+        _ => "public(set)",
+    }
+}
+
+/// The access to change a property that others can read with `access`.
+pub fn setter(modifiers: &[&str], access: Access) -> Access {
+    if modifiers.contains(&"private(set)") {
+        Access::Hidden
+    } else if modifiers.contains(&"internal(set)") {
+        access.min(Access::Internal)
+    } else if modifiers.contains(&"package(set)") {
+        access.min(Access::Package)
+    } else {
+        access
+    }
+}
+
 pub fn access(modifiers: &[&str], default: Access) -> Access {
     if modifiers.iter().any(|m| matches!(*m, "public" | "open")) {
         Access::Public
     } else if modifiers.iter().any(|m| matches!(*m, "private" | "fileprivate")) {
         Access::Hidden
-    } else if modifiers.iter().any(|m| matches!(*m, "internal" | "package")) {
+    } else if modifiers.iter().any(|m| matches!(*m, "package")) {
+        Access::Package
+    } else if modifiers.contains(&"internal") {
         Access::Internal
     } else {
         default
@@ -292,8 +358,10 @@ impl<'a> SwiftFile<'a> {
     }
 
     fn read_uses(&mut self, tokens: &[Token<'a>], imports: &HashSet<usize>) {
+        // Imports stand at the top, so most words need no look at the set.
+        let last = imports.iter().max().copied().unwrap_or(0);
         for (at, token) in tokens.iter().enumerate() {
-            if token.kind != Kind::Word || imports.contains(&at) {
+            if token.kind != Kind::Word || at <= last && imports.contains(&at) {
                 continue;
             }
             if sign(tokens, at + 1, ":") {

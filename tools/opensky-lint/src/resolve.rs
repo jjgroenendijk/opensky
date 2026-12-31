@@ -3,11 +3,28 @@
 //! loops, and the common closures; an expression it cannot follow has no type.
 
 use crate::declarations::STRING_LITERAL;
-use crate::file::{parameters, sign, word};
+use crate::family::Fault;
+use crate::file::{Access, SwiftFile, What, parameters, sign, word};
 use crate::hash::HashMap;
 use crate::index::{Index, View};
 use crate::lexer::{Kind, Token};
 use crate::types::{self, Type};
+
+/// A use of a member that cannot be right.
+#[derive(Debug)]
+pub struct Problem<'a> {
+    pub line: u32,
+    pub owner: &'a str,
+    pub name: &'a str,
+    pub fault: Fault,
+}
+
+/// What the resolver learns about one file.
+#[derive(Default)]
+pub struct Resolved<'a> {
+    pub uses: HashMap<Use<'a>, u32>,
+    pub problems: Vec<Problem<'a>>,
+}
 
 /// One use of a member of a type.
 #[derive(PartialEq, Eq, Hash, Clone, Copy, Debug)]
@@ -21,6 +38,8 @@ pub struct Binding<'t> {
     pub kind: Option<Type<'t>>,
     /// The token after the statement that binds it.
     pub from: usize,
+    /// The end of the body it is known in: `if let`.
+    pub until: usize,
 }
 
 #[derive(Default)]
@@ -33,18 +52,29 @@ pub struct Scope<'t> {
     pub element: Option<Type<'t>>,
     pub result: Option<Type<'t>>,
     pub is_type: bool,
+    /// The body of an `if` or a loop: a `return` in it leaves the scope around it.
+    pub flows: bool,
 }
 
 pub struct Resolver<'r, 't> {
+    pub file: &'t SwiftFile<'t>,
     pub tokens: &'r [Token<'t>],
     pub index: &'r Index<'t>,
-    view: View<'t>,
+    pub view: View<'t>,
     pub scopes: Vec<Scope<'t>>,
     /// The scope the brace at an index opens.
     pub opening: HashMap<usize, Scope<'t>>,
-    pub uses: HashMap<Use<'t>, u32>,
+    /// The private aliases of the file, which hide a type of the same name.
+    aliases: HashMap<&'t str, Option<&'t Type<'t>>>,
+    /// The brace and the end of the body that the last `if` or `while` opens.
+    condition: Option<(usize, usize)>,
+    /// The index after the closing bracket, for each opening one.
+    ends: Vec<usize>,
+    found: Resolved<'t>,
 }
 
+/// The words before a brace that only groups statements.
+const FLOW: &[&str] = &["else", "do", "defer", "repeat", "get"];
 const SAME: &[&str] = &[
     "filter",
     "sorted",
@@ -60,23 +90,42 @@ const ELEMENT: &[&str] =
     &["first", "last", "randomElement", "min", "max", "removeFirst", "removeLast", "popLast"];
 
 impl<'r, 't> Resolver<'r, 't> {
-    pub fn uses(
+    pub fn read(
+        file: &'t SwiftFile<'t>,
         tokens: &'r [Token<'t>],
         index: &'r Index<'t>,
         view: View<'t>,
-    ) -> HashMap<Use<'t>, u32> {
+    ) -> Resolved<'t> {
+        let private = file.declarations.iter().filter(|item| item.what == What::Alias);
+        let private = private.filter(|item| item.access == Access::Hidden);
+        let mut aliases = HashMap::default();
+        for item in private {
+            // Two types of the file can each have their own alias of one name.
+            let kind = aliases.entry(item.name).or_insert(item.result.as_ref());
+            if *kind != item.result.as_ref() {
+                *kind = None;
+            }
+        }
         let mut resolver = Resolver {
+            file,
             tokens,
             index,
             view,
             scopes: vec![Scope::default()],
             opening: HashMap::default(),
-            uses: HashMap::default(),
+            aliases,
+            ends: ends(tokens),
+            condition: None,
+            found: Resolved::default(),
         };
         for at in 0..tokens.len() {
             resolver.step(at);
         }
-        resolver.uses
+        let mut found = resolver.found;
+        // An expression can be read twice, from its start and from inside.
+        found.problems.sort_unstable_by_key(|problem| (problem.line, problem.owner, problem.name));
+        found.problems.dedup_by_key(|problem| (problem.line, problem.owner, problem.name));
+        found
     }
 
     pub fn sign(&self, at: usize, text: &str) -> bool {
@@ -89,22 +138,17 @@ impl<'r, 't> Resolver<'r, 't> {
 
     /// The index after the bracket that closes the one at `open`.
     pub fn after(&self, open: usize) -> usize {
-        let mut depth = 0;
-        for (at, token) in self.tokens.iter().enumerate().skip(open) {
-            if token.kind == Kind::Sign {
-                match token.text {
-                    "(" | "[" | "{" => depth += 1,
-                    ")" | "]" | "}" => {
-                        depth -= 1;
-                        if depth == 0 {
-                            return at + 1;
-                        }
-                    }
-                    _ => {}
-                }
-            }
+        self.ends.get(open).copied().unwrap_or(self.tokens.len())
+    }
+
+    /// The type a name stands for in this file.
+    pub fn meant(&self, written: Type<'t>) -> Option<Type<'t>> {
+        if let Type::Named(name) = &written
+            && let Some(own) = self.aliases.get(name)
+        {
+            return own.cloned();
         }
-        self.tokens.len()
+        Some(self.index.unaliased(written))
     }
 
     /// The `{` that opens the body of a statement, past the closures in its brackets.
@@ -128,6 +172,7 @@ impl<'r, 't> Resolver<'r, 't> {
                 "{" => {
                     let mut scope = self.opening.remove(&at).unwrap_or_default();
                     self.closure_parameters(at, &mut scope);
+                    scope.flows |= at > 0 && FLOW.contains(&self.tokens[at - 1].text);
                     self.scopes.push(scope);
                 }
                 "}" if self.scopes.len() > 1 => {
@@ -140,12 +185,19 @@ impl<'r, 't> Resolver<'r, 't> {
                     self.expression(at);
                 }
                 // `.tags` of Swift Testing takes a `Tag`, which our tests extend.
-                "." if self.word(at + 1) == "tags" && self.sign(at + 2, "(") => self.tags(at + 2),
+                "." if self.word(at + 1) == "tags"
+                    && self.sign(at + 2, "(")
+                    && (self.sign(at.wrapping_sub(1), "(")
+                        || self.sign(at.wrapping_sub(1), ",")) =>
+                {
+                    self.tags(at + 2);
+                }
                 _ => {}
             }
             return;
         }
-        if token.kind != Kind::Word || token.after_dot {
+        // `$context` is a property wrapper, not the value in it.
+        if token.kind != Kind::Word || token.after_dot || at > 0 && self.sign(at - 1, "$") {
             return;
         }
         match token.text {
@@ -153,15 +205,24 @@ impl<'r, 't> Resolver<'r, 't> {
             "func" | "init" | "subscript" if !self.sign(at + 1, ".") => self.function_scope(at),
             "let" | "var" => self.binding(at),
             "for" => self.loop_scope(at),
+            "if" | "while" | "catch" => {
+                self.condition = self.body(at + 1).map(|brace| (brace, self.after(brace)));
+                if let Some((brace, _)) = self.condition {
+                    self.opening.entry(brace).or_default().flows = true;
+                }
+            }
+            "guard" => self.condition = None,
             "switch" => {
-                let (subject, _) = self.expression(at + 1);
+                let (subject, _) = self.value(at + 1);
                 if let Some(brace) = self.body(at + 1) {
-                    self.opening.entry(brace).or_default().subject = subject;
+                    let scope = self.opening.entry(brace).or_default();
+                    (scope.subject, scope.flows) = (subject, true);
                 }
             }
             "case" => self.case_patterns(at),
             "return" => {
-                let result = self.scopes.iter().rev().find_map(|scope| scope.result.clone());
+                let left = self.scopes.iter().rev().find(|scope| !scope.flows);
+                let result = left.and_then(|scope| scope.result.clone());
                 self.implicit(at + 1, result.as_ref());
                 self.expression(at + 1);
             }
@@ -199,6 +260,7 @@ impl<'r, 't> Resolver<'r, 't> {
         };
         let mut end = self.after(open);
         let mut result = None;
+        let name = self.word(at).eq("func").then(|| self.word(at + 1));
         while end < self.tokens.len() && !self.sign(end, "{") {
             if self.sign(end, "-") && self.sign(end + 1, ">") {
                 (result, end) = types::parse(self.tokens, end + 2);
@@ -212,36 +274,56 @@ impl<'r, 't> Resolver<'r, 't> {
             }
             end += 1;
         }
+        // A local function hides a method of the same name.
+        if let Some(name) = name
+            && self.scopes.last().is_some_and(|scope| !scope.is_type)
+        {
+            self.bind(name, result.clone(), at);
+        }
         let tokens = self.tokens;
         let bindings = parameters(tokens, open)
             .into_iter()
             .filter_map(|parameter| {
                 let name = (open..end).find(|i| tokens[*i].text == parameter.name)?;
-                Some(Binding { name: tokens[name].text, kind: parameter.kind, from: end })
+                Some(Binding {
+                    name: tokens[name].text,
+                    kind: parameter.kind,
+                    from: end,
+                    until: usize::MAX,
+                })
             })
             .collect();
         self.opening.insert(end, Scope { bindings, result, ..Scope::default() });
     }
 
     pub fn bind(&mut self, name: &'t str, kind: Option<Type<'t>>, from: usize) {
+        let until = match self.condition {
+            Some((brace, end)) if from <= brace => end,
+            _ => usize::MAX,
+        };
         if let Some(scope) = self.scopes.last_mut() {
-            scope.bindings.push(Binding { name, kind, from });
+            scope.bindings.push(Binding { name, kind, from, until });
         }
     }
 
     pub fn lookup(&mut self, name: &'t str, at: usize) -> Option<Type<'t>> {
-        for scope in self.scopes.iter().rev() {
-            if let Some(found) =
-                scope.bindings.iter().rev().find(|b| b.name == name && b.from <= at)
-            {
-                return found.kind.clone();
-            }
+        if let Some(found) = self.bound(name, at) {
+            return match &found.kind {
+                Some(Type::Named("Self")) => self.owner().map(Type::Named),
+                kind => kind.clone(),
+            };
         }
         let owner = self.owner()?;
-        self.member(&Type::Named(owner), name, at)
+        // The name can be a function or a variable outside of any type.
+        self.member_if_any(&Type::Named(owner), name, at)
     }
 
-    fn owner(&self) -> Option<&'t str> {
+    pub fn bound(&self, name: &str, at: usize) -> Option<&Binding<'t>> {
+        let holds = |b: &&Binding<'t>| b.name == name && b.from <= at && at < b.until;
+        self.scopes.iter().rev().find_map(|scope| scope.bindings.iter().rev().find(holds))
+    }
+
+    pub fn owner(&self) -> Option<&'t str> {
         self.scopes.iter().rev().find_map(|scope| scope.owner)
     }
 
@@ -251,33 +333,52 @@ impl<'r, 't> Resolver<'r, 't> {
         }
     }
 
-    /// Notes the use of a member and returns its type.
-    fn member(&mut self, owner: &Type<'t>, name: &'t str, at: usize) -> Option<Type<'t>> {
-        match owner {
+    pub fn report(&mut self, owner: &'t str, name: &'t str, at: usize, fault: Fault) {
+        let line = self.tokens[at.min(self.tokens.len() - 1)].line;
+        self.found.problems.push(Problem { line, owner, name, fault });
+    }
+
+    /// Notes the use of a member and returns its type. It reports one that cannot be used.
+    pub fn member(&mut self, owner: &Type<'t>, name: &'t str, at: usize) -> Option<Type<'t>> {
+        let owner = owner.unwrapped();
+        if let Type::Named(owner) = owner
+            && !matches!(name, "init" | "subscript" | STRING_LITERAL)
+            && !self.aliases.contains_key(owner)
+            && let Some(fault) = self.index.fault(self.file, owner, name)
+        {
+            self.report(owner, name, at, fault);
+        }
+        self.member_if_any(owner, name, at)
+    }
+
+    fn member_if_any(&mut self, owner: &Type<'t>, name: &'t str, at: usize) -> Option<Type<'t>> {
+        match owner.unwrapped() {
             Type::Named(owner) => {
                 let line = self.tokens[at.min(self.tokens.len() - 1)].line;
                 let Some((declared_on, result)) = self.index.member(owner, name, &self.view) else {
                     if self.index.system.contains_key(&(*owner, "")) {
-                        self.uses.entry(Use { owner, name }).or_insert(line);
+                        self.found.uses.entry(Use { owner, name }).or_insert(line);
                     }
                     return None;
                 };
-                self.uses.entry(Use { owner: declared_on, name }).or_insert(line);
+                self.found.uses.entry(Use { owner: declared_on, name }).or_insert(line);
                 result
             }
             Type::List(element) if ELEMENT.contains(&name) => Some((**element).clone()),
-            Type::List(_) | Type::Map(_) if SAME.contains(&name) => Some(owner.clone()),
+            Type::List(_) | Type::Map(_) if SAME.contains(&name) => Some(owner.unwrapped().clone()),
             Type::Map(value) if name == "values" => Some(Type::List(value.clone())),
-            Type::List(_) | Type::Map(_) => None,
+            Type::List(_) | Type::Map(_) | Type::Maybe(_) => None,
         }
     }
 
     /// `.name` where the place around it tells the type.
     pub fn implicit(&mut self, at: usize, kind: Option<&Type<'t>>) {
+        let kind = kind.map(Type::unwrapped);
         if self.sign(at, "\"") {
             self.record(kind, STRING_LITERAL, at);
         } else if self.sign(at, "[")
             && let Some(Type::List(element)) = kind
+            && !self.chains(self.after(at))
         {
             self.implicit(at + 1, Some(element));
         } else if self.sign(at, ".") && !self.word(at + 1).is_empty() {
@@ -297,216 +398,23 @@ impl<'r, 't> Resolver<'r, 't> {
             }
         }
     }
+}
 
-    /// The `label: .name` arguments of a call, against the parameters of what it calls.
-    fn arguments(&mut self, open: usize, owner: &Type<'t>, name: &'t str) {
-        let Type::Named(owner) = owner else { return };
-        let end = self.after(open);
-        let mut at = open + 1;
-        while at < end {
-            if self.sign(at, "(") || self.sign(at, "[") || self.sign(at, "{") {
-                at = self.after(at);
-                continue;
-            }
-            let label = if self.sign(at, ":") { self.word(at - 1) } else { "_" };
-            let value = if self.sign(at, ":") { at + 1 } else { at };
-            let starts = self.sign(at, ":") || at == open + 1 || self.sign(at - 1, ",");
-            if starts && [".", "\"", "["].iter().any(|text| self.sign(value, text)) {
-                let kind = self.index.parameter(owner, name, label, &self.view);
-                self.implicit(value, kind.as_ref());
-            }
-            at += 1;
-        }
-    }
-
-    /// An expression that is a whole value: an operator after it makes its type unknown.
-    pub fn value(&mut self, at: usize) -> (Option<Type<'t>>, usize) {
-        let (kind, end) = self.expression(at);
-        let Some(next) = self.tokens.get(end) else {
-            return (kind, end);
-        };
-        let coalesces = self.sign(end, "?") && self.sign(end + 1, "?");
-        let ends = coalesces
-            || next.starts_line
-                && !matches!(
-                    next.text,
-                    "?" | "+" | "-" | "*" | "/" | "&" | "|" | "." | "=" | "<" | ">" | "as"
-                )
-            || matches!(next.text, "," | "{" | "}" | ")" | "else" | "]" | ";");
-        (kind.filter(|_| ends), end)
-    }
-
-    /// Reads `a.b(c)?.d` from its first token and returns its type and the index after it.
-    pub fn expression(&mut self, start: usize) -> (Option<Type<'t>>, usize) {
-        let mut at = start;
-        while matches!(self.word(at), "try" | "await" | "unsafe")
-            || self.sign(at, "!") && at > start
-            || self.sign(at, "?") && at > start
-        {
-            at += 1;
-        }
-        let Some(first) = self.tokens.get(at).copied() else {
-            return (None, at);
-        };
-        let mut kind;
-        let mut callee: Option<(Type<'t>, &'t str)> = None;
-        if first.is("(") {
-            let (inner, end) = self.value(at + 1);
-            kind = inner.filter(|_| self.sign(end, ")"));
-            at = self.after(at);
-        } else if first.is("$") {
-            kind = self.lookup("$", at).filter(|_| matches!(self.word(at + 1), "0" | "1"));
-            at += 2;
-        } else if first.is("#require") && self.sign(at + 1, "(") {
-            let (inner, end) = self.value(at + 2);
-            kind = inner.filter(|_| self.sign(end, ")") || self.sign(end, ","));
-            at = self.after(at + 1);
-        } else if first.kind != Kind::Word || first.after_dot {
-            return (None, at + 1);
-        } else if first.is("self") || first.is("Self") {
-            kind = self.owner().map(Type::Named);
-            at += 1;
-        } else if first.is_type_name() {
-            let (written, end) = types::parse(self.tokens, at);
-            // `Outer.Inner.make()`: the parser stops before the lowercase name.
-            let (name, end) = if written.is_some() {
-                (written, end)
-            } else {
-                (Some(Type::Named(self.last_type_name(at).0)), self.last_type_name(at).1)
-            };
-            kind = name.map(|name| self.index.unaliased(name));
-            at = end;
-            if let Some(owner) = kind.clone() {
-                callee = Some((owner, "init"));
-            }
-        } else {
-            kind = self.lookup(first.text, at);
-            if let Some(owner) = self.owner() {
-                callee = Some((Type::Named(owner), first.text));
-            }
-            at += 1;
-        }
-        while let Some(next) = self.tokens.get(at).copied() {
-            if (next.is("?") || next.is("!"))
-                && !next.starts_line
-                && !self.sign(at + 1, "?")
-                && !self.sign(at + 1, "=")
-            {
-                // `a ? b : c` has a space, which the lexer drops: only a chain goes on.
-                let chains = matches!(self.tokens.get(at + 1), Some(t) if t.is(".") || t.is("[") || t.is("("));
-                let ends = self.tokens.get(at + 1).is_none_or(|t| {
-                    t.starts_line || matches!(t.text, "," | ")" | "}" | "]" | "{" | "else")
-                });
-                if !(chains || ends && next.is("!")) {
-                    break;
+fn ends(tokens: &[Token<'_>]) -> Vec<usize> {
+    let mut ends = vec![tokens.len(); tokens.len()];
+    let mut open = Vec::new();
+    for (at, token) in tokens.iter().enumerate().filter(|(_, token)| token.kind == Kind::Sign) {
+        match token.text {
+            "(" | "[" | "{" => open.push(at),
+            ")" | "]" | "}" => {
+                if let Some(start) = open.pop() {
+                    ends[start] = at + 1;
                 }
-                at += 1;
-            } else if next.is(".") && !self.word(at + 1).is_empty() {
-                let name = self.word(at + 1);
-                let owner = kind.take();
-                kind = owner.as_ref().and_then(|owner| self.member(owner, name, at + 1));
-                if let Some(owner) = &owner {
-                    self.closure_element(owner, at + 2);
-                }
-                callee = owner.map(|owner| (owner, name));
-                at += 2;
-            } else if next.is("(") && !next.starts_line {
-                if let Some((owner, name)) = callee.take() {
-                    self.arguments(at, &owner, name);
-                    if self.sign(at + 1, "\\") {
-                        kind = self.key_path(at + 2, &owner, name).or(kind);
-                    }
-                }
-                at = self.after(at);
-            } else if next.is("[") && !next.starts_line {
-                kind = match kind {
-                    Some(Type::List(element) | Type::Map(element)) => Some(*element),
-                    Some(owner) => self.member(&owner, "subscript", at),
-                    None => None,
-                };
-                at = self.after(at);
-            } else {
-                break;
             }
-        }
-        if self.word(at) == "as" {
-            let written =
-                if self.sign(at + 1, "?") || self.sign(at + 1, "!") { at + 2 } else { at + 1 };
-            return types::parse(self.tokens, written);
-        }
-        self.comparison(at, kind.as_ref());
-        (kind, at)
-    }
-
-    /// `list.map(\.name)` reads a member of each element, and is a list of what it finds.
-    fn key_path(&mut self, start: usize, owner: &Type<'t>, name: &str) -> Option<Type<'t>> {
-        let mut kind = match owner {
-            Type::List(element) => (**element).clone(),
-            Type::Named(_) if matches!(name, "map" | "flatMap") => owner.clone(),
-            Type::Named(_) | Type::Map(_) => return None,
-        };
-        let mut at = start;
-        while self.sign(at, ".") && !self.word(at + 1).is_empty() {
-            kind = self.member(&kind, self.word(at + 1), at + 1)?;
-            at += 2;
-            while self.sign(at, "?") || self.sign(at, "!") {
-                at += 1;
-            }
-        }
-        match (name, owner) {
-            ("map" | "compactMap", Type::List(_)) => Some(Type::List(Box::new(kind))),
-            ("map" | "flatMap", _) => Some(kind),
-            _ => None,
+            _ => {}
         }
     }
-
-    fn last_type_name(&self, start: usize) -> (&'t str, usize) {
-        let mut at = start;
-        while self.sign(at + 1, ".") && self.tokens.get(at + 2).is_some_and(Token::is_type_name) {
-            at += 2;
-        }
-        (self.word(at), at + 1)
-    }
-
-    /// `== .lost`, `!= .lost`, `<= .friend`, `= .lost`, and `?? .lost`.
-    fn comparison(&mut self, at: usize, kind: Option<&Type<'t>>) {
-        let signs = self.tokens[at.min(self.tokens.len())..]
-            .iter()
-            .take(2)
-            .take_while(|t| matches!(t.text, "=" | "!" | "<" | ">" | "?"))
-            .count();
-        if signs > 0 {
-            self.implicit(at + signs, kind);
-        }
-    }
-
-    /// The closure of `list.filter { $0 }` or of `optional.map { $0 }` gets the value inside.
-    fn closure_element(&mut self, owner: &Type<'t>, after_name: usize) {
-        // `$0` of `reduce` is the result, not an element.
-        if self.word(after_name - 1) == "reduce" {
-            return;
-        }
-        let element = match owner {
-            Type::List(element) => (**element).clone(),
-            Type::Named(_) if matches!(self.word(after_name - 1), "map" | "flatMap") => {
-                owner.clone()
-            }
-            Type::Named(_) | Type::Map(_) => return,
-        };
-        let brace = if self.sign(after_name, "{") {
-            Some(after_name)
-        } else if self.sign(after_name, "(") {
-            let end = self.after(after_name);
-            (after_name..end)
-                .find(|i| self.sign(*i, "{"))
-                .or_else(|| self.sign(end, "{").then_some(end))
-        } else {
-            None
-        };
-        if let Some(brace) = brace {
-            self.opening.entry(brace).or_default().element.get_or_insert(element);
-        }
-    }
+    ends
 }
 
 /// The type every overload gives a parameter, or none when they differ.
