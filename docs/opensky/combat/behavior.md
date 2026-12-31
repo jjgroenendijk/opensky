@@ -162,7 +162,6 @@ Each use of a setting is OpenSky's reading.
 | `fCombatTeammateFollowRadiusMult` | The same for the player's allies |
 | `fCombatAdvanceOuterRadius...` | An approach runs beyond this; note 1 |
 | `fCombatAdvanceInnerRadius...` | An approach has arrived inside this; note 1 |
-| `fCombatCurrentWeaponAbsoluteMaxRangeMult` | Striking distance times this keeps a fighter waiting |
 | `fCombatOrbitDistance` | How far a flying actor circles from its target |
 | `fCombatHoverTimeMin` | The shortest air stage of a flying actor |
 | `fCombatPerchAttackTimeMin` | The shortest perch stage |

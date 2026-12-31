@@ -51,11 +51,14 @@ game uses them.
 | `iAICombatRestoreHealthPercentage` | 60 |
 | `fAIShoutMinAimSeconds` | 2 s |
 | `fAIShoutToleranceDegrees` | 5 |
-| `fAIShoutRetryDelaySeconds` | 4 s |
 | `fCombatOrbitDistance` | 4,000 |
 | `fCombatHoverTimeMin` | 5.5 s |
 | `fCombatPerchAttackTimeMin` | 4 s |
 | `fCombatGroundAttackTimeMin`, `...Max` | 8 s, 17 s |
+
+The game never uses `fCombatCurrentWeaponAbsoluteMaxRangeMult`, `fCombatAbsoluteMaxRangeMult`, or
+`fAIUseWeaponDistance`. `fAIShoutRetryDelaySeconds` is not in the install; its built-in value is
+4 s. The [Shout package](../magic/shouts.md) reads the three shout settings.
 
 Nothing reads `iAICombatRestoreHealthPercentage`. The [combat style](npc-potions.md#restoring) sets
 when an NPC drinks a potion or heals with a spell.

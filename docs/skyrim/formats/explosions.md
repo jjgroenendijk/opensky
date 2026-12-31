@@ -64,9 +64,9 @@ Each `DATA` field is one model: a uint8 percentage, a zstring path, and a uint8 
 (0x01 has collision). A `MODT` right after it holds that model's texture hashes. The game drops
 an entry whose percentage is 0 or whose path is empty. A missing flag byte counts as 0.
 
-Only two things throw `DEBR` pieces: a destruction stage, with its `DSTD` debris count as the
-asked total, and a body part that explodes, with its explodable debris count. An explosion never
-does ([destruction](../scripting/papyrus-destruction.md#in-the-game)).
+Only a destruction stage throws `DEBR` pieces, with its `DSTD` debris count as the asked total. An
+explosion never does ([destruction](../scripting/papyrus-destruction.md#in-the-game)), and neither
+does a [body part marked to explode](body-parts.md#dismember-and-explode).
 
 Pieces are handled in record order. Each gets n = percentage × total ÷ 100, rounded down, and a
 running sum of the copies given so far is kept:
@@ -80,8 +80,7 @@ one copy of each. Total 2 and three pieces at 10% gives 1, 1, then none. Total 6
 100% then one at 10% gives 6, then none.
 
 Each copy faces a random direction: three random numbers from -1 to 1, made unit length, so the
-whole sphere. The spawn also takes a size factor: the reference's scale for a destruction stage,
-or the actor's scale × the body part's debris scale.
+whole sphere. The spawn also takes a size factor: the reference's scale.
 
 - With flag `0x01` a piece is physics debris. The direction sets only its heading and pitch. It
   starts with no speed and no spin. Its collision layer and its motion are those of its NIF. Each

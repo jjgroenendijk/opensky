@@ -140,17 +140,32 @@ to 1 in 0.5 s, and he is whole again about 1 s later.
 An actor keeps one refraction strength: how much its body bends the light behind it. The
 Invisibility effect sets it, and so does a script or console call for refraction.
 
-- At the start and at each update of an Invisibility effect, the target alpha is set to 1. So the
+- While an Invisibility effect runs, the target alpha is set to 1. So the
   body is not made thin; it is drawn as bent light, without a tint.
 - The strength is `0.01 + (max - 0.01) × (1 - invisibility / 100)`, where `max` is the game setting
   `fInvisibilityMaxRefraction` (0.5 in `Skyrim.esm`) and invisibility is held to 0 to 100. The 0.01
   is the built-in value of a game setting that no vanilla plugin sets. Example: invisibility 100
   gives 0.01, almost nothing to see, and 50 gives 0.255.
 - The strength is held to 0 to 1. At 0 or less there is no refraction.
-- With an invisibility value of 0 there is no refraction.
-- The end of the effect removes the refraction, and the alpha formula works again.
-- When two Invisibility effects run and one ends, the end step divides the invisibility by 10000 in
-  place of 100. So the strength is about 0.495 until the next update of the other effect.
+- The strength is set only at the events below. A change of the invisibility value between them, such
+  as by a script, does not change it.
+
+| Event | Strength |
+| --- | --- |
+| An Invisibility effect starts | The effect first adds its magnitude to the value, then the formula |
+| A saved game loads | The formula, or none with a value of 0 |
+| An effect ends, and the value left is 0 or less | None, and the alpha formula works again |
+| An effect ends, and some value is left | The formula with the invisibility divided by 100 once more |
+
+An effect that its conditions hold back counts as one that ends, and it starts again when they pass.
+An effect with the "no magnitude" flag, as the vanilla ones have, counts as magnitude 1.
+
+Example: one vanilla effect gives a value of 1 and a strength of 0.4951. A second, different one
+gives a value of 2 and 0.4902. When one of them ends, the value is 1 again, but the formula uses 0.01
+and gives 0.49995. That stays until the next event.
+
+The built-in value of `fInvisibilityMaxRefraction` is 1. The console command for refraction ignores
+the typed number on a player with an invisibility value, and gives about 0.495.
 
 So the invisibility part of the alpha formula counts only for an actor with an invisibility value but
 no refraction, such as a value a script set.

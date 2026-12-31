@@ -244,9 +244,23 @@ The game refuses some actions with a HUD notice, from string settings:
 | Unequip | A copy with the same mark | `sCantUnequipGeneric`, with the cancel sound |
 | Favourite | Not a weapon, armour, ammunition, potion, food, ingredient, or scroll | `sCantHotkeyItem` |
 
-`sCantRemoveWornItem` is for a worn quest item moved to a container. `sCanNotEquipWornEnchantment` is
-for armour whose constant enchantment has a Bound Weapon effect, while another worn enchantment
-already runs one. No vanilla armour is known to have such an enchantment.
+`sCantRemoveWornItem` is for a worn quest item moved to a container.
+
+### A second bound weapon enchantment
+
+The game refuses to equip an armour (`ARMO`) when all of these hold:
+
+- it has an enchantment, on its record or else on the copy;
+- the casting type of the enchantment is constant effect;
+- one of its effects may run only once at a time, as a Bound Weapon effect does, and does not have
+  the `MGEF` flag `0x01000000`;
+- the wearer already runs such an effect from another worn enchantment. A bound weapon from a spell
+  does not count.
+
+The item stays off and its enchantment does not start. This holds for the menu, a script, and an NPC
+alike. Only the player gets a notice, `sCanNotEquipWornEnchantment`, without a sound. Example: with a
+ring of constant Bound Sword worn, gloves of constant Bound Axe are refused. No vanilla armour is
+known to have such an enchantment.
 
 The game never shows `sAnimationCanNotEquipWeapon`, `sAnimationCanNotEquipArmor`, or
 `sAnimationCanNotUnequip`. No notice tells the player that an attack blocks a change of gear.

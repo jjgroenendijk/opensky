@@ -148,4 +148,4 @@ After a load the present attack starts from its beginning. The number of attacks
 At the Middle-low and Low [process levels](ai-process-levels.md) the actor only travels to the
 location.
 
-`Skyrim.esm` holds `fAIUseWeaponDistance` (15,000). No use of it was found.
+`Skyrim.esm` holds `fAIUseWeaponDistance` (15,000), but the game never uses it.

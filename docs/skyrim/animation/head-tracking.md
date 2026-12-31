@@ -274,7 +274,8 @@ code uses them, with or without the race flag:
   `fHeadTrackSpeedMaxAngle`;
 - the dead zone: `fTrackDeadZoneXY` and `fTrackDeadZoneZ`.
 
-`fTrackSpeed` (5) drives only small random eye movements of the face.
+`fTrackSpeed` (5 radians per second) drives only the small random [eye
+movements](../actors/face-morphs.md#eye-movement) of the face.
 
 ### Through the behaviour graph
 
@@ -384,4 +385,4 @@ at most `fHorseMaxUpwardPitch` (25) and a dragon `fDragonMaxUpwardPitch` (45).
 | Stay time | `fAIHeadTrackStayInOffsetMin`, `...Max` | `fAIHeadTrackDialogueStayInOffsetMin`, `...Max` | 1 to 2 seconds |
 
 Every offset is 0 in vanilla, so the head of a vanilla actor never glances. The small random eye
-movements of the face go on.
+movements go on for the player, and for an NPC with a target.
