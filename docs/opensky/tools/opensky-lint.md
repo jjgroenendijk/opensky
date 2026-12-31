@@ -55,6 +55,9 @@ The linter indexes every declaration in `src/Sources` and `src/Tests`. Then it
 follows the types through each changed file. In `body.phase == .lost`, it finds the type of `body`,
 then the type of `phase`, and so the module that declares `lost`.
 
+Sometimes the type stays unknown. Then the name of the member alone can be proof, when no other
+module could be meant and at least 3 unchanged files use it with the import.
+
 A use is proof when no imported module declares the member, and exactly one module the target can
 reach does. The rule then looks for the same use in the files the branch did not change. Those files
 compile, so when one of them has the use without the import, it proves nothing.
@@ -62,6 +65,16 @@ compile, so when one of them has the use without the import, it proves nothing.
 The warning names the use and the import to write, with `public` or `@testable` when the file needs
 it. When no other file of the target imports the module, the warning also points to
 `src/Package.swift`, which may lack the dependency.
+
+### System modules
+
+The linter cannot read the source of `Foundation` or `simd`. It learns from the unchanged files
+instead. For example, each file that uses `Data` imports `Foundation`, so a changed file that uses
+`Data` needs it too. The rule needs at least 12 such files, because a few files can share an import
+by accident. It also learns calls by their first label, such as `String(format:)`.
+
+It says nothing for a file that imports a module such as `AppKit` or `Metal`. Those bring
+`Foundation` along, so the source does not show whether the file still needs its own import.
 
 ## Public imports
 
@@ -76,16 +89,26 @@ facts were found by compiling small samples:
 
 ## What the import rules cannot see
 
-- Members of system modules, such as `Foundation`.
+- Rarely used members of system modules, and any in a file that imports a module such as `Metal`.
 - Types that need inference: the result of a generic function, a tuple that is taken apart, or a
   closure parameter outside of the common list functions.
-- Initializers from a literal.
 
 The compiler still reports these.
 
 ## Measuring a change to the import rules
 
-A list with one `FILE MODULE` line per real compiler error shows what they catch. The
-transcripts in `.logs/` hold those errors, as "missing import of defining module". On a tree that
-compiles, run the linter with `--replay LIST` from the root of the checkout. It takes each import
-away, reports whether the rule finds it, and counts the false findings over the whole tree.
+The compiler knows the right answer for every file that is already in the tree. After
+`make lint-index`, this lists each import that the compiler needs, one `FILE MODULE` line each:
+
+```sh
+python3 tools/lint-index/needed-imports.py <DataStore> "$PWD" > needed.txt
+```
+
+`<DataStore>` is `Index.noindex/DataStore` in the index build tree. Then run the linter with
+`--replay needed.txt` from the root of the checkout. It takes each import away in turn, and reports
+which ones the rule finds and how many files get a false finding. For an import it misses, it also
+prints what it saw and could not use.
+
+The replay has a blind spot. The file it tests also counts as evidence, so a rule that learns from
+too few files looks better than it is. Before you trust a number, also remove some imports in a
+copy of the tree, and give the linter those files as the changed ones.

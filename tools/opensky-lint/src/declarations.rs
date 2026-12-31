@@ -1,8 +1,8 @@
 //! Reads the declarations of one file: what other files can name, and what clients see of it.
 
 use crate::file::{
-    Access, Declaration, MODIFIERS, Signature, SwiftFile, access, modifiers, parameters, sign,
-    signature_end, word,
+    Access, Declaration, MODIFIERS, Parameter, Signature, SwiftFile, access, modifiers, parameters,
+    sign, signature_end, word,
 };
 use crate::hash::HashMap;
 use crate::lexer::{Kind, Token};
@@ -16,6 +16,9 @@ struct Scope<'a> {
     /// Its stored properties are part of the layout.
     stores: bool,
 }
+
+/// The member a text uses where a type of our own is expected.
+pub const STRING_LITERAL: &str = "init(stringLiteral:)";
 
 const BODY: Scope<'_> =
     Scope { owner: None, default: Access::Hidden, is_public_enum: false, stores: false };
@@ -55,6 +58,32 @@ fn names<'a>(tokens: &[Token<'a>], from: usize, to: usize) -> Vec<&'a str> {
     let range = tokens.get(from..to).unwrap_or_default();
     let named = range.iter().filter(|token| token.kind != Kind::Sign);
     named.map(|token| token.text.trim_start_matches('@')).collect()
+}
+
+/// The values a case holds, `(ESMRecord, at: Int)`, in order. Without a label it is `_`.
+fn payload<'a>(tokens: &[Token<'a>], open: usize) -> Vec<Parameter<'a>> {
+    let mut found = Vec::new();
+    let mut depth = 0;
+    for at in open..tokens.len() {
+        let token = &tokens[at];
+        let starts = depth == 1 && (tokens[at - 1].is("(") || tokens[at - 1].is(","));
+        if starts && !token.is(")") {
+            let labelled = sign(tokens, at + 1, ":");
+            let label = if labelled { token.text } else { "_" };
+            let kind = types::parse(tokens, if labelled { at + 2 } else { at }).0;
+            found.push(Parameter { label, name: label, kind });
+        }
+        match token.text {
+            "(" | "[" | "<" => depth += 1,
+            ")" | "]" => depth -= 1,
+            ">" if !tokens[at - 1].is("-") => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 {
+            break;
+        }
+    }
+    found
 }
 
 fn type_names<'a>(tokens: &[Token<'a>], from: usize, to: usize) -> Vec<&'a str> {
@@ -107,8 +136,10 @@ impl<'a> Reader<'_, 'a> {
             "var" | "let" => self.property(&site),
             "typealias" => self.alias(&site),
             "associatedtype" => {
+                let name = word(self.tokens, at + 1);
+                self.file.associated_in.extend(site.owner.map(|owner| (name, owner)));
                 let port = types::parse(self.tokens, at + 3).0;
-                self.file.associated.extend(port.map(|port| (word(self.tokens, at + 1), port)));
+                self.file.associated.extend(port.map(|port| (name, port)));
             }
             "case" => {
                 let public = scope.is_some_and(|scope| scope.is_public_enum);
@@ -165,6 +196,10 @@ impl<'a> Reader<'_, 'a> {
         if let Some(colon) = colon {
             self.file.parents.push((name, type_names(tokens, colon, body)));
         }
+        self.file.scopes.push(name);
+        if keyword == "protocol" {
+            self.file.protocols.push(name);
+        }
         let mut signature = self.signature(site, end);
         if keyword == "extension" {
             signature.names = names(tokens, colon.map_or(at + 1, |colon| colon + 1), end);
@@ -203,6 +238,9 @@ impl<'a> Reader<'_, 'a> {
             }
             _ => (keyword, arrow.and_then(|arrow| types::parse(tokens, arrow + 1).0)),
         };
+        if keyword == "init" && word(tokens, at + 2) == "stringLiteral" {
+            self.declare(site, STRING_LITERAL, false, None);
+        }
         self.declare_with_parameters(site, name, result, at + 1);
         self.file.signatures.push(self.signature(site, end));
     }
@@ -270,7 +308,12 @@ impl<'a> Reader<'_, 'a> {
                 && token.kind == Kind::Word
                 && (i == at + 1 || sign(tokens, i - 1, ","))
             {
-                self.declare_with_parameters(site, token.text, site.owner.map(Type::Named), i + 1);
+                self.declare(site, token.text, false, site.owner.map(Type::Named));
+                if let Some(declared) = self.file.declarations.last_mut()
+                    && sign(tokens, i + 1, "(")
+                {
+                    declared.parameters = payload(tokens, i + 1);
+                }
             }
         }
         let mut signature = self.signature(site, end);

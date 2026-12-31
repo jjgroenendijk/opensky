@@ -1,12 +1,17 @@
 //! `missing_import`: a file uses a member or a type of a module it does not import.
 
+use crate::declarations::STRING_LITERAL;
 use crate::file::{Access, Import, SwiftFile};
 use crate::hash::{HashMap, HashSet};
 use crate::index::{Index, Place, View};
 use crate::resolve::{Resolver, Use};
 use crate::rules::{Finding, public_import};
+use crate::system;
 use crate::{Tree, lexer, parallel};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// How many files must use a member of an unknown type, with the import, before it counts.
+const VOUCHERS: u32 = 3;
 
 /// The use that proves an import is missing: a name, or a member of a known type.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -15,13 +20,26 @@ pub enum Proof<'a> {
     Name(&'a str),
     /// A member of a type.
     Member(&'a str, &'a str),
+    /// A member of an unknown type, or a function, by its name alone.
+    Loose(&'a str),
+    /// A name, with the first label of a call, that the files with one system module share.
+    System(&'a str, &'a str),
 }
 
-impl<'a> Proof<'a> {
-    /// The word a file must hold to have the same proof.
-    pub const fn name(&self) -> &'a str {
+impl Proof<'_> {
+    /// Whether the file can have the same proof, by its lists of names.
+    fn may_be_in(&self, file: &SwiftFile<'_>) -> bool {
         match self {
-            Proof::Name(name) | Proof::Member(_, name) => name,
+            Proof::Name(name) => file.types.contains_key(name),
+            // A subscript or an initializer has no name after a dot.
+            Proof::Member(owner, name) => {
+                let is_word = !matches!(*name, "init" | "subscript" | STRING_LITERAL);
+                file.members.contains_key(if is_word { name } else { owner })
+                    || !is_word && file.types.contains_key(owner)
+            }
+            Proof::Loose(name) => file.members.contains_key(name) || file.calls.contains_key(name),
+            // What the tree taught already counts the files without the import.
+            Proof::System(..) => false,
         }
     }
 }
@@ -29,7 +47,10 @@ impl<'a> Proof<'a> {
 impl std::fmt::Display for Proof<'_> {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Proof::Name(name) => write!(out, "{name}"),
+            Proof::Name(name) | Proof::Loose(name) | Proof::System(name, "") => {
+                write!(out, "{name}")
+            }
+            Proof::System(name, label) => write!(out, "{name}({label}:)"),
             Proof::Member(owner, name) => write!(out, "{owner}.{name}"),
         }
     }
@@ -51,13 +72,14 @@ pub fn check(tree: &Tree<'static>) -> Vec<Finding> {
     let index = &tree.index;
     let found = parallel(&tree.changed, |file| missing(index, file, None));
     // The other files compile, so a use one of them has without the import proves nothing.
-    let mut names: Vec<&str> = found.iter().flatten().map(|item| item.proof.name()).collect();
-    names.sort_unstable();
-    names.dedup();
+    let proofs: HashSet<Proof<'_>> = found.iter().flatten().map(|item| item.proof).collect();
     let quiet = parallel(&tree.rest, |file| {
-        // Most files do not hold any of the names, and a text search is much cheaper.
-        let holds = names.iter().any(|name| file.source.contains(name));
-        if holds { missing(index, file, None) } else { Vec::new() }
+        // Most files hold none of the names, and a look in their name lists is much cheaper.
+        if proofs.iter().any(|proof| proof.may_be_in(file)) {
+            missing(index, file, None)
+        } else {
+            Vec::new()
+        }
     });
     let noise: HashSet<Proof<'_>> = quiet.into_iter().flatten().map(|item| item.proof).collect();
     let mut findings = Vec::new();
@@ -103,7 +125,8 @@ fn wanted<'a>(
         let (1, Some(module)) = (item.modules.len(), item.modules.first()) else {
             continue;
         };
-        if noise.contains(&item.proof) {
+        // The learned names already allow for the odd file without the import.
+        if noise.contains(&item.proof) && !matches!(item.proof, Proof::System(..)) {
             continue;
         }
         let first = modules.entry(*module).or_insert((item.line, item.proof));
@@ -136,6 +159,9 @@ fn unseen<'a>(
             if place.module == file.module {
                 return None;
             }
+            if place.access == Access::Hidden {
+                continue;
+            }
             let public = place.access == Access::Public;
             let testable = index.testable.contains(&(file.module, place.module));
             match imports.get(place.module) {
@@ -150,6 +176,9 @@ fn unseen<'a>(
     };
     let mut found = Vec::new();
     for (name, line) in &file.types {
+        if index.is_associated(file, name) {
+            continue;
+        }
         // A bare nested name belongs to a type around it, so it proves nothing.
         let nested =
             index.types.get(name).is_some_and(|places| places.iter().any(|p| p.owner.is_some()));
@@ -164,11 +193,45 @@ fn unseen<'a>(
             continue;
         }
         let places = index.places(found_use.owner, found_use.name);
+        if places.is_none()
+            && let Some(module) = system::owner(index, file, found_use, without)
+        {
+            let proof = Proof::System(found_use.owner, "");
+            found.push(Missing { line: *line, proof, modules: BTreeSet::from([module]) });
+        }
         if let Some(modules) = judge(&mut places.into_iter().flatten()) {
             let proof = Proof::Member(found_use.owner, found_use.name);
             found.push(Missing { line: *line, proof, modules });
         }
     }
+    let known: HashSet<&str> = uses.keys().map(|found_use| found_use.name).collect();
+    // A system module we cannot read, such as `AppKit`, may declare the same member.
+    let members = file.members.iter().filter(|_| !system::sees_more(index, file));
+    for (name, line) in members {
+        if known.contains(name)
+            || file.labels.contains(name)
+            || index.vouched.get(name).is_none_or(|files| *files < VOUCHERS)
+        {
+            continue;
+        }
+        let places = index.named.get(name).into_iter().flatten();
+        if let Some(modules) = judge(&mut places.filter(|place| !place.is_type))
+            .filter(|m| m.iter().all(|m| index.is_dependency(file.module, m)))
+        {
+            found.push(Missing { line: *line, proof: Proof::Loose(name), modules });
+        }
+    }
+    for (name, line) in &file.calls {
+        let places = index.named.get(name).into_iter().flatten();
+        // A property or a local before a `{` is no call.
+        let is_function =
+            |place: &&Place<'_>| place.owner.is_none() && !place.parameters.is_empty();
+        let own = index.named.get(name).into_iter().flatten().any(|p| p.module == file.module);
+        if let Some(modules) = judge(&mut places.filter(is_function)).filter(|_| !own) {
+            found.push(Missing { line: *line, proof: Proof::Loose(name), modules });
+        }
+    }
+    found.extend(system::missing(index, file, without));
     found
 }
 

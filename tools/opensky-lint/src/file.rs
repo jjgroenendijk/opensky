@@ -65,8 +65,20 @@ pub struct SwiftFile<'a> {
     pub declarations: Vec<Declaration<'a>>,
     /// The type names a file uses, with the first line of each.
     pub types: HashMap<&'a str, u32>,
+    /// The names after a dot, and the functions called without one, with the first line of each.
+    pub members: HashMap<&'a str, u32>,
+    pub calls: HashMap<&'a str, u32>,
+    /// The names before a colon: a member of a tuple is declared as one.
+    pub labels: HashSet<&'a str>,
+    /// Each call with its first label, such as `String(format:`.
+    pub labelled: HashMap<(&'a str, &'a str), u32>,
     /// `associatedtype Name: Port` in a protocol.
     pub associated: Vec<(&'a str, Type<'a>)>,
+    /// Each associated type with the protocol around it.
+    pub associated_in: Vec<(&'a str, &'a str)>,
+    /// The types the file declares or extends.
+    pub scopes: Vec<&'a str>,
+    pub protocols: Vec<&'a str>,
     /// Each `typealias` with the type names it is written with.
     pub aliases: Vec<(&'a str, Vec<&'a str>)>,
     /// Each type with the names after its colon.
@@ -284,9 +296,32 @@ impl<'a> SwiftFile<'a> {
             if token.kind != Kind::Word || imports.contains(&at) {
                 continue;
             }
-            if !token.after_dot && token.is_type_name() && !sign(tokens, at + 1, ":") {
-                self.types.entry(token.text).or_insert(token.line);
+            if sign(tokens, at + 1, ":") {
+                self.labels.insert(token.text);
             }
+            if (token.after_dot || token.is_type_name())
+                && sign(tokens, at + 1, "(")
+                && sign(tokens, at + 3, ":")
+                && !word(tokens, at + 2).is_empty()
+            {
+                self.labelled.entry((token.text, tokens[at + 2].text)).or_insert(token.line);
+            }
+            let uses = if token.after_dot {
+                &mut self.members
+            } else if token.is_type_name() {
+                // A generic parameter, but not the key of a dictionary type.
+                if sign(tokens, at + 1, ":") && !(at > 0 && tokens[at - 1].is("[")) {
+                    continue;
+                }
+                &mut self.types
+            } else if (sign(tokens, at + 1, "(") || sign(tokens, at + 1, "{"))
+                && (at == 0 || !tokens[at - 1].is("func"))
+            {
+                &mut self.calls
+            } else {
+                continue;
+            };
+            uses.entry(token.text).or_insert(token.line);
         }
     }
 }

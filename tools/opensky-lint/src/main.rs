@@ -6,9 +6,11 @@ mod file;
 mod hash;
 mod index;
 mod lexer;
+mod patterns;
 mod replay;
 mod resolve;
 mod rules;
+mod system;
 #[cfg(test)]
 mod tests;
 mod types;
@@ -37,7 +39,21 @@ fn walk(folder: &Path, paths: &mut Vec<String>) {
 /// Runs `work` on every item, on all cores, and keeps the order. A thread takes the next few
 /// items when it is done, so a slow core does not hold up the rest.
 fn parallel<'t, T: Sync, R: Send>(items: &'t [T], work: impl Fn(&'t T) -> R + Sync) -> Vec<R> {
-    const STEP: usize = 32;
+    in_steps::<32, T, R>(items, work)
+}
+
+/// The same for a few large items.
+fn each_in_parallel<'t, T: Sync, R: Send>(
+    items: &'t [T],
+    work: impl Fn(&'t T) -> R + Sync,
+) -> Vec<R> {
+    in_steps::<1, T, R>(items, work)
+}
+
+fn in_steps<'t, const STEP: usize, T: Sync, R: Send>(
+    items: &'t [T],
+    work: impl Fn(&'t T) -> R + Sync,
+) -> Vec<R> {
     let threads = std::thread::available_parallelism().map_or(4, usize::from);
     let (next, work) = (AtomicUsize::new(0), &work);
     let run = || {
@@ -90,8 +106,9 @@ pub struct Tree<'a> {
 fn lint(list: &str) {
     let files = read_tree();
     let named: HashSet<&str> = list.lines().collect();
-    let (changed, rest) = files.iter().partition(|file| named.contains(file.path));
-    let tree = Tree { index: Index::new(files), changed, rest };
+    let (changed, rest): (Vec<_>, Vec<_>) =
+        files.iter().partition(|file| named.contains(file.path));
+    let tree = Tree { index: Index::new(files, &rest, &changed), changed, rest };
     let mut findings: Vec<Finding> = RULES.iter().flat_map(|rule| rule(&tree)).collect();
     findings.sort_by(|a, b| (a.path, a.line, a.rule).cmp(&(b.path, b.line, b.rule)));
     for Finding { path, line, rule, text } in &findings {

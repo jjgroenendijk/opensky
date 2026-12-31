@@ -18,6 +18,22 @@ fn is(tokens: &[Token<'_>], at: usize, text: &str) -> bool {
     tokens.get(at).is_some_and(|t| t.is(text))
 }
 
+/// The index of the bracket that closes the one at `open`.
+fn closing(tokens: &[Token<'_>], open: usize) -> usize {
+    let mut depth = 0;
+    for (at, token) in tokens.iter().enumerate().skip(open) {
+        match token.text {
+            "(" => depth += 1,
+            ")" => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 {
+            return at;
+        }
+    }
+    tokens.len()
+}
+
 /// Reads the type at `start` and returns it with the index after it. `None` is a type the
 /// resolver does not follow, such as a tuple or a function.
 pub fn parse<'a>(tokens: &[Token<'a>], start: usize) -> (Option<Type<'a>>, usize) {
@@ -40,6 +56,18 @@ pub fn parse<'a>(tokens: &[Token<'a>], start: usize) -> (Option<Type<'a>>, usize
         } else {
             return (None, at);
         };
+    } else if is(tokens, at, "(") {
+        // A closure counts as what it returns, because a call keeps the type of the callee.
+        let (inner, end) = parse(tokens, at + 1);
+        let close = closing(tokens, at);
+        found = inner.filter(|_| end == close);
+        at = close + 1;
+        while tokens.get(at).is_some_and(|t| t.is("async") || t.is("throws")) {
+            at += 1;
+        }
+        if is(tokens, at, "-") && is(tokens, at + 1, ">") {
+            return parse(tokens, at + 2);
+        }
     } else if tokens.get(at).is_some_and(Token::is_type_name) {
         while is(tokens, at + 1, ".") && tokens.get(at + 2).is_some_and(Token::is_type_name) {
             at += 2;
