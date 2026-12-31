@@ -157,6 +157,29 @@ struct IdleEatingTests {
         #expect(idles.lastReport(of: Self.actor)?.source == IdleCoordinator.seatedEatingSource)
     }
 
+    /// The graph of a seated eater first takes the entry, else it would refuse the meal.
+    @Test func aSeatedMealWaitsUntilTheGraphTookTheEntry() throws {
+        let idles = try idles(food: true)
+        idles.furnitureUses[Self.actor] = FurnitureUse(
+            sitState: .sitting, animationType: 1, entry: 0, furniture: Self.chair
+        )
+        var entry = try IdleCoordinator.Playing(
+            clip: Self.clip(), start: 0, end: .infinity, graphEvent: "IdleChairEnterInstant"
+        )
+        entry.source = IdleCoordinator.instantSource
+        idles.sessions[Self.actor] = IdleCoordinator.Session(playing: entry)
+        world.startingGraphs = [Self.actor]
+        #expect(idles.eat(Self.actor) == .waits)
+        world.startingGraphs = []
+        world.ownGraphs = [Self.actor]
+        #expect(idles.eat(Self.actor) == .waits)
+        #expect(idles.lastReport(of: Self.actor) == nil)
+        entry.throughGraph = true
+        idles.sessions[Self.actor]?.playing = entry
+        _ = idles.eat(Self.actor)
+        #expect(idles.lastReport(of: Self.actor)?.source == IdleCoordinator.seatedEatingSource)
+    }
+
     /// The roots of `ActionIdle` also serve a reaction to the player. The fixture has none for
     /// a bump, so a bumped actor plays nothing.
     @Test func aReactionPlaysTheIdleOfActionIdleAndKeepsTheSeat() throws {

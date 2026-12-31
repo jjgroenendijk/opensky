@@ -57,6 +57,11 @@ extension IdleCoordinator {
         return playing.canHandOver && world?.runsOwnGraph(actor) == true
     }
 
+    /// Whether the graph of a seated actor still starts, or has not taken the entry yet.
+    func entryWaitsForGraph(of actor: ReferenceKey) -> Bool {
+        world?.isGraphStarting(actor) == true || entryIsPending(of: actor)
+    }
+
     /// An entry that ends by itself waits for the graph, because only a held idle is handed
     /// over to a graph that starts later.
     func waitsForGraph(source: String, on actor: ReferenceKey) -> Bool {
