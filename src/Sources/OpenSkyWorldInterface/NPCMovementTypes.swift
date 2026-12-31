@@ -87,9 +87,9 @@ nonisolated public struct NPCMoveCommandCounts: Equatable, Sendable {
 
 nonisolated public struct NPCMovementReadout: Equatable, Sendable {
     public let actor: ReferenceKey
-    public let state: NPCMovementState
-    public let feetPosition: SIMD3<Float>
-    public let yaw: Float
+    public var state: NPCMovementState
+    public var feetPosition: SIMD3<Float>
+    public var yaw: Float
     public let waypointIndex: Int
     public let waypointCount: Int
     public let gait: LocomotionGait
@@ -105,6 +105,9 @@ nonisolated public struct NPCMovementReadout: Equatable, Sendable {
     /// The outcome of the walker's last start-moving check: `played <event>`, `no clips`,
     /// `none of <n> fits`, or `graph refused <event>`.
     public var startMove: String?
+    /// The same for the turn at the end of its path or on the spot: `chose <event>` on the
+    /// way, then `played <event>`.
+    public var endMove: String?
     /// How often the actor's path failed at one spot.
     public var pathFailures = 0
     /// The point on a fallback path the actor waits to move to.

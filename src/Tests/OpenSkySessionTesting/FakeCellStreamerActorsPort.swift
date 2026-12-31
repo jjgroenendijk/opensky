@@ -219,12 +219,14 @@ extension FakeCellStreamerActorsPort {
         public let actor: ReferenceKey
         public let heading: Float
         public let tolerance: Float
+        public let pace: NPCTurnPace
 
         public var description: String {
             [
                 "actor: " + String(describing: actor),
                 "heading: " + String(describing: heading),
-                "tolerance: " + String(describing: tolerance)
+                "tolerance: " + String(describing: tolerance),
+                "pace: " + String(describing: pace)
             ].joined(separator: ", ")
         }
     }

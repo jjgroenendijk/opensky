@@ -913,6 +913,7 @@ targets += domain(
     tests: [
         "OpenSkyEngineTesting", "OpenSkyFormatsTesting", "OpenSkyFeaturesTesting",
         "OpenSkyWorldTesting", "OpenSkyCombatInterface", "OpenSkyConditions",
+        "OpenSkyFormatsAnimation",
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyGameData",
         "OpenSkyInventoryInterface", "OpenSkyPhysics", "OpenSkyWorldInterface",
         "OpenSkyWorldState", "OpenSkyRenderCore", "OpenSkyNavigation", "OpenSkyPlayer",

@@ -64,8 +64,11 @@ public struct NPCMovementWorld {
     public var navmeshAt: (SIMD3<Float>) -> FormID? = { _ in nil }
     /// The doors on a walker's way; nil finds none.
     public var doors: NPCDoorHooks?
-    /// The Path Start idles a walker may play instead of a turn in place; nil turns.
-    public var startMoves: NPCStartMoveHooks?
+    /// The idles that may start and end a path; nil plays none.
+    public var pathClips: NPCPathClipHooks?
+    /// The body an actor on the spot moves with while a clip carries it, standing at a point
+    /// with its placed scale; nil moves it freely.
+    public var standingBody: ((ReferenceKey, SIMD3<Float>, Float) -> WalkController?)?
 
     public init(
         sampleGround: @escaping WalkController.GroundSampler,
@@ -138,6 +141,12 @@ public struct NPCMovementRuntime {
     var parked: [ReferenceKey: NPCParkedMovement] = [:]
     /// Actors turning on the spot.
     var facings: [ReferenceKey: NPCFacingHold] = [:]
+    /// The bodies of those a clip moves.
+    var clipBodies: [ReferenceKey: WalkController] = [:]
+    /// How the actors that arrived turn to the goal facing of their walk.
+    var pathEnds: [ReferenceKey: NPCPathEndTurn] = [:]
+    /// The actors whose clip set was asked for ahead and is still in use.
+    var clipHolders: Set<ReferenceKey> = []
     /// Mounts the player rides. Nothing else moves or turns them.
     var ridden: [ReferenceKey: NPCRiddenHold] = [:]
     /// The walks of the actors that lie knocked down.
@@ -173,6 +182,11 @@ public struct NPCMovementRuntime {
         commandCounts[start.actor, default: NPCMoveCommandCounts()].starts += 1
         var mover = NPCMover(start: start, drawnPlacement: drawnPlacement(of: start.actor))
         mover.turnRate = turnRate
+        if let old = movers[start.actor] {
+            mover.raceRamp = old.raceRamp
+        } else if let hold = facings[start.actor] {
+            mover.raceRamp.turnController = hold.turnController
+        }
         if let slide = slides.removeValue(forKey: start.actor) {
             let push = slide.controller.knockback
             mover.controller.knock(SIMD3(push.x, push.y, 0))
@@ -183,48 +197,7 @@ public struct NPCMovementRuntime {
         // Walking somewhere outranks standing still looking at something: the
         // mover owns the yaw from here, and a hold left behind would fight it.
         facings.removeValue(forKey: start.actor)
-        return true
-    }
-
-    /// Turns one actor on the spot towards a world point and holds it there.
-    ///
-    /// Takes the actor's mover away first, for the reason a walk takes a hold
-    /// away: one owner of a yaw at a time. A hold that is already running is
-    /// re-aimed rather than restarted, so a player circling a speaker mid
-    /// conversation is followed smoothly instead of snapping on every update.
-    public mutating func face(_ start: NPCFaceStart) {
-        guard ridden[start.actor] == nil, slides[start.actor] == nil else { return }
-        // A fighter goes on with its walk and turns its face.
-        guard !faceWalk(of: start.actor, on: start.target) else { return }
-        if var hold = facings[start.actor] {
-            hold.aim(at: start.target)
-            facings[start.actor] = hold
-            return
-        }
-        let settled = parked[start.actor]?.readout ?? movers[start.actor]?.readout
-        let drawn = drawnPlacement(of: start.actor)
-        stop(start.actor)
-        var hold = NPCFacingHold(
-            start: start,
-            feetPosition: settled?.feetPosition ?? start.placement.position,
-            yaw: settled?.yaw ?? NPCYawMath.yaw(fromHeading: start.placement.rotation.z),
-            drawnPlacement: drawn
-        )
-        hold.turnRate = turnRate
-        facings[start.actor] = hold
-    }
-
-    /// Releases a hold, parking the actor on the bearing it reached.
-    ///
-    /// - Returns: true when there was a hold to release.
-    @discardableResult
-    public mutating func releaseFacing(_ actor: ReferenceKey) -> Bool {
-        guard let hold = facings.removeValue(forKey: actor) else { return false }
-        parked[actor] = NPCParkedMovement(
-            readout: hold.readout, transform: hold.transform, formID: hold.formID,
-            scale: hold.scale, drawnPlacement: hold.authoredPlacement
-        )
-        onPersist?(hold.persistence(reason: .turn))
+        pathEnds[start.actor] = nil
         return true
     }
 
@@ -241,18 +214,12 @@ public struct NPCMovementRuntime {
         // The same still-drive a mover publishes when it finishes on its own,
         // so the gait clip stops rather than looping on a standing actor.
         onDrive?(NPCMover.WalkReads(owner: mover).stillDrive())
+        coast(actor, with: mover.raceRamp.turnController)
         return true
     }
 
     public mutating func advance(by frameTime: Float, world: NPCMovementWorld) {
-        for key in facings.keys.sorted() {
-            guard var hold = facings[key] else { continue }
-            let drive = hold.isSettled
-                ? hold.advance(by: frameTime)
-                : hold.advance(by: frameTime, speeds: world.movementSpeeds(key))
-            facings[key] = hold
-            onDrive?(drive)
-        }
+        advanceFacings(by: frameTime, world: world)
         advanceSlides(by: frameTime, world: world)
         let crowd = neighbourSnapshot(world: world)
         let turns = takeDoorTurns(world: world)
@@ -277,11 +244,14 @@ public struct NPCMovementRuntime {
                 parked[key] = NPCParkedMovement(mover, readout: mover.readout)
                 movers.removeValue(forKey: key)
                 moverClocks.remove(key)
+                pathEnds[key] = mover.state == .arrived ? mover.endTurn : nil
+                coast(key, with: mover.raceRamp.turnController)
             } else {
                 movers[key] = mover
             }
         }
         pushTouchedCharacters(world: world)
+        releaseUnusedClips(world: world)
     }
 
     /// Every mover where it stood at the start of this step, and the standing actors the
@@ -316,6 +286,7 @@ public struct NPCMovementRuntime {
         movers[actor] = nil
         moverClocks.remove(actor)
         facings[actor] = nil
+        pathEnds[actor] = nil
         slides[actor] = nil
         guard let old = parked[actor] else { return }
         let readout = old.readout

@@ -44,8 +44,8 @@ public struct CellStreamerNPCMovementState {
     var usesVelocityObstacles: ((ReferenceKey) -> Bool)?
     /// True while the actor detects the player.
     var detectsPlayer: ((ReferenceKey) -> Bool)?
-    /// The start-moving animations a walker may play at the start of a path.
-    var startMoves: NPCStartMoveHooks?
+    /// The animations that may start and end a path.
+    var pathClips: NPCPathClipHooks?
     /// The game's `bUseVelocityObstacles` switch.
     var velocityObstaclesEnabled = true
     /// The path failures at one spot, and the moves along a fallback path.
@@ -73,8 +73,6 @@ public struct CellStreamerNPCMovementState {
     /// The trips through load doors. Without hooks a walker goes through at once.
     let doorTrips = NPCDoorTrips()
     var doorTripHooks: NPCDoorTripHooks?
-    /// The race's angular tolerance in degrees; nil keeps the default.
-    public var angularTolerance: ((ReferenceKey) -> Float?)?
     var movementSpeeds: ((ReferenceKey) -> ActorMovementSpeeds)?
     /// The actors a ragdoll moved since their last write.
     var movingBodies: Set<ReferenceKey> = []
@@ -195,11 +193,6 @@ extension CellStreamer.ActorSteps {
         nonmutating set { streamer.npcMovementState.bodySizing = newValue }
     }
 
-    public var npcAngularTolerance: ((ReferenceKey) -> Float?)? {
-        get { streamer.npcMovementState.angularTolerance }
-        nonmutating set { streamer.npcMovementState.angularTolerance = newValue }
-    }
-
     public var npcIsImmobile: ((ReferenceKey) -> Bool)? {
         get { streamer.npcMovementState.isImmobile }
         nonmutating set { streamer.npcMovementState.isImmobile = newValue }
@@ -259,9 +252,9 @@ extension CellStreamer.ActorSteps {
         nonmutating set { streamer.npcMovementState.velocityObstaclesEnabled = newValue }
     }
 
-    public var npcStartMoves: NPCStartMoveHooks? {
-        get { streamer.npcMovementState.startMoves }
-        nonmutating set { streamer.npcMovementState.startMoves = newValue }
+    public var npcPathClips: NPCPathClipHooks? {
+        get { streamer.npcMovementState.pathClips }
+        nonmutating set { streamer.npcMovementState.pathClips = newValue }
     }
 
     public var npcDetectsPlayer: ((ReferenceKey) -> Bool)? {
@@ -366,51 +359,17 @@ extension CellStreamer.ActorSteps {
         }
     }
 
-    /// Turns a resident actor towards a world point.
-    ///
-    /// Reads the same placement `moveActor` reads and prefers the movement
-    /// runtime's own transform over the authored one, so an actor that walked
-    /// somewhere turns where it now stands rather than where its ACHR was
-    /// authored.
-    @discardableResult
-    public func faceActor(
-        _ actor: ReferenceKey, towards point: SIMD3<Float>, toleranceDegrees: Float? = nil
-    ) -> Bool {
-        // A vehicle owns a rider's pose; the rider's seat idle sets where it looks.
-        guard
-            streamer.npcMovementState.carried[actor] == nil,
-            let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
-        else {
-            return false
-        }
-        bindNPCMovementCallbacks()
-        let standing = NPCStandingTransform(movement: npcMovement)
-            .standingTransform(of: entry, in: streamer.stateSource())
-        var start = NPCFaceStart(
-            actor: actor,
-            formID: entry.formID,
-            placement: standing.placement,
-            scale: standing.scale,
-            tilt: standing.tilt,
-            target: point
-        )
-        if
-            let degrees = toleranceDegrees ?? streamer.npcMovementState.angularTolerance?(actor),
-            degrees > 0
-        {
-            start.angularTolerance = MatrixMath.radians(fromDegrees: degrees)
-        }
-        npcMovement.face(start)
-        onNPCPosesChanged?(npcMovement.instanceDeltas())
-        return true
-    }
-
     /// Moves a standing actor on the ground and turns its heading, as its graph's root
     /// motion does. A walking, turning, carried, or knocked actor keeps its own driver.
     public func moveStandingActor(
         _ actor: ReferenceKey, by displacement: SIMD2<Float>, turning headingTurn: Float
     ) {
-        guard npcMovement.facing(for: actor) == nil else { return }
+        guard npcMovement.facing(for: actor) == nil else {
+            if npcMovement.shiftFacing(of: actor, by: displacement, turning: -headingTurn) {
+                onNPCPosesChanged?(npcMovement.instanceDeltas())
+            }
+            return
+        }
         placeStandingActor(actor) { standing in
             var position = standing.position
             position.x += displacement.x
@@ -500,40 +459,6 @@ extension CellStreamer.ActorSteps {
 
     public func isActorWalking(_ actor: ReferenceKey) -> Bool {
         npcMovement.isWalking(actor)
-    }
-
-    /// Turns a standing actor to a heading (`angleZ`) and returns the turn still left. A
-    /// walking actor turns once it stops, so it reports the whole turn. Nil when it cannot turn.
-    public func turnActor(
-        _ actor: ReferenceKey, toHeading heading: Float, within tolerance: Float
-    ) -> Float? {
-        guard
-            streamer.npcMovementState.carried[actor] == nil,
-            let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
-        else { return nil }
-        guard !npcMovement.isWalking(actor) else { return .pi }
-        let standing = NPCStandingTransform(movement: npcMovement)
-            .standingTransform(of: entry, in: streamer.stateSource())
-        let remaining = NPCYawMath.shortestTurn(from: standing.rotation.z, to: heading)
-        guard abs(remaining) > tolerance else {
-            releaseActorFacing(actor)
-            return remaining
-        }
-        let ahead = SIMD3(sin(heading), cos(heading), 0) * 100
-        faceActor(actor, towards: standing.position + ahead, toleranceDegrees: nil)
-        return remaining
-    }
-
-    /// Releases a facing hold, leaving the actor where it now stands.
-    /// - Returns: true when there was a hold to release.
-    @discardableResult
-    public func releaseActorFacing(_ actor: ReferenceKey) -> Bool {
-        bindNPCMovementCallbacks()
-        let released = npcMovement.releaseFacing(actor)
-        if released {
-            onNPCPosesChanged?(npcMovement.instanceDeltas())
-        }
-        return released
     }
 
     /// Pushes a resident actor at `velocity`, units per second. False when it is not

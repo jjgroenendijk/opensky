@@ -38,7 +38,6 @@ protocol NPCMovementHooks {
         get nonmutating set
     }
     var npcUseDoor: ((ReferenceKey, FormID) -> Void)? { get nonmutating set }
-    var npcAngularTolerance: ((ReferenceKey) -> Float?)? { get nonmutating set }
     var npcDoorTrips: NPCDoorTripHooks? { get nonmutating set }
     associatedtype Rebuilds: NPCCellRebuilds
     /// Held weakly by the cell handoff, so the hooks do not keep the streamer alive.
@@ -154,9 +153,6 @@ extension AINPCMovementSteps {
             }
             streamer.npcAvoidsRoads = { [weak hosts] actor in
                 hosts?.effectsWorld.race(of: actor)?.flags.contains(.avoidsRoads) ?? false
-            }
-            streamer.npcAngularTolerance = { [weak hosts] actor in
-                hosts?.effectsWorld.race(of: actor)?.details.properties?.angularTolerance
             }
         }
     }

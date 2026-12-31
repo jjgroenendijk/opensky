@@ -79,7 +79,7 @@ extension AIWorldAdapter {
         streamer.actors.npcDetectsPlayer = { [weak game] actor in
             game?.perception.runtime?.state(observer: actor, target: .player).state == .detected
         }
-        streamer.actors.npcStartMoves = AIStartMoves.hooks(game: game)
+        streamer.actors.npcPathClips = AIPathClips.hooks(game: game)
         streamer.actors.npcPathFallback = AIPathFallbackHooks.hooks(
             game: game, renderer: { [weak gameSession] in gameSession?.renderer }
         )

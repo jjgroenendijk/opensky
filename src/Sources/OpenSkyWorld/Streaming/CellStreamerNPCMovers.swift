@@ -429,7 +429,16 @@ extension CellNPCMovers {
             world.detectsPlayer = { [weak streamer] actor in
                 streamer?.npcMovementState.detectsPlayer?(actor) ?? true
             }
-            world.startMoves = streamer.npcMovementState.startMoves
+            world.pathClips = streamer.npcMovementState.pathClips
+            world.standingBody = { [weak streamer] actor, feet, scale in
+                guard let movers = streamer?.actors.movers else { return nil }
+                let body = movers.moverBody(actor, scale: scale)
+                return WalkController(
+                    cameraPosition: feet + SIMD3(0, 0, body.capsule.eyeHeight),
+                    capsule: body.capsule, longBody: body.longBody,
+                    configuration: body.configuration
+                )
+            }
             world.openEdgeChains = { [weak streamer] point, reach, inset in
                 streamer?.navigation.openEdgeChains(near: point, reach: reach, inset: inset) ?? []
             }

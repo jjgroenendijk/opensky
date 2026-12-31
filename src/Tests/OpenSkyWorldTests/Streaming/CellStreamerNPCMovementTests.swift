@@ -54,7 +54,8 @@ struct CellStreamerNPCMovementTests {
         let first = try #require(streamer.actors.turnActor(
             Self.actor,
             toHeading: .pi / 2,
-            within: tolerance
+            within: tolerance,
+            pace: .plain
         ))
         #expect(abs(first) > tolerance)
         var remaining = first
@@ -63,22 +64,25 @@ struct CellStreamerNPCMovementTests {
             remaining = try #require(streamer.actors.turnActor(
                 Self.actor,
                 toHeading: .pi / 2,
-                within: tolerance
+                within: tolerance,
+                pace: .plain
             ))
         }
         #expect(abs(remaining) <= tolerance)
         #expect(streamer.actors.npcMovementReadouts().allSatisfy { $0.state != .turning })
         #expect(streamer.actors.moveActor(Self.actor, to: SIMD3(150, 30, 0)) == .started)
-        #expect(streamer.actors.turnActor(Self.actor, toHeading: 0, within: tolerance) == .pi)
+        #expect(streamer.actors.turnActor(
+            Self.actor,
+            toHeading: 0,
+            within: tolerance,
+            pace: .plain
+        ) == .pi)
     }
 
-    /// A race with the immobile flag never walks; a race's angular tolerance in degrees
-    /// sets how far off a facing turn may stop.
+    /// A race with the immobile flag never walks, but it turns.
     @Test
-    func anImmobileActorStaysAndARaceToleranceTurns() throws {
+    func anImmobileActorStaysAndTurns() throws {
         let streamer = try Self.streamerWithWalker()
-        streamer.actors.npcAngularTolerance = { _ in 90 }
-        #expect(streamer.actors.npcAngularTolerance?(Self.actor) == 90)
         #expect(streamer.actors.faceActor(Self.actor, towards: SIMD3(30, 300, 0)))
         streamer.actors.npcIsImmobile = { _ in true }
         #expect(streamer.actors.npcIsImmobile?(Self.actor) == true)
@@ -273,8 +277,8 @@ struct CellStreamerNPCMovementTests {
         #expect(try Self.tilt(in: streamer) == .zero)
         streamer.actors.setCharacterPitch(true, of: Self.actor)
         #expect(streamer.actors.characterPitch(of: Self.actor) == true)
-        #expect(streamer.actors.npcStartMoves == nil)
-        streamer.actors.npcStartMoves = nil
+        #expect(streamer.actors.npcPathClips == nil)
+        streamer.actors.npcPathClips = nil
     }
 }
 

@@ -86,7 +86,9 @@ extension PlayerBodyTurnAdapter {
     func turnBody(of key: ReferenceKey, toward point: SIMD3<Float>, within: Float) -> Float? {
         guard let actor = game.actorWorld.combatActor(key: key) else { return nil }
         let line = point - actor.feet
-        return game.streamer.turnActor(key, toHeading: atan2(line.x, line.y), within: within)
+        return game.streamer.turnActor(
+            key, toHeading: atan2(line.x, line.y), within: within, pace: .plain
+        )
     }
 
     /// Lets the body go, unless a fight or the player's dialogue holds it by now.

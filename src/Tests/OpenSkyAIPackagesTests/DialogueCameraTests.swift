@@ -250,19 +250,17 @@ struct DialogueCameraTests {
 
     // MARK: - Speaker focus
 
-    /// The turn is bounded by the same yaw rate a mover corners at, so an actor
-    /// spun to face the player rotates rather than snapping.
-    @Test
+    /// An actor without a movement type turns at the default rate, not at once.
+    @Test @MainActor
     func theSpeakerTurnsAtTheMoverYawRateAndSettles() {
         var hold = Self.hold(facing: 0, towards: SIMD3(0, 100, 0))
         #expect(abs(hold.targetYaw - .pi / 2) < 0.001)
         #expect(!hold.isSettled)
         let step: Float = 1 / 60
-        let drive = hold.advance(by: step)
-        #expect(drive.intent == .still)
+        hold.advance(by: step)
         #expect(abs(hold.yaw - hold.turnRate * step) < 0.001)
         for _ in 0 ..< 120 where !hold.isSettled {
-            _ = hold.advance(by: step)
+            hold.advance(by: step)
         }
         #expect(hold.isSettled)
         #expect(abs(hold.yaw - .pi / 2) < 0.01)
@@ -270,11 +268,11 @@ struct DialogueCameraTests {
 
     /// The turn is a turn: the feet do not move, and the actor's own draw delta
     /// is a rotation about where it stands.
-    @Test
+    @Test @MainActor
     func theSpeakerTurnsWithoutMoving() {
         var hold = Self.hold(facing: 0, towards: SIMD3(0, 100, 0))
         for _ in 0 ..< 120 {
-            _ = hold.advance(by: 1 / 60)
+            hold.advance(by: 1 / 60)
         }
         #expect(hold.feetPosition == .zero)
         #expect(hold.transform.position == .zero)
@@ -288,7 +286,7 @@ struct DialogueCameraTests {
     func reaimingFollowsTheMovingPlayer() {
         var hold = Self.hold(facing: 0, towards: SIMD3(100, 0, 0))
         #expect(hold.isSettled)
-        hold.aim(at: SIMD3(-100, 0, 0))
+        hold.aim(Self.start(towards: SIMD3(-100, 0, 0)))
         #expect(!hold.isSettled)
         #expect(abs(abs(hold.targetYaw) - .pi) < 0.001)
     }
@@ -305,18 +303,14 @@ struct DialogueCameraTests {
     // MARK: - Fixtures
 
     private static func hold(facing yaw: Float, towards target: SIMD3<Float>) -> NPCFacingHold {
-        NPCFacingHold(
-            start: NPCFaceStart(
-                actor: ReferenceKey.player,
-                formID: FormID(1),
-                placement: PlacedReference.Placement(
-                    position: .zero, rotation: SIMD3(0, 0, yaw)
-                ),
-                scale: 1,
-                target: target
-            ),
-            feetPosition: .zero,
-            yaw: yaw
+        NPCFacingHold(start: start(towards: target), feetPosition: .zero, yaw: yaw)
+    }
+
+    private static func start(towards target: SIMD3<Float>) -> NPCFaceStart {
+        NPCFaceStart(
+            actor: ReferenceKey.player, formID: FormID(1),
+            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
+            scale: 1, target: target
         )
     }
 }

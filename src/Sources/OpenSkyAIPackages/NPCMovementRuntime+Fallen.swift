@@ -62,5 +62,6 @@ extension NPCMover {
         raceRamp = NPCRaceRamp()
         hop = nil
         startMove = nil
+        (lastStretchStart, endMove) = (nil, nil)
     }
 }

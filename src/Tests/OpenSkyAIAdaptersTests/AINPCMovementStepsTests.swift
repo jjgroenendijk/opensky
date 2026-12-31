@@ -37,7 +37,6 @@ struct AINPCMovementStepsTests {
         var npcWater: ((ReferenceKey) -> NavigationWaterAccess)?
         var npcDoorRules: ((ReferenceKey, [FormID], Bool) -> NavigationDoorRules)?
         var npcUseDoor: ((ReferenceKey, FormID) -> Void)?
-        var npcAngularTolerance: ((ReferenceKey) -> Float?)?
         var npcDoorTrips: NPCDoorTripHooks?
         var rebuilt: [CellSceneLocation] = []
         var cellStreamer: Hooks {

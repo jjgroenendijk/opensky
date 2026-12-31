@@ -19,10 +19,8 @@ struct NPCStartMoveChoiceTests {
 
     private static func clip(
         _ event: String, travel: SIMD2<Float>, turn: Float, endSpeed: Float = 0
-    ) -> NPCStartMoveClip {
-        NPCStartMoveClip(
-            event: event, travel: travel, turn: turn, endSpeed: endSpeed, seconds: 1
-        )
+    ) -> NPCPathClip {
+        PathClipFixture.clip(event, travel: travel, turn: turn, endSpeed: endSpeed)
     }
 
     /// A path that turns left: a clip that turns left and ends on it beats one that ends
@@ -75,128 +73,109 @@ struct NPCStartMoveChoiceTests {
 @MainActor
 struct NPCStartMovePlayTests {
     private static let actor = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
+    /// Ends on the path below, 103 units along it.
+    private static let left = PathClipFixture.clip(
+        "NPCTurnToWalkLeft90", travel: SIMD2(-90, 50), turn: 1.2, seconds: 0.5
+    )
 
-    /// The walker waits while its clips load, then plays the one that fits and reports it.
-    @Test func aWalkerPlaysTheChosenStartMoveAndReportsIt() {
-        // Heading 0 faces +Y; the path turns left, as in the choice test above.
+    /// Heading 0 faces +Y; the path turns left, as in the choice test above.
+    private static func mover() -> NPCMover {
         let path = NPCMovementRuntimeTests.path(
             waypoints: [SIMD3(-100, 50, 0), SIMD3(-400, 50, 0)], target: SIMD3(-400, 50, 0)
         )
         var mover = NPCMover(start: NPCMoveStart(
-            actor: Self.actor, formID: FormID(1),
+            actor: actor, formID: FormID(1),
             placement: PlacedReference.Placement(position: .zero, rotation: .zero),
             scale: 1, capsule: .standard, configuration: .synthetic, path: path
         ))
         mover.startTurn = .unchecked
-        var loaded = false
-        var played: [String] = []
-        var asked: [PathingCheckValues?] = []
+        return mover
+    }
+
+    /// The walker stands while its clips load. The chosen clip then carries it onto its path,
+    /// and the walk goes on with the speed the clip ends at.
+    @Test func theChosenClipCarriesTheWalkerOntoItsPath() {
+        var mover = Self.mover()
+        let clips = FakePathClips()
+        clips.startClips = nil
         var world = NPCMovementRuntimeTests.world()
-        world.startMoves = NPCStartMoveHooks(
-            clips: { _, motion in
-                asked.append(motion.pathingCheck)
-                return loaded ? [NPCStartMoveClip(
-                    event: "NPCTurnToWalkLeft90", travel: SIMD2(-90, 50), turn: 1.2,
-                    endSpeed: 0, seconds: 0.5
-                )] : nil
-            },
-            play: { _, event in played.append(event)
-                return true
-            }
-        )
-        let waits = mover.holdsForStartMove(frameTime: 0.1, world: world)
-        #expect(waits)
+        world.pathClips = clips.hooks
+        _ = mover.advance(by: 0.1, world: world)
         #expect(mover.readout.startMove == nil)
-        loaded = true
-        let plays = mover.holdsForStartMove(frameTime: 0.1, world: world)
-        #expect(plays)
-        #expect(played == ["NPCTurnToWalkLeft90"])
+        #expect(mover.controller.feetPosition == .zero)
+        clips.startClips = [Self.left]
+        let goal = mover.follower.place(after: simd_length(Self.left.track.travel))
+        _ = mover.advance(by: 0.1, world: world)
+        #expect(clips.played == ["NPCTurnToWalkLeft90"])
         // The conditions read the leg to the first waypoint and the walk speed.
-        #expect(asked.count == 2)
-        #expect(asked.allSatisfy { $0?.targetSpeed ?? 0 > 0 })
-        #expect(asked.allSatisfy { ($0?.pathDirection.x ?? 0) < 0 })
+        #expect(clips.asked.count == 2)
+        #expect(clips.asked.allSatisfy { $0.pathingCheck?.targetSpeed ?? 0 > 0 })
+        #expect(clips.asked.allSatisfy { ($0.pathingCheck?.pathDirection.x ?? 0) < 0 })
         #expect(mover.readout.startMove == "played NPCTurnToWalkLeft90")
-        let holds = mover.holdsForStartMove(frameTime: 0.1, world: world)
-        #expect(holds)
-        let ends = mover.holdsForStartMove(frameTime: 0.5, world: world)
-        #expect(!ends)
-    }
-
-    /// Without a fitting clip, or when the graph refuses its event, the walker goes on to
-    /// turn in place, and the read says why.
-    @Test func aWalkerThatPlaysNoStartMoveSaysWhy() {
-        let path = NPCMovementRuntimeTests.path(
-            waypoints: [SIMD3(-100, 50, 0), SIMD3(-400, 50, 0)], target: SIMD3(-400, 50, 0)
-        )
-        let start = NPCMoveStart(
-            actor: Self.actor, formID: FormID(1),
-            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
-            scale: 1, capsule: .standard, configuration: .synthetic, path: path
-        )
-        let left = NPCStartMoveClip(
-            event: "Left", travel: SIMD2(-90, 50), turn: 1.2, endSpeed: 0, seconds: 0.5
-        )
-        let right = NPCStartMoveClip(
-            event: "Right", travel: SIMD2(90, 50), turn: -1.2, endSpeed: 0, seconds: 0.5
-        )
-        let refused: [([NPCStartMoveClip], String)] = [
-            ([], "no clips"), ([right], "none of 1 fits"), ([left], "no clip set for Left"),
-            ([left], "graph refused Left")
-        ]
-        for (clips, report) in refused {
-            let takes = report != "graph refused Left"
-            var mover = NPCMover(start: start)
-            mover.startTurn = .unchecked
-            var world = NPCMovementRuntimeTests.world()
-            let set = report.hasPrefix("no clip set") ? NPCStartMoveSet.missing : .ready
-            world.startMoves = NPCStartMoveHooks(
-                clips: { _, _ in clips }, prepare: { _, _ in set }, play: { _, _ in takes }
-            )
-            let holds = mover.holdsForStartMove(frameTime: 0.1, world: world)
-            #expect(!holds)
-            #expect(mover.readout.startMove == report)
-            #expect(mover.startTurn == (takes ? .unchecked : .done), "a refusal skips the turn")
-        }
-    }
-
-    /// The walker stands until the clip set of the chosen idle is loaded, and lets it go after.
-    @Test func aWalkerWaitsForTheClipSetOfItsStartMove() {
-        let path = NPCMovementRuntimeTests.path(
-            waypoints: [SIMD3(-100, 50, 0), SIMD3(-400, 50, 0)], target: SIMD3(-400, 50, 0)
-        )
-        var mover = NPCMover(start: NPCMoveStart(
-            actor: Self.actor, formID: FormID(1),
-            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
-            scale: 1, capsule: .standard, configuration: .synthetic, path: path
-        ))
-        mover.startTurn = .unchecked
-        var set = NPCStartMoveSet.loading
-        var (choices, releases, plays) = (0, 0, 0)
-        var world = NPCMovementRuntimeTests.world()
-        world.startMoves = NPCStartMoveHooks(
-            clips: { _, _ in
-                choices += 1
-                return [NPCStartMoveClip(
-                    event: "Left", travel: SIMD2(-90, 50), turn: 1.2, endSpeed: 0, seconds: 0.5
-                )]
-            },
-            prepare: { _, _ in set }, release: { _ in releases += 1 },
-            play: { _, _ in
-                plays += 1
-                return true
-            }
-        )
+        #expect(mover.usesClipSet)
         for _ in 0 ..< 5 {
-            let waits = mover.holdsForStartMove(frameTime: 1, world: world)
-            #expect(waits)
+            #expect(mover.playsStartClip)
+            let outcome = mover.advance(by: 0.1, world: world)
+            #expect(outcome.emissions.drive?.intent == .still)
         }
-        #expect((choices, plays) == (1, 0), "the choice stands while its clips load")
-        set = .ready
-        let starts = mover.holdsForStartMove(frameTime: 1, world: world)
-        #expect(starts)
-        #expect((plays, releases) == (1, 0))
-        let holds = mover.holdsForStartMove(frameTime: 1, world: world)
-        #expect(!holds)
-        #expect(releases == 1)
+        #expect(!mover.playsStartClip)
+        #expect(!mover.usesClipSet)
+        let feet = mover.controller.feetPosition
+        #expect(simd_distance(SIMD2(feet.x, feet.y), SIMD2(goal.point.x, goal.point.y)) < 1)
+        #expect(abs(remainder(
+            mover.yaw - atan2(goal.direction.y, goal.direction.x), 2 * .pi
+        )) < 0.01)
+        #expect(mover.raceRamp.speed > 50)
+        _ = mover.advance(by: 0.1, world: world)
+        #expect(mover.controller.feetPosition.x < feet.x - 5, "the walk goes on")
+        #expect(clips.played.count == 1)
+    }
+
+    /// Without a fitting clip the walker turns in place; when the graph refuses its event it
+    /// walks at once. The read says why.
+    @Test func aWalkerThatPlaysNoStartMoveSaysWhy() {
+        let right = PathClipFixture.clip("Right", travel: SIMD2(90, 50), turn: -1.2)
+        let refused: [([NPCPathClip], String)] = [
+            ([], "no clips"), ([right], "none of 1 fits"),
+            ([Self.left], "no clip set for NPCTurnToWalkLeft90"),
+            ([Self.left], "graph refused NPCTurnToWalkLeft90")
+        ]
+        for (found, report) in refused {
+            var mover = Self.mover()
+            let clips = FakePathClips()
+            clips.startClips = found
+            clips.takes = false
+            clips.set = report.hasPrefix("no clip set") ? .missing : .ready
+            var world = NPCMovementRuntimeTests.world()
+            world.pathClips = clips.hooks
+            let step = mover.startMoveStep(frameTime: 0.1, world: world)
+            #expect(step == nil)
+            #expect(mover.readout.startMove == report)
+            let isRefusal = report.hasPrefix("graph refused")
+            #expect(mover.startTurn == (isRefusal ? .done : .unchecked))
+        }
+    }
+
+    /// The walker stands until the clip set of the chosen idle is loaded, and lets it go
+    /// once the clip is over.
+    @Test func aWalkerWaitsForTheClipSetOfItsStartMove() {
+        var runtime = NPCMovementRuntime()
+        runtime.movers[Self.actor] = Self.mover()
+        let clips = FakePathClips()
+        clips.startClips = [Self.left]
+        clips.set = .loading
+        var world = NPCMovementRuntimeTests.world()
+        world.pathClips = clips.hooks
+        for _ in 0 ..< 5 {
+            runtime.advance(by: 1, world: world)
+        }
+        #expect(runtime.movers[Self.actor]?.controller.feetPosition == .zero)
+        #expect(clips.asked.count == 1, "the choice stands while its clips load")
+        #expect((clips.played.count, clips.releases) == (0, 0))
+        clips.set = .ready
+        runtime.advance(by: 0.1, world: world)
+        #expect((clips.played.count, clips.releases) == (1, 0))
+        runtime.advance(by: 0.5, world: world)
+        #expect(clips.releases == 1)
     }
 }

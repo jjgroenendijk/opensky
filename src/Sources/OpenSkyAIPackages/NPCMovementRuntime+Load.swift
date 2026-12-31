@@ -13,6 +13,7 @@ extension NPCMovementRuntime {
         movers = [:]
         moverClocks = NPCMoverClocks()
         facings = [:]
+        pathEnds = [:]
         ridden = [:]
         fallen = [:]
         slides = [:]
@@ -29,6 +30,7 @@ extension NPCMovementRuntime {
         }
         moverClocks.remove(actor)
         facings[actor] = nil
+        pathEnds[actor] = nil
         ridden[actor] = nil
         fallen[actor] = nil
         slides[actor] = nil

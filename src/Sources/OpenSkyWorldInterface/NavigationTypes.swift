@@ -182,6 +182,8 @@ nonisolated public struct WalkLimits: Equatable, Sendable {
     public var allowsPartial = true
     /// The way the walker looks at the goal, a unit vector.
     public var goalFacing: SIMD2<Float>?
+    /// The walk goes on to the goal itself, not only into its radius, as to an idle marker.
+    public var endsExactly = false
     /// The walker flees. Without a door, its path finds its own goal.
     public var flight: NavigationFlight?
     /// The point a fighter keeps its face on while it walks.

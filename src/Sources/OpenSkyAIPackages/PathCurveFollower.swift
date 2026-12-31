@@ -190,6 +190,72 @@ nonisolated struct PathCurveFollower: Equatable, Sendable {
         return (samples.count - 1, 0)
     }
 
+    // MARK: Places on the path
+
+    /// The place on the path as a number: that of the point behind it, with the walker's start
+    /// as 0, plus the share of the way to the next point.
+    var progress: Float {
+        number(of: (chord, share))
+    }
+
+    /// The number of the place where the path comes within `radius` of waypoint `end`.
+    func progress(within radius: Float, of end: Int) -> Float {
+        let last = min((end + 1) * Self.chords, samples.count - 1)
+        for index in stride(from: last - 1, through: 0, by: -1) {
+            let from = samples[index] - samples[last], line = samples[index + 1] - samples[index]
+            let away = simd_length_squared(SIMD2(from.x, from.y)) - radius * radius
+            guard away > 0 else { continue }
+            let square = simd_length_squared(SIMD2(line.x, line.y))
+            guard square > 0 else { return number(of: (index, 1)) }
+            let along = simd_dot(SIMD2(from.x, from.y), SIMD2(line.x, line.y))
+            let root = max(along * along - square * away, 0).squareRoot()
+            return number(of: (index, simd_clamp((-along - root) / square, 0, 1)))
+        }
+        return 0
+    }
+
+    private func number(of place: (chord: Int, share: Float)) -> Float {
+        guard samples.count > 1 else { return 0 }
+        let chord = min(place.chord, samples.count - 2)
+        let first = chord / Self.chords * Self.chords
+        let lengths = (first ..< first + Self.chords).map {
+            simd_distance(samples[$0], samples[$0 + 1])
+        }
+        let whole = lengths.reduce(0, +)
+        let done = lengths.prefix(chord - first).reduce(0, +) + lengths[chord - first]
+            * (chord == place.chord ? place.share : 1)
+        return Float(first / Self.chords) + (whole > 0 ? done / whole : 1)
+    }
+
+    /// The nearest point and the ends of the chords up to waypoint `end`, seen from above.
+    func points(through end: Int) -> [SIMD2<Float>] {
+        let last = min((end + 1) * Self.chords, samples.count - 1)
+        let ahead = chord + 1 <= last ? Array(samples[(chord + 1) ... last]) : []
+        return ([point((chord, share))] + ahead).map { SIMD2($0.x, $0.y) }
+    }
+
+    /// The place `length` further along the curve, and the curve's direction there.
+    func place(after length: Float) -> (point: SIMD3<Float>, direction: SIMD2<Float>) {
+        var left = length
+        var from = point((chord, share))
+        for index in chord ..< max(samples.count - 1, chord) {
+            let step = simd_distance(from, samples[index + 1])
+            if left < step {
+                let done = index == chord ? share : 0
+                let place = (index, done + (1 - done) * left / step)
+                return (point(place), direction(at: place))
+            }
+            left -= step
+            from = samples[index + 1]
+        }
+        return (from, direction(at: (samples.count - 1, 0)))
+    }
+
+    /// The curve's direction where it arrives at waypoint `end`.
+    func direction(at end: Int) -> SIMD2<Float> {
+        direction(at: ((end + 1) * Self.chords - 1, 1))
+    }
+
     // MARK: Lengths
 
     /// The length of the curve from the nearest point to waypoint `end`; nil past it.
@@ -204,17 +270,7 @@ nonisolated struct PathCurveFollower: Equatable, Sendable {
 
     /// The place `length` further along the curve, for a walker that nothing holds.
     func point(after length: Float) -> SIMD3<Float> {
-        var left = length
-        var from = point((chord, share))
-        for next in samples.dropFirst(chord + 1) {
-            let step = simd_distance(from, next)
-            if left < step {
-                return from + (next - from) * (left / step)
-            }
-            left -= step
-            from = next
-        }
-        return from
+        place(after: length).point
     }
 
     /// The bends ahead within `reach`, each with its radius and its distance along the curve.

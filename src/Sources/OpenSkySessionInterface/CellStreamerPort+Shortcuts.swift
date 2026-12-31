@@ -112,9 +112,10 @@ extension CellStreamerPort {
     public func turnActor(
         _ actor: ReferenceKey,
         toHeading heading: Float,
-        within tolerance: Float
+        within tolerance: Float,
+        pace: NPCTurnPace = .package
     ) -> Float? {
-        actors.turnActor(actor, toHeading: heading, within: tolerance)
+        actors.turnActor(actor, toHeading: heading, within: tolerance, pace: pace)
     }
 
     public func isActorWalking(_ actor: ReferenceKey) -> Bool {

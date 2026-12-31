@@ -227,9 +227,15 @@ nonisolated extension FakeCellStreamerActorsPort {
     public func turnActor(
         _ actor: ReferenceKey,
         toHeading heading: Float,
-        within tolerance: Float
+        within tolerance: Float,
+        pace: NPCTurnPace
     ) -> Float? {
-        turnActorCalls.append(TurnActorCall(actor: actor, heading: heading, tolerance: tolerance))
+        turnActorCalls.append(TurnActorCall(
+            actor: actor,
+            heading: heading,
+            tolerance: tolerance,
+            pace: pace
+        ))
         return turnActorResult
     }
 

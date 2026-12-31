@@ -58,6 +58,7 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Horse sprint drain and HUD | The player's sprint drain at no worn weight; the stamina meter shows the horse's stamina | [riding](../skyrim/world/riding.md#sprint-and-stamina) |
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](actors/face-morphs.md) |
 | Navigation | 512-unit gait rule | [navigation](ai/navigation.md) |
+| Goal radius of a turn on the spot | 35 units, as for a walk to an actor: a turn clip that travels farther keeps the actor's place | [animations of a path](../skyrim/ai/path-animations.md#how-the-clip-moves-the-actor) |
 | Static-pathing patrol | Points every 128 units along the curve; the closest-point distance on the ground plane; a long body steers with its end radius; a walk that cannot start is sent again | [static-pathing patrols](ai/static-pathing-patrols.md) |
 | Package steps in one call | 20 deep per actor; a deeper result waits for the next tick | [package schedules](ai/package-schedules.md#procedure-tree) |
 | Social look timing | A look lasts 10 s; a walker moves 5 units a second | [random conversations](dialogue/random-conversations.md) |
