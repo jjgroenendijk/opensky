@@ -120,8 +120,11 @@ final class CombatAttackTravelAdapter {
             let project = project(of: key),
             let loaded = projects?.project(project)
         else { return nil }
-        let hands = ["iRightHandType": Int(right.rawValue), "iLeftHandType": Int(left.rawValue)]
-        return (loaded, loaded.sets.first { !$0.attacks.isEmpty && $0.matches(hands) })
+        return (loaded, AnimationSet.attackSet(
+            in: loaded.sets,
+            hands: AnimationHandTypes(right: Int(right.rawValue), left: Int(left.rawValue)),
+            equipmentFlags: impactEffects.raceDetails(of: key)?.equipmentFlags
+        ))
     }
 
     /// Half the width and half the depth of the actor base's `OBND`.
