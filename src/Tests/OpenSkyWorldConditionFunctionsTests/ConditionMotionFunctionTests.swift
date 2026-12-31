@@ -100,8 +100,7 @@ struct ConditionMotionFunctionTests {
         }
     }
 
-    /// Facing north with the path going west gives 270; the velocity's world heading is
-    /// north, 0.
+    /// Facing north with the path going west gives 270; it moves north, so straight ahead.
     @Test func anIdleCheckReadsThePathInAFullTurn() throws {
         let facts = Self.checked
         #expect(try Self.outcome(620, equals: 270, subject: facts, parameter1: Self.axisZ) == .true)
@@ -115,6 +114,16 @@ struct ConditionMotionFunctionTests {
             620, equals: 22.5, comparison: Self.greaterThan, subject: facts,
             parameter1: Self.axisZ
         ) == .true)
+    }
+
+    /// The speed angle counts from the actor's facing: ahead 0, to its left 270.
+    @Test(arguments: [(SIMD3<Float>(50, 0, 0), Float(0)), (SIMD3(0, 50, 0), 270)])
+    func theSpeedAngleCountsFromTheFacing(velocity: SIMD3<Float>, angle: Float) throws {
+        var east = Self.checked
+        east.rotation.z = .pi / 2
+        east.velocity = velocity
+        #expect(try Self
+            .outcome(684, equals: angle, subject: east, parameter1: Self.axisZ) == .true)
     }
 
     /// A standing actor with no target speed reports both speed angles as 270.

@@ -70,12 +70,12 @@ nonisolated public struct ReferenceMotionFacts: Equatable, Sendable {
         return pathingCheck.targetSpeed > 0 ? 0 : Self.zeroVectorDegrees
     }
 
-    /// The world heading of the velocity, in 0...360 clockwise from north.
+    /// The direction of the velocity from the actor's own facing, in 0...360 clockwise.
     package var pathingCurrentSpeedAngle: Float {
         guard pathingCheck != nil else { return 0 }
         let flat = SIMD2(velocity.x, velocity.y)
         guard simd_length(flat) > 0 else { return Self.zeroVectorDegrees }
-        return Self.fullTurnDegrees(Self.compassRadians(flat))
+        return Self.fullTurnDegrees(Self.compassRadians(flat) - rotation.z)
     }
 
     /// The direction a zero vector reports.
