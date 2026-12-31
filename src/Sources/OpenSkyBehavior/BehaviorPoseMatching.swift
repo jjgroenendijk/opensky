@@ -119,7 +119,7 @@ nonisolated extension BehaviorGraphInstance.Blenders {
     ) {
         let live = BehaviorModelPose(
             BehaviorPose(
-                bones: graph.physics.characterContext.livePose ?? graph.lastCompleteBones
+                bones: graph.physics.characterContext.livePose ?? graph.lastBones
                     ?? graph.skeleton.referencePose
             ),
             skeleton: graph.skeleton

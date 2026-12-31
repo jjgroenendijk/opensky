@@ -40,9 +40,42 @@ extension IdleCoordinator {
         return true
     }
 
+    /// The entry idle is chosen when the walk to the marker starts, and its clips load on the
+    /// way (docs/skyrim/world/furniture.md#arriving-at-a-place).
+    @discardableResult
+    public func planFurniture(_ actor: ReferenceKey, uses: [FurnitureUse]) -> FurnitureUse? {
+        plannedEntries[actor] = nil
+        let current = furnitureUses[actor]
+        defer { furnitureUses[actor] = current }
+        let roots = store?.roots(underAction: Self.furnitureEntryAction) ?? []
+        for use in uses {
+            var entering = use
+            entering.sitState = .readyToSit
+            furnitureUses[actor] = entering
+            let selection = selector(for: actor).select(roots: roots)
+            guard let chosen = selection.chosen else { continue }
+            plannedEntries[actor] = PlannedFurnitureEntry(use: use, selection: selection)
+            world?.prepareFurniture(chosen.record.animationEvent, on: actor)
+            return use
+        }
+        world?.prepareFurniture(nil, on: actor)
+        return nil
+    }
+
+    /// The idle planned for this entry, else the one the tree picks now.
+    private func entrySelection(
+        of actor: ReferenceKey, use: FurnitureUse, in store: IdleStore
+    ) -> IdleSelection {
+        if let planned = plannedEntries[actor], planned.use.isSameEntry(as: use) {
+            return planned.selection
+        }
+        return selector(for: actor)
+            .select(roots: store.roots(underAction: Self.furnitureEntryAction))
+    }
+
     /// Plays the entry idle the `ActionActivate` tree picks while `actor` gets ready to
-    /// sit, then marks it seated. An NPC whose sit idle still loads reads `GetSitting` 1
-    /// until it plays; the player and a bed or lean never do (CK wiki "GetSitting").
+    /// sit, then marks it seated. An NPC whose sit idle still loads is `.loading` until it
+    /// plays; the player and a bed or lean never are.
     @discardableResult
     public func enterFurniture(_ actor: ReferenceKey, use: FurnitureUse) -> IdleReport? {
         guard let store, let now = world?.idleAnimationTime else { return nil }
@@ -51,8 +84,7 @@ extension IdleCoordinator {
         var entering = use
         entering.sitState = .readyToSit
         furnitureUses[actor] = entering
-        let roots = store.roots(underAction: Self.furnitureEntryAction)
-        let selection = selector(for: actor).select(roots: roots)
+        let selection = entrySelection(of: actor, use: use, in: store)
         let report = play(selection, on: actor, source: Self.furnitureEntrySource, now: now)
         let loads = report.failure == "loading" && actor != .player
             && use.animationType == Self.sitAnimationType
@@ -75,6 +107,7 @@ extension IdleCoordinator {
         -> IdleReport?
     {
         guard let use = furnitureUses[actor] else { return nil }
+        plannedEntries[actor] = nil
         let isOnItsWay = use.sitState == .readyToStand && standingUntil[actor] != nil
         let now = world?.idleAnimationTime ?? 0
         furnitureUses[actor]?.sitState = .readyToStand
@@ -141,6 +174,7 @@ extension IdleCoordinator {
             stopSeatIdle(of: actor)
         }
         furnitureUses[actor] = nil
+        plannedEntries[actor] = nil
         sittingBy[actor] = nil
         standingUntil[actor] = nil
         refusedSeatEvents.remove(actor)
@@ -340,6 +374,20 @@ extension IdleCoordinator {
             pending += dependents[next] ?? []
         }
         return order
+    }
+}
+
+/// The entry idle chosen when the walk to a seat started.
+struct PlannedFurnitureEntry {
+    let use: FurnitureUse
+    let selection: IdleSelection
+}
+
+extension FurnitureUse {
+    /// Whether both use the same marker of the same furniture from the same side.
+    fileprivate func isSameEntry(as other: FurnitureUse) -> Bool {
+        furniture == other.furniture && entry == other.entry
+            && animationType == other.animationType
     }
 }
 

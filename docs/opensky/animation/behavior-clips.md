@@ -29,15 +29,36 @@ blend of the others. OpenSky reads no float tracks here.
 Sampling goes through the spline animation decoder, behind a clip interface, so the runtime does
 not care who loads the bytes.
 
-When the game loads and frees a clip is on [its own page](../../skyrim/animation/clip-loading.md).
+## Loading
+
+When the game loads and frees a clip is on [the Skyrim
+page](../../skyrim/animation/clip-loading.md).
+
+A `BehaviorClipHold` keeps one clip loaded. A running clip generator holds its clip, and a
+`BehaviorClipSet` holds clips that will play soon. The clean-up of `InstallBehaviorClipSource` frees
+a clip that nothing else holds any more. So there is no limit on the number of clips, and no list of
+the clips in use to keep correct.
+
+`ProjectClipSets` finds the sets of one project, and `ActorClipSets` holds those of one graph: the
+base set, the weapon set, the set of the idle, and the sets asked for ahead (`AheadUse`). It keeps
+back a write of a hand type, and the event that plays the equip clip, until the new set is there.
+This happens inside `BehaviorGraphInstance.setVariable` and `raiseEvent`, so no caller has to know
+that a change waits. The two graphs of the player are companions: each waits for the clips of both.
+
+A graph also holds the clips its start states reach (`holdStartClips`). Its updates return no bones
+until they are loaded, so the caller keeps what it draws instead of the rest pose. An object has no
+clip sets, so this is its only wait.
+
+`state actors --detailed` and `state player` list the sets a graph holds in `clipSets`.
 
 ## Clip synchronization
 
-The game's rule is on [the Skyrim page](../../skyrim/animation/behavior-clips.md#clip-synchronization).
-A synced blender's leader publishes its phase and, when all active children share sync points,
-its place between two of them. A follower that holds those points takes the same place between
-its own; any other follows the phase. `BehaviorClipSyncPoints` keeps its times in the clip's own
-seconds, not divided by the speed. A ping-pong clip on its way back stands past the end there.
+The game's rule is on [the Skyrim
+page](../../skyrim/animation/behavior-clips.md#clip-synchronization). A synced blender's leader
+publishes its phase and, when all active children share sync points, its place between two of them.
+A follower that holds those points takes the same place between its own; any other follows the
+phase. `BehaviorClipSyncPoints` keeps its times in the clip's own seconds, not divided by the speed.
+A ping-pong clip on its way back stands past the end there.
 
 ## Body-weight layer
 

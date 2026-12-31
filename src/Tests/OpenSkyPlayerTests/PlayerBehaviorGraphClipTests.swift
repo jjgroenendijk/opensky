@@ -35,7 +35,7 @@ struct PlayerBehaviorGraphClipTests {
                 return clip
             }
         )
-        graph.clips.prefetch(named: Self.name)
+        _ = graph.clips.hold(named: Self.name, bindingIndex: -1, isAhead: true)
         #expect(graph.clips.drain() == 1)
         #expect(graph.clips.clip(named: Self.name, bindingIndex: -1) != nil)
     }

@@ -79,6 +79,10 @@ nonisolated public struct BehaviorNodeState: Equatable, Sendable {
     var hasSeeded = false
     /// True while a clip waits on its start pose; its time-0 events fire once it runs.
     var isHeldAtStart = false
+    /// True while a clip generator runs without an animation.
+    var playsEmptyClip = false
+    /// True once such a clip has fired its triggers.
+    var hasEndedEmptyClip = false
     /// `localTime` as a fraction of the clip window, which clip synchronization reads and
     /// writes; stored because the window length lives in the generator.
     var phase: Float = 0
@@ -154,7 +158,7 @@ nonisolated public final class BehaviorGraphInstance {
         clips
     }
 
-    public private(set) var variables: BehaviorVariableStore
+    public internal(set) var variables: BehaviorVariableStore
     /// The event queue and the tally are internal rather than `private(set)`
     /// because the evaluation satellites beside this file mutate both, and an
     /// extension in another file cannot reach a private setter.
@@ -231,10 +235,8 @@ nonisolated public final class BehaviorGraphInstance {
     public var graphName: String?
     /// True when the update in progress reached a clip that is still loading.
     public var isWaitingForClip = false
-    /// The bones of the last update that had every clip it reached, held while
-    /// a clip loads so the character keeps its pose instead of snapping to rest.
-    /// Until the first such update, a waiting update returns no bones.
-    private(set) var lastCompleteBones: [HKABonePose]?
+    /// The bones of the last update, nil before the first.
+    private(set) var lastBones: [HKABonePose]?
 
     /// The project's speed tables, which the graph's speed samplers look up.
     public var speedSamples: SpeedSampleProject?
@@ -413,7 +415,12 @@ nonisolated public final class BehaviorGraphInstance {
             ? characterProperty(binding).flatMap(characterProperties.value(named:))
             : binding.bindingType == 0 ? variables.value(at: binding.variableIndex) : nil
         guard let value else {
-            tally.noteUnappliedBinding(binding.memberPath)
+            // The member keeps its value (docs/skyrim/animation/behavior-runtime.md#bindings).
+            if (0 ... 1).contains(binding.bindingType) {
+                tally.note(.bindingWithoutValue)
+            } else {
+                tally.noteUnappliedBinding(binding.memberPath)
+            }
             return nil
         }
         guard binding.bitIndex >= 0 else { return value }
@@ -434,7 +441,8 @@ nonisolated extension BehaviorGraphInstance {
     /// caller learns an input has no home instead of losing it silently.
     @discardableResult
     public func setVariable(_ value: BehaviorVariableValue, named name: String) -> Bool {
-        variables.setValue(value, of: name)
+        clipSets?.takes(value, named: name, in: self) == true
+            || variables.setValue(value, of: name)
     }
 
     /// Puts every variable back to `store`, such as a copy taken before the first update.
@@ -469,6 +477,15 @@ extension BehaviorGraphInstance {
             if !owner.isActive {
                 owner.activate()
             }
+            let setsReady = owner.clipSets?.step(owner, deltaTime: deltaTime) != false
+            guard setsReady, owner.nodeMemory.startClips?.isReady != false else {
+                owner.isWaitingForClip = true
+                return BehaviorUpdateResult(
+                    bones: [], rootMotion: .identity, firedEvents: [], unboundEvents: [],
+                    unmatchedAnnotations: []
+                )
+            }
+            defer { owner.nodeMemory.startClips = nil }
             let step = deltaTime.isFinite ? max(deltaTime, 0) : 0
             owner.tally.noteUpdate()
             owner.time += step
@@ -519,16 +536,7 @@ extension BehaviorGraphInstance {
             owner.referencedResults = [:]
 
             let bones = withRestingRoot(pose.bones)
-            // Before any complete update there is nothing to hold: no bones, so the caller
-            // keeps what it draws instead of the rest pose.
-            if owner.isWaitingForClip {
-                return BehaviorUpdateResult(
-                    bones: owner.lastCompleteBones ?? [], rootMotion: .identity,
-                    firedEvents: owner.events.endUpdate(), unboundEvents: owner.unboundEvents,
-                    unmatchedAnnotations: owner.unmatchedAnnotations
-                )
-            }
-            owner.lastCompleteBones = bones
+            owner.lastBones = bones
             var result = BehaviorUpdateResult(
                 bones: bones,
                 rootMotion: pose.rootMotion,

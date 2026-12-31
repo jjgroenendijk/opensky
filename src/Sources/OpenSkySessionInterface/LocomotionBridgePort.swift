@@ -26,6 +26,9 @@ public protocol LocomotionBridgePort: AnyObject {
     @discardableResult func raiseGraphEvent(named name: String) -> Bool
     func restartGraphs()
     var status: LocomotionStatus { get }
+    /// Loads the clips of an idle for both graphs. True when both have them.
+    func prepareIdle(_ event: String) -> Bool
+    func idleStopped(isInstant: Bool)
     func write(_ value: BehaviorVariableValue, to name: String)
     /// A real variable of the third-person graph; nil when it has none.
     func realVariable(named name: String) -> Float?

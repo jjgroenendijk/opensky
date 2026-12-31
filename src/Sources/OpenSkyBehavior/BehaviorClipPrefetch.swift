@@ -1,20 +1,18 @@
-// Finds the clips a graph plays from its start states, so an off-main clip source
-// can read them before the first update asks. A state machine is followed into its
+// Finds the clips a graph plays from its start states, so they load before its first
+// update, which waits for them. A state machine is followed into its
 // start state only; every other node into all of its children.
 
 import Foundation
 import OpenSkyFormatsAnimation
 
 nonisolated extension BehaviorGraphInstance.ChildGraphs {
-    /// Asks the clip source to prefetch every clip the start states reach.
-    func prefetchReachableClips() {
+    /// Every clip the start states reach, each name once.
+    func startClipNames() -> [String] {
         var names: [String] = []
         var visited: Set<HKXPointerTarget> = []
         collectClipNames(at: graph.root, depth: 0, visited: &visited, into: &names)
         var seen: Set<String> = []
-        for name in names where seen.insert(name.lowercased()).inserted {
-            graph.clipSource.prefetch(named: name)
-        }
+        return names.filter { seen.insert($0.lowercased()).inserted }
     }
 
     private func collectClipNames(

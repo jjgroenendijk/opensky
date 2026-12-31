@@ -60,6 +60,31 @@ nonisolated extension LocomotionBridge {
 }
 
 nonisolated extension LocomotionBridge {
+    /// Both graphs ask for the clips of new weapons before either updates, and each waits for
+    /// the other's.
+    func requestWeaponClips() {
+        guard let first = firstPersonGraph, let graph else { return }
+        graph.clipSets?.companion = first.clipSets
+        first.clipSets?.companion = graph.clipSets
+        graph.clipSets?.requestWeapon(for: graph)
+        first.clipSets?.requestWeapon(for: first)
+    }
+
+    /// Loads the clips of an idle for both graphs. True when both have them.
+    public func prepareIdle(_ event: String) -> Bool {
+        [graph, firstPersonGraph].compactMap(\.self).map {
+            $0.clipSets?.prepareIdle(event, in: $0) ?? true
+        }.allSatisfy(\.self)
+    }
+
+    public func idleStopped(isInstant: Bool) {
+        for graph in [graph, firstPersonGraph].compactMap(\.self) {
+            graph.clipSets?.idleStopped(isInstant: isInstant, in: graph)
+        }
+    }
+}
+
+nonisolated extension LocomotionBridge {
     func noteCameraEvents(_ names: [String]) {
         cameraEvents += graphEvents.changes.engineEvents(names)
             .filter { SeatedLook.isCameraEvent($0) || ThirdPersonFraming.isFramingEvent($0) }

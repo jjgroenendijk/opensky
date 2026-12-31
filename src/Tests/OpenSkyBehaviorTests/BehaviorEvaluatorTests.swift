@@ -117,7 +117,10 @@ struct BehaviorEvaluatorTests {
         #expect(graph.tally.featureGaps["disabledNode"] == 1)
     }
 
-    @Test func aCharacterPropertyBindingIsTalliedRatherThanGuessed() {
+    /// The game skips a binding to a property the character lacks; a type outside the
+    /// two known ones is OpenSky's own gap.
+    @Test(arguments: [(type: 1, skipped: 1, unapplied: 0), (type: 2, skipped: 0, unapplied: 1)])
+    func aBindingWithoutAValueIsSkipped(type: Int, skipped: Int, unapplied: Int) {
         let data = BehaviorFixture.graphData(variables: [BehaviorVariableSpec("Speed", .real, 1)])
         var table = BehaviorObjectTable()
         let bindingSet = HKBVariableBindingSet(
@@ -125,7 +128,7 @@ struct BehaviorEvaluatorTests {
                 memberPath: "m_playbackSpeed",
                 variableIndex: 0,
                 bitIndex: -1,
-                bindingType: 1
+                bindingType: type
             )],
             indexOfBindingToEnable: -1,
             unresolved: []
@@ -139,7 +142,8 @@ struct BehaviorEvaluatorTests {
         )
         let graph = BehaviorFixture.instance(root: root, table: table, data: data)
         graph.update(deltaTime: 1 / 30)
-        #expect(graph.tally.unappliedBindings["m_playbackSpeed"] == 1)
+        #expect(graph.tally.featureGaps["bindingWithoutValue", default: 0] == skipped)
+        #expect(graph.tally.unappliedBindings["m_playbackSpeed", default: 0] == unapplied)
     }
 
     // MARK: - Events

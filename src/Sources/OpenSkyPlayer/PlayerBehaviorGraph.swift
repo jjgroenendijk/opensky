@@ -93,7 +93,8 @@ nonisolated public struct PlayerBehaviorGraph {
         instance.characterProperties = files.characterProperties
         instance.speedSamples = files.speedSamples
         instance.activate()
-        instance.prefetchReachableClips()
+        instance.clipSets = files.clipSets.map { ActorClipSets(project: $0, source: clips) }
+        instance.holdStartClips()
         return PlayerBehaviorGraph(
             instance: instance, skeleton: files.rig, clips: clips, referenceSource: references
         )
@@ -110,6 +111,14 @@ nonisolated public struct PlayerBehaviorGraphFiles: Sendable {
     let clipPaths: [String]
     var characterProperties = BehaviorCharacterProperties.empty
     var speedSamples: SpeedSampleProject?
+    public var clipSets: ProjectClipSets?
+
+    /// These files with the project's clip sets from `library`.
+    func adding(_ library: ClipSetLibrary, project: String) -> Self {
+        var files = self
+        files.clipSets = library.sets(ofProject: project, clipPaths: clipPaths)
+        return files
+    }
 
     public static func decode(
         fileSystem: any GameFileSource,

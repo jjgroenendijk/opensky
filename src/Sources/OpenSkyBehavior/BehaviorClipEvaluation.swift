@@ -20,6 +20,15 @@ nonisolated struct BehaviorClipWindow {
         start = cropStart
         length = max(duration - cropStart - cropEnd, 0)
     }
+
+    private init(length: Float) {
+        start = 0
+        self.length = length
+    }
+
+    /// A clip without an animation runs for this long
+    /// (docs/skyrim/animation/clip-loading.md#a-clip-without-an-animation).
+    static let empty = BehaviorClipWindow(length: 0.01333)
 }
 
 nonisolated extension BehaviorGraphInstance.Clips {
@@ -33,19 +42,19 @@ nonisolated extension BehaviorGraphInstance.Clips {
         bound: [String: BehaviorVariableValue],
         deltaTime: Float
     ) -> BehaviorPose {
-        guard
-            let clip = graph.clip(
-                named: generator.animationName,
-                bindingIndex: generator.animationBindingIndex
-            ),
-            clip.duration > 0
-        else {
-            return graph.skeleton.restPose
+        let hold = hold(for: generator, at: target)
+        guard let loaded = hold.clip else {
+            return evaluateEmptyClip(
+                generator, at: target, bound: bound,
+                deltaTime: hold.isLoading && graph.nodeMemory.syncTrackPrefix != nil
+                    ? nil : deltaTime
+            )
         }
+        let clip = pairedView(of: loaded, named: generator.animationName)
         let window = BehaviorClipWindow(clip, generator: generator)
-        guard window.length > 0 else { return graph.skeleton.restPose }
+        guard loaded.duration > 0, window.length > 0 else { return graph.skeleton.restPose }
 
-        var state = graph.markReached(target)
+        var state = reachedClipState(at: target)
         let held = graph.nodeMemory.holdsSynchronizedClip
         let wasSeeded = state.hasSeeded && !state.isHeldAtStart
         let play = BehaviorClipPlay(generator: generator, clip: clip, window: window)
@@ -90,11 +99,86 @@ nonisolated extension BehaviorGraphInstance.Clips {
         ) ?? .identity
         pose.rootMotion = mirror?.mirroring(motion) ?? motion
         if !state.isHeldAtStart {
-            fireTriggers(generator, window: window, travel: travel)
+            fireTriggers(generator) { trigger in
+                travel.passes(trigger.time(in: window), acyclic: trigger.acyclic)
+            }
             fireAnnotations(play, travel: travel)
         }
         graph.nodeStates[target] = state
         return pose
+    }
+
+    // MARK: - Without an animation
+
+    /// A clip whose file has just arrived activates again and plays whole.
+    private func reachedClipState(at target: HKXPointerTarget) -> BehaviorNodeState {
+        let state = graph.markReached(target)
+        guard state.playsEmptyClip else { return state }
+        var fresh = BehaviorNodeState()
+        fresh.isActivated = true
+        return fresh
+    }
+
+    /// The clip `generator` holds from its activation on. One that still loads is asked for
+    /// again, for a source that answers anew each time.
+    private func hold(
+        for generator: HKBClipGenerator, at target: HKXPointerTarget
+    ) -> BehaviorClipHold {
+        if let hold = graph.nodeMemory.clipHolds[target], !hold.isLoading {
+            if hold.isMissing {
+                graph.tally.noteUnresolvedClip(generator.animationName)
+            }
+            return hold
+        }
+        let hold = graph.clipSource.hold(
+            named: generator.animationName, bindingIndex: generator.animationBindingIndex,
+            isAhead: false
+        )
+        graph.nodeMemory.clipHolds[target] = hold
+        if hold.isLoading {
+            graph.isWaitingForClip = true
+        } else if hold.isMissing {
+            graph.tally.noteUnresolvedClip(generator.animationName)
+        }
+        return hold
+    }
+
+    /// A clip whose file is missing or still loads: a very short clip that sets no bone. A nil
+    /// `deltaTime` is a paired clip, which does not start before its file is there.
+    private func evaluateEmptyClip(
+        _ generator: HKBClipGenerator, at target: HKXPointerTarget,
+        bound: [String: BehaviorVariableValue], deltaTime: Float?
+    ) -> BehaviorPose {
+        var state = graph.markReached(target)
+        guard let deltaTime, !graph.nodeMemory.holdsSynchronizedClip else {
+            return graph.skeleton.unsetPose
+        }
+        let window = BehaviorClipWindow.empty
+        state.playsEmptyClip = true
+        if !state.hasSeeded {
+            state.hasSeeded = true
+            let start = bound.float("m_startTime", or: generator.startTime)
+            state.localTime = min(max(start.isFinite ? start : 0, 0), window.length)
+        }
+        let advance = step(generator, bound: bound, window: window, deltaTime: deltaTime)
+        if generator.mode == 0 {
+            state.localTime = min(max(state.localTime + advance, 0), window.length)
+            let isAtEnd = advance < 0 ? state.localTime <= 0 : state.localTime >= window.length
+            if isAtEnd, !state.hasEndedEmptyClip {
+                state.hasEndedEmptyClip = true
+                fireTriggers(generator) { _ in 1 }
+            }
+        } else {
+            // The clip stays at its start; only the clock of its acyclic triggers runs.
+            let travel = BehaviorClipTravel.direct(
+                from: state.elapsed, to: state.elapsed + advance
+            )
+            state.elapsed += advance
+            fireTriggers(generator) { $0.acyclic ? travel.passes($0.time(in: window)) : 0 }
+        }
+        state.phase = state.localTime / window.length
+        graph.nodeStates[target] = state
+        return graph.skeleton.unsetPose
     }
 
     // MARK: - Time
@@ -219,9 +303,9 @@ nonisolated extension BehaviorGraphInstance.Clips {
 
     // MARK: - Triggers
 
-    /// Raises every trigger the update stepped over, once for each time it passed it.
+    /// Raises every trigger as often as the update passed it.
     private func fireTriggers(
-        _ generator: HKBClipGenerator, window: BehaviorClipWindow, travel: BehaviorClipTravel
+        _ generator: HKBClipGenerator, passes: (HKBClipTrigger) -> Int
     ) {
         guard
             let arrayTarget = generator.triggers,
@@ -231,8 +315,7 @@ nonisolated extension BehaviorGraphInstance.Clips {
         }
         graph.markReached(arrayTarget)
         for trigger in array.triggers {
-            let passes = travel.passes(trigger.time(in: window), acyclic: trigger.acyclic)
-            for _ in 0 ..< passes {
+            for _ in 0 ..< passes(trigger) {
                 raise(trigger)
             }
         }

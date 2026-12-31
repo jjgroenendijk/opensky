@@ -228,7 +228,7 @@ struct ActorGraphStartTests {
         ))
         let graphs = ActorGraphCoordinator(world: world) { nil }
         let loaded = LoadedActorGraphProject(
-            asset: asset, referencePaths: [:], boneLOD: nil, speedSamples: nil
+            asset: asset, referencePaths: [:], boneLOD: nil, speedSamples: nil, clipSets: nil
         )
         graphs.projects[asset.projectPath] = .ready(
             ActorGraphCoordinator.Project(loaded, files: InMemoryFileSource())

@@ -151,7 +151,8 @@ nonisolated extension BehaviorGraphInstance.Clips {
             generator,
             clipProgress: generator.clipGenerator.flatMap { graph.nodeStates[$0]?.phase } ?? 0
         )
-        mark.isReady = !graph.isWaitingForClip
+        mark.isReady = generator.clipGenerator
+            .flatMap { graph.nodeMemory.clipHolds[$0] }?.isLoading != true
         mark.start = pairedStart(of: generator)
         if pose.bones.indices.contains(graph.skeleton.rootBoneIndex) {
             mark.root = pose.bones[graph.skeleton.rootBoneIndex]

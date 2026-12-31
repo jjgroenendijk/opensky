@@ -23,6 +23,8 @@ public protocol FurniturePort: AnyObject {
         for actor: ReferenceKey,
         animation: UInt16?
     ) -> PackageSeat?
+    /// The entry bit the actor takes into `seat` when it arrives there.
+    func planEntry(_ entry: UInt16, into seat: PackageSeat, for actor: ReferenceKey)
     func sandboxOffers(for actor: ReferenceKey, in request: SandboxSeatRequest) -> [SandboxOffer]
     func sandboxSeat(for actor: ReferenceKey, in furniture: ReferenceKey, index: Int)
         -> PackageSeat?

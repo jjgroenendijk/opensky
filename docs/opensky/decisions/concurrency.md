@@ -87,7 +87,7 @@ caller writes it down next to the request. Examples:
 | Asset | Behavior until it arrives |
 | --- | --- |
 | Animation clip | The actor keeps its current pose or clip |
-| Player behavior clip | The graph runs its states, but shows its last full pose |
+| Behavior clip | The graph runs on; the clip has no pose until it arrives, and then plays from its start |
 | Sound | The sound starts one or more frames late |
 | Menu movie | The menu opens when the movie is ready |
 | Papyrus script | The event waits in the queue of that script instance |
@@ -96,11 +96,11 @@ A failed load is remembered, so the next request for the same path does not read
 
 ### Prefetch
 
-A need that is known early is loaded early, with `prefetch` on the loader. A behaviour graph
-prefetches the clips its start states reach, combat prefetches the hit reactions of an
-opponent, and the sky prefetches its cloud and moon textures. A prefetch runs after every
-needed load. The cell build does not prefetch play-time assets: an NPC's clips and scripts
-load at first use, after the cell is in.
+A need that is known early is loaded early, with `prefetch` on the loader. A behaviour graph holds
+the clip sets its actor needs ([loading](../animation/behavior-clips.md#loading)), combat prefetches
+the hit reactions of an opponent, and the sky prefetches its cloud and moon textures. A prefetch
+runs after every needed load. The cell build does not prefetch play-time assets: an NPC's clips and
+scripts load at first use, after the cell is in.
 
 ### Tests
 
@@ -121,7 +121,7 @@ than Release, so the numbers are an upper bound.
 | Distant LOD and door transitions | Inside the cell build worker | Loading. Same caches and same queue as cell builds |
 | Cell warm-up read hints | Serial worker of its own, four lanes | A read hint waits for its read when the pages are not in memory: about 780 ms per cold 3 by 3 block on the build thread. The hints touch only the file system and the files, never the build caches ([warm-up](../world/cell-streaming.md#warm-up)) |
 | Animation clips, behavior graphs, camera tracks | Serial worker, `Mutex` mailbox | Loading during play |
-| Player behavior graph clips | Serial worker, `Mutex` mailbox | Loading during play. The clips the start states reach are prefetched when the graph is built. While a clip loads, the graph keeps its last full pose |
+| Player behavior graph clips | Serial worker, `Mutex` mailbox | Loading during play. The clip sets of the actor load ahead ([loading](../animation/behavior-clips.md#loading)) |
 | Papyrus script files | Serial worker, `Mutex` mailbox | Loading during play |
 | Audio file read and decode | Serial worker, `Mutex` state | Loading during play. Decoders are not `Sendable`, and AVFAudio calls back on its own threads. See [audio](../audio/audio.md) |
 | Audio tick (volumes, retire, purge) | Main actor | Simulation. Average 0.006 ms, maximum 0.450 ms per frame |

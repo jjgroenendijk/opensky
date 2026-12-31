@@ -37,6 +37,10 @@ public protocol IdlePort: AnyObject {
     func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)
     func allowPreviousMarker(_ actor: ReferenceKey)
     @discardableResult func enterFurniture(_ actor: ReferenceKey, use: FurnitureUse) -> IdleReport?
+    /// Chooses the first of `uses` whose entry idle passes, for the furniture `actor` walks to,
+    /// and loads its clips. Its later entry plays that idle. An empty list ends the plan.
+    @discardableResult func planFurniture(_ actor: ReferenceKey, uses: [FurnitureUse])
+        -> FurnitureUse?
     /// Plays the idle of a reaction to the player, if one passes its conditions.
     func react(to moment: ReactionMomentResolution)
     /// Asks for the idle of eating `food`, or one random entry of a form list. Nil is the

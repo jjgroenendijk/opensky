@@ -31,6 +31,9 @@ struct AIStartMovesTests {
         #expect(clips?.first?.travel == SIMD2(-90, 50))
         #expect(idles.loadedActionClipsCalls.last?.action == AIStartMoves.pathStartAction)
 
+        // An actor whose project has no clip sets waits for nothing.
+        #expect(hooks.prepare(Self.walker, "NPCTurnToWalkLeft90") == .ready)
+        hooks.release(Self.walker)
         graphs.raiseResult = true
         #expect(hooks.play(Self.walker, "NPCTurnToWalkLeft90"))
         #expect(graphs.raiseCalls.last?.event == "NPCTurnToWalkLeft90")

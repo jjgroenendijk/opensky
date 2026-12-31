@@ -28,11 +28,12 @@ third-person one this way.
 The engine's object source decodes on demand. A test gives a table of decoded values built in code.
 So the runtime's tests need no packfile bytes. The byte layouts are covered by the decode tests.
 
-In the game, the player's clip source reads clips on the shared play-time worker. A clip it has not
-read yet is "loading", not missing. An update that reaches a loading clip still runs its state
-machines and events, but returns the last pose in which every clip was ready, with no root motion.
-When the graph is built, it asks the source to prefetch the clips its start states reach. Those are
-the clip generators below each state machine's start state, through behavior references too.
+In the app, the clip source reads clips on the shared play-time worker. A clip it has not read yet
+is "loading", not missing. When the graph is built, it holds the clips its start states reach, and
+its first update waits for them. Those are the clip generators below each state machine's start
+state, through behavior references too. After that the graph never waits as a whole: a clip that
+still loads plays as an [empty clip](../../skyrim/animation/clip-loading.md), and the other clips go
+on ([loading](behavior-clips.md#loading)).
 
 The state of each node (clip time, cycle count, timer, running flag) is keyed by the node's pointer
 target, not by its path in the tree. A behavior graph shares nodes: one bone weight array or one
@@ -54,8 +55,8 @@ One update always runs these steps:
    node waits for the rest, no walk is needed.
 5. The events of all walks are returned, each once.
 
-The travel comes from the first walk and the pose from the last. A modifier runs in each walk, so
-an event it raised in this update already is dropped in the later ones. Packfile order in step 3 keeps
+The travel comes from the first walk and the pose from the last. A modifier runs in each walk, so an
+event it raised in this update already is dropped in the later ones. Packfile order in step 3 keeps
 the events of a deactivation in the same order on every run.
 
 A node becomes active the first update it is reached, and inactive the first update it is not. A
@@ -108,10 +109,10 @@ One update returns:
 - `bones`: a local transform for every skeleton bone. The root bone stays at its reference pose.
 - `rootMotion`: the travel of the clips' reference frames this update, as translation and rotation,
   seen from the frame at the start of the update. It is never applied to `bones`. The character
-  controller decides where the character goes ([walk mode](../world/walk-mode.md)). A clip that loops
-  inside an update reports the travel to the window end, one full window for each extra loop, and the
-  travel from the window start. A clip without a reference frame reports none, however far its root
-  bone moves.
+  controller decides where the character goes ([walk mode](../world/walk-mode.md)). A clip that
+  loops inside an update reports the travel to the window end, one full window for each extra loop,
+  and the travel from the window start. A clip without a reference frame reports none, however far
+  its root bone moves.
 - `firedEvents`: every event the update saw, in raise order.
 - `time`: seconds of graph time this instance has run.
 

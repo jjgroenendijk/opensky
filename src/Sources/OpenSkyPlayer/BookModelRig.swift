@@ -174,7 +174,7 @@ public final class BookModelRig {
             queue: AssetLoadQueue.background,
             load: InstallBehaviorClipSource.load(fileSystem: files)
         )
-        let clips = InstallBehaviorClipSource(project: asset, worker: worker)
+        let clips = InstallBehaviorClipSource(objectProject: asset, worker: worker)
         let graph = BehaviorGraphInstance(
             graph: asset.behavior, in: asset.objectGraph,
             skeleton: BehaviorSkeleton(asset.skeleton, rootBoneIndex: -1),
@@ -186,7 +186,7 @@ public final class BookModelRig {
         )
         graph.characterProperties = asset.characterProperties
         graph.activate()
-        graph.prefetchReachableClips()
+        graph.holdStartClips()
         return Motion(
             animation: SkinnedPosePlayback(skeleton: asset.skeleton, models: [model]),
             graph: graph, clips: clips

@@ -426,6 +426,7 @@ nonisolated extension LocomotionBridge {
     /// Steps every attached graph and returns the third-person root travel. The
     /// first-person graph's root motion is dropped, so the capsule is driven once.
     func advanceGraph(deltaTime: Float) -> BehaviorRootMotion? {
+        requestWeaponClips()
         advanceFirstPersonGraph(deltaTime: deltaTime)
         guard let graph else { return nil }
         let result = graph.update(deltaTime: deltaTime)

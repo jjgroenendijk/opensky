@@ -76,8 +76,27 @@ nonisolated extension BehaviorGraphInstance {
         modifiers.deactivateNodes(targets)
     }
 
-    /// Fetches every clip the graph can reach, so the first update need not wait.
-    public func prefetchReachableClips() {
-        childGraphs.prefetchReachableClips()
+    /// The clip sets that load ahead for this actor. Hand types written to a graph with sets
+    /// show when the new weapon's clips are there.
+    public var clipSets: ActorClipSets? {
+        get { nodeMemory.clipSets }
+        set { nodeMemory.clipSets = newValue }
+    }
+
+    /// Loads the clips of the start states. The graph starts when they are there: until then
+    /// its updates do nothing and return no bones. Pass the names an instance of the same
+    /// graph returned to skip the search.
+    @discardableResult
+    public func holdStartClips(_ known: [String]? = nil) -> [String] {
+        let names = known ?? childGraphs.startClipNames()
+        nodeMemory.startClips = BehaviorClipSet(names.map {
+            clipSource.hold(named: $0, bindingIndex: -1, isAhead: true)
+        })
+        return names
+    }
+
+    /// Writes a hand type the clip sets held back.
+    func showHandType(_ value: Int, named name: String) {
+        variables.setValue(.int(Int32(clamping: value)), of: name)
     }
 }

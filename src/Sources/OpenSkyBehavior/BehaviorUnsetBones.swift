@@ -33,6 +33,10 @@ nonisolated struct BehaviorUnsetBones: Equatable, Sendable {
         return result
     }
 
+    var isEveryBone: Bool {
+        !marks.isEmpty && marks.allSatisfy(\.self)
+    }
+
     func contains(_ bone: Int) -> Bool {
         marks.indices.contains(bone) && marks[bone]
     }

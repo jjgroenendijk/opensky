@@ -27,6 +27,8 @@ nonisolated public struct ActorGraphReadout: Equatable, Sendable {
     /// `weapAdj` and the body-weight layer weights the graph derives from it; empty when the
     /// graph declares none of them.
     public var bodyWeight: [String: Float] = [:]
+    /// The clip sets the graph holds: `base`, `weapon`, `nextWeapon` while it loads, `idle`.
+    public var clipSets: [String: String] = [:]
 
     public init(
         status: String,

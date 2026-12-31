@@ -12,15 +12,15 @@ The game's rules are on [the Skyrim page](../../skyrim/animation/actor-graphs.md
 ## Finding the graph
 
 OpenSky resolves the actor's race through its template chain ([actor
-records](../actors/actor-resolution.md)). Because some projects list few clips, OpenSky also
-offers every clip under the project's `animations` folder.
+records](../actors/actor-resolution.md)). An actor's graph plays only the clips its character file
+lists. An object's graph also plays the other clips of its folder.
 
 All actors of one race share one decoded project, one rig, and one clip cache. Only the graph
 state is per actor. Decoding and clip loading run off the main actor; the frame drains them.
 
-Until the graph has a first complete pose, the actor keeps its own idle or walk clip. A graph
-whose first update reaches a clip that still loads gives no pose, so a horse that starts to walk
-while its clips load does not show its rest pose.
+Until the graph gives a first pose, the actor keeps its own idle or walk clip. The graph gives none
+before its base set, its weapon set, and the clips of its start states are loaded
+([loading](behavior-clips.md#loading)), so an actor never shows its rest pose at the start.
 
 ## Stepping
 

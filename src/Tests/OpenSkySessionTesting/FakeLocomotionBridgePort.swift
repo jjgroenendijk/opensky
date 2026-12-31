@@ -26,6 +26,9 @@ nonisolated public final class FakeLocomotionBridgePort: LocomotionBridgePort {
     public var raiseGraphEventResult = false
     public var restartGraphsCallCount = 0
     public var status: LocomotionStatus = FakeLocomotionStatusPort()
+    public var prepareIdleCalls: [String] = []
+    public var prepareIdleResult = false
+    public var idleStoppedCalls: [Bool] = []
     public var writeCalls: [(value: BehaviorVariableValue, name: String)] = []
     public var realVariableCalls: [String] = []
     public var realVariableResult: Float?
@@ -70,6 +73,15 @@ nonisolated extension FakeLocomotionBridgePort {
 
     public func restartGraphs() {
         restartGraphsCallCount += 1
+    }
+
+    public func prepareIdle(_ event: String) -> Bool {
+        prepareIdleCalls.append(event)
+        return prepareIdleResult
+    }
+
+    public func idleStopped(isInstant: Bool) {
+        idleStoppedCalls.append(isInstant)
     }
 
     public func write(_ value: BehaviorVariableValue, to name: String) {
