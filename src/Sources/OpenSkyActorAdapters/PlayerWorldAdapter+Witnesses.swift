@@ -73,6 +73,10 @@ extension PlayerWorldAdapter {
         face.faceMood(of: actor)
     }
 
+    public func eyesDrift(on actor: FormID) -> Bool {
+        face.eyesDrift(on: actor, headTracking: game.headTracking)
+    }
+
     public var headTrackingSubjects: [HeadTrackingSubject] {
         looks.headTrackingSubjects
     }

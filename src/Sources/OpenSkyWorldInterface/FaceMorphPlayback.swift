@@ -30,12 +30,25 @@ nonisolated public protocol LipMorphWeightApplying: AnyObject, Sendable {
     func clearLipWeights() -> Int
 }
 
+/// What moves the four `Look` shapes of a face.
+nonisolated public enum FaceEyeShapes: Equatable, Sendable {
+    /// The other layers.
+    case free
+    /// The eye drift, over every other layer.
+    case driven([String: Float])
+    /// The last drift, until a lip track moves the shapes.
+    case held
+}
+
 nonisolated public final class FaceMorphPlayback: RenderAnimation, LipMorphWeightApplying {
     nonisolated private struct State {
         var manualWeights: [String: Float] = [:]
         var lipWeights: [String: Float] = [:]
         /// Emotion and blinking, set each frame by the face morph coordinator.
         var expressionWeights: [String: Float] = [:]
+        var eyes = FaceEyeShapes.free
+        /// The `Look` weights the eye drift put over the other layers.
+        var eyeWeights: [String: Float]?
         var unknownTargetCount = 0
 
         var weights: [String: Float] {
@@ -45,7 +58,27 @@ nonisolated public final class FaceMorphPlayback: RenderAnimation, LipMorphWeigh
                     combined[target] = min(max((combined[target] ?? 0) + value, 0), 1)
                 }
             }
-            return combined
+            return combined.merging(eyeWeights ?? [:]) { $1 }
+        }
+
+        /// Whether the weights changed.
+        mutating func setEyes(_ eyes: FaceEyeShapes, known targets: Set<String>) -> Bool {
+            let old = eyeWeights
+            self.eyes = eyes
+            switch eyes {
+            case .free: eyeWeights = nil
+            case let .driven(weights): eyeWeights = weights.filter { targets.contains($0.key) }
+            case .held: releaseHeldEyes()
+            }
+            return eyeWeights != old
+        }
+
+        /// A lip track that moves the eyes takes them from a drift that stands still.
+        mutating func releaseHeldEyes() {
+            guard eyes == .held, let held = eyeWeights else { return }
+            if held.keys.contains(where: { (lipWeights[$0] ?? 0) > 0 }) {
+                eyeWeights = nil
+            }
         }
     }
 
@@ -97,6 +130,7 @@ nonisolated public final class FaceMorphPlayback: RenderAnimation, LipMorphWeigh
     public func setLipWeights(_ weights: [String: Float]) -> Int {
         state.withLock { [targetSet] in
             $0.lipWeights = weights.filter { targetSet.contains($0.key) }
+            $0.releaseHeldEyes()
         }
         return applyWeights()
     }
@@ -107,10 +141,13 @@ nonisolated public final class FaceMorphPlayback: RenderAnimation, LipMorphWeigh
 
     /// Uploads only when the weights changed, so a face between blinks costs nothing.
     @discardableResult
-    public func setExpressionWeights(_ weights: [String: Float]) -> Bool {
+    public func setExpressionWeights(
+        _ weights: [String: Float], eyes: FaceEyeShapes = .free
+    ) -> Bool {
         let known = weights.filter { targetSet.contains($0.key) }
-        let changed = state.withLock { state in
-            guard state.expressionWeights != known else { return false }
+        let changed = state.withLock { [targetSet] state in
+            let movedEyes = state.setEyes(eyes, known: targetSet)
+            guard state.expressionWeights != known else { return movedEyes }
             state.expressionWeights = known
             return true
         }
@@ -140,6 +177,7 @@ nonisolated public final class FaceMorphPlayback: RenderAnimation, LipMorphWeigh
             $0.manualWeights.removeAll(keepingCapacity: true)
             $0.lipWeights.removeAll(keepingCapacity: true)
             $0.expressionWeights.removeAll(keepingCapacity: true)
+            $0.eyeWeights = nil
         }
         return applyWeights()
     }

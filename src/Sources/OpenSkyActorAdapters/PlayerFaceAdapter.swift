@@ -86,6 +86,13 @@ extension PlayerFaceAdapter {
         )
     }
 
+    /// The player's eyes always move, an NPC's only while its head has a target.
+    func eyesDrift(on actor: FormID, headTracking: any HeadTrackingPort) -> Bool {
+        guard actor != PlayerBody.actorFormID else { return true }
+        guard let key = game.streamer.referenceEntry(formID: actor)?.key else { return false }
+        return headTracking.hasLookTarget(key)
+    }
+
     /// `Mood`, actor value 4.
     private static let moodActorValue: Int32 = 4
 }

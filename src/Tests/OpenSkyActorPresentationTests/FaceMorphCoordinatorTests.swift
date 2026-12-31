@@ -3,14 +3,18 @@
 @testable import OpenSkyActorPresentation
 @testable import OpenSkyFormatsESM
 import OpenSkyWorldInterface
+import OpenSkyWorldTesting
 import Testing
 
 @MainActor
 struct FaceMorphCoordinatorTests {
     private final class World: FaceMorphWorld {
         var faceMorphSubject: FormID?
-        let playback = FaceMorphPlayback(
-            actor: FormID(0x1A67), bindings: [:], pairedPaths: ["head.tri"], misses: [
+        var drifts = true
+        let target = FakeFaceMorphTarget(targetNames: ["LookLeft", "LookRight"])
+        lazy var playback = FaceMorphPlayback(
+            actor: FormID(0x1A67), bindings: [ObjectIdentifier(target): target],
+            pairedPaths: ["head.tri"], misses: [
                 FaceMorphAssociationMiss(headPart: FormID(0x51), reason: "no TRI")
             ]
         )
@@ -19,9 +23,38 @@ struct FaceMorphCoordinatorTests {
             actor == playback.actor ? playback : nil
         }
 
+        func eyesDrift(on _: FormID) -> Bool {
+            drifts
+        }
+
         var faceMorphPlaybacks: [FaceMorphPlayback] {
             [playback]
         }
+    }
+
+    /// Eyes without a target stand still; with the setting off they look ahead.
+    @Test func theEyesMoveOnlyWhileTheyDrift() {
+        let world = World()
+        let coordinator = FaceMorphCoordinator(world: world)
+        coordinator.eyeRandom = { 0.99 }
+        func look() -> Float {
+            let weights = world.target.uploads.last ?? [:]
+            return (weights["LookLeft"] ?? 0) + (weights["LookRight"] ?? 0)
+        }
+        world.drifts = false
+        coordinator.tick(now: 1)
+        coordinator.tick(now: 1.1)
+        #expect(look() == 0)
+        world.drifts = true
+        coordinator.tick(now: 1.2)
+        let moved = look()
+        #expect(moved > 0)
+        world.drifts = false
+        coordinator.tick(now: 1.3)
+        #expect(look() == moved)
+        coordinator.eyeMovementEnabled = false
+        coordinator.tick(now: 1.4)
+        #expect(look() == 0)
     }
 
     @Test

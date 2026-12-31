@@ -19,6 +19,7 @@ import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import OpenSkyWorldTesting
 import simd
 import Testing
 
@@ -381,5 +382,21 @@ extension ActorMountPlayerTests {
         #expect(graphs.map(\.modelPath) == ["flame.nif"])
         #expect(graphs.first?.variables == ["fFlameProjectileLength": 0.25])
         #expect(graphs.first?.anchor == .point(SIMD3(1, 2, 3)))
+    }
+}
+
+extension ActorMountPlayerTests {
+    /// The player's eyes always move, an NPC's only while its head has a target.
+    @Test func theEyesOfAnNPCMoveOnlyWithALookTarget() throws {
+        let player = PlayerWorldAdapter(game: host, stage: nil)
+        #expect(player.eyesDrift(on: PlayerBody.actorFormID))
+        #expect(!player.eyesDrift(on: FormID(0x500)))
+        host.fakeStreamer.referenceEntryFormIDResult = try RuntimeReferenceEntry(
+            key: Self.actor, formID: FormID(0x500), isPersistent: false,
+            record: .actor(placedActor(position: .zero))
+        )
+        #expect(!player.eyesDrift(on: FormID(0x500)))
+        host.fakeHeadTracking.hasLookTargetResult = true
+        #expect(player.eyesDrift(on: FormID(0x500)))
     }
 }

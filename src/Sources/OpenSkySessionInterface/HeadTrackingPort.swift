@@ -23,6 +23,8 @@ public protocol HeadTrackingPort: AnyObject {
     var isEnabled: Bool { get set }
     /// The actor's graph says that its look target is out of the head's reach.
     func isLookOutOfRange(for actor: ReferenceKey) -> Bool
+    /// The actor's head has a target now; a point on its path does not count.
+    func hasLookTarget(_ actor: ReferenceKey) -> Bool
     /// Whether the actor's body may turn to `target` now.
     func bodyMayTurn(_ actor: ReferenceKey, to target: ReferenceKey) -> Bool
     /// A look with pathing holds the actor's body, so nothing else may turn it.

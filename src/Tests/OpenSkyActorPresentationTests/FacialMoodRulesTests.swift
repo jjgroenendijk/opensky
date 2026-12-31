@@ -30,6 +30,6 @@ struct FacialMoodRulesTests {
     @Test func aQuietFaceRestsAtHalfItsMood() {
         #expect(FacialMoodRules.goal(FaceMoodInput(mood: 3), speaking: nil) == ["MoodHappy": 0.5])
         #expect(FacialMoodRules.goal(FaceMoodInput(mood: 9), speaking: nil).isEmpty)
-        #expect(FacialMoodRules.goal(.calm, speaking: nil).isEmpty, "no MoodNeutral shape")
+        #expect(FacialMoodRules.goal(.calm, speaking: nil) == ["MoodNeutral": 0.5])
     }
 }

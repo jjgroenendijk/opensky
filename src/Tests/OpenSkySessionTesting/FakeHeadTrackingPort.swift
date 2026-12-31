@@ -20,6 +20,8 @@ nonisolated public final class FakeHeadTrackingPort: HeadTrackingPort {
     public var isEnabled = false
     public var isLookOutOfRangeCalls: [ReferenceKey] = []
     public var isLookOutOfRangeResult = false
+    public var hasLookTargetCalls: [ReferenceKey] = []
+    public var hasLookTargetResult = false
     public var bodyMayTurnCalls: [(actor: ReferenceKey, target: ReferenceKey)] = []
     public var bodyMayTurnResult = false
     public var holdsBodyCalls: [ReferenceKey] = []
@@ -90,6 +92,11 @@ nonisolated extension FakeHeadTrackingPort {
     public func isLookOutOfRange(for actor: ReferenceKey) -> Bool {
         isLookOutOfRangeCalls.append(actor)
         return isLookOutOfRangeResult
+    }
+
+    public func hasLookTarget(_ actor: ReferenceKey) -> Bool {
+        hasLookTargetCalls.append(actor)
+        return hasLookTargetResult
     }
 
     public func bodyMayTurn(_ actor: ReferenceKey, to target: ReferenceKey) -> Bool {
