@@ -9,8 +9,12 @@ tags: [engine, animation, actor, ai, dialogue]
 
 The [head](head-tracking.md) follows a look target by itself. The body turns too, but only once the
 target is [out of the head's reach](head-tracking.md#the-reach-of-the-head). It starts to turn above
-95 degrees and stops within 5 degrees of the target. The turn itself is a [turn on the
+95 degrees. Then it steers until the error is 5 degrees or less, and the turn [runs
+out](../ai/path-animations.md#the-normal-turn) and ends near 0. The turn itself is a [turn on the
 spot](../ai/path-animations.md#turns-on-the-spot).
+
+So the body does not follow a slowly moving target in small steps. It turns again when the target
+has passed the head's reach.
 
 ## When the body does not turn
 
@@ -60,7 +64,7 @@ the nodes for weapons, shields, and magic.
 head:
 
 1. The target must exist, and the actor needs AI data. Else the script log gets an error.
-2. The body turns to the place where the target is now, to within 5 degrees.
+2. The body turns to the place where the target is now, when that is more than 5 degrees off.
 3. The actor stores the target.
 4. While the actor is at the High [level](../ai/ai-process-levels.md), each AI update asks for the
    turn again, toward the target's new place. So the body follows a target that moves.

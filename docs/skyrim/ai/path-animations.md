@@ -20,7 +20,7 @@ keeps the actor's face on a target of its own.
 ```mermaid
 stateDiagram-v2
     [*] --> Walking
-    Walking --> Chosen: at the middle path point of the last stretch, an idle passes
+    Walking --> Chosen: halfway along the last stretch, an idle passes
     Walking --> NormalTurn: no idle passes
     Chosen --> Waiting: at the clip's start point, clip set not ready
     Chosen --> Playing: at the clip's start point, clip set ready
@@ -36,13 +36,10 @@ stateDiagram-v2
 - An idle that gives motion only from standing is taken too. The game then waits until the actor is
   slower than 5 units a second, with no time limit.
 - When the taken idle has no clip set, the actor makes the normal turn. No other idle is tried.
-- The choice is made before the actor arrives, at the middle of the last stretch of the path. The
-  middle is counted in path points, not in distance. Example: with points at 0, 100, and 1000 units,
-  the choice is made at 100. The stretch starts at the last special point, such as a door, or at the
-  path's start. It ends 1 unit inside the goal's radius, or at the goal when the walk must end
-  exactly there. The
-  [clip set](../animation/clip-loading.md#how-a-set-is-found) is asked for at the same time. It
-  is not chosen again in the same path.
+- The choice is made before the actor arrives, at [the middle of the last
+  stretch](#the-middle-of-the-last-stretch). The [clip
+  set](../animation/clip-loading.md#how-a-set-is-found) is asked for at the same time. It is not
+  chosen again in the same path.
 - The actor walks on to the point where the clip starts. It waits there, standing, until the set is
   ready, with no time limit.
 - The actor has arrived when it is inside the goal's radius (less 1 unit) and either stands at the
@@ -51,6 +48,27 @@ stateDiagram-v2
 - The clip [turns the actor](#how-the-clip-moves-the-actor) to the goal facing, up to a degree or
   two. The turn stops when the clip's own turn ends; there is no test of the heading.
 - No normal turn follows in the same path, also when the graph refused the idle.
+
+### The middle of the last stretch
+
+The place of an actor on its path is a number with a fraction: the number of the point behind it,
+plus the share of the way to the next point. The choice is made at the mean of two such numbers:
+
+- where the actor begins to follow the last stretch: at the last special point, such as a door, or
+  where a start animation or a start turn left it;
+- where the path comes 1 unit inside the goal's radius, also for a goal that asks for its exact
+  place.
+
+Example: a straight path of two points, 400 units long, with a goal radius of 50. It comes inside
+the radius after 351 units, at 0.8775. So the choice is made at 0.439, after 175.5 units. Example
+with four points, 0 to 3, and an end at 2.9: the choice is made at 1.45, 45% of the way from the
+second point to the third.
+
+An actor slower than 5 units a second chooses a little earlier: within 0.1 of that number, or within
+1 unit on the ground. So on a very short path the choice is made at once, while the actor stands.
+With two points and a radius of 50, that is a path of up to about 61 units.
+
+### What the conditions read
 
 The pathing-target conditions read these values during the choice:
 
@@ -96,7 +114,8 @@ paralysed, knocked down, or seated, or that flies without hovering.
 | At an idle marker | 1° |
 | At a heading marker, or at a package's place with a heading | 5°, and 1° in combat |
 | At furniture | 10° (`fFurnitureMarkerAngleTolerance`) |
-| Toward a speaker, a [look target](../animation/body-turn.md), or a trespasser | 5° |
+| Toward a speaker or a trespasser | 5° |
+| Toward a [look target](../animation/body-turn.md), once it is out of the head's reach | 5° |
 | Toward the player, to take back an item | 5° |
 | In a package that uses a weapon | the race's aim tolerance |
 
@@ -107,9 +126,8 @@ normal turn.
 
 A standing actor, and a walker with a face target, turn at the "rotate in place" rate of the
 [movement type](../formats/movement-types.md). A walker that looks along its path turns at the
-"rotate while moving" rate. The rate rises and falls with the angular acceleration. The turn ends
-below 1° of error and 1° a second, as the [angular controller](../formats/movement-types.md)
-describes. `fActorDefaultTurningSpeed` (2π, 360° a second) counts only for an actor without a
+"rotate while moving" rate. The rate rises and falls with the angular acceleration, as the [angular
+controller](../formats/movement-types.md) describes. `fActorDefaultTurningSpeed` (2π, 360° a second) counts only for an actor without a
 movement type.
 
 | Movement type | In place, walk | In place, run |
@@ -147,12 +165,20 @@ the "rotate while moving" rate.
 | Mammoth | 0.5 s | 90°/s² | 90°/s² |
 | Giant | 1.0 s | 90°/s² | 180°/s² |
 
-The actor brakes so that it stops at the wanted heading. When its path ends during the turn, the
-wanted heading is dropped, and the turn only runs out. A fighter that faces its enemy has [its own
+The actor steers and brakes to stop at the wanted heading, but only until the error is inside the
+[allowed error](#turns-on-the-spot). Then the wanted heading is dropped, and the rate that is left
+runs out at the factor 2. The same happens when the path ends during the turn. A new turn starts
+only when the error is above the allowed error again. A fighter that faces its enemy has [its own
 values](navigation.md).
 
-Example: a person on a package's path turns 90° in 0.75 s and 180° in 1.25 s. A plain turn takes
-1.0 s and 1.5 s.
+A plain turn runs out just as it would have braked, so it ends on the wanted heading. A turn on a
+package's path sped up faster than it runs out, so a person goes past the heading by about the
+allowed error. Example with an allowed error of 5°: a person who brakes at 720°/s² still turns at
+85° a second when 5° are left. Running out at 360°/s² takes 10°, so the turn ends 5° past the
+heading. In a plain turn the rate at that place is 60° a second, which takes just the 5° left.
+
+Example: a person on a package's path turns 90° in about 0.75 s and 180° in 1.25 s. A plain turn
+takes 1.0 s and 1.5 s.
 
 Example of a turn that runs out: a person's walk ends after 0.1 s, during the turn. The turn has
 sped up at 720°/s² to 172°/s. It slows at 360°/s² and stops after 58°, without turning back.
@@ -215,6 +241,13 @@ The speed blend has a limit, which does not count for the turn. An actor whose s
 the clip's by more than 20% of the clip's speed counts as moving at the clip's speed, in its own
 direction. A speed of 0.1 or less counts as the clip's own. The same holds for the wanted speed at
 the end, where less than 0.1 counts as 0.
+
+The wanted speed at the end of a start animation is the walk or run speed the path asks for, in the
+path's direction at the wanted place. It is 0 in the two cases where the [target
+speed](static-pathing-patrols.md#start-moving-animation) is 0. The walk goes on with the speed the
+clip ended at, and speeds up from there at the normal acceleration. Example: a woman's
+`NPC_TurnToWalkRight90` ends at 39.5 units a second and her walk asks for 80. That is more than 20%
+off, so she leaves the clip at 39.5, and then reaches 80 at about 370 units a second in each second.
 
 The wanted place and heading:
 
