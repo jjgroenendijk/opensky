@@ -258,8 +258,8 @@ The game refuses to equip an armour (`ARMO`) when all of these hold:
   does not count.
 
 The item stays off and its enchantment does not start. This holds for the menu, a script, and an NPC
-alike. Only the player gets a notice, `sCanNotEquipWornEnchantment`, without a sound. Example: with a
-ring of constant Bound Sword worn, gloves of constant Bound Axe are refused. No vanilla armour is
+alike. Only the player gets a notice, `sCanNotEquipWornEnchantment`, without a sound. Example: with
+a ring of constant Bound Sword worn, gloves of constant Bound Axe are refused. No vanilla armour is
 known to have such an enchantment.
 
 The game never shows `sAnimationCanNotEquipWeapon`, `sAnimationCanNotEquipArmor`, or

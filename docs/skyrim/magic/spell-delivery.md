@@ -148,13 +148,13 @@ ground below a cone:
   physics units added to a length in world units, so in practice the ray is 192 units.
 - It also finds the water surface under the cone. The water is near when it is within 192 units
   of the cone's height, above or below it.
-- When the ray hits ground no farther than the water, the cone's impact plays at the hit point,
-  with that surface's material, such as a scorch mark. Otherwise, when water is near, the
-  cone splashes on the water. The splash value is (height difference ÷ 192) × cone radius in physics
-  units × 100, where the 100 is built in. It goes through the [size steps of a loose
+- When the ray hits ground no farther than the water, the cone's impact plays at the hit point, with
+  that surface's material, such as a scorch mark. Otherwise, when water is near, the cone splashes
+  on the water. The splash value is (height difference ÷ 192) × cone radius in physics units × 100,
+  where the 100 is built in. It goes through the [size steps of a loose
   body](../physics/impulses.md#water) for the sound and the particle's scale. One
-  [ripple](../rendering/water.md#rain-and-wading) comes with it. The particles are [shared](../physics/impulses.md#shared-splash-models), so
-  one cone shows at most three at once.
+  [ripple](../rendering/water.md#rain-and-wading) comes with it. The particles are
+  [shared](../physics/impulses.md#shared-splash-models), so one cone shows at most three at once.
 - The cone flies on in every case. The test only places ground marks and splashes.
 
 The cone is a sphere that grows as it flies: radius = `PROJ` collision radius + distance flown ×

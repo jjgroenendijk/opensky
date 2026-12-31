@@ -52,9 +52,10 @@ Each face moves toward one goal. The goal is the first rule that fits:
 | Puzzled | `DialoguePuzzled` | `MoodPuzzled` | 6 |
 | Disgust | `DialogueDisgusted` | `MoodDisgusted` | 7 |
 
-The target names were read from `malehead.tri` on the install. It has no `MoodNeutral` shape, so
-a neutral mood moves nothing, but it still picks the [eye movement](#eye-movement). The `Mood` order is the order of the `Mood*` slots in the
-`SetExpressionOverride` list (<https://ck.uesp.net/wiki/SetExpressionOverride_-_Actor>).
+The target names were read from `malehead.tri` on the install. It has no `MoodNeutral` shape, so a
+neutral mood moves nothing, but it still picks the [eye movement](#eye-movement). The `Mood` order
+is the order of the `Mood*` slots in the `SetExpressionOverride` list
+(<https://ck.uesp.net/wiki/SetExpressionOverride_-_Actor>).
 
 A line's emotion does not end with the line. It ends when the actor's next line sets another one, or
 when the actor's conversation ends. This is the same in the dialogue menu, inside a scene, and
