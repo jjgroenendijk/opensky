@@ -117,10 +117,18 @@ paralysed, knocked down, or seated, or that flies without hovering.
 | Toward a speaker or a trespasser | 5° |
 | Toward a [look target](../animation/body-turn.md), once it is out of the head's reach | 5° |
 | Toward the player, to take back an item | 5° |
-| In a package that uses a weapon | the race's aim tolerance |
+| Toward an intruder it warns, with no bow, crossbow, or staff | the race's angular tolerance |
 
-A fighter that faces its enemy does not read the list. It has a face target of its own and makes the
-normal turn.
+The [angular tolerance](../formats/race-data.md) is 5° for nearly all races. The first turn of a
+warning is the turn toward a trespasser, with 5° for each race.
+
+Some turns do not read the list. The actor then has a face target of its own and makes the normal
+turn:
+
+- a fighter that faces its enemy;
+- an actor in a [UseWeapon](use-weapon-procedure.md) package, within 1° with every weapon;
+- an actor that [warns](aggro-radius.md) with a bow, a crossbow, or a staff in the right hand,
+  within 1°.
 
 ## The normal turn
 

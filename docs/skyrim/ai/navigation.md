@@ -220,9 +220,10 @@ not see the door. The box test refuses it, and the NPC pushes against it until i
   Nord and horse races have rate 1. The base rate, in units per second squared, is the larger of
   the actor's run speed and its current speed. Example: run speed 370 gives 370 with race rate 1,
   and 92.5 with race rate 4.
-- Turning to face a point stops within the race's angular tolerance (degrees). With a bow, staff,
-  or crossbow, `fAIUseWeaponToleranceDegrees` (10) is used instead. In combat the turn accelerates
-  at `(1 / angular acceleration rate) * fCombatPathingRotationAccelerationMult` (2.0), where a rate
+- A turn toward a point stops within the allowed error of its kind, 5 degrees for most
+  ([turns on the spot](path-animations.md#turns-on-the-spot)). In combat it is the aim angle
+  tolerance of the race, at least 1 degree, and the turn accelerates at
+  `(1 / angular acceleration rate) * fCombatPathingRotationAccelerationMult` (2.0), where a rate
   of at most 0.0001 counts as 1 before the 2.0, and turns at
   `fCombatPathingNormalizedRotationSpeed` (2.25).
 - A race with `DATA` flag `0x200` is immobile: AI movement never starts for it, and movement
