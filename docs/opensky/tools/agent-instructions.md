@@ -48,7 +48,8 @@ the legal boundary, is then read less.
 | Docs sit in `docs/skyrim/` or `docs/opensky/` by the layout, with the page type of its area; a Skyrim page names no OpenSky code | `tools/lint/docs-sides.sh` (game names that match a type go in `docs-sides-exceptions.txt`) |
 | A docs page outside the decision pages says how the game program was read, nor the date or build of that read | `tools/lint/docs-sources.sh` |
 | Only the root `AGENTS.md` exists, with its `CLAUDE.md` link; skills keep their format | `tools/lint/agent-files.sh` |
-| Formatting of Swift, Metal, C++, Python, and Markdown | `make format-check` (`tools/format/`) |
+| The Rust code passes clippy with strict rules, and its tests | `tools/lint/rust.sh` |
+| Formatting of Swift, Metal, C++, Rust, and Markdown | `make format-check` (`tools/format/`) |
 
 ## Rules only the text holds
 

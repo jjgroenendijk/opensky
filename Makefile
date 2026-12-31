@@ -20,7 +20,7 @@ ICON_DIR       := src/Sources/OpenSky/Resources/Assets.xcassets/AppIcon.appicons
 
 .DEFAULT_GOAL := help
 .PHONY: help bootstrap build-app build-cli build-tests compile install test test-rerun \
-	test-package check-perms check fix format format-check lint lint-index ci-wait dump-comments \
+	test-package check-perms check fix format format-check lint lint-fast lint-index ci-wait dump-comments \
 	apply-comments run-cli benchmark tour-record tour-check profile sample-launch probe rank-gaps \
 	add-cli-command package-dmg render-icon prune clean setup-reference build-bridge
 
@@ -82,6 +82,9 @@ lint: ## The lint half of check, as the CI Static checks job runs it
 
 fakes: ## Regenerate the port fakes in OpenSkySessionTesting from OpenSkySessionInterface
 	@./tools/fakes.sh
+
+lint-fast: ## Warn in a second about mistakes in the changed Swift files, before a build
+	@./tools/opensky-lint.sh
 
 lint-index: | $(VENDOR) ## Build the index, then fail on unused code or an adapter that uses another
 	@./tools/lint-index.sh

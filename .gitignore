@@ -28,6 +28,9 @@ xcuserdata/
 .swiftpm/
 /src/Packages/
 
+# ── Rust (tools/opensky-lint, when cargo runs by hand) ─────────────────────────
+/tools/opensky-lint/target/
+
 # ── Tooling / OS ──────────────────────────────────────────────────────────────
 .venv/
 __pycache__/

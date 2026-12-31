@@ -91,6 +91,11 @@ an issue as a claim to check against the current code and data; issue checklists
 
 ## Run it cheaply
 
+Before the first build of a change, run `make lint-fast`. In about a second it warns about
+mistakes that cost a build, such as every import your changed files miss. Fix the real ones
+together, then build. Each local build prints the same warnings first, but it does not stop for
+them.
+
 The loops, from cheapest up:
 
 1. `make compile` while fixing compile errors in package modules: `swift build` of the

@@ -45,6 +45,14 @@ else
 fi
 ./tools/vendor-astcenc.sh
 
+# Builds OpenSky's own linter, which warns before each local build (docs/opensky/tools/opensky-lint.md).
+if command -v cargo >/dev/null 2>&1; then
+  echo "  [ OK ] rust"
+else
+  echo "  [INFO] installing rust"
+  brew install rust
+fi
+
 if ! command -v xcodebuild >/dev/null 2>&1; then
   echo "  [WARN] xcodebuild not found — install Xcode from the App Store." >&2
 else
