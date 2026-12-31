@@ -41,7 +41,7 @@ Measured on 2026-12-31 by `make rank-gaps`.
 | Record fields | 2047 | 1 | 2048 | 99% |
 | Record flag bits | 364 | 1 | 365 | 99% |
 | Record enum values | 141 | 0 | 141 | 100% |
-| Game settings | 1610 | 38 | 1648 | 97% |
+| Game settings | 1648 | 0 | 1648 | 100% |
 | Shallow Papyrus natives | 278 | 0 | 278 | 100% |
 | Shallow condition functions | 191 | 0 | 191 | 100% |
 | Shallow perk functions | 5 | 0 | 5 | 100% |
@@ -51,7 +51,7 @@ Measured on 2026-12-31 by `make rank-gaps`.
 | AI package procedures | 30 | 0 | 30 | 100% |
 | AI packages that do not resolve | - | 0 | - | - |
 | Behavior node classes | 55 | 1 | 56 | 98% |
-| Behavior features ignored | - | 133 | - | - |
+| Behavior features ignored | - | 0 | - | - |
 | Havok classes | 100 | 0 | 100 | 100% |
 | Animation events | 144 | 1 | 145 | 99% |
 | Behavior graph variables | 696 | 0 | 696 | 100% |
