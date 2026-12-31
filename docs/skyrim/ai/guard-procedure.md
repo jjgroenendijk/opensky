@@ -40,6 +40,8 @@ warns by the [aggro radius](aggro-radius.md) rules, with these distances:
 - A warning needs the guard to face the intruder within 20 degrees (80 while moving) and to detect
   it at that moment. If not, there is no line and no count, and the guard tries again at each
   update.
+- How far the guard turns depends on its weapon and its race, as in the
+  [aggro radius](aggro-radius.md).
 - Only warnings inside the area's radius count. The guard attacks when the timer ends after more
   than 2 counted warnings, so after the third. In the ring outside the area it warns for ever.
 - When the intruder leaves all distances, the count goes back to 0 and the guard sheathes

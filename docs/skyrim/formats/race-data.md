@@ -24,14 +24,17 @@ actor's scale.
   `fCombatPathingDecelerationMult`, or `fCombatPathingRotationAccelerationMult` (2 each), which
   halves each time. The combat turn speed is at least 2.25 on the normalized scale, which is
   1.25 times rotate in place run.
-- Angular tolerance, in degrees: how close the actor must turn toward a point before it faces it.
-  With a ranged weapon type, `fAIUseWeaponToleranceDegrees` replaces it.
+- Angular tolerance, in degrees: the error to each side that an actor allows when it turns to an
+  intruder it [warns](../ai/aggro-radius.md), without a bow, a crossbow, or a staff in the right
+  hand. No other turn reads it. It is 5 for nearly all vanilla races, 45 for horkers, and 50 for
+  cows.
 - Aim angle tolerance, in degrees: the combat aim tolerance is the larger of this and
   `fCombatAngleTolerance` (1), turned into radians. An actor turning to aim at its combat target
   uses it with the angular acceleration above: its turn speed is 2.25, and its angular factor is
   `fCombatPathingRotationAccelerationMult` (2) divided by the race's angular acceleration. When
   the aim asks for it, the behaviour graph float `AimHeadingMax`, in degrees, can raise the
-  tolerance; it never lowers it. With no aim target, the aim request ends.
+  tolerance; it never lowers it. With no aim target, the aim request ends. Only a fight reads it.
+  It is 0 for people and 41.75 for dragons.
 - The firing waits for the aim. A ranged attack is held until the target is inside
   `fCombatRangedProjectileFiringArc` (30 degrees); the check runs every 0.25 seconds, and the
   attack is given up after `fCombatRangedAttackMaximumHoldTime` (10 seconds). A spell uses

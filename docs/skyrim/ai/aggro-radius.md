@@ -71,9 +71,12 @@ While it warns:
   high priority: [look slot](../animation/head-tracking.md#what-an-actor-looks-at) 5.
 - The right-hand weapon decides the turn. With a bow, a crossbow, or a staff, the actor turns its
   body toward an aim point that leads the target by the ammunition's projectile speed and
-  gravity, within 10 degrees. It does not pull the string and plays no aim idle. With a melee
-  weapon, bare hands, or a spell, it turns to face the target's position. A mage does not ready
-  its spell.
+  gravity, within 1 degree. It does not pull the string and plays no aim idle. With a melee
+  weapon, bare hands, or a spell, it turns to the target's position. The first turn ends within 5
+  degrees. After it, a new turn starts when no other turn runs and the target is further off than
+  the race's [angular tolerance](../formats/race-data.md). It ends inside that tolerance. Example:
+  a Nord with a sword (5 degrees) stays at 4 degrees off and turns at 6. With a bow it turns at 3.
+  A mage does not ready its spell.
 - A timer runs while the target is inside any distance. Every `fWarningTimer` seconds (5) the actor
   says a warning line. The line needs the actor to face the target within 20 degrees (80 while
   moving) and to detect it at that moment. The timer then starts again. If the actor does not face

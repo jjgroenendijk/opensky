@@ -19,6 +19,8 @@ into the program.
 - A seated actor gets up first. Then it walks to the use location, inside that location's radius.
 - It never walks to the target, also not with a sword. The step tests no melee distance, so a sword
   can swing at the air.
+- The body turns until it is within 1 degree of the aim, with every weapon and for every race. The
+  attack does not wait for that: it needs only the angles below.
 - For a melee attack the target must be within 35 degrees to each side, and also within 0.67 times
   the attack's own strike angle.
 - For a bow, a crossbow, or a staff the aim must be within 5 degrees, sideways and up and down. A
