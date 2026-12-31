@@ -269,7 +269,6 @@ values](rendering/unverified-values.md).
 | Vendor's worn items | The vendor's own side leaves out the items it wears | [vendor factions](../skyrim/items/vendor-factions.md#stock-gold-and-what-a-vendor-takes-in-the-game) |
 | Copy row stolen count | A row per copy counts the stolen copies from the plainest row up | [item copies](items/item-copies.md) |
 | Weapon attack loop end | The `WEAP` `NAM7` loop stops on the `attackStop` animation event | [item records](items/item-records.md) |
-| Attack set choice | The attack travel reads the first animation set whose hand type ranges hold and that lists attacks | [attack data](combat/attack-data.md) |
 | Towing horse and actors | A horse that tows a cart meets other actors as solid upright capsules from 64 units below to 256 above its feet, and does not steer round them | [opening cart ride](world/opening-cart-ride.md#tullius-at-the-gate) |
 | Body radii timing | The range gate adds both radii at every combat step, not only after the first equipment choice | [attack data](combat/attack-data.md) |
 | Stalled NPC shot | A shot whose graph has not loosed it 20 s after its draw started is dropped, so the archer can attack again | [archery](combat/archery.md#npc-archers) |
