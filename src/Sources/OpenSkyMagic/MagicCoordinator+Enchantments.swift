@@ -109,6 +109,35 @@ extension MagicCoordinator.WeaponEnchantments {
         } ?? .none
     }
 
+    /// Whether `holder` cannot put on the armour `item`, because its enchantment runs a
+    /// one-at-a-time effect and another worn enchantment already runs one
+    /// (docs/skyrim/ui/inventory-menu.md#a-second-bound-weapon-enchantment).
+    public func refusesWornEnchantment(of item: FormID, on holder: InventoryHolder) -> Bool {
+        guard
+            let runtime = coordinator.effects,
+            let inventory = coordinator.world.inventory,
+            inventory.baselines.items.definition(item)?.family == .armor,
+            coordinator.world.equipment?.equipped(on: holder).contains(item) != true,
+            let profile = enchantmentProfile(of: item, on: holder), profile.isWorn,
+            let wearer = coordinator.world.actorValueHolder(for: holder.key)
+        else { return false }
+        func runsAlone(_ effect: ResolvedMagicEffect?) -> Bool {
+            let flags = effect?.effect.data?.flags ?? []
+            return flags.contains(.singleInstance) && !flags.contains(.leftOutOfCost)
+        }
+        let isSingle = profile.parts.contains { part in
+            part.entries.contains {
+                runsAlone(runtime.effects.resolve($0, fromPlugin: part.plugin))
+            }
+        }
+        guard isSingle else { return false }
+        let worn = EnchantmentLedger(store: runtime.store, inventory: inventory)
+            .state(of: wearer).allWornSequences
+        return runtime.active(on: wearer).contains {
+            worn.contains($0.sequence) && runsAlone(runtime.effects.effect(key: $0.effect))
+        }
+    }
+
     /// One item's enchantment and charge as words, so every readout agrees.
     /// Without a holder the full charge is reported.
     public func enchantmentLine(of item: FormID, on holder: ActorValueHolder?) -> String? {

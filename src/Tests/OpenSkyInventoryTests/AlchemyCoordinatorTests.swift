@@ -381,6 +381,10 @@ struct InventoryWorldDefaultsTests {
 
 @MainActor
 final class FakeAlchemyWorld: InventoryWorld {
+    func refusesWornEnchantment(of _: FormID, on _: InventoryHolder) -> Bool {
+        false
+    }
+
     func playItemSound(_: FormID, at _: SIMD3<Float>) {}
     func noteItemSold(_: FormID) {}
 

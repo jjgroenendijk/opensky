@@ -6,6 +6,7 @@ public import OpenSkyGameData
 
 nonisolated public enum ItemRefusalText: String, GameSettingTextKey {
     case cannotEquip = "sCantEquipGeneric"
+    case cannotEquipWornEnchantment = "sCanNotEquipWornEnchantment"
     case cannotUnequip = "sCantUnequipGeneric"
     case cannotRemoveWorn = "sCantRemoveWornItem"
     case cannotFavourite = "sCantHotkeyItem"
@@ -19,6 +20,7 @@ nonisolated public enum ItemRefusalText: String, GameSettingTextKey {
     public var fallback: String {
         switch self {
         case .cannotEquip: "You cannot equip this item."
+        case .cannotEquipWornEnchantment: "You cannot equip this item right now."
         case .cannotUnequip: "You cannot unequip this item."
         case .cannotRemoveWorn: "Unable to remove the worn item."
         case .cannotFavourite: "You cannot favorite that item."
@@ -56,6 +58,8 @@ nonisolated public struct ItemRequestFacts: Equatable, Sendable {
     public var cannotBeWorn = false
     /// The mark of a script's "prevent removal" and of a bound weapon.
     public var isLockedOn = false
+    /// Its enchantment cannot run beside the bound weapon enchantment already worn.
+    public var isSecondBoundEnchantment = false
     public var playerIsAirborne = false
     public var playerIsAttacking = false
     public var hasDropRoom = true
@@ -72,7 +76,7 @@ nonisolated public enum ItemRefusalRule {
         switch request {
         case .drop: dropRefusal(facts)
         case .consume: facts.isQuestItem ? .eatQuestItem : nil
-        case .equip: lockRefusal(facts) ?? (facts.cannotBeWorn ? .cannotEquip : nil)
+        case .equip: equipRefusal(facts)
         case .readyScroll: lockRefusal(facts) ?? (facts.isQuestItem ? .eatQuestItem : nil)
         case .unequip: lockRefusal(facts)
         case .favourite: facts.canBeFavourite ? nil : .cannotFavourite
@@ -94,6 +98,16 @@ nonisolated public enum ItemRefusalRule {
             return .dropWhileActing
         }
         return facts.hasDropRoom ? nil : .noRoom
+    }
+
+    private static func equipRefusal(_ facts: ItemRequestFacts) -> ItemRefusalText? {
+        if let lock = lockRefusal(facts) {
+            return lock
+        }
+        if facts.cannotBeWorn {
+            return .cannotEquip
+        }
+        return facts.isSecondBoundEnchantment ? .cannotEquipWornEnchantment : nil
     }
 
     /// One marked copy refuses every press on the row.

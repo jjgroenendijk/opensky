@@ -87,6 +87,10 @@ extension InventoryReadoutsAdapter {
         )
     }
 
+    func refusesWornEnchantment(of item: FormID, on holder: InventoryHolder) -> Bool {
+        game.magic.weaponEnchantments.refusesWornEnchantment(of: item, on: holder)
+    }
+
     var enchantmentCacheReadout: EnchantmentCacheReadout {
         game.magic.weaponEnchantments.enchantmentCacheReadout
     }
