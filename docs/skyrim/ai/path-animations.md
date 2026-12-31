@@ -127,8 +127,8 @@ normal turn.
 A standing actor, and a walker with a face target, turn at the "rotate in place" rate of the
 [movement type](../formats/movement-types.md). A walker that looks along its path turns at the
 "rotate while moving" rate. The rate rises and falls with the angular acceleration, as the [angular
-controller](../formats/movement-types.md) describes. `fActorDefaultTurningSpeed` (2π, 360° a second) counts only for an actor without a
-movement type.
+controller](../formats/movement-types.md) describes. `fActorDefaultTurningSpeed` (2π, 360° a second)
+counts only for an actor without a movement type.
 
 | Movement type | In place, walk | In place, run |
 | --- | --- | --- |
