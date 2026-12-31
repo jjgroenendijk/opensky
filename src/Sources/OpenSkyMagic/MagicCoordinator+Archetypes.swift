@@ -31,13 +31,16 @@ extension MagicCoordinator.ArchetypeActions {
         coordinator.holds.contains { $0.isUpright && $0.held.contains(key) }
     }
 
-    public func isInvisible(_ key: ReferenceKey) -> Bool {
+    public func invisibilityEffects(on key: ReferenceKey) -> [UInt64: Bool] {
         guard
             let effects = coordinator.effects,
-            let holder = coordinator.world.actorValueHolder(for: key) else { return false }
-        return effects.active(on: holder).contains { effect in
-            !effect.isSuspended && effects.rule(of: effect)
+            let holder = coordinator.world.actorValueHolder(for: key) else { return [:] }
+        return effects.active(on: holder).reduce(into: [:]) { found, effect in
+            guard
+                effects.rule(of: effect)
                 == .heldFlag(actorValue: MagicArchetypeRule.invisibilityActorValue)
+            else { return }
+            found[effect.sequence] = !effect.isSuspended
         }
     }
 

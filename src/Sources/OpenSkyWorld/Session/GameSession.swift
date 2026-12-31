@@ -8,6 +8,7 @@ import OpenSkyActorPresentation
 import OpenSkyAudio
 import OpenSkyCamera
 import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyPhysics
 public import OpenSkyPlayer
@@ -43,6 +44,8 @@ public final class GameSession: RenderFrameDriver {
     public var actorCameraBodies: [ActorCameraFade.Candidate] = []
     /// The actors whose magic or scripts change their drawn alpha, published once per frame.
     public var actorLooks: [UInt32: ActorCameraFade.Look] = [:]
+    /// The refraction of each actor seen, loaded or not. A load of a saved game empties it.
+    public var actorRefractions: [ReferenceKey: InvisibilityRefraction] = [:]
     /// The post-process values and running modifiers the composite pass applies.
     public var imageSpace = ImageSpaceState()
     /// The HUD, menus, and dev overlays the UI pass draws. Default empty -> zero draws.

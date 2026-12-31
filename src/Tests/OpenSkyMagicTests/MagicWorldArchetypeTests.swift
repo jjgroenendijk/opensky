@@ -139,10 +139,10 @@ struct MagicWorldArchetypeTests {
         typealias Archetype = ActiveEffectFixture.Archetype
         let coordinator = try makeCoordinator()
         Self.cast(Archetype.frenzy, on: Self.victim, duration: 30, coordinator)
-        #expect(!coordinator.archetypeActions.isInvisible(Self.victim))
+        #expect(coordinator.archetypeActions.invisibilityEffects(on: Self.victim).isEmpty)
         Self.cast(Archetype.invisibility, on: Self.victim, duration: 30, coordinator)
-        #expect(coordinator.archetypeActions.isInvisible(Self.victim))
-        #expect(!coordinator.archetypeActions.isInvisible(Self.rival))
+        #expect(coordinator.archetypeActions.invisibilityEffects(on: Self.victim).count == 1)
+        #expect(coordinator.archetypeActions.invisibilityEffects(on: Self.rival).isEmpty)
     }
 
     // MARK: - Race and feeding

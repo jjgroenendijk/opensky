@@ -42,8 +42,8 @@ public final class ActorCameraBodiesAdapter {
     /// Without a stage, as in a test, it registers nothing.
     public init(game: any ActorCameraBodiesHost, stage: SessionStage?) {
         self.game = game
-        maximumRefraction = stage?.data.gameSettings.number("fInvisibilityMaxRefraction")
-            ?? ActorCameraFade.Look.vanillaMaximumRefraction
+        maximumRefraction = (stage?.data.gameSettings)
+            .map(InvisibilityRefraction.maximum(store:)) ?? InvisibilityRefraction.vanillaMaximum
         stage?.gameSession.frameSteps.register(.actorCameraBodies) { [weak self] _ in
             self?.publish()
         }
@@ -99,17 +99,32 @@ public final class ActorCameraBodiesAdapter {
         let invisibility = game.actorWorld.actorValueHolder(for: key).flatMap {
             game.actorValues.runtime?.value(at: ActorValueIndex.invisibility, on: $0)
         } ?? 0
-        guard alpha != nil || invisibility > 0 else { return nil }
+        let refraction = refraction(of: key, invisibility: invisibility)
+        guard alpha != nil || invisibility > 0 || refraction != nil else { return nil }
         var look = ActorCameraFade.Look()
         look.invisibility = invisibility
-        if game.magic.archetypeActions.isInvisible(key) {
-            look.refraction = ActorCameraFade.Look.refraction(
-                invisibility: invisibility, maximum: maximumRefraction
-            )
-        }
+        look.refraction = refraction
         look.scriptAlpha = alpha
         look.scriptFades = scripted?.flag(ScriptedStateName.alphaFades) == true
         return look
+    }
+
+    private func refraction(of key: ReferenceKey, invisibility: Float) -> Float? {
+        let effects = game.magic.archetypeActions.invisibilityEffects(on: key)
+        guard var refraction = game.gameSession?.actorRefractions[key] else {
+            // After a load, the effects of an actor give their value back a little later.
+            guard effects.isEmpty || invisibility > 0 else { return nil }
+            let first = InvisibilityRefraction(
+                effects: effects, invisibility: invisibility, maximum: maximumRefraction
+            )
+            game.gameSession?.actorRefractions[key] = first
+            return first.strength
+        }
+        refraction.follow(
+            effects: effects, invisibility: invisibility, maximum: maximumRefraction
+        )
+        game.gameSession?.actorRefractions[key] = refraction
+        return refraction.strength
     }
 
     private func candidate(for actor: CombatActorObservation) -> ActorCameraFade.Candidate? {

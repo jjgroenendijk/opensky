@@ -89,6 +89,7 @@ extension RuntimeStateSessionLoadAdapter {
         // A save without a CLOK chunk restores the vanilla-start clock.
         game.gameSession?.gameClock = file.clock ?? GameClock()
         game.gameSession?.clearScriptScreenEffects()
+        game.gameSession?.actorRefractions = [:]
         // After the world state, so the fired `OnInit` set is in place before the
         // queued cell rebuilds re-attach scripts.
         game.scripts.restore(instances: file.scripts, timers: file.timers, calls: file.calls)

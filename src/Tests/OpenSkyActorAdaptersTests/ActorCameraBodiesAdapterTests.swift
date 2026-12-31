@@ -116,10 +116,22 @@ struct ActorCameraBodiesAdapterTests {
         look.minimumAlpha = ActorCameraFade.playerMinimumAlpha
         #expect(session.actorLooks[0x14] == look)
 
-        host.fakeMagic.archetypeActions.isInvisibleResult = true
+        host.fakeMagic.archetypeActions.invisibilityEffectsResult = [1: true]
         adapter.publish()
         let refraction = session.actorLooks[Self.formID]?.refraction ?? 0
         #expect(abs(refraction - 0.304) < 1e-4)
+        values.valueResult = 90
+        adapter.publish()
+        #expect(session.actorLooks[Self.formID]?.refraction == refraction)
+
+        // After a load the value comes back a little later than the effect.
+        session.actorRefractions = [:]
+        values.valueResult = 0
+        adapter.publish()
+        #expect(session.actorLooks[Self.formID]?.refraction == nil)
+        values.valueResult = 40
+        adapter.publish()
+        #expect(session.actorLooks[Self.formID]?.refraction == refraction)
     }
 
     @Test func aFreeCameraPublishesNothing() {
