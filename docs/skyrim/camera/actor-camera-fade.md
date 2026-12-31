@@ -153,16 +153,26 @@ Invisibility effect sets it, and so does a script or console call for refraction
 | Event | Strength |
 | --- | --- |
 | An Invisibility effect starts | The effect first adds its magnitude to the value, then the formula |
-| A saved game loads | The formula, or none with a value of 0 |
+| A saved game loads an actor with an Invisibility effect | The formula, or none with a value of 0 |
 | An effect ends, and the value left is 0 or less | None, and the alpha formula works again |
 | An effect ends, and some value is left | The formula with the invisibility divided by 100 once more |
 
 An effect that its conditions hold back counts as one that ends, and it starts again when they pass.
+At a load, a held-back effect counts too, and the formula uses the whole value of the actor.
 An effect with the "no magnitude" flag, as the vanilla ones have, counts as magnitude 1.
 
 Example: one vanilla effect gives a value of 1 and a strength of 0.4951. A second, different one
 gives a value of 2 and 0.4902. When one of them ends, the value is 1 again, but the formula uses 0.01
-and gives 0.49995. That stays until the next event.
+and gives 0.49995. That stays until the next event. A load is one: it gives 0.4951 again.
+
+The save does not hold the strength. So an actor with a value a script set, and no Invisibility
+effect, has no refraction after a load. Within a session the actor keeps its strength when its cell
+unloads and loads again, and when it gets a new model.
+
+Several events in one update each set the strength, and the last one wins. The update goes through the
+actor's effects sorted by name, then magnitude, then duration. Example with two effects of value 1,
+where the old one ends as the new one starts: when the new one comes first the result is 0.49995, and
+when the old one comes first it is 0.4951. A dispel outside the update acts at once.
 
 The built-in value of `fInvisibilityMaxRefraction` is 1. The console command for refraction ignores
 the typed number on a player with an invisibility value, and gives about 0.495.
