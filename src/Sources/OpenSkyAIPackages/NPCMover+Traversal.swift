@@ -40,6 +40,9 @@ extension NPCMover {
     /// its path line instead of falling, as an actor out of the loaded area does.
     mutating func glide(toward waypoint: SIMD3<Float>, distance: Float) {
         let feet = controller.feetPosition
+        if let clipStep {
+            return stand(at: feet + SIMD3(clipStep.x, clipStep.y, 0))
+        }
         guard !followsStaticPath else { return stand(at: follower.point(after: distance)) }
         let remaining = waypoint - feet
         let horizontal = simd_length(SIMD2(remaining.x, remaining.y))
@@ -60,13 +63,11 @@ extension NPCMover {
         WalkReads(owner: self).movingTurnRate(gait: gait)
     }
 
-    mutating func stepPlan(frameTime: Float) -> NPCMoverStepPlan {
+    /// The gait and the speed the path asks for, before a bend or its end slows the walker.
+    var askedPace: (gait: LocomotionGait, speed: Float) {
         let waypoint = path.waypoints[waypointIndex]
-        let delta = SIMD2(
-            waypoint.x - controller.feetPosition.x,
-            waypoint.y - controller.feetPosition.y
-        )
-        let distance = simd_length(delta)
+        let feet = controller.feetPosition
+        let distance = simd_length(SIMD2(waypoint.x - feet.x, waypoint.y - feet.y))
         let byLeg: LocomotionGait = distance > NPCMover.runDistance ? .run : .walk
         var nextGait = isSwimming ? .swim : preferredGait ?? byLeg
         if !movementSpeeds.canRun, nextGait == .run || nextGait == .sprint {
@@ -87,6 +88,18 @@ extension NPCMover {
                 remaining: distance, slowingDistance: NPCMover.runDistance
             )
         }
+        return (nextGait, speed)
+    }
+
+    mutating func stepPlan(frameTime: Float) -> NPCMoverStepPlan {
+        let waypoint = path.waypoints[waypointIndex]
+        let delta = SIMD2(
+            waypoint.x - controller.feetPosition.x,
+            waypoint.y - controller.feetPosition.y
+        )
+        let distance = simd_length(delta)
+        let nextGait = askedPace.gait
+        var speed = askedPace.speed
         let fastest = self.speed(of: isSwimming ? nextGait : .run)
         speed = speedInBends(speedAtPathEnd(stairsSpeed(speed, atMost: fastest)))
         var targetYaw = distance > 0 && !brakesAtEnd ? atan2f(delta.y, delta.x) : yaw
@@ -100,7 +113,7 @@ extension NPCMover {
             )
         }
         // A standing navmesh walker turns at any angle the turn would not already call done.
-        let standing = (lastStep?.speed ?? 0) <= NPCStartTurn.standingSpeed
+        let standing = raceRamp.speed <= NPCStartTurn.standingSpeed
         let gate = !followsStaticPath && standing ? NPCStartTurn.doneAngle : NPCStartTurn.startAngle
         if startTurn.holds(yaw: yaw, toward: targetYaw, startAngle: gate) {
             speed = 0
@@ -289,6 +302,9 @@ extension NPCMover {
                 owner.isSwimming || owner.followsStaticPath
                 || abs(feet.z - waypoint.z) <= owner.capsule.height
             else { return false }
+            if owner.limits.endsExactly, owner.waypointIndex == owner.path.waypoints.count - 1 {
+                return isAtExactGoal(flatFeet, goal: flatWaypoint)
+            }
             if let line = staticEndLine(at: waypoint) {
                 return simd_dot(flatFeet - flatWaypoint, line) >= 0
                     || owner.raceRamp.speed < NPCPathEnd.endSpeed
@@ -301,6 +317,16 @@ extension NPCMover {
                     within: (owner.capsule.radius, NPCMover.waypointTolerance),
                     neighbours: owner.neighbours
                 )
+        }
+
+        /// A walk to an exact place ends there, or where it stopped inside the goal's radius
+        /// (docs/skyrim/ai/path-animations.md#animation-at-the-end-of-a-path).
+        private func isAtExactGoal(_ feet: SIMD2<Float>, goal: SIMD2<Float>) -> Bool {
+            let distance = simd_distance(feet, goal)
+            return owner.follower.hasPassed(owner.waypointIndex)
+                || distance <= NPCPathEnd.endDistance
+                || owner.raceRamp.speed < NPCPathEnd.endSpeed
+                && distance < owner.goalRadius - NPCPathEnd.endDistance
         }
 
         /// A static path ends when the walker's centre reaches the line through its last

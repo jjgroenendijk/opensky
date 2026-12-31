@@ -239,7 +239,7 @@ extension NPCMovementRuntimeTests {
     }
 
     /// Rotate in place run of 2 radians a second: a fighter turns at 2.5, and speeds up at
-    /// 2 / 0.5 s. At a dialogue it keeps the default rate.
+    /// 2 / 0.5 s. At a dialogue it speeds up at twice the run rate.
     @Test
     func aFighterTurnsAtTheCombatRateOfItsMovementType() throws {
         var speeds = ActorMovementSpeeds(speeds: MovementType.Speeds(
@@ -257,7 +257,7 @@ extension NPCMovementRuntimeTests {
             return try #require(runtime.facing(for: actor)).yaw - start
         }
         let calm = try turned(speeds, steps: 1)
-        #expect(abs(calm - 0.1 * NPCMovementRuntime().turnRate) < 0.001)
+        #expect(abs(calm - 0.02) < 0.001, "half of 4 rad/s2 times 0.1 s squared")
         speeds.isFighting = true
         #expect(try abs(turned(speeds, steps: 1) - 0.25) < 0.001)
         speeds.ramp = MovementRamp(

@@ -75,6 +75,7 @@ extension NPCMover {
             .map(\.door)
         readout.lastStep = lastStep
         readout.startMove = startMoveCheck
+        readout.endMove = endMoveCheck
         readout.steering = NPCSteeringReadout(
             usesVelocityObstacles: usesVelocityObstacles, heading: steeredHeading,
             blockedSeconds: secondsBlockedByActors

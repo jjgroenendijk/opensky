@@ -66,7 +66,7 @@ struct NPCStandingTransformTests {
             formID: entry.formID,
             placement: PlacedReference.Placement(position: SIMD3(20, 0, 0), rotation: .zero),
             scale: 1,
-            target: SIMD3(20, 100, 0)
+            target: SIMD3(120, 0, 0)
         ))
         let store = WorldStateStore()
         store.set(saved, for: entry.key, in: cell)

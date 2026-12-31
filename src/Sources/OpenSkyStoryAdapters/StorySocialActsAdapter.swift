@@ -121,7 +121,8 @@ public struct StorySocialActsAdapter {
         _ = game.streamer.turnActor(
             actor,
             toHeading: heading,
-            within: MatrixMath.radians(fromDegrees: Self.faceToleranceDegrees)
+            within: MatrixMath.radians(fromDegrees: Self.faceToleranceDegrees),
+            pace: .plain
         )
     }
 }

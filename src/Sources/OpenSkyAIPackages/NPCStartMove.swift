@@ -1,63 +1,8 @@
 // The start-moving animation a walker plays instead of a turn in place, when one of its
 // Path Start idles fits the path (docs/skyrim/ai/static-pathing-patrols.md#start-moving-animation).
 
-public import OpenSkyFormatsESM
-public import OpenSkyWorldInterface
+import OpenSkyWorldInterface
 import simd
-
-/// One passing idle of the Path Start action, with its clips' root travel in the walker's
-/// frame: +Y forward, +X right, already scaled.
-nonisolated public struct NPCStartMoveClip: Equatable, Sendable {
-    public let event: String
-    public let travel: SIMD2<Float>
-    /// The heading change over the clip, counter-clockwise positive.
-    public let turn: Float
-    /// The root's flat speed at the clip's end, in units per second.
-    public let endSpeed: Float
-    public let seconds: Float
-
-    public init(
-        event: String, travel: SIMD2<Float>, turn: Float, endSpeed: Float, seconds: Float
-    ) {
-        self.event = event
-        self.travel = travel
-        self.turn = turn
-        self.endSpeed = endSpeed
-        self.seconds = seconds
-    }
-}
-
-/// How far the clip set of the chosen idle is.
-nonisolated public enum NPCStartMoveSet: Sendable {
-    case missing
-    case loading
-    case ready
-}
-
-/// What the mover asks of the actor's idles and graph.
-public struct NPCStartMoveHooks {
-    /// The candidates of an actor at the highest process level, with its pathing values
-    /// filled in for the conditions; nil while their clips load.
-    public var clips: (ReferenceKey, ReferenceMotionFacts) -> [NPCStartMoveClip]?
-    /// Asks for the clip set of the chosen idle and tells how far it is.
-    public var prepare: (ReferenceKey, String) -> NPCStartMoveSet
-    /// Lets that set go.
-    public var release: (ReferenceKey) -> Void
-    /// Sends the chosen idle's event; false when the graph does not take it.
-    public var play: (ReferenceKey, String) -> Bool
-
-    public init(
-        clips: @escaping (ReferenceKey, ReferenceMotionFacts) -> [NPCStartMoveClip]?,
-        prepare: @escaping (ReferenceKey, String) -> NPCStartMoveSet = { _, _ in .ready },
-        release: @escaping (ReferenceKey) -> Void = { _ in },
-        play: @escaping (ReferenceKey, String) -> Bool
-    ) {
-        self.clips = clips
-        self.prepare = prepare
-        self.release = release
-        self.play = play
-    }
-}
 
 /// Where the walker stands when it may start moving: its yaw counter-clockwise from +X, as
 /// the mover keeps it.
@@ -80,13 +25,14 @@ nonisolated enum NPCStartMoveChoice {
     }
 
     /// The clip with the lowest score among those that fit, or nil when none fits or the
-    /// best one travels farther than the path is long.
+    /// best one travels farther than the path is long. The path ends `goalRadius` early.
     static func choose(
-        _ clips: [NPCStartMoveClip], walker: NPCStartMoveWalker, path: [SIMD2<Float>]
-    ) -> NPCStartMoveClip? {
+        _ clips: [NPCPathClip], walker: NPCStartMoveWalker, path: [SIMD2<Float>],
+        goalRadius: Float = 0
+    ) -> NPCPathClip? {
         let points = [walker.position] + path
-        let left = length(of: points)
-        var best: (clip: NPCStartMoveClip, score: Float)?
+        let left = length(of: points) - goalRadius
+        var best: (clip: NPCPathClip, score: Float)?
         for clip in clips {
             let end = endPoint(of: clip, walker: walker)
             guard
@@ -98,26 +44,26 @@ nonisolated enum NPCStartMoveChoice {
                 best = (clip, score)
             }
         }
-        guard let best, simd_length(best.clip.travel) <= left else { return nil }
+        guard let best, simd_length(best.clip.track.travel) <= left else { return nil }
         return best.clip
     }
 
-    static func endPoint(of clip: NPCStartMoveClip, walker: NPCStartMoveWalker) -> SIMD2<Float> {
+    static func endPoint(of clip: NPCPathClip, walker: NPCStartMoveWalker) -> SIMD2<Float> {
         let forward = SIMD2(cos(walker.yaw), sin(walker.yaw))
         let right = SIMD2(sin(walker.yaw), -cos(walker.yaw))
-        return walker.position + forward * clip.travel.y + right * clip.travel.x
+        return walker.position + forward * clip.track.travel.y + right * clip.track.travel.x
     }
 
     static func fits(
-        _ clip: NPCStartMoveClip, walker: NPCStartMoveWalker, closest: PathPoint, pathLeft: Float
+        _ clip: NPCPathClip, walker: NPCStartMoveWalker, closest: PathPoint, pathLeft: Float
     ) -> Bool {
         let toPoint = closest.point - walker.position
         let forward = SIMD2(cos(walker.yaw), sin(walker.yaw))
         let signedTurn = atan2(
             forward.x * toPoint.y - forward.y * toPoint.x, simd_dot(forward, toPoint)
         )
-        guard (signedTurn < 0) == (clip.turn < 0) else { return false }
-        let travel = simd_length(clip.travel)
+        guard (signedTurn < 0) == (clip.track.turn < 0) else { return false }
+        let travel = simd_length(clip.track.travel)
         if walker.deceleration >= minimumDeceleration {
             let room = pathLeft - travel
             let endSpeed = endSpeedShare * abs(clip.endSpeed)
@@ -153,9 +99,9 @@ nonisolated enum NPCStartMoveChoice {
 }
 
 /// A walker's start-moving animation: waiting for the motion of the candidates, then for the
-/// clip set of the chosen one, or playing for the seconds left.
+/// clip set of the chosen one, or moved by it.
 nonisolated enum NPCStartMovePhase: Equatable, Sendable {
     case waiting
-    case loading(NPCStartMoveClip)
-    case playing(seconds: Float)
+    case loading(NPCPathClip)
+    case playing(ClipMotion)
 }

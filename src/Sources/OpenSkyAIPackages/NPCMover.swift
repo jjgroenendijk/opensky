@@ -118,6 +118,13 @@ public struct NPCMover {
     var startMove: NPCStartMovePhase?
     /// The outcome of the last start-moving check, for the state read.
     var startMoveCheck: String?
+    /// This frame's step of the clip that moves the walker; nil while the walk does.
+    var clipStep: SIMD2<Float>?
+    /// Where the walker began to follow the last stretch of its path.
+    var lastStretchStart: Float?
+    /// How it turns to the goal facing, once it is chosen.
+    var endMove: NPCPathEndChoice?
+    var endMoveCheck: String?
     /// The turn away from a character an end touched.
     var turnAway: NPCTurnAway?
 
@@ -185,7 +192,9 @@ public struct NPCMover {
         guard state == .moving || state == .awaitingRepath else {
             return NPCMoverAdvanceOutcome(emissions: emissions, isFinished: true)
         }
-        advancePastReachedWaypoints(emissions: &emissions)
+        if !playsStartClip {
+            advancePastReachedWaypoints(emissions: &emissions)
+        }
         guard waypointIndex < path.waypoints.count else {
             finish(.arrived, reason: .arrival, emissions: &emissions)
             return NPCMoverAdvanceOutcome(emissions: emissions, isFinished: true)
@@ -200,14 +209,11 @@ public struct NPCMover {
         usesVelocityObstacles = world.usesVelocityObstacles(actor)
         if
             startTurn == .unchecked, !followsStaticPath,
-            isFacedWalk || pathAheadMeetsActor(world: world)
+            isFacedWalk && movesSideways || pathAheadMeetsActor(world: world)
         {
             startTurn = .done
         }
-        let step = steeredStep(frameTime: frameTime, world: world)
-        yaw = step.yaw
-        turnAwayFromCharacters(frameTime: frameTime, wantedSpeed: step.speed)
-        gait = step.gait
+        let step = takeStep(frameTime: frameTime, world: world)
         let waypoint = path.waypoints[waypointIndex]
         var walked = false
         if hop != nil {
@@ -222,10 +228,11 @@ public struct NPCMover {
         }
         updateTilt(frameTime: frameTime, world: world)
         emissions.landing = controller.takeLanding()
-        emissions.drive = (awaitedDoor != nil || isAtLoadDoor) && step.speed == 0
-            ? WalkReads(owner: self).stillDrive()
-            : WalkReads(owner: self).walkingDrive(speed: step.speed)
+        emissions.drive = drive(of: step)
         collectCellHandoff(world: world, into: &emissions)
+        if clipStep != nil {
+            return NPCMoverAdvanceOutcome(emissions: emissions, isFinished: false)
+        }
         advancePastReachedWaypoints(emissions: &emissions)
         judgePath(
             after: (walked, testsDoorBox), frameTime: frameTime, world: world,
@@ -235,6 +242,29 @@ public struct NPCMover {
             emissions: emissions,
             isFinished: state == .arrived || state == .gaveUp
         )
+    }
+
+    /// Turns the walker by this frame's step and chooses the turn at its goal.
+    private mutating func takeStep(
+        frameTime: Float, world: NPCMovementWorld
+    ) -> NPCMoverStepPlan {
+        let speed = raceRamp.speed
+        let step = steeredStep(frameTime: frameTime, world: world)
+        yaw = step.yaw
+        if startMove == nil, clipStep == nil {
+            turnAwayFromCharacters(frameTime: frameTime, wantedSpeed: step.speed)
+            chooseEndMove(speed: speed, world: world)
+        }
+        gait = step.gait
+        return step
+    }
+
+    /// A walker that a clip moves, or that waits, stands for its graph.
+    private func drive(of step: NPCMoverStepPlan) -> NPCLocomotionDriveUpdate {
+        let stands = clipStep != nil || startMove != nil
+            || (awaitedDoor != nil || isAtLoadDoor) && step.speed == 0
+        let reads = WalkReads(owner: self)
+        return stands ? reads.stillDrive() : reads.walkingDrive(speed: step.speed)
     }
 
     private mutating func walk(
@@ -335,8 +365,8 @@ extension NPCMover {
         if let held = doorWaitStep(frameTime: frameTime, world: world) {
             return held
         }
-        if holdsForStartMove(frameTime: frameTime, world: world) {
-            return NPCMoverStepPlan(speed: 0, gait: .walk, yaw: yaw)
+        if let step = startMoveStep(frameTime: frameTime, world: world) {
+            return step
         }
         let planned = stepPlan(frameTime: frameTime)
         let steered = steerByVelocityObstacles(
@@ -402,6 +432,7 @@ extension NPCMover {
             )
             let query = Self.solidQuery(of: owner, world: world)
             let yaw = owner.yaw
+            let clipVelocity = owner.clipStep.map { $0 / max(frameTime, .ulpOfOne) }
             controller.tilt = owner.tilt
             let body = owner.movementSpeeds.swimBody
             let before = controller.feetPosition
@@ -418,7 +449,8 @@ extension NPCMover {
                     waypoint.y - state.feetPosition.y
                 )
                 let wanted = min(step.speed * state.dt, reach(remaining))
-                plan.horizontalDisplacement = heading(remaining) * wanted
+                plan.horizontalDisplacement = clipVelocity.map { $0 * state.dt }
+                    ?? heading(remaining) * wanted
                 asked.note(wanted: plan.horizontalDisplacement)
                 plan.swimSurfaceHeight = water.swimSurface
                 plan.swimBody = body

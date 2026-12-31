@@ -98,7 +98,8 @@ public protocol CellStreamerActorsPort {
     func turnActor(
         _ actor: ReferenceKey,
         toHeading heading: Float,
-        within tolerance: Float
+        within tolerance: Float,
+        pace: NPCTurnPace
     ) -> Float?
     func isActorWalking(_ actor: ReferenceKey) -> Bool
     /// The point the actor's walk heads for now, or nil when it does not walk.
