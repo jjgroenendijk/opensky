@@ -137,6 +137,8 @@ struct AISeatLossTests {
             sitState: state, animationType: 1, entry: 0, furniture: nil
         )], isAvailable: true)
         #expect(adapter.furnitureWorlds.furnitureChange(of: Self.actor) == change)
+        idles.isEntryLoadingResult = true
+        #expect(adapter.furnitureWorlds.furnitureChange(of: Self.actor) == .readyToSit)
     }
 
     @Test func aStuckActorIsTakenOffWithNoExitClip() {

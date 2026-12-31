@@ -127,12 +127,14 @@ struct IdleInstantEntryTests {
         )]
         world.loadingSets = ["EnterPerchTowerAttackInstant"]
         #expect(idles.enterFurniture(Self.dragon, use: Self.use)?.failure == "loading")
+        #expect(idles.isEntryLoading(Self.dragon))
         idles.drainLoads()
         idles.advance()
         #expect(idles.lastReport(of: Self.dragon)?.failure == "loading")
         world.loadingSets = []
         idles.advance()
         #expect(idles.lastReport(of: Self.dragon)?.failure != "loading")
+        #expect(!idles.isEntryLoading(Self.dragon))
     }
 
     /// An idle that is replaced before its end sends the events its state leaves with.

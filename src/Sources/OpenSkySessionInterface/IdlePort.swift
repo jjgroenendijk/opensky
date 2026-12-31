@@ -62,6 +62,7 @@ public protocol IdlePort: AnyObject {
     func idleBoneForward(of actor: ReferenceKey, named bone: String) -> SIMD3<Float>?
     func idleStart(of actor: ReferenceKey) -> Float?
     func isExitLoading(_ actor: ReferenceKey) -> Bool
+    func isEntryLoading(_ actor: ReferenceKey) -> Bool
     func lastReport(of actor: ReferenceKey) -> IdleReport?
     @discardableResult func leaveFurniture(_ actor: ReferenceKey, exit: FurnitureExit)
         -> IdleReport?

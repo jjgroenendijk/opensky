@@ -53,6 +53,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var idleStartResult: Float?
     public var isExitLoadingCalls: [ReferenceKey] = []
     public var isExitLoadingResult = false
+    public var isEntryLoadingCalls: [ReferenceKey] = []
+    public var isEntryLoadingResult = false
     public var lastReportCalls: [ReferenceKey] = []
     public var lastReportResult: IdleReport?
     public var leaveFurnitureCalls: [(actor: ReferenceKey, exit: FurnitureExit)] = []
@@ -376,6 +378,11 @@ nonisolated extension FakeIdlePort {
     public func isExitLoading(_ actor: ReferenceKey) -> Bool {
         isExitLoadingCalls.append(actor)
         return isExitLoadingResult
+    }
+
+    public func isEntryLoading(_ actor: ReferenceKey) -> Bool {
+        isEntryLoadingCalls.append(actor)
+        return isEntryLoadingResult
     }
 
     public func lastReport(of actor: ReferenceKey) -> IdleReport? {
