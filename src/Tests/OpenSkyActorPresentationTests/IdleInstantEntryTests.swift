@@ -111,6 +111,10 @@ struct IdleInstantEntryTests {
         #expect(entries.first?.motion == nil, "no animation data names its clip")
         #expect(idles.furnitureUses[Self.dragon] == nil)
         try #expect(#require(idles.furnitureEntries(Self.dragon, uses: [])).isEmpty)
+        // The planned entry is the one the actor takes.
+        #expect(idles.planFurniture(Self.dragon, uses: [Self.use]) == Self.use)
+        #expect(idles.enterFurniture(Self.dragon, use: Self.use)?.chosen
+            == "EnterTowerAttackInstant")
         let bare = try self.idles(activateIdle: false, plansAtOnce: true)
         try #expect(#require(bare.furnitureEntries(Self.dragon, uses: [Self.use])).isEmpty)
     }
@@ -129,6 +133,23 @@ struct IdleInstantEntryTests {
         world.loadingSets = []
         idles.advance()
         #expect(idles.lastReport(of: Self.dragon)?.failure != "loading")
+    }
+
+    /// An idle that is replaced before its end sends the events its state leaves with.
+    @Test(arguments: zip([Float(0.5), 2], [["Exit"], []]))
+    func aReplacedIdleLeavesItsState(now: Float, sent: [String]) throws {
+        let idles = try idles(activateIdle: true)
+        let spline = try BehaviorFixture.splineClip(boneIndex: 0)
+        idles.sessions[Self.dragon, default: IdleCoordinator.Session()].playing =
+            IdleCoordinator.Playing(
+                clip: ActorAnimationClip(
+                    skeleton: BehaviorProjectFixture.rig, animation: spline.animation,
+                    binding: spline.binding
+                ),
+                start: 0, end: 1, exitEvents: ["Exit"], graphEvent: nil
+            )
+        idles.leaveState(of: Self.dragon, now: now)
+        #expect(world.sentEvents == sent)
     }
 
     /// Only a stop by the game starts the time the clips of the idle stay loaded.

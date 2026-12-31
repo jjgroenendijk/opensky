@@ -63,6 +63,22 @@ struct ActorRecordsTests {
         #expect(graphs.rootBehavior(of: PackageRuntimeFixture.key(0x20)) == nil)
     }
 
+    /// Clips move an actor by the data of the project its graph runs.
+    @Test func theAnimationProjectFollowsTheGraph() {
+        let idles = IdleWorldAdapter(game: host, stage: nil)
+        let actor = PackageRuntimeFixture.key(0x20)
+        #expect(idles.animationProject(of: .player) == "defaultmale")
+        host.fakePlayer.graphProject = "meshes\\actors\\canine\\wolfproject.hkx"
+        #expect(idles.animationProject(of: .player) == "wolfproject")
+        host.fakeActorGraphWorld.animationProjectResult = "defaultfemale"
+        #expect(idles.animationProject(of: actor) == "defaultfemale")
+        let graphs = ActorGraphWorldAdapter(game: host, stage: nil)
+        #expect(graphs.animationProject(of: actor) == nil, "no templates are loaded")
+        host.fakeStreamer.residents.residentActorEntryResult = nil
+        #expect(graphs.animationProject(of: actor) == nil)
+        #expect(!graphs.isActorGraphWorldCovered)
+    }
+
     @Test func withoutRacesNoBeastFormOrMountOffset() {
         let beasts = BeastFormWorldAdapter(game: host, stage: nil)
         let mounts = MountWorldAdapter(game: host, stage: nil)

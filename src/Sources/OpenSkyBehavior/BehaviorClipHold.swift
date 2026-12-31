@@ -40,10 +40,6 @@ nonisolated public struct BehaviorClipSet {
         self.holds = holds
     }
 
-    public var isEmpty: Bool {
-        holds.isEmpty
-    }
-
     /// True when no clip is still loading. A missing file does not hold the set back.
     public var isReady: Bool {
         holds.allSatisfy { !$0.isLoading }
