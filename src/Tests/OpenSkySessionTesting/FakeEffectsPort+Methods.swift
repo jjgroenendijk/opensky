@@ -306,14 +306,9 @@ nonisolated extension FakeEffectsPort {
         _ path: String,
         at anchor: EffectAnchor,
         cause: VisualEffectCause,
-        duration: Float
+        look: (duration: Float, scale: Float)
     ) {
-        showModelCalls.append(ShowModelCall(
-            path: path,
-            anchor: anchor,
-            cause: cause,
-            duration: duration
-        ))
+        showModelCalls.append(ShowModelCall(path: path, anchor: anchor, cause: cause, look: look))
     }
 
     public func showMuzzleFlash(

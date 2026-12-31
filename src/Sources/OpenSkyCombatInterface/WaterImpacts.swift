@@ -4,9 +4,26 @@ import OpenSkyFormatsMesh
 import OpenSkyGameData
 import simd
 
+/// What makes a splash.
+nonisolated public enum SplashKind: String, Equatable, Sendable {
+    /// A loose or dead body.
+    case body
+    case cone
+    case explosion
+
+    /// How many ripples start at the point, all of one fixed size.
+    public var ripples: Int {
+        switch self {
+        case .body: 2
+        case .cone: 1
+        case .explosion: 0
+        }
+    }
+}
+
 /// One splash to show and play.
 nonisolated public struct SplashEvent: Equatable, Sendable {
-    /// What went in, or nil for an explosion.
+    /// The body that went in, if any.
     public let source: ReferenceKey?
     /// On the water surface.
     public let position: SIMD3<Float>
@@ -14,6 +31,7 @@ nonisolated public struct SplashEvent: Equatable, Sendable {
     public let weight: SplashWeight
     /// The particle scale.
     public var scale: Float = 1
+    public var kind = SplashKind.body
 
     public init(
         source: ReferenceKey?,
@@ -47,8 +65,6 @@ nonisolated public struct ActorSplash: Equatable, Sendable {
 
     /// The `SNDR` every actor splash plays first.
     public static let humanoidSound = "CWaterHumanoid"
-    /// The size of the ripple at the feet.
-    public static let rippleStrength: Float = 0.01
 
     public init(
         source: ReferenceKey, surface: SIMD3<Float>, feet: SIMD3<Float>, model: String,
@@ -78,11 +94,6 @@ nonisolated public enum SplashWeight: String, Equatable, Sendable {
         case .medium: "CWaterMedium"
         case .heavy: "CWaterLarge"
         }
-    }
-
-    /// How strong a ripple the splash leaves on the water surface, 0 to 1.
-    public var rippleStrength: Float {
-        self == .heavy ? 1 : 0.6
     }
 }
 

@@ -59,4 +59,6 @@ Water has its own pipeline: straight alpha blending, depth test "less", no depth
 culling. The shader mixes the shallow and deep water colors by distance, adds the reflection
 color by a Fresnel term from the view angle, and moves cheap crossed sine ripples over time.
 
-OpenSky's choice: a heavy splash makes a ripple of strength 1, and any other splash 0.6.
+Every splash starts the same ring as one step of a wading actor, whatever its size, because the game
+handles [the ripple of a splash](../../skyrim/rendering/water.md#rain-and-wading) as such a step. The
+strength of that ring, 0.4, is OpenSky's choice.

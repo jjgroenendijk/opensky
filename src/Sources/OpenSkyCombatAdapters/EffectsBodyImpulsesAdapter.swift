@@ -5,6 +5,7 @@ import OpenSkyCells
 public import OpenSkyCombat
 public import OpenSkyCombatInterface
 import OpenSkyEffects
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyPhysics
@@ -197,10 +198,6 @@ extension EffectsBodyImpulsesAdapter {
     public func showActorSplash(_ splash: ActorSplash) {
         splashesAndActors.showActorSplash(splash)
     }
-
-    public func showWaterRipple(at position: SIMD3<Float>, strength: Float) {
-        game.renderer?.addWaterRipple(at: position, strength: strength)
-    }
 }
 
 extension EffectsBodyImpulsesAdapter {
@@ -213,19 +210,29 @@ extension EffectsBodyImpulsesAdapter {
     }
 
     var splashesAndActors: EffectsSplashesAndActors {
-        EffectsSplashesAndActors(game: game, effects: effects)
+        EffectsSplashesAndActors(game: game, effects: effects, turns: state.splashTurns)
     }
 }
 
 struct EffectsSplashesAndActors {
     let game: any EffectsBodyImpulsesHost
     let effects: any EffectsPort
+    let turns: RandomStream
 
+    /// The damaging water the player stands near shows no particle of any splash but an
+    /// explosion's.
     func showSplash(_ splash: SplashEvent) {
-        effects.showModel(splash.model, at: .point(splash.position), cause: .impact)
-        game.renderer?.addWaterRipple(
-            at: splash.position, strength: splash.weight.rippleStrength
-        )
+        if splash.kind == .explosion {
+            effects.showModel(
+                splash.model, at: .point(splash.position), cause: .impact,
+                look: (EffectArtTiming.instantSeconds, splash.scale)
+            )
+        } else if !isPlayerWaterDangerous {
+            showParticle(splash.model, at: splash.position, scale: splash.scale)
+        }
+        for _ in 0 ..< splash.kind.ripples {
+            addRipple(at: splash.position)
+        }
         guard let sound = splash.weight.sound else { return }
         game.audio.soundDirector?.playAnimationSound(
             editorID: sound, source: splash.source ?? .player, node: nil, at: splash.position
@@ -263,27 +270,44 @@ struct EffectsSplashesAndActors {
             editorID: ActorSplash.humanoidSound, at: splash.feet, volume: splash.humanoidVolume
         )
         if !isDangerousWater(at: splash.surface) {
-            effects.showModel(
-                splash.model, at: .point(splash.surface), cause: .impact,
-                duration: Self.splashSeconds
-            )
+            showParticle(splash.model, at: splash.surface, scale: 1)
         }
         if let sound = splash.weight.sound {
             director?.playAnimationSound(
                 editorID: sound, source: splash.source, node: nil, at: splash.feet
             )
         }
-        let player = game.gameSession?.walkController.feetPosition
-        if !(player.map(isDangerousWater(at:)) ?? false) {
-            effects.showModel(
-                splash.model, at: .point(splash.feet), cause: .impact, duration: Self.splashSeconds
-            )
+        if !isPlayerWaterDangerous {
+            showParticle(splash.model, at: splash.feet, scale: splash.scale)
         }
-        game.renderer?.addWaterRipple(at: splash.feet, strength: ActorSplash.rippleStrength)
+        addRipple(at: splash.feet)
     }
 
-    /// An actor splash's particles last 1 s.
+    /// A splash's particle lasts 1 s.
     static let splashSeconds: Float = 1
+    /// The ripple map reaches this far from the player along x and y.
+    static let rippleReach: Float = 512
+
+    /// The particle, turned to a random side.
+    private func showParticle(_ model: String, at position: SIMD3<Float>, scale: Float) {
+        let turn = turns.float(in: -.pi ..< .pi)
+        effects.showModel(
+            model, at: .facing(position, forward: SIMD3(sin(turn), cos(turn), 0)),
+            cause: .impact, look: (Self.splashSeconds, scale)
+        )
+    }
+
+    private func addRipple(at position: SIMD3<Float>) {
+        if let player = game.gameSession?.walkController.feetPosition {
+            let away = simd_abs(position - player)
+            guard max(away.x, away.y) <= Self.rippleReach else { return }
+        }
+        game.renderer?.addWaterRipple(at: position)
+    }
+
+    private var isPlayerWaterDangerous: Bool {
+        (game.gameSession?.walkController.feetPosition).map(isDangerousWater(at:)) ?? false
+    }
 
     private func isDangerousWater(at point: SIMD3<Float>) -> Bool {
         game.streamer.collision.water(at: point)?.isDangerous ?? false

@@ -12,6 +12,7 @@ import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 @testable import OpenSkyWorldState
+import simd
 import Testing
 
 @MainActor
@@ -25,12 +26,6 @@ struct EffectsBodyImpulsesTests {
     init() {
         host.fakeStreamer.dynamicBodiesValue = DynamicBodyWorld()
         adapter = EffectsWorldAdapter(game: host, now: { Date(timeIntervalSince1970: 0) })
-    }
-
-    /// With no renderer a cone's water ripple has nowhere to draw, and nothing fails.
-    @Test func aRippleWithoutARendererDrawsNothing() {
-        adapter.showWaterRipple(at: SIMD3(1, 2, 3), strength: 0.5)
-        #expect(host.renderer == nil)
     }
 
     @Test func anEmptyBodyWorldHasNoImpulseBodies() {

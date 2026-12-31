@@ -20,9 +20,11 @@ nonisolated extension WaterRippleField {
 }
 
 extension Renderer {
-    /// A splash at the surface: a heavy one is strength 1.
-    public func addWaterRipple(at position: SIMD3<Float>, strength: Float) {
-        waterRipples.add(at: position, strength: strength, time: animationTime)
+    /// A splash marks the water as one step of a wader does, whatever its size.
+    public func addWaterRipple(at position: SIMD3<Float>) {
+        waterRipples.add(
+            at: position, strength: WaterRippleField.wakeStrength, time: animationTime
+        )
     }
 
     /// The actors and bodies standing in water this frame; each starts a ring per step.

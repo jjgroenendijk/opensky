@@ -51,8 +51,7 @@ A spell whose `MGEF` names no `PROJ`, whose `PROJ` the load order lacks, or whos
 or has no speed launches nothing. That is a counted refusal, not a projectile standing still in the
 caster's face.
 
-OpenSky follows the rule for the ground below a cone, on the Skyrim page. A ripple's size becomes a
-water ring whose strength is the size ÷ 100, at most 1.
+OpenSky follows the rule for the ground and the water below a cone, on the Skyrim page.
 
 OpenSky pushes bodies, casts the spell on objects, sends `OnHit` to trigger objects, checks a keyed
 activator, and sets off runes by the cone rules on the Skyrim page.

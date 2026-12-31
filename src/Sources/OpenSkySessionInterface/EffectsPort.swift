@@ -121,7 +121,7 @@ public protocol EffectsPort: AnyObject {
         _ path: String,
         at anchor: EffectAnchor,
         cause: VisualEffectCause,
-        duration: Float
+        look: (duration: Float, scale: Float)
     )
     func showMuzzleFlash(
         _ flash: MuzzleFlash,
@@ -146,6 +146,12 @@ extension EffectsPort {
 
     public func showModel(_ path: String, at anchor: EffectAnchor, cause: VisualEffectCause) {
         showModel(path, at: anchor, cause: cause, duration: EffectArtTiming.instantSeconds)
+    }
+
+    public func showModel(
+        _ path: String, at anchor: EffectAnchor, cause: VisualEffectCause, duration: Float
+    ) {
+        showModel(path, at: anchor, cause: cause, look: (duration, 1))
     }
 
     @discardableResult public func startModifier(

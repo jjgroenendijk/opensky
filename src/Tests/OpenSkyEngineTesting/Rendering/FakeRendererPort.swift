@@ -83,6 +83,7 @@ public final class FakeRendererPort: RendererPort {
     public private(set) var menuScenes: [MenuScene?] = []
     public private(set) var overlayUpdates = 0
     public private(set) var replacedImages: [String] = []
+    public private(set) var waterRipplesAdded: [SIMD3<Float>] = []
     public private(set) var replacedImagePixels: [Data] = []
 
     /// Nil when the machine has no Metal device at all.
@@ -147,7 +148,9 @@ public final class FakeRendererPort: RendererPort {
         return false
     }
 
-    public func addWaterRipple(at _: SIMD3<Float>, strength _: Float) {}
+    public func addWaterRipple(at position: SIMD3<Float>) {
+        waterRipplesAdded.append(position)
+    }
 
     public func renderOffscreen(width _: Int, height _: Int) throws -> any MTLTexture {
         guard let offscreenFrame else { throw FakeError.noOffscreenFrames }

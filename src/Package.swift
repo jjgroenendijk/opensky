@@ -817,7 +817,8 @@ targets += domain(
         "OpenSkyWorldInterface"
     ],
     tests: [
-        "OpenSkyTagsTesting", "OpenSkyFormatsTesting", "OpenSkyAudio", "OpenSkyFormatsESM",
+        "OpenSkyTagsTesting", "OpenSkyEngineTesting", "OpenSkyFormatsTesting", "OpenSkyAudio",
+        "OpenSkyFormatsESM",
         "OpenSkyGameData", "OpenSkyMagicInterface", "OpenSkyRendering", "OpenSkyWorldInterface",
         "OpenSkyRenderCore", "OpenSkyFormatsCore", "OpenSkyFormatsMesh", "OpenSkyShaderTypes"
     ]

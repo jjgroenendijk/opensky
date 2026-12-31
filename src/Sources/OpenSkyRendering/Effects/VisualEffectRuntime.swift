@@ -50,6 +50,8 @@ nonisolated public struct VisualEffectSpec: Equatable, Sendable {
     public let membrane: MembraneLook?
     /// The shader's particles; nil with the no-particle flag or no particle texture.
     public var particles: EffectShaderParticleLook?
+    /// The size the model shows at.
+    public var scale: Float = 1
     /// `RFCT` flag 0x02: the art rides the camera instead of its target.
     public let attachesToCamera: Bool
     /// `RFCT` flag 0x04: a camera effect turns with the view, not only moves with it.
@@ -138,7 +140,11 @@ nonisolated public struct VisualEffectRuntime: Sendable {
 
     public private(set) var instances: [VisualEffectInstance] = []
     public private(set) var attachedTotal = 0
+    /// The models that at most three effects show at once.
+    public var sharedModels = SharedModelLimit()
     private var nextID = 1
+    /// The effects from this id on started in this update.
+    private var firstNewID = 1
     /// The particles of each live effect whose shader emits them, by instance id.
     var particleEmitters: [Int: EffectShaderParticleEmitter] = [:]
 
@@ -157,6 +163,11 @@ nonisolated public struct VisualEffectRuntime: Sendable {
         magicEffect: ReferenceKey? = nil
     ) -> Int? {
         guard spec.isVisible else { return nil }
+        var duration = duration
+        if let seconds = duration, sharedModels.covers(spec.artModel) {
+            guard let joined = joinShared(spec, for: seconds) else { return nil }
+            duration = joined
+        }
         if replacesMembrane, let membrane = spec.membrane {
             // A matching membrane that is still running ends, so the new one replaces it.
             instances.removeAll {
@@ -188,6 +199,22 @@ nonisolated public struct VisualEffectRuntime: Sendable {
             instances.remove(at: victim)
         }
         return id
+    }
+
+    /// How long a new effect of a shared model lives, or nil while every object is in use.
+    /// Two that start in one update take the same object: the later one places it, and the
+    /// first one to end takes it away.
+    private mutating func joinShared(_ spec: VisualEffectSpec, for duration: Float) -> Float? {
+        let key = spec.artModel.map(SharedModelLimit.key(of:))
+        let sharing = instances.filter { $0.spec.artModel.map(SharedModelLimit.key(of:)) == key }
+        guard sharing.count(where: { $0.id < firstNewID }) < SharedModelLimit.objects
+        else { return nil }
+        var seconds = duration
+        for old in sharing where old.id >= firstNewID {
+            seconds = min(seconds, old.duration ?? seconds)
+            end(old.id)
+        }
+        return seconds
     }
 
     /// Removes every effect on `anchor`, for an actor that unloads or dies. An actor
@@ -245,6 +272,7 @@ nonisolated public struct VisualEffectRuntime: Sendable {
     /// Ages every effect and drops the expired. Returns the ids that expired.
     @discardableResult
     public mutating func advance(_ seconds: Float) -> [Int] {
+        firstNewID = nextID
         let step = seconds.isFinite ? max(seconds, 0) : 0
         for index in instances.indices {
             instances[index].elapsed += step
@@ -271,6 +299,9 @@ nonisolated public struct VisualEffectRuntime: Sendable {
                     SIMD4(turn.columns.0, 0), SIMD4(turn.columns.1, 0), SIMD4(turn.columns.2, 0),
                     transform.columns.3
                 ))
+            }
+            if spec.scale != 1 {
+                transform *= float4x4(diagonal: SIMD4(SIMD3(repeating: spec.scale), 1))
             }
             var model = VisualEffectModel(path: path, transform: transform, instanceID: instance.id)
             model.anchor = instance.anchor

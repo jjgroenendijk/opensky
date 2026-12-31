@@ -1,6 +1,6 @@
 // A cone or flame projectile, such as Flames or Unrelenting Force: a sphere that grows as
 // it flies and hits actors on every step. Every `fConeProjectileEnvironmentTimer` seconds
-// it looks straight down to mark the ground or ripple the water, and flies on.
+// it looks straight down to mark the ground or splash the water, and flies on.
 // See docs/skyrim/magic/spell-delivery.md.
 
 import Foundation
@@ -19,10 +19,11 @@ extension ProjectileAreaHits {
         ) ? groundMark(below: projectile) : nil
         switch mark {
         case let .ground(impact): playConeMark(impact, of: projectile)
-        case let .ripple(position, size):
-            owner.explosions?.impulses?.world?.showWaterRipple(
-                at: position, strength: ConeGroundTest.rippleStrength(size: size)
-            )
+        case let .splash(position, size):
+            guard let impulses = owner.explosions?.impulses else { return }
+            impulses.play(WaterImpacts.coneSplash(
+                at: position, size: size, settings: impulses.water
+            ))
         case nil: return
         }
     }
@@ -110,16 +111,16 @@ nonisolated struct ConeGround {
 nonisolated enum ConeGroundMark: Equatable {
     /// Ground no farther than the water: the cone's impact plays there.
     case ground(ProjectileImpact)
-    /// Water near under the cone: a ripple of `size` plays on the surface.
-    case ripple(SIMD3<Float>, size: Float)
+    /// Water near the cone: a splash of `size` plays on the surface.
+    case splash(SIMD3<Float>, size: Float)
 }
 
 /// The pure half of the cone's ground test. See docs/skyrim/magic/spell-delivery.md.
 nonisolated enum ConeGroundTest {
-    /// Havok units per world unit, for the cone radius the ray length and the ripple add.
+    /// Havok units per world unit, for the cone radius the ray length and the splash add.
     static let physicsUnitsPerWorldUnit: Float = 1 / 69.991_25
-    /// The built-in factor of the ripple size.
-    static let rippleScale: Float = 100
+    /// The built-in factor of the splash size.
+    static let splashScale: Float = 100
 
     /// Adds `dt` to the clock. When it reaches the timer, it goes back to 0 and the test runs.
     static func advance(_ clock: inout Float, by dt: Float, settings: MagicWorldSettings) -> Bool {
@@ -134,15 +135,15 @@ nonisolated enum ConeGroundTest {
         max(settings.coneEnvironmentDistance, 0) + radius * physicsUnitsPerWorldUnit
     }
 
-    /// The ground mark when the ray hit ground no farther than the water, else a ripple when
-    /// the water surface is within the setting distance below the cone, else nothing.
+    /// The ground mark when the ray hit ground no farther than the water, else a splash when
+    /// the water surface is within the setting distance of the cone, else nothing.
     static func mark(
         _ look: ConeLook, ground: ConeGround?, waterHeight: Float?, settings: MagicWorldSettings
     ) -> ConeGroundMark? {
         let center = look.center
         let radius = look.radius
         let height = waterHeight.map { center.z - $0 }
-        let waterNear = height.map { $0 >= 0 && $0 <= settings.coneEnvironmentDistance } ?? false
+        let waterNear = height.map { abs($0) <= settings.coneEnvironmentDistance } ?? false
         if let ground, !waterNear || ground.distance <= height ?? .infinity {
             let point = center - SIMD3(0, 0, ground.distance)
             return .ground(ProjectileImpact(
@@ -152,14 +153,10 @@ nonisolated enum ConeGroundTest {
         }
         guard waterNear, let height, let waterHeight, settings.coneEnvironmentDistance > 0
         else { return nil }
-        let size = height / settings.coneEnvironmentDistance * radius * physicsUnitsPerWorldUnit
-            * rippleScale
-        return .ripple(SIMD3(center.x, center.y, waterHeight), size: size)
-    }
-
-    /// The ring strength of a ripple of `size`; a full-size ring is strength 1.
-    static func rippleStrength(size: Float) -> Float {
-        size.isFinite ? min(max(size / rippleScale, 0), 1) : 0
+        let size = abs(height) / settings
+            .coneEnvironmentDistance * radius * physicsUnitsPerWorldUnit
+            * splashScale
+        return .splash(SIMD3(center.x, center.y, waterHeight), size: size)
     }
 }
 
