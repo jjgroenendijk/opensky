@@ -130,7 +130,8 @@ breathing, and death let it finish. It is cut off only when the player's object 
     but the particle still shows, at scale 1.
   - That size sound and a second particle, with a random yaw, go at the actor's feet: its x, y,
     and foot height, not the water height. The second particle shows only when the player's
-    cell water is not damaging. A water ripple of size 0.01 starts at the same point.
+    cell water is not damaging. One [water ripple](../rendering/water.md#rain-and-wading)
+    starts at the same point.
   - Example: an NPC whose bound radius is 60 jumps off a dock and enters the water falling at
     350 units a second, 5 Havok units a second. It plays `CWaterHumanoid` at volume
     `0.1^3 = 0.001` and `CWaterLarge`, with a particle at its feet at scale 1. Wading in slowly

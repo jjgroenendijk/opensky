@@ -152,8 +152,8 @@ ground below a cone:
   with that surface's material, such as a scorch mark. Otherwise, when water is near, the
   cone splashes on the water. The splash value is (height difference ÷ 192) × cone radius in physics
   units × 100, where the 100 is built in. It goes through the [size steps of a loose
-  body](../physics/impulses.md#water) for the sound and the particle's scale. A ripple of a fixed
-  strength comes with it. The particles are [shared](../physics/impulses.md#shared-splash-models), so
+  body](../physics/impulses.md#water) for the sound and the particle's scale. One
+  [ripple](../rendering/water.md#rain-and-wading) comes with it. The particles are [shared](../physics/impulses.md#shared-splash-models), so
   one cone shows at most three at once.
 - The cone flies on in every case. The test only places ground marks and splashes.
 
