@@ -9,7 +9,7 @@ import simd
 nonisolated public struct WaterRipple: Equatable, Sendable {
     public let position: SIMD2<Float>
     public let start: Float
-    /// 0 to 1: a heavy splash is 1, a wading step less.
+    /// 0 to 1.
     public let strength: Float
 }
 

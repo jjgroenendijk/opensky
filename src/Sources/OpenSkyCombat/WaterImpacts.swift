@@ -55,10 +55,11 @@ nonisolated public enum WaterImpacts {
         settings: WaterImpactSettings
     ) -> SplashWeight {
         guard let mass else { return .heavy }
-        var value = mass + settings.splashVelocityMult * abs(verticalSpeed)
-        if leaving {
-            value *= settings.splashOutMult
-        }
+        let value = mass + settings.splashVelocityMult * abs(verticalSpeed)
+        return weight(ofValue: leaving ? value * settings.splashOutMult : value, settings: settings)
+    }
+
+    static func weight(ofValue value: Float, settings: WaterImpactSettings) -> SplashWeight {
         if value > settings.splashSoundHeavy {
             return .heavy
         }
@@ -96,6 +97,20 @@ nonisolated public enum WaterImpacts {
         )
         splash.scale = settings.explosionSplashRadius > 0
             ? radius / settings.explosionSplashRadius : 1
+        splash.kind = .explosion
+        return splash
+    }
+
+    /// The splash of a cone that passes near the water, of `size` splash value.
+    static func coneSplash(
+        at position: SIMD3<Float>, size: Float, settings: WaterImpactSettings
+    ) -> SplashEvent {
+        let weight = weight(ofValue: size, settings: settings)
+        var splash = SplashEvent(
+            source: nil, position: position, model: settings.splashModel, weight: weight,
+            scale: scale(of: weight, settings: settings)
+        )
+        splash.kind = .cone
         return splash
     }
 

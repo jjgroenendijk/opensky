@@ -49,8 +49,6 @@ public protocol ImpulseWorld: ImpulseBodyWorld {
     /// What the fall-in splash needs of a living actor's body; nil leaves it out.
     func actorSplashBody(of actor: ReferenceKey) -> ActorSplashBody?
     func showActorSplash(_ splash: ActorSplash)
-    /// Starts a ring on the water at `position`; `strength` runs 0 to 1.
-    func showWaterRipple(at position: SIMD3<Float>, strength: Float)
     /// The actors and bodies that stand in water this frame, at the surface.
     func waterContacts(_ contacts: [WaterSample])
     /// Plays the sound of a loose body hitting something.

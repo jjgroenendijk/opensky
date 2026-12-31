@@ -25,7 +25,6 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
     var splashes: [SplashEvent] = []
     var splashBodies: [ReferenceKey: ActorSplashBody] = [:]
     var actorSplashes: [ActorSplash] = []
-    var ripples: [SIMD3<Float>] = []
     var cones: [ConeObject] = []
     var formsWithKeyword: Set<ReferenceKey> = []
 
@@ -138,10 +137,6 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
     }
 
     func showExplosionModel(_: String, at _: SIMD3<Float>, seconds _: Float) {}
-
-    func showWaterRipple(at position: SIMD3<Float>, strength _: Float) {
-        ripples.append(position)
-    }
 }
 
 @MainActor

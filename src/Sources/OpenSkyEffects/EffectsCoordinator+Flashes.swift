@@ -76,7 +76,7 @@ extension EffectsCoordinator {
         if let model = flash.model {
             showModel(
                 model, at: .facing(position, forward: direction), cause: .casting,
-                duration: flash.duration
+                look: (flash.duration, 1)
             )
         }
         if let key = flash.light {

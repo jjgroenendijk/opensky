@@ -209,14 +209,14 @@ extension FakeEffectsPort {
         public let path: String
         public let anchor: EffectAnchor
         public let cause: VisualEffectCause
-        public let duration: Float
+        public let look: (duration: Float, scale: Float)
 
         public var description: String {
             [
                 "path: " + String(describing: path),
                 "anchor: " + String(describing: anchor),
                 "cause: " + String(describing: cause),
-                "duration: " + String(describing: duration)
+                "look: " + String(describing: look)
             ].joined(separator: ", ")
         }
     }

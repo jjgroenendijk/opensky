@@ -111,10 +111,6 @@ extension EffectsWorldAdapter {
         bodyImpulses.showSplash(splash)
     }
 
-    public func showWaterRipple(at position: SIMD3<Float>, strength: Float) {
-        bodyImpulses.showWaterRipple(at: position, strength: strength)
-    }
-
     public func actorSplashBody(of actor: ReferenceKey) -> ActorSplashBody? {
         bodyImpulses.actorSplashBody(of: actor)
     }

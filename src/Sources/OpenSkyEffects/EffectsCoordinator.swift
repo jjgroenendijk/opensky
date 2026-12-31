@@ -196,6 +196,11 @@ public final class EffectsCoordinator {
         drawing.particles(ofEffect: id)
     }
 
+    /// The models at most three effects show at once.
+    public func limitShared(_ models: SharedModelLimit) {
+        visualEffects.sharedModels = models
+    }
+
     func removeAll(cause: VisualEffectCause? = nil) {
         visualEffects.removeAll(cause: cause)
     }
@@ -213,10 +218,11 @@ public final class EffectsCoordinator {
         _ path: String,
         at anchor: EffectAnchor,
         cause: VisualEffectCause,
-        duration: Float = EffectArtTiming.instantSeconds
+        look: (duration: Float, scale: Float)
     ) {
-        let spec = VisualEffectSpec(name: path, artModel: path, membrane: nil)
-        visualEffects.attach(spec, to: anchor, cause: cause, duration: duration)
+        var spec = VisualEffectSpec(name: path, artModel: path, membrane: nil)
+        spec.scale = look.scale
+        visualEffects.attach(spec, to: anchor, cause: cause, duration: look.duration)
     }
 
     /// Starts a one-shot `IMAD` whose use-target blur centres on `target`.

@@ -1,4 +1,5 @@
 import Foundation
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyMagicInterface
 
@@ -22,6 +23,9 @@ public final class EffectsPartState {
     public var lastingHitSounds = LastingHitSounds()
     /// The look of each `HAZD`, read once.
     var hazardLooks: [ReferenceKey: HazardLook] = [:]
+    /// The turn of each splash's particle.
+    let splashTurns = RandomStream(seed: splashTurnSeed)
+    private static let splashTurnSeed: UInt64 = 0x5350_4C41
     private var spawnedHazards: UInt64 = 0
 
     public init() {}

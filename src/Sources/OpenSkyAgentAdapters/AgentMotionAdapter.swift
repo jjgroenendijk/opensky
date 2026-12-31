@@ -354,7 +354,7 @@ struct AgentImpulseReadout {
                 "kind": "splash", "ref": splash.source.map(reference) ?? .null,
                 "weight": .string(splash.weight.rawValue), "model": .string(splash.model),
                 "sound": splash.weight.sound.map(AgentJSON.string) ?? .null,
-                "scale": .init(splash.scale),
+                "scale": .init(splash.scale), "cause": .string(splash.kind.rawValue),
                 "position": .array(
                     [splash.position.x, splash.position.y, splash.position.z]
                         .map { .init($0) }

@@ -40,7 +40,7 @@ public protocol RendererPort: AnyObject {
     func updateSWFHUD(_ body: (SWFMovieRuntime) -> Void) throws
     var swfGamepadCount: Int { get set }
     var swfSoundPlayer: (@MainActor (String?) -> Void)? { get set }
-    func addWaterRipple(at position: SIMD3<Float>, strength: Float)
+    func addWaterRipple(at position: SIMD3<Float>)
     var animationTime: Float { get }
     /// The wall clock's seconds, which keep running while the world is paused.
     var wallSeconds: Double { get }

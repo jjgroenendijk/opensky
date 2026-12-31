@@ -273,7 +273,6 @@ values](rendering/unverified-values.md).
 | Towing horse and actors | A horse that tows a cart meets other actors as solid upright capsules from 64 units below to 256 above its feet, and does not steer round them | [opening cart ride](world/opening-cart-ride.md#tullius-at-the-gate) |
 | Body radii timing | The range gate adds both radii at every combat step, not only after the first equipment choice | [attack data](combat/attack-data.md) |
 | Stalled NPC shot | A shot whose graph has not loosed it 20 s after its draw started is dropped, so the archer can attack again | [archery](combat/archery.md#npc-archers) |
-| Cone ripple strength | A cone's water ripple of size s is a ring of strength s ÷ 100, at most 1 | [spell delivery](magic/spell-delivery.md) |
 | Placed hazard first test | A placed hazard tests the actors inside as soon as it is placed, then once per target interval | [traps](physics/traps.md#hazards) |
 | Placed hazard caster | The `HAZD` record stands in for the temporary caster of a placed hazard's spell | [traps](physics/traps.md#hazards) |
 | Kill cam actor middle | An actor's middle, for a shot's target percent, is half its capsule height above its feet | [kill cam](camera/kill-cam.md#playing-a-shot) |
