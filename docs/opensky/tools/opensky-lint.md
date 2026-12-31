@@ -1,8 +1,8 @@
 ---
 type: Tool
 title: OpenSky linter
-description: The fast linter for this project - what belongs in it, how to add a rule, and how its
-  import rules prove a missing import without a build.
+description: The fast linter for this project - its commands, what belongs in it, how to add a rule,
+  and how its rules prove a mistake without a build.
 tags: [tool, lint, swift, imports]
 ---
 
@@ -12,6 +12,22 @@ tags: [tool, lint, swift, imports]
 SwiftLint do not find. `make compile`, `make test-package`, and every `xcodebuild` run print its
 warnings first. It checks the files the branch changed. It changes no file, and a warning fails
 nothing. CI does not run it.
+
+## Commands
+
+`ARGS` passes arguments on, so `make lint-fast ARGS=--help` prints the help. Each command has its own
+page, such as `ARGS="check --help"`.
+
+| Command | What it does |
+| --- | --- |
+| `check` | Warns about mistakes in the changed files. This is the default |
+| `rules` | Lists the rules, or explains one: `rules member` |
+| `replay` | Measures the import rules on a tree that compiles |
+| `help` | Shows the help for a command |
+
+`check` compares with `origin/main`. It can also take single files, `--base COMMIT`, or `--all`.
+`--rule member` runs one rule, `--strict` makes a warning fail, and `--timings` shows which step is
+slow.
 
 ## What belongs in it
 
@@ -30,10 +46,10 @@ A rule that must block a merge is a gate in `tools/lint/`, with a self-check.
 
 1. Add a file to `tools/opensky-lint/src/rules/` with a `check` function. It gets the `Tree`: the
    changed files, the other files, and the index. It returns findings with a rule name.
-2. Add it to `RULES` in `rules/mod.rs`.
+2. Add it to `RULES` in `rules/mod.rs`, with a summary and an explanation for the `rules` command.
 3. Add a small tree with one planted mistake to `tests.rs`. The tests run each time the linter is
    built, which is once per change to its source.
-4. Run it over the whole tree with `OPENSKY_CHECK_ALL=1 make lint-fast`. The tree on `main` is
+4. Run it over the whole tree with `make lint-fast ARGS=--all`. The tree on `main` is
    correct, so each finding there is a real leftover or a false one. `missing_import` skips such
    a run, because it needs unchanged files to compare with.
 
@@ -87,6 +103,29 @@ facts were found by compiling small samples:
 - A function body, a computed property that is not public, and the default value of a property with
   a written type do not count. A `public import` that only they use is an error.
 
+## Members, protocols, and public types
+
+These rules use the same index and the same types as the import rules.
+
+- `member` reports a member that its type does not have, such as `door.isOpn`. It also reports a
+  private member of another file, an internal member or initializer of another module, and a change
+  to a `private(set)` property.
+- `conformance` reports a type that lacks something its protocol asks for. It compares names and
+  parameter labels, not types. It also reports a type that cannot be `Equatable` or `Hashable`,
+  because it holds a value that is not.
+- `public_type` reports a public declaration that names a type of its module that is not public.
+
+A wrong warning costs more trust than a missed mistake, so a rule says nothing when it does not know
+everything about a type. For example, a class that inherits from `NSView` has members the linter
+cannot see. `family.rs` lists the system protocols whose members it knows, such as `Hashable`. A name
+that is also a generic parameter somewhere in the tree is skipped too.
+
+A branch can break a file it did not touch, for example when it removes a member or makes a type
+internal. The linter reads the names of removed declarations from the diff. Then it checks the
+unchanged files that use such a name, and reports only mistakes about it.
+
+These rules do not check the arguments of a call, the type of a value, or a name without a dot.
+
 ## What the import rules cannot see
 
 - Rarely used members of system modules, and any in a file that imports a module such as `Metal`.
@@ -105,10 +144,13 @@ python3 tools/lint-index/needed-imports.py <DataStore> "$PWD" > needed.txt
 ```
 
 `<DataStore>` is `Index.noindex/DataStore` in the index build tree. Then run the linter with
-`--replay needed.txt` from the root of the checkout. It takes each import away in turn, and reports
+`replay needed.txt`. It takes each import away in turn, and reports
 which ones the rule finds and how many files get a false finding. For an import it misses, it also
 prints what it saw and could not use.
 
 The replay has a blind spot. The file it tests also counts as evidence, so a rule that learns from
 too few files looks better than it is. Before you trust a number, also remove some imports in a
-copy of the tree, and give the linter those files as the changed ones.
+copy of the tree, and give the linter those files as the changed ones with `check --stdin`.
+
+Measure another rule the same way. Plant mistakes in a copy of the tree, such as a member with a wrong
+name, and count how many the rule finds. `check --all` on a tree that compiles shows its false ones.

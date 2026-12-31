@@ -2,7 +2,7 @@
 Foundation, whose symbols a file uses.
 
 Reads the index store that a build writes, through Xcode's libIndexStore. The list is the input
-of `opensky-lint --replay` (docs/opensky/tools/opensky-lint.md).
+of `opensky-lint replay` (docs/opensky/tools/opensky-lint.md).
 Usage: needed-imports.py <DataStore> <repo>.
 """
 

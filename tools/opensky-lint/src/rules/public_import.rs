@@ -1,10 +1,10 @@
 //! `public_import`: the `public` of an import does not match the public code of its file.
 
-use crate::Tree;
-use crate::file::{Access, SwiftFile};
+use crate::file::{Access, Part, SwiftFile};
 use crate::hash::{HashMap, HashSet};
-use crate::index::Index;
+use crate::index::{Index, Place};
 use crate::rules::Finding;
+use crate::tree::Tree;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// An import whose `public` does not match the public code of its file.
@@ -49,9 +49,10 @@ pub fn mismatches<'a>(index: &Index<'a>, file: &SwiftFile<'a>) -> Vec<Visibility
             all
         });
     for signature in &file.signatures {
-        if !signature.public && !signature.layout && !signature.conformance {
+        if !signature.public && !matches!(signature.part, Part::Layout | Part::Conformance) {
             continue;
         }
+        let conforms = signature.part == Part::Conformance;
         for value in &signature.values {
             used.extend(index.homes.get(value).into_iter().flatten());
         }
@@ -61,13 +62,12 @@ pub fn mismatches<'a>(index: &Index<'a>, file: &SwiftFile<'a>) -> Vec<Visibility
                 .get(name)
                 .into_iter()
                 .flatten()
-                .filter(|place| place.module == file.module)
+                .filter(|place| place.module() == file.module)
                 .map(|place| place.access)
                 .max()
         };
-        let own_parents =
-            signature.names.iter().filter(|_| signature.conformance).map(|name| own(name));
-        let conforms_inside = signature.conformance
+        let own_parents = signature.names.iter().filter(|_| conforms).map(|name| own(name));
+        let conforms_inside = conforms
             && own_parents
                 .clone()
                 .all(|access| access.is_some_and(|access| access < Access::Public));
@@ -91,12 +91,12 @@ pub fn mismatches<'a>(index: &Index<'a>, file: &SwiftFile<'a>) -> Vec<Visibility
                 continue;
             }
             let places = || index.types.get(name).into_iter().flatten();
-            if places().any(|place| place.module == file.module) {
+            if places().any(|place| place.module() == file.module) {
                 continue;
             }
             let modules: BTreeSet<&str> = places()
                 .filter(|place| place.access == Access::Public && place.owner.is_none())
-                .map(|place| place.module)
+                .map(Place::module)
                 .filter(|module| imports.contains_key(module))
                 .collect();
             if let (1, Some(module)) = (modules.len(), modules.first())

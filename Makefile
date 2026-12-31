@@ -83,8 +83,8 @@ lint: ## The lint half of check, as the CI Static checks job runs it
 fakes: ## Regenerate the port fakes in OpenSkySessionTesting from OpenSkySessionInterface
 	@./tools/fakes.sh
 
-lint-fast: ## Warn in a second about mistakes in the changed Swift files, before a build
-	@./tools/opensky-lint.sh
+lint-fast: ## Warn in a second about mistakes in the changed Swift files [ARGS=--help]
+	@./tools/opensky-lint.sh $(ARGS)
 
 lint-index: | $(VENDOR) ## Build the index, then fail on unused code or an adapter that uses another
 	@./tools/lint-index.sh

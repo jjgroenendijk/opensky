@@ -1,10 +1,10 @@
 //! Learns from the tree which system module a name needs. The sources of `Foundation` are not
 //! ours to index, but each file that uses `Data` and compiles imports it.
 
-use crate::each_in_parallel;
 use crate::file::SwiftFile;
 use crate::hash::{HashMap, HashSet};
 use crate::index::Index;
+use crate::parallel::each_in_parallel;
 use crate::resolve::Use;
 use crate::rules::missing_import::{Missing, Proof};
 use std::collections::BTreeSet;
@@ -61,7 +61,7 @@ fn is_ours<'a>(
     }
     // `init` belongs to the type, so the type decides for it.
     let places = index.named.get(name).into_iter().flatten();
-    places.filter(|place| sees(place.module)).any(|place| {
+    places.filter(|place| sees(place.module())).any(|place| {
         place.is_type || place.parameters.iter().any(|parameter| parameter.label == label)
     })
 }

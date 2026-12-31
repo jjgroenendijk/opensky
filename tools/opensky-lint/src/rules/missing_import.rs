@@ -3,11 +3,12 @@
 use crate::declarations::STRING_LITERAL;
 use crate::file::{Access, Import, SwiftFile};
 use crate::hash::{HashMap, HashSet};
-use crate::index::{Index, Place, View};
-use crate::resolve::{Resolver, Use};
+use crate::index::{Index, Place};
+use crate::parallel::parallel;
+use crate::resolve::Use;
 use crate::rules::{Finding, public_import};
 use crate::system;
-use crate::{Tree, lexer, parallel};
+use crate::tree::{Tree, resolve_without};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// How many files must use a member of an unknown type, with the import, before it counts.
@@ -70,7 +71,8 @@ pub fn check(tree: &Tree<'static>) -> Vec<Finding> {
         return Vec::new();
     }
     let index = &tree.index;
-    let found = parallel(&tree.changed, |file| missing(index, file, None));
+    let found: Vec<_> = tree.changed.iter().zip(&tree.resolved).collect();
+    let found = parallel(&found, |(file, resolved)| unseen(index, file, &resolved.uses, None));
     // The other files compile, so a use one of them has without the import proves nothing.
     let proofs: HashSet<Proof<'_>> = found.iter().flatten().map(|item| item.proof).collect();
     let quiet = parallel(&tree.rest, |file| {
@@ -104,14 +106,7 @@ pub fn missing<'a>(
     file: &'a SwiftFile<'a>,
     without: Option<&str>,
 ) -> Vec<Missing<'a>> {
-    let tokens = lexer::tokens(file.source);
-    let imports = file.imports.iter().map(|import| import.module);
-    let view = View {
-        module: file.module,
-        imports: imports.filter(|module| Some(*module) != without).collect(),
-    };
-    let uses = Resolver::uses(&tokens, index, view);
-    unseen(index, file, &uses, without)
+    unseen(index, file, &resolve_without(index, file, without).uses, without)
 }
 
 /// The missing imports of one file, by module, with the use that proves each.
@@ -156,18 +151,18 @@ fn unseen<'a>(
     let judge = |places: &mut dyn Iterator<Item = &Place<'a>>| -> Option<BTreeSet<&'a str>> {
         let mut modules = BTreeSet::new();
         for place in places {
-            if place.module == file.module {
+            if place.module() == file.module {
                 return None;
             }
             if place.access == Access::Hidden {
                 continue;
             }
             let public = place.access == Access::Public;
-            let testable = index.testable.contains(&(file.module, place.module));
-            match imports.get(place.module) {
+            let testable = index.testable.contains(&(file.module, place.module()));
+            match imports.get(place.module()) {
                 Some(testable) if public || *testable => return None,
-                None if reach.contains(place.module) && (public || testable) => {
-                    modules.insert(place.module);
+                None if reach.contains(place.module()) && (public || testable) => {
+                    modules.insert(place.module());
                 }
                 _ => {}
             }
@@ -226,7 +221,7 @@ fn unseen<'a>(
         // A property or a local before a `{` is no call.
         let is_function =
             |place: &&Place<'_>| place.owner.is_none() && !place.parameters.is_empty();
-        let own = index.named.get(name).into_iter().flatten().any(|p| p.module == file.module);
+        let own = index.named.get(name).into_iter().flatten().any(|p| p.module() == file.module);
         if let Some(modules) = judge(&mut places.filter(is_function)).filter(|_| !own) {
             found.push(Missing { line: *line, proof: Proof::Loose(name), modules });
         }

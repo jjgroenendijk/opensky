@@ -14,12 +14,16 @@ impl Cheap {
 
 impl Hasher for Cheap {
     fn write(&mut self, bytes: &[u8]) {
-        let (chunks, rest) = bytes.as_chunks::<8>();
-        for chunk in chunks {
-            self.mix(u64::from_le_bytes(*chunk));
-        }
-        for byte in rest {
-            self.mix(u64::from(*byte));
+        if let Some(last) = bytes.last_chunk::<8>() {
+            for chunk in bytes.as_chunks::<8>().0 {
+                self.mix(u64::from_le_bytes(*chunk));
+            }
+            // The last 8 bytes, some of them a second time: cheaper than one by one.
+            self.mix(u64::from_le_bytes(*last));
+        } else {
+            let mut word = [0; 8];
+            word[..bytes.len()].copy_from_slice(bytes);
+            self.mix(u64::from_le_bytes(word));
         }
     }
     fn write_u8(&mut self, value: u8) {

@@ -1,23 +1,20 @@
 //! Measures the import rules on a tree that compiles: which real errors it would have caught, and
 //! how many files get a false finding.
 
+use crate::git;
 use crate::hash::{HashMap, HashSet};
 use crate::index::Index;
+use crate::parallel::parallel;
 use crate::rules::missing_import::{Proof, missing};
 use crate::rules::public_import;
-use crate::{parallel, read_tree};
+use crate::tree::read_tree;
 
 const FOLDS: usize = 20;
 
 /// Each line of the list is a file and the module a compiler error said it missed.
-pub fn run(list: &str) -> i32 {
-    let list = match std::fs::read_to_string(list) {
-        Ok(list) => list,
-        Err(error) => {
-            eprintln!("[ERROR] {list}: {error}");
-            return 2;
-        }
-    };
+pub fn run(list: &str) -> Result<i32, String> {
+    let list = std::fs::read_to_string(list).map_err(|error| format!("{list}: {error}"))?;
+    git::enter_root()?;
     let files = read_tree();
     let all: Vec<_> = files.iter().collect();
     let index = Index::new(files, &all, &all);
@@ -81,5 +78,5 @@ pub fn run(list: &str) -> i32 {
         "[INFO] false findings in {noisy} of {} files, and {visibility} false public warnings",
         files.len()
     );
-    0
+    Ok(0)
 }
