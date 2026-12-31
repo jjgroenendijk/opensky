@@ -20,6 +20,9 @@ nonisolated extension BehaviorGraphInstance {
     /// declares, such as a kill move in `1hm_behavior.hkx`, is passed down to it by name.
     @discardableResult
     public func raiseEvent(named name: String, payload: String? = nil) -> Bool {
+        if clipSets?.takes(event: name, payload: payload, in: self) == true {
+            return declaresEvent(named: name)
+        }
         nodeMemory.raisedInUpdate[name] = tally.updatesRun
         forgetHandled(name)
         if events.raise(named: name, payload: payload) {
@@ -33,7 +36,10 @@ nonisolated extension BehaviorGraphInstance {
     /// Whether a transition of this graph or a running referenced graph started on the
     /// event since `raiseEvent` last raised it. Nil until the graph has updated since then.
     public func handledEvent(named name: String) -> Bool? {
-        guard let raised = nodeMemory.raisedInUpdate[name], tally.updatesRun > raised else {
+        guard
+            clipSets?.holdsBack(event: name) != true,
+            let raised = nodeMemory.raisedInUpdate[name], tally.updatesRun > raised
+        else {
             return nil
         }
         return handles(name)

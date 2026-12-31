@@ -27,19 +27,34 @@ nonisolated public struct NPCStartMoveClip: Equatable, Sendable {
     }
 }
 
+/// How far the clip set of the chosen idle is.
+nonisolated public enum NPCStartMoveSet: Sendable {
+    case missing
+    case loading
+    case ready
+}
+
 /// What the mover asks of the actor's idles and graph.
 public struct NPCStartMoveHooks {
     /// The candidates of an actor at the highest process level, with its pathing values
     /// filled in for the conditions; nil while their clips load.
     public var clips: (ReferenceKey, ReferenceMotionFacts) -> [NPCStartMoveClip]?
+    /// Asks for the clip set of the chosen idle and tells how far it is.
+    public var prepare: (ReferenceKey, String) -> NPCStartMoveSet
+    /// Lets that set go.
+    public var release: (ReferenceKey) -> Void
     /// Sends the chosen idle's event; false when the graph does not take it.
     public var play: (ReferenceKey, String) -> Bool
 
     public init(
         clips: @escaping (ReferenceKey, ReferenceMotionFacts) -> [NPCStartMoveClip]?,
+        prepare: @escaping (ReferenceKey, String) -> NPCStartMoveSet = { _, _ in .ready },
+        release: @escaping (ReferenceKey) -> Void = { _ in },
         play: @escaping (ReferenceKey, String) -> Bool
     ) {
         self.clips = clips
+        self.prepare = prepare
+        self.release = release
         self.play = play
     }
 }
@@ -137,8 +152,10 @@ nonisolated enum NPCStartMoveChoice {
     }
 }
 
-/// A walker's start-moving animation: waiting for its clips, or playing for the seconds left.
+/// A walker's start-moving animation: waiting for the motion of the candidates, then for the
+/// clip set of the chosen one, or playing for the seconds left.
 nonisolated enum NPCStartMovePhase: Equatable, Sendable {
     case waiting
+    case loading(NPCStartMoveClip)
     case playing(seconds: Float)
 }

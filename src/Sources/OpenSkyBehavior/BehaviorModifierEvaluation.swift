@@ -173,6 +173,7 @@ nonisolated extension BehaviorGraphInstance.Modifiers {
                 noteDeactivation(of: object, at: target)
             }
             graph.nodeStates[target] = nil
+            graph.nodeMemory.clipHolds[target] = nil
         }
         graph.reachedThisUpdate.subtract(targets)
     }

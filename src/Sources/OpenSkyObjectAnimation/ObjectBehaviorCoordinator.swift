@@ -215,7 +215,7 @@ public final class ObjectBehaviorCoordinator {
             load = InstallBehaviorClipSource.load(fileSystem: files)
         }
         let worker = SerialAssetLoadWorker<String, SplineBehaviorClip>(load: load)
-        let clips = InstallBehaviorClipSource(project: object.asset, worker: worker)
+        let clips = InstallBehaviorClipSource(objectProject: object.asset, worker: worker)
         // An object never walks: bone 0 is a blade or a door leaf, so no bone is
         // the root whose travel is taken out of the pose.
         let instance = BehaviorGraphInstance(
@@ -229,7 +229,7 @@ public final class ObjectBehaviorCoordinator {
             timings: GamebryoSequenceTiming.byName(object.nodes?.nodes?.sequences ?? [])
         )
         instance.activate()
-        instance.prefetchReachableClips()
+        instance.holdStartClips()
         return Running(object: object, instance: instance, clips: clips, time: clock)
     }
 

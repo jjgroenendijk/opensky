@@ -126,6 +126,18 @@ nonisolated public struct BehaviorProjectAsset: Sendable {
         character.animationNames.compactMap(\.self).map { join(folder, $0) }
     }
 
+    /// The archive paths of the clips the graph plays without a list entry, each relative to
+    /// the project's folder. Actors get none of them
+    /// (docs/skyrim/animation/clip-loading.md).
+    var unlistedClipPaths: [String] {
+        var names = Set(clipPaths.map(InstallBehaviorClipSource.key))
+        return objectGraph.objects(ofClass: HKBClipGenerator.className).compactMap {
+            HKBClipGenerator.decode(at: Self.target($0), in: objectGraph)?.animationName
+        }.filter {
+            !$0.isEmpty && names.insert(InstallBehaviorClipSource.key($0)).inserted
+        }.map { Self.join(Self.folder(of: projectPath), $0) }
+    }
+
     static func clipPaths(_ paths: [String], in folder: String) -> [String] {
         paths.filter { $0.hasPrefix(folder) && $0.hasSuffix(".hkx") }
     }

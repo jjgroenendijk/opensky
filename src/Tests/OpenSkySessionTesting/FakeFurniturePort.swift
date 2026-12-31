@@ -29,6 +29,7 @@ nonisolated public final class FakeFurniturePort: FurniturePort {
     public var releaseReservationsCalls: [ReferenceKey] = []
     public var reserveCalls: [ReserveCall] = []
     public var reserveResult: PackageSeat?
+    public var planEntryCalls: [PlanEntryCall] = []
     public var sandboxOffersCalls: [(actor: ReferenceKey, request: SandboxSeatRequest)] = []
     public var sandboxOffersResult: [SandboxOffer] = []
     public var sandboxSeatCalls: [SandboxSeatCall] = []
@@ -74,6 +75,20 @@ extension FakeFurniturePort {
                 "furniture: " + String(describing: furniture),
                 "actor: " + String(describing: actor),
                 "animation: " + String(describing: animation)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct PlanEntryCall: CustomStringConvertible {
+        public let entry: UInt16
+        public let seat: PackageSeat
+        public let actor: ReferenceKey
+
+        public var description: String {
+            [
+                "entry: " + String(describing: entry),
+                "seat: " + String(describing: seat),
+                "actor: " + String(describing: actor)
             ].joined(separator: ", ")
         }
     }
@@ -164,6 +179,10 @@ nonisolated extension FakeFurniturePort {
     ) -> PackageSeat? {
         reserveCalls.append(ReserveCall(furniture: furniture, actor: actor, animation: animation))
         return reserveResult
+    }
+
+    public func planEntry(_ entry: UInt16, into seat: PackageSeat, for actor: ReferenceKey) {
+        planEntryCalls.append(PlanEntryCall(entry: entry, seat: seat, actor: actor))
     }
 
     public func sandboxOffers(

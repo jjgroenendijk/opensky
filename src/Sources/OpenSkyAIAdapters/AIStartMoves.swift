@@ -2,6 +2,7 @@
 // tree and sent to its graph (docs/skyrim/ai/static-pathing-patrols.md#start-moving-animation).
 
 import OpenSkyAIPackages
+import OpenSkyBehavior
 import OpenSkyFormatsESM
 import OpenSkySessionInterface
 import OpenSkyWorldInterface
@@ -29,6 +30,20 @@ enum AIStartMoves {
                             seconds: clip.travel.seconds
                         )
                     }
+            },
+            prepare: { [weak game] actor, event in
+                guard
+                    let graph = game?.actorGraphWorld.graphs.instance(of: actor),
+                    let sets = graph.clipSets
+                else { return .ready }
+                return switch sets.prepareAhead(event, for: .turn, in: graph) {
+                case .noSet: .missing
+                case .loading: .loading
+                case .ready: .ready
+                }
+            },
+            release: { [weak game] actor in
+                game?.actorGraphWorld.graphs.instance(of: actor)?.clipSets?.cancelAhead(.turn)
             },
             play: { [weak game] actor, event in
                 game?.actorGraphWorld.graphs.raise(event, on: actor) ?? false

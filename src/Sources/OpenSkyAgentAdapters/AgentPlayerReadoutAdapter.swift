@@ -71,6 +71,32 @@ extension AgentPlayerReadoutAdapter {
         }))
     }
 
+    private func graphState(_ gameSession: any GameSessionPort) -> AgentJSON {
+        let status = gameSession.locomotion.status
+        return [
+            "attached": .bool(status.graphAvailable),
+            "raisedEvents": .array(status.raisedEvents.map(AgentJSON.string)),
+            "missingEvents": .array(status.missingEvents.map(AgentJSON.string)),
+            "recentEvents": .array(status.recentGraphEvents.map(AgentJSON.string)),
+            "activeStates": .array((gameSession.locomotion.graph?.activeStates ?? []).map {
+                .string("\($0.machineName ?? "?") / \($0.stateName ?? "?")")
+            }),
+            "clipSets": .object(
+                (gameSession.locomotion.graph?.clipSets?.names ?? [:])
+                    .mapValues(AgentJSON.string)
+            ),
+            "drunk": .bool(gameSession.locomotion.actorState.isDrunk),
+            "perkState": gameSession.locomotion.actorState.taggedPerkState
+                .map { .string($0.displayName) } ?? .null,
+            "iState": gameSession.locomotion.graph?.variable(named: ActorGraphNames.state)
+                .map { .init($0.intValue) } ?? .null,
+            "iGetUpType": gameSession.locomotion.graph?
+                .variable(named: ActorStateGraphNames.getUpType)
+                .map { .init($0.intValue) } ?? .null,
+            "attackTiming": attackTiming(gameSession)
+        ]
+    }
+
     public func playerState() throws(AgentFailure) -> AgentJSON {
         guard let gameSession = game.gameSession else { throw hub.notReady() }
         let camera = gameSession.freeFlyCamera
@@ -111,25 +137,7 @@ extension AgentPlayerReadoutAdapter {
         result["walk"] = statusReadout.walkState(gameSession: gameSession)
         result.merge(statusFlags.playerStatusState()) { _, new in new }
         result.merge(statusReadout.playerWeaponState(gameSession: gameSession)) { _, new in new }
-        let status = gameSession.locomotion.status
-        result["graph"] = [
-            "attached": .bool(status.graphAvailable),
-            "raisedEvents": .array(status.raisedEvents.map(AgentJSON.string)),
-            "missingEvents": .array(status.missingEvents.map(AgentJSON.string)),
-            "recentEvents": .array(status.recentGraphEvents.map(AgentJSON.string)),
-            "activeStates": .array((gameSession.locomotion.graph?.activeStates ?? []).map {
-                .string("\($0.machineName ?? "?") / \($0.stateName ?? "?")")
-            }),
-            "drunk": .bool(gameSession.locomotion.actorState.isDrunk),
-            "perkState": gameSession.locomotion.actorState.taggedPerkState
-                .map { .string($0.displayName) } ?? .null,
-            "iState": gameSession.locomotion.graph?.variable(named: ActorGraphNames.state)
-                .map { .init($0.intValue) } ?? .null,
-            "iGetUpType": gameSession.locomotion.graph?
-                .variable(named: ActorStateGraphNames.getUpType)
-                .map { .init($0.intValue) } ?? .null,
-            "attackTiming": attackTiming(gameSession)
-        ]
+        result["graph"] = graphState(gameSession)
         return .object(result)
     }
 }

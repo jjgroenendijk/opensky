@@ -44,6 +44,13 @@ public protocol IdleWorld: AnyObject {
     /// Sends an idle's event to an actor that runs its own behavior graph. `state` is the
     /// graph state the event enters, when the graph walk found it. False when no graph took it.
     func raiseIdleEvent(_ name: String, state: String?, on actor: ReferenceKey) -> Bool
+    /// Loads the clips of the idle that `event` starts. True when the graph has them, or the
+    /// actor runs none.
+    func prepareIdle(_ event: String, on actor: ReferenceKey) -> Bool
+    /// Loads the clips of the furniture entry `event` starts; nil lets them go.
+    func prepareFurniture(_ event: String?, on actor: ReferenceKey)
+    /// The actor's idle stopped, at once or at its own end, so its clips may go.
+    func idleStopped(on actor: ReferenceKey, isInstant: Bool)
     /// Whether an active node of the actor's graph has a transition on the event now.
     func idleEventWouldBeTaken(_ name: String, on actor: ReferenceKey) -> Bool
     /// Each clip annotation an idle passes, in the order the clip passes them.
@@ -128,6 +135,7 @@ public final class IdleCoordinator {
     public var actorPlayback: (ReferenceKey) -> ActorAnimationPlayback? = { _ in nil }
     /// Each idle that starts on any actor, by its editor ID.
     public var idleStarted: (String) -> Void = { _ in }
+    var lastProcedures: [ReferenceKey: PackageProcedureKind] = [:]
     struct Session {
         var marker: IdleMarkerPlacement?
         var arrived = false
@@ -226,6 +234,7 @@ public final class IdleCoordinator {
     var sittingBy: [ReferenceKey: Float] = [:]
     /// Actors whose graph refused the event of their entry or exit.
     var refusedSeatEvents: Set<ReferenceKey> = []
+    var plannedEntries: [ReferenceKey: PlannedFurnitureEntry] = [:]
     /// Actors whose exit idle still loads after a hit.
     var quickLeavers: Set<ReferenceKey> = []
     /// Which engine action each graph event asks for.
@@ -302,6 +311,7 @@ public final class IdleCoordinator {
         )
         replaySavedPlays(actors: actors)
         releaseDeparted(actors: actors, now: now)
+        letEndedClipsGo(actors: actors)
         endDepartedMeals(actors: actors)
         advanceSitStates(now: now)
         advanceKillMoveHolds(by: now - (lastHoldTime ?? now), actors: actors)
@@ -365,7 +375,7 @@ public final class IdleCoordinator {
             if now >= playing.end, !playing.followUps.isEmpty {
                 session.playing = nextSegment(after: playing, on: actor.key)
             } else if now >= playing.end {
-                endIdle(of: actor.key)
+                endIdle(of: actor.key, byItself: true)
                 session.playing = nil
             } else if
                 !playing.throughGraph,
@@ -459,6 +469,9 @@ extension IdleCoordinator {
         if let skeleton, clips?.isLoading(plan, skeleton: skeleton) == true {
             return wait(waiting, on: actor, chosen: chosen, plan: plan)
         }
+        if let event = plan.event, world?.prepareIdle(event, on: actor) == false {
+            return wait(waiting, on: actor, chosen: chosen, plan: plan)
+        }
         var failure: String?
         var seconds: Float = 0
         let holds = IdleCore.holds(plan, properties: chosen.record.properties)
@@ -491,18 +504,6 @@ extension IdleCoordinator {
 
 /// Waiting for a load and recording the outcome of a play.
 extension IdleCoordinator {
-    /// The actor turns to the marker's facing before its first idle there.
-    private func faces(_ marker: IdleMarkerPlacement, actor: ReferenceKey) -> Bool {
-        let remaining = world?.turnActor(
-            actor, toHeading: marker.heading, within: IdleCore.facingTolerance
-        )
-        if let remaining, abs(remaining) > IdleCore.facingTolerance {
-            return false
-        }
-        sessions[actor]?.faced = true
-        return true
-    }
-
     private func retry(_ waiting: Waiting, on actor: ReferenceKey, now: Float) {
         let report = play(
             waiting.selection, on: actor, source: waiting.source, timer: waiting.timer, now: now

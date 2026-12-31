@@ -162,6 +162,8 @@ nonisolated public struct BehaviorGapSweep {
         _ instance: BehaviorGraphInstance, times: Int, source: HKXBehaviorObjectSource
     ) {
         for _ in 0 ..< times {
+            // Frees the clips the graph left, so a sweep holds only what it plays.
+            (instance.clipSource as? InstallBehaviorClipSource)?.drain()
             _ = instance.update(deltaTime: Self.timestep)
             for target in instance.reachedThisUpdate {
                 if let name = source.className(at: target) {

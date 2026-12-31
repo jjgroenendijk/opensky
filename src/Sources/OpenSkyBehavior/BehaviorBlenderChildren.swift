@@ -37,7 +37,12 @@ nonisolated extension BehaviorGraphInstance.Blenders {
         let subtracted = blender.subtractLastChild && children.last?.isLast == true
             ? children.removeLast() : nil
         let masked = children.map(\.masked)
-        let full = masked.filter { !$0.pose.isAdditive }
+        // A child without a pose, such as a clip that still loads, leaves the kind of the
+        // blend to the others.
+        let layers = masked.contains { $0.pose.isAdditive }
+        let full = masked.filter {
+            !$0.pose.isAdditive && !(layers && $0.pose.unset.isEveryBone)
+        }
         var blended = full.isEmpty
             ? BehaviorPoseMath.unchanged(boneCount: graph.skeleton.referencePose.count)
             : BehaviorPoseMath.blend(
@@ -206,10 +211,12 @@ nonisolated extension BehaviorGraphInstance.Blenders {
                 .clipCycleDuration(under: entries[index]?.child.generator)
         }
         let master = blender.indexOfSyncMasterChild
-        let heaviest = active.max { (weights[$0], -$0) < (weights[$1], -$1) }
-        let leader = active.contains(master) ? master : heaviest
+        // A clip without an animation has no share in the cycle, so it cannot lead it.
+        let playing = active.filter { durations[$0] != nil }
+        let heaviest = playing.max { (weights[$0], -$0) < (weights[$1], -$1) }
+        let leader = playing.contains(master) ? master : heaviest
         var shared: Float?
-        if let leader, active.contains(master) {
+        if let leader, playing.contains(master) {
             shared = durations[leader]
         } else {
             let known = active.filter { durations[$0] != nil }

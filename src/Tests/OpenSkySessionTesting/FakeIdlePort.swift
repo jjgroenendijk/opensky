@@ -29,6 +29,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var allowPreviousMarkerCalls: [ReferenceKey] = []
     public var enterFurnitureCalls: [(actor: ReferenceKey, use: FurnitureUse)] = []
     public var enterFurnitureResult: IdleReport?
+    public var planFurnitureCalls: [(actor: ReferenceKey, uses: [FurnitureUse])] = []
+    public var planFurnitureResult: FurnitureUse?
     public var reactCalls: [ReactionMomentResolution] = []
     public var eatCalls: [(actor: ReferenceKey, food: ResolvedFormID?)] = []
     public var eatResult: SandboxMealIdle?
@@ -288,6 +290,14 @@ nonisolated extension FakeIdlePort {
     public func enterFurniture(_ actor: ReferenceKey, use: FurnitureUse) -> IdleReport? {
         enterFurnitureCalls.append((actor: actor, use: use))
         return enterFurnitureResult
+    }
+
+    @discardableResult
+    public func planFurniture(_ actor: ReferenceKey, uses: [FurnitureUse])
+        -> FurnitureUse?
+    {
+        planFurnitureCalls.append((actor: actor, uses: uses))
+        return planFurnitureResult
     }
 
     public func react(to moment: ReactionMomentResolution) {

@@ -36,6 +36,8 @@ public final class PlayerCoordinator {
     /// The race project being loaded, and the one that failed to load.
     private var loadingProject: String?
     private var failedProject: String?
+    /// The graph of a new race, which waits for the clips of its base set.
+    private var arrivingRace: (project: String, graph: PlayerBehaviorGraph)?
     /// Why the race project did not load. The body then rebuilds on the character graphs.
     public private(set) var raceGraphFailureReason: String?
     /// The set the newest rigs were requested for, to detect a change.
@@ -89,6 +91,7 @@ public final class PlayerCoordinator {
     public func drainClipLoads() {
         GraphDrain(owner: self).drainGraphs()
         followRaceProject()
+        showArrivedRace()
         graph?.clips.drain()
         firstPersonGraph?.clips.drain()
         drainRigs()
@@ -130,12 +133,13 @@ public final class PlayerCoordinator {
     private func followRaceProject() {
         guard let characterGraphs, wantedProject != graphProject else { return }
         guard let wanted = wantedProject else {
-            loadingProject = nil
+            (loadingProject, arrivingRace) = (nil, nil)
             show(graph: characterGraphs.graph, firstPerson: characterGraphs.firstPerson, nil)
             return
         }
         guard loadingProject != wanted else { return }
         loadingProject = wanted
+        arrivingRace = nil
         graphLoads?.submit(.race(wanted), priority: .needed)
     }
 
@@ -143,20 +147,17 @@ public final class PlayerCoordinator {
     /// project keeps the first-person graph, which both sexes share.
     private func attachRace(_ project: String, _ result: PlayerGraphDecode) {
         guard project == loadingProject else { return }
-        loadingProject = nil
-        guard let fileSystem = source?.playerAssetFileSystem else { return }
+        guard let fileSystem = source?.playerAssetFileSystem else {
+            loadingProject = nil
+            return
+        }
         switch result {
         case let .success(files):
-            let raceGraph = PlayerBehaviorGraph.build(
+            arrivingRace = (project, PlayerBehaviorGraph.build(
                 files, fileSystem: fileSystem, clipWorker: Self.clipWorker(fileSystem)
-            )
-            let sharesFirstPerson = PlayerBehaviorGraph.isCharacterProject(project)
-            show(
-                graph: raceGraph,
-                firstPerson: sharesFirstPerson ? characterGraphs?.firstPerson : nil,
-                project
-            )
+            ))
         case let .failure(error):
+            loadingProject = nil
             failedProject = project
             raceGraphFailureReason = PlayerBodyError.behavior(error).localizedDescription
             Self.logger.error(
@@ -164,6 +165,21 @@ public final class PlayerCoordinator {
             )
             rebuildBody()
         }
+    }
+
+    /// The old race stays until the base set of the new one is loaded
+    /// (docs/skyrim/animation/clip-loading.md#a-change-of-weapons).
+    private func showArrivedRace() {
+        guard let arriving = arrivingRace else { return }
+        arriving.graph.clips.drain()
+        guard arriving.graph.instance.clipSets?.isBaseReady ?? true else { return }
+        (loadingProject, arrivingRace) = (nil, nil)
+        let sharesFirstPerson = PlayerBehaviorGraph.isCharacterProject(arriving.project)
+        show(
+            graph: arriving.graph,
+            firstPerson: sharesFirstPerson ? characterGraphs?.firstPerson : nil,
+            arriving.project
+        )
     }
 
     private func show(
@@ -273,8 +289,7 @@ public final class PlayerCoordinator {
 }
 
 extension PlayerCoordinator {
-    /// Clips read on the shared play-time queue; a state whose clip is still
-    /// loading keeps the current pose (docs/opensky/decisions/concurrency.md).
+    /// Clips read on the shared play-time queue (docs/opensky/decisions/concurrency.md).
     private static func clipWorker(
         _ fileSystem: any GameFileSource
     ) -> SerialAssetLoadWorker<String, SplineBehaviorClip> {
@@ -292,22 +307,24 @@ nonisolated public enum PlayerGraphKind: Hashable, Sendable {
     public static func loader(
         fileSystem: any GameFileSource
     ) -> @Sendable (PlayerGraphKind) -> PlayerGraphDecode {
-        { kind in
+        let library = ClipSetLibrary(files: fileSystem)
+        return { kind in
             Result { () throws(PlayerBehaviorGraphError) in
                 switch kind {
                 case .thirdPerson:
                     try PlayerBehaviorGraphFiles.decode(fileSystem: fileSystem)
+                        .adding(library, project: PlayerBehaviorGraph.characterProjectPath)
                 case .firstPerson:
                     try PlayerBehaviorGraphFiles.decode(
                         fileSystem: fileSystem,
                         behaviorPath: PlayerBehaviorGraph.firstPersonBehaviorPath,
                         skeletonPath: PlayerBehaviorGraph.firstPersonSkeletonPath,
                         characterPath: PlayerBehaviorGraph.firstPersonCharacterPath
-                    )
+                    ).adding(library, project: PlayerBehaviorGraph.firstPersonCharacterPath)
                 case let .race(project):
                     try PlayerBehaviorGraphFiles.decode(
                         fileSystem: fileSystem, projectPath: project
-                    )
+                    ).adding(library, project: project)
                 }
             }
         }

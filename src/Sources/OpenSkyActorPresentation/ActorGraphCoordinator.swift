@@ -81,9 +81,11 @@ nonisolated struct LoadedActorGraphProject: Sendable {
     let boneLOD: ActorBoneLOD?
     /// This project's tables in `speeddatasinglefile.txt`, for its speed samplers.
     let speedSamples: SpeedSampleProject?
+    let clipSets: ProjectClipSets?
 
     static func load(_ files: any GameFileSource) -> @Sendable (String) throws -> Self {
-        { path in
+        let library = ClipSetLibrary(files: files)
+        return { path in
             let asset = try BehaviorProjectAsset.load(
                 fileSystem: files, projectPath: path
             )
@@ -92,7 +94,8 @@ nonisolated struct LoadedActorGraphProject: Sendable {
             )
             return Self(
                 asset: asset, referencePaths: references, boneLOD: boneLOD(of: asset, files),
-                speedSamples: SpeedSampleProject.load(forProject: path, from: files)
+                speedSamples: SpeedSampleProject.load(forProject: path, from: files),
+                clipSets: library.sets(ofProject: path, clipPaths: asset.clipPaths)
             )
         }
     }
@@ -302,10 +305,10 @@ public final class ActorGraphCoordinator {
         instance.characterProperties = project.asset.characterProperties
         instance.speedSamples = project.speedSamples
         instance.activate()
-        if !project.hasPrefetched {
-            project.hasPrefetched = true
-            instance.prefetchReachableClips()
+        instance.clipSets = project.clipSets.map {
+            ActorClipSets(project: $0, source: project.clips)
         }
+        project.startClipNames = instance.holdStartClips(project.startClipNames)
         let entry = Running(project: project, instance: instance)
         entry.playback = playback
         entry.motion = motions[actor] ?? .still
@@ -466,10 +469,11 @@ extension ActorGraphCoordinator {
         let skeleton: BehaviorSkeleton
         let boneLOD: ActorBoneLOD?
         let speedSamples: SpeedSampleProject?
+        let clipSets: ProjectClipSets?
         /// One decode of the graph file for every actor of the race.
         let objects: SharedBehaviorObjectSource
-        /// Every actor of the race reaches the same clips, so the first one asks for them.
-        var hasPrefetched = false
+        /// The clips every actor of the race starts with, once the first one looked.
+        var startClipNames: [String]?
         /// The dropped clip events this project has warned about, lowercased.
         var warnedDrops: Set<String> = []
 
@@ -487,6 +491,7 @@ extension ActorGraphCoordinator {
             skeleton = loaded.asset.behaviorSkeleton
             boneLOD = loaded.boneLOD
             speedSamples = loaded.speedSamples
+            clipSets = loaded.clipSets
         }
     }
 }

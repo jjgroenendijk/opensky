@@ -97,6 +97,8 @@ nonisolated public struct BehaviorTally: Equatable, Sendable {
         case twistModelAxisAsAdditive
         /// A bit-addressed binding on the bool `m_enable` was skipped.
         case bitBindingOnBool
+        /// A binding names no variable, or a character property the character file lacks.
+        case bindingWithoutValue
         /// Recursion stopped at the depth cap, which means the graph is deeper
         /// than the cap or contains a generator cycle.
         case depthCapReached
@@ -105,7 +107,7 @@ nonisolated public struct BehaviorTally: Equatable, Sendable {
         /// shortcut. See docs/skyrim/animation/behavior-state-machines.md.
         public var matchesGame: Bool {
             self == .transitionConditionUnparsed || self == .transitionConditionUnresolved
-                || self == .bitBindingOnBool
+                || self == .bitBindingOnBool || self == .bindingWithoutValue
         }
     }
 

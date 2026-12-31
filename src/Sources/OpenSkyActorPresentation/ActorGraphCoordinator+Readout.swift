@@ -27,6 +27,7 @@ extension ActorGraphCoordinator {
                 heldFromBone: entry.heldFromBone.map { entry.project.asset.skeleton.boneNames[$0] }
             )
             readout.isDrunk = entry.isDrunk
+            readout.clipSets = instance.clipSets?.names ?? [:]
             readout.state = instance.variable(named: ActorGraphNames.state)
                 .map { Int32(truncatingIfNeeded: $0.intValue) }
             readout.stateTag = instance.stateTag?.value

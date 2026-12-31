@@ -1213,7 +1213,9 @@ targets += composition(
 targets += composition(
     "OpenSkyAIAdapters",
     dependencies: [
-        "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyActorsInterface", "OpenSkyCells",
+        "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyActorsInterface",
+        "OpenSkyBehavior",
+        "OpenSkyCells",
         "OpenSkyCombatInterface",
         "OpenSkyConditions", "OpenSkyCrimeInterface", "OpenSkyDialogueInterface",
         "OpenSkyFactionsInterface",

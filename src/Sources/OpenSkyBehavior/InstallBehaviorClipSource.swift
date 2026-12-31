@@ -7,9 +7,9 @@ import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 public import OpenSkyGameData
 
-/// Loads clips on demand, so only the clips a graph reaches are read. Capped,
-/// because a graph that reaches thousands of clips would otherwise pull the
-/// whole animation set into memory. With a worker, reads run off the main actor.
+/// Loads clips on demand, so only the clips a graph reaches are read, and frees the ones
+/// nothing holds (docs/skyrim/animation/clip-loading.md). With a worker, reads run off the
+/// main actor.
 nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
     /// Where clips live in the archives. The player graph names its animations
     /// relative to this folder.
@@ -27,24 +27,34 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
     /// Lowercased names a graph asked for that the list does not hold. The game plays
     /// nothing for them either (docs/skyrim/animation/behavior-clips.md).
     public private(set) var unlistedNames: Set<String> = []
-    private let limit: Int
-    private var cache: [String: (any BehaviorClip)?] = [:]
-    private var inFlight: Set<String> = []
+    private var holds: [String: BehaviorClipHold] = [:]
+    /// The clips nothing held at the last clean-up; the next one frees them.
+    private var waitingForRelease: Set<String> = []
+    private var drainsSinceCleanUp = 0
+    /// The loading clips nothing plays yet, which wait behind the ones that play.
+    private var askedAhead: Set<String> = []
+    private var projectClips = BehaviorClipSet()
+    /// The game cleans up clips in one frame of seven.
+    static let drainsPerCleanUp = 7
+    /// The file names in memory, sorted.
+    var loadedNames: [String] {
+        holds.filter { $0.value.clip != nil }.map(\.key).sorted()
+    }
+
     public private(set) var loadedCount = 0
     public private(set) var missCount = 0
 
     /// Reads each clip inside the request, on the caller's thread.
-    public convenience init(fileSystem: any GameFileSource, paths: [String], limit: Int = 512) {
-        self.init(loading: .immediate(fileSystem), paths: paths, limit: limit)
+    public convenience init(fileSystem: any GameFileSource, paths: [String]) {
+        self.init(loading: .immediate(fileSystem), paths: paths)
     }
 
     /// Reads clips on `worker`; a requested clip arrives at a later `drain()`.
     public convenience init(
         paths: [String],
-        limit: Int = 512,
         worker: any AssetLoadWorking<String, SplineBehaviorClip>
     ) {
-        self.init(loading: .worker(worker), paths: paths, limit: limit)
+        self.init(loading: .worker(worker), paths: paths)
     }
 
     /// The clips of a decoded project, on `worker`.
@@ -52,6 +62,19 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
         project: BehaviorProjectAsset, worker: any AssetLoadWorking<String, SplineBehaviorClip>
     ) {
         self.init(paths: project.clipPaths, worker: worker)
+    }
+
+    /// The clips of a project that is not an actor's: the listed ones, and those its graph
+    /// names without a list entry, which stay loaded with the project.
+    public convenience init(
+        objectProject project: BehaviorProjectAsset,
+        worker: any AssetLoadWorking<String, SplineBehaviorClip>
+    ) {
+        let unlisted = project.unlistedClipPaths
+        self.init(paths: project.clipPaths + unlisted, worker: worker)
+        projectClips = BehaviorClipSet(unlisted.map {
+            hold(named: $0, bindingIndex: -1, isAhead: true)
+        })
     }
 
     /// The clips the character file of one actor folder's file set lists, read on the
@@ -65,17 +88,15 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
 
     /// Indexes every archived character animation, which is the path list the
     /// running player graph needs when nothing narrower is supplied.
-    convenience init(fileSystem: any GameFileSource, limit: Int = 512) {
+    convenience init(fileSystem: any GameFileSource) {
         self.init(
             fileSystem: fileSystem,
-            paths: Self.animationPaths(in: fileSystem),
-            limit: limit
+            paths: Self.animationPaths(in: fileSystem)
         )
     }
 
-    private init(loading: Loading, paths: [String], limit: Int) {
+    private init(loading: Loading, paths: [String]) {
         self.loading = loading
-        self.limit = limit
         var byName: [String: String] = [:]
         for path in paths {
             byName[Self.key(path)] = path
@@ -116,68 +137,101 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
         }
     }
 
-    public func clip(named name: String?, bindingIndex _: Int) -> (any BehaviorClip)? {
+    public func clip(named name: String?, bindingIndex: Int) -> (any BehaviorClip)? {
         guard let name else { return nil }
         let key = Self.key(name)
-        if let cached = cache[key] {
-            return cached
-        }
-        guard !inFlight.contains(key) else { return nil }
-        guard let path = pathsByName[key] else {
-            unlistedNames.insert(key)
-            missCount += 1
-            return nil
-        }
-        guard cache.count + inFlight.count < limit else {
-            missCount += 1
-            return nil
-        }
-        switch loading {
-        case let .immediate(fileSystem):
-            let clip = attempt { try fileSystem.contents(forPath: path) }.flatMap(Self.decode)
-            store(clip, for: key)
-            return clip
-        case let .worker(worker):
-            inFlight.insert(key)
-            worker.submit(path, priority: .needed)
-            return nil
-        }
+        waitingForRelease.remove(key)
+        let hold = holds[key] ?? hold(named: name, bindingIndex: bindingIndex, isAhead: false)
+        return hold.clip
     }
 
     public func isLoading(named name: String?, bindingIndex _: Int) -> Bool {
-        name.map { inFlight.contains(Self.key($0)) } ?? false
+        name.map { holds[Self.key($0)]?.isLoading ?? false } ?? false
     }
 
-    public func prefetch(named name: String) {
+    public func hold(named name: String?, bindingIndex _: Int, isAhead: Bool) -> BehaviorClipHold {
+        guard let name else { return BehaviorClipHold(.missing) }
         let key = Self.key(name)
-        guard
-            case let .worker(worker) = loading,
-            cache[key] == nil, !inFlight.contains(key),
-            cache.count + inFlight.count < limit,
-            let path = pathsByName[key]
-        else { return }
-        inFlight.insert(key)
-        worker.submit(path, priority: .prefetch)
+        waitingForRelease.remove(key)
+        // The first new holder looks for a missing file again.
+        if holds[key]?.isMissing == true, isUnheld(key) {
+            holds[key] = nil
+        }
+        if let hold = holds[key] {
+            if !isAhead, hold.isLoading, askedAhead.remove(key) != nil {
+                submit(key, isAhead: false)
+            }
+            return hold
+        }
+        guard pathsByName[key] != nil else {
+            if unlistedNames.insert(key).inserted {
+                missCount += 1
+            }
+            return BehaviorClipHold(.missing)
+        }
+        let hold = BehaviorClipHold(.loading)
+        holds[key] = hold
+        if isAhead {
+            askedAhead.insert(key)
+        }
+        submit(key, isAhead: isAhead)
+        return hold
     }
 
-    /// Moves finished worker loads into the cache. Returns how many arrived.
+    private func submit(_ key: String, isAhead: Bool) {
+        guard let path = pathsByName[key] else { return }
+        switch loading {
+        case let .immediate(fileSystem):
+            finish(attempt { try fileSystem.contents(forPath: path) }.flatMap(Self.decode), key)
+        case let .worker(worker):
+            worker.submit(path, priority: isAhead ? .prefetch : .needed)
+        }
+    }
+
+    /// Moves finished worker loads in and frees the clips nothing holds, in the second
+    /// clean-up that finds them so. Returns how many loads arrived. Runs once per frame.
     @discardableResult
     public func drain() -> Int {
+        drainsSinceCleanUp += 1
+        if drainsSinceCleanUp == Self.drainsPerCleanUp {
+            drainsSinceCleanUp = 0
+            cleanUp()
+        }
         guard case let .worker(worker) = loading else { return 0 }
         let finished = worker.takeFinished()
         for completion in finished {
-            let key = Self.key(completion.key)
-            inFlight.remove(key)
-            store(attempt { try completion.result.get() }, for: key)
+            finish(attempt { try completion.result.get() }, Self.key(completion.key))
         }
         return finished.count
     }
 
-    private func store(_ clip: (any BehaviorClip)?, for key: String) {
-        cache[key] = clip
-        if clip != nil {
+    private func cleanUp() {
+        // An array, because a view of the dictionary would hold every clip itself.
+        let names = Array(holds.keys)
+        let unheld = Set(names.filter { holds[$0]?.isLoading == false && isUnheld($0) })
+        let released = unheld.intersection(waitingForRelease)
+        for key in released {
+            holds[key] = nil
+        }
+        waitingForRelease = unheld.subtracting(released)
+    }
+
+    /// Whether only this source still refers to the clip.
+    private func isUnheld(_ key: String) -> Bool {
+        guard var hold = holds.removeValue(forKey: key) else { return true }
+        defer { holds[key] = hold }
+        return isKnownUniquelyReferenced(&hold)
+    }
+
+    private func finish(_ clip: SplineBehaviorClip?, _ key: String) {
+        askedAhead.remove(key)
+        // A clip that moved up loads twice; the first one counts.
+        guard let hold = holds[key], hold.isLoading else { return }
+        if let clip {
+            hold.state = .loaded(clip)
             loadedCount += 1
         } else {
+            hold.state = .missing
             missCount += 1
         }
     }

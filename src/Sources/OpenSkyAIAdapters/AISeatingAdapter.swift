@@ -45,7 +45,25 @@ extension AISeatingAdapter {
     public func packageSeat(
         in furniture: ReferenceKey, actor: ReferenceKey, animation: UInt16
     ) -> PackageSeat? {
-        game.furniture.reserve(in: furniture, for: actor, animation: animation)
+        let seat = game.furniture.reserve(in: furniture, for: actor, animation: animation)
+        plan(seat, for: actor)
+        return seat
+    }
+
+    /// Chooses the way into `seat` when the actor starts to walk there.
+    private func plan(_ seat: PackageSeat?, for actor: ReferenceKey) {
+        guard let seat, game.furniture.occupancies[actor]?.seat != seat else { return }
+        let entries = seat.seat.entries(
+            from: furnitureActorPosition(actor) ?? seat.seat.position
+        )
+        let uses = (entries.isEmpty ? [0] : entries).map { entry in
+            FurnitureUse(
+                sitState: .readyToSit, animationType: UInt32(seat.seat.animationType),
+                entry: UInt32(entry) << 16, furniture: seat.furniture
+            )
+        }
+        guard let planned = game.idleWorld.idles.planFurniture(actor, uses: uses) else { return }
+        game.furniture.planEntry(UInt16(planned.entry >> 16), into: seat, for: actor)
     }
 
     public func packageSandboxOffers(
@@ -64,7 +82,9 @@ extension AISeatingAdapter {
     public func packageSandboxSeat(
         for actor: ReferenceKey, in furniture: ReferenceKey, index: Int
     ) -> PackageSeat? {
-        game.furniture.sandboxSeat(for: actor, in: furniture, index: index)
+        let seat = game.furniture.sandboxSeat(for: actor, in: furniture, index: index)
+        plan(seat, for: actor)
+        return seat
     }
 
     /// A package that seats the AI-driven player activates the furniture for it, as its
@@ -105,6 +125,7 @@ extension AISeatingAdapter {
     }
 
     public func unseatPackageActor(_ actor: ReferenceKey, from seat: PackageSeat?) {
+        game.idleWorld.idles.planFurniture(actor, uses: [])
         if game.actorWorld.combatActor(key: actor)?.isDead == true {
             poses.leaveAtOnce(actor)
         } else if seat != nil, game.furniture.occupancies[actor]?.seat == seat {

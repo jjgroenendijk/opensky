@@ -125,4 +125,16 @@ extension IdleCoordinator {
         actorPlayback(actor)?.endOverride()
         playing.throughGraph = true
     }
+
+    /// The actor turns to the marker's facing before its first idle there.
+    func faces(_ marker: IdleMarkerPlacement, actor: ReferenceKey) -> Bool {
+        let remaining = world?.turnActor(
+            actor, toHeading: marker.heading, within: IdleCore.facingTolerance
+        )
+        if let remaining, abs(remaining) > IdleCore.facingTolerance {
+            return false
+        }
+        sessions[actor]?.faced = true
+        return true
+    }
 }

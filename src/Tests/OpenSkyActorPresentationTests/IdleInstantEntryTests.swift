@@ -21,7 +21,7 @@ struct IdleInstantEntryTests {
     /// The coordinator holds its world weakly.
     private let world = PairedIdleWorld()
 
-    private func idles(activateIdle: Bool) throws -> IdleCoordinator {
+    private func idles(activateIdle: Bool, plansAtOnce: Bool = false) throws -> IdleCoordinator {
         var records = [
             ESMFixture.recordBytes("AACT", formID: 0x08, fields: [
                 ("EDID", ESMFixture.zstring("ActionActivate"))
@@ -52,7 +52,10 @@ struct IdleInstantEntryTests {
                     binding: spline.binding
                 )
             }),
-            conditionFunctions: .empty
+            conditionFunctions: .empty,
+            planWorker: plansAtOnce ? ImmediateAssetLoadWorker(load: IdlePlaybackResolver.planLoad(
+                files: InMemoryFileSource(), animatedObjects: store.animatedObjects
+            )) : nil
         )
         return IdleCoordinator(world: world, data: data)
     }
@@ -87,6 +90,60 @@ struct IdleInstantEntryTests {
         idles.forgetFurniture(Self.dragon)
         #expect(idles.furnitureUses[Self.dragon] == nil)
         #expect(idles.standingUntil[Self.dragon] == nil)
+    }
+
+    /// The walk asks for the clips of the entry, and changes nothing about the actor.
+    @Test func theWalkToASeatAsksForItsClips() throws {
+        let idles = try idles(activateIdle: true)
+        #expect(idles.planFurniture(Self.dragon, uses: [Self.use]) == Self.use)
+        #expect(idles.planFurniture(Self.dragon, uses: []) == nil)
+        #expect(world.preparedFurniture == ["EnterPerchTowerAttackInstant", nil])
+        #expect(idles.furnitureUses[Self.dragon] == nil)
+    }
+
+    /// An actor that arrives before its clips waits at the marker.
+    @Test func anEntryWaitsForItsClips() throws {
+        let idles = try idles(activateIdle: true, plansAtOnce: true)
+        world.actors = [IdleActorPresence(
+            key: Self.dragon, feet: .zero, procedure: nil, isDead: false
+        )]
+        world.loadingSets = ["EnterPerchTowerAttackInstant"]
+        #expect(idles.enterFurniture(Self.dragon, use: Self.use)?.failure == "loading")
+        idles.drainLoads()
+        idles.advance()
+        #expect(idles.lastReport(of: Self.dragon)?.failure == "loading")
+        world.loadingSets = []
+        idles.advance()
+        #expect(idles.lastReport(of: Self.dragon)?.failure != "loading")
+    }
+
+    /// Only a stop by the game starts the time the clips of the idle stay loaded.
+    @Test(arguments: [true, false])
+    func onlyAStoppedIdleLetsItsClipsGo(byItself: Bool) throws {
+        let idles = try idles(activateIdle: true)
+        let spline = try BehaviorFixture.splineClip(boneIndex: 0)
+        idles.sessions[Self.dragon, default: IdleCoordinator.Session()].playing =
+            IdleCoordinator.Playing(
+                clip: ActorAnimationClip(
+                    skeleton: BehaviorProjectFixture.rig, animation: spline.animation,
+                    binding: spline.binding
+                ),
+                start: 0, end: 1, graphEvent: nil
+            )
+        idles.endIdle(of: Self.dragon, byItself: byItself)
+        #expect(world.stoppedIdles.map(\.isInstant) == (byItself ? [] : [false]))
+    }
+
+    /// The next part of the package lets the clips of an idle that ended before go.
+    @Test func theEndOfAPackagePartLetsEndedClipsGo() throws {
+        let idles = try idles(activateIdle: true)
+        for procedure: PackageProcedureKind? in [.sandbox, .sandbox, .travel, nil] {
+            world.actors = [IdleActorPresence(
+                key: Self.dragon, feet: .zero, procedure: procedure, isDead: false
+            )]
+            idles.advance()
+        }
+        #expect(world.stoppedIdles.map(\.actor) == [Self.dragon, Self.dragon])
     }
 
     /// The actor stays on its way, and the graph is asked again at each update.

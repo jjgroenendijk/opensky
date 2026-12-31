@@ -55,6 +55,23 @@ final class PairedIdleWorld: IdleWorld {
         0
     }
 
+    /// The idles whose clips still load, and what was asked for or stopped.
+    var loadingSets: Set<String> = []
+    var preparedFurniture: [String?] = []
+    var stoppedIdles: [(actor: ReferenceKey, isInstant: Bool)] = []
+
+    func prepareIdle(_ event: String, on _: ReferenceKey) -> Bool {
+        !loadingSets.contains(event)
+    }
+
+    func prepareFurniture(_ event: String?, on _: ReferenceKey) {
+        preparedFurniture.append(event)
+    }
+
+    func idleStopped(on actor: ReferenceKey, isInstant: Bool) {
+        stoppedIdles.append((actor, isInstant))
+    }
+
     func runsOwnGraph(_ actor: ReferenceKey) -> Bool {
         ownGraphs.contains(actor)
     }

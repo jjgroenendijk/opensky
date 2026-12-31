@@ -81,6 +81,10 @@ extension NPCMover {
         )
         waypointIndex = 0
         startTurn = .unchecked
+        if case .loading = startMove {
+            startMove = nil
+            world.startMoves?.release(actor)
+        }
         state = .moving
         stuckCheck.clear()
         secondsBlockedByActors = 0

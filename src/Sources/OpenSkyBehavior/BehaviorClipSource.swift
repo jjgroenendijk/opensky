@@ -66,8 +66,9 @@ nonisolated public protocol BehaviorClipSource {
     func clip(named name: String?, bindingIndex: Int) -> (any BehaviorClip)?
     /// True while the clip is being read off the main actor, so nil means "not yet".
     func isLoading(named name: String?, bindingIndex: Int) -> Bool
-    /// Starts loading a clip that a later update will probably need.
-    func prefetch(named name: String)
+    /// The same clip, kept loaded for as long as the caller keeps the answer. `isAhead` marks
+    /// a clip that nothing plays yet, which loads after the ones that play.
+    func hold(named name: String?, bindingIndex: Int, isAhead: Bool) -> BehaviorClipHold
 }
 
 nonisolated extension BehaviorClipSource {
@@ -76,7 +77,14 @@ nonisolated extension BehaviorClipSource {
         false
     }
 
-    public func prefetch(named _: String) {}
+    /// A source that keeps every clip has nothing to release.
+    public func hold(named name: String?, bindingIndex: Int, isAhead _: Bool) -> BehaviorClipHold {
+        if let clip = clip(named: name, bindingIndex: bindingIndex) {
+            return BehaviorClipHold(.loaded(clip))
+        }
+        let isLoading = isLoading(named: name, bindingIndex: bindingIndex)
+        return BehaviorClipHold(isLoading ? .loading : .missing)
+    }
 }
 
 /// A source that supplies nothing. The evaluator stays usable — every clip

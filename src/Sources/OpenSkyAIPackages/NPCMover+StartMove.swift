@@ -14,7 +14,13 @@ extension NPCMover {
         if case let .playing(seconds) = startMove {
             let left = seconds - max(frameTime, 0)
             startMove = left > 0 ? .playing(seconds: left) : nil
+            if left <= 0 {
+                world.startMoves?.release(actor)
+            }
             return left > 0
+        }
+        if case let .loading(clip) = startMove, let hooks = world.startMoves {
+            return playsStartMove(clip, hooks: hooks)
         }
         guard
             startTurn == .unchecked, let hooks = world.startMoves, !isSwimming, hop == nil,
@@ -42,13 +48,33 @@ extension NPCMover {
             startMoveCheck = "none of \(clips.count) fits"
             return false
         }
-        guard hooks.play(actor, chosen.event) else {
-            startMoveCheck = "graph refused \(chosen.event)"
+        return playsStartMove(chosen, hooks: hooks)
+    }
+
+    /// The walker stands until the clip set of the chosen idle is there, with no time limit.
+    /// When its graph refuses the idle, it walks without the normal turn.
+    private mutating func playsStartMove(
+        _ clip: NPCStartMoveClip, hooks: NPCStartMoveHooks
+    ) -> Bool {
+        switch hooks.prepare(actor, clip.event) {
+        case .missing:
+            startMove = nil
+            startMoveCheck = "no clip set for \(clip.event)"
             return false
+        case .loading:
+            startMove = .loading(clip)
+            return true
+        case .ready: break
         }
         startTurn = .done
-        startMove = .playing(seconds: chosen.seconds)
-        startMoveCheck = "played \(chosen.event)"
+        guard hooks.play(actor, clip.event) else {
+            hooks.release(actor)
+            startMove = nil
+            startMoveCheck = "graph refused \(clip.event)"
+            return false
+        }
+        startMove = .playing(seconds: clip.seconds)
+        startMoveCheck = "played \(clip.event)"
         return true
     }
 

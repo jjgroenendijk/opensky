@@ -64,6 +64,8 @@ public final class FurnitureCoordinator {
     public private(set) var sittingRotation: Float = 0
     /// The seat each NPC got up from, while it keeps it.
     var keptSeats: [ReferenceKey: KeptFurnitureSeat] = [:]
+    /// The entry chosen when an actor's walk to its seat started.
+    private var plannedEntries: [ReferenceKey: (seat: PackageSeat, entry: UInt16)] = [:]
     /// How long each actor has been getting on or off.
     var changes: [ReferenceKey: FurnitureChangeTime] = [:]
     weak let world: (any FurnitureWorld)?
@@ -148,8 +150,10 @@ public final class FurnitureCoordinator {
         }
         holdsWithoutLimit(seat, actor: actor)
         let approach = world?.furnitureActorPosition(actor) ?? seat.seat.position
+        let planned = plannedEntries.removeValue(forKey: actor)
+        let entry = planned?.seat == seat ? planned?.entry : nil
         let occupancy = FurnitureOccupancy(
-            seat: seat, entry: seat.seat.entry(from: approach), isInstant: instantly
+            seat: seat, entry: entry ?? seat.seat.entry(from: approach), isInstant: instantly
         )
         occupancies[actor] = occupancy
         displaced[actor] = nil
@@ -290,8 +294,13 @@ public final class FurnitureCoordinator {
         return occupancies.removeValue(forKey: actor)
     }
 
+    public func planEntry(_ entry: UInt16, into seat: PackageSeat, for actor: ReferenceKey) {
+        plannedEntries[actor] = (seat, entry)
+    }
+
     /// Frees the seats the actor reserved but does not sit in.
     public func releaseReservations(of actor: ReferenceKey) {
+        plannedEntries[actor] = nil
         ledger.releaseAll(heldBy: actor)
         if let kept = occupancies[actor]?.seat {
             ledger.hold(kept, by: actor)

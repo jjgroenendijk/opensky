@@ -77,6 +77,12 @@ nonisolated extension BehaviorGraphInstance {
         var isSilenced = false
         /// The walks this graph ever made, for the order of events.
         var passesRun = 0
+        /// The clip each active clip generator holds.
+        var clipHolds: [HKXPointerTarget: BehaviorClipHold] = [:]
+        /// The clips the first update waits for, nil once it ran.
+        var startClips: BehaviorClipSet?
+        /// The clip sets of an actor's graph; nil for an object and a referenced graph.
+        var clipSets: ActorClipSets?
         /// When each state tagging generator started.
         var stateTags = BehaviorStateTagMemory()
     }

@@ -186,6 +186,7 @@ struct AgentActorDetails {
             "rate": .string(graph.rate),
             "recentEvents": .array(graph.recentEvents.map(AgentJSON.string)),
             "unresolvedClips": .array(graph.unresolvedClips.map(AgentJSON.string)),
+            "clipSets": .object(graph.clipSets.mapValues(AgentJSON.string)),
             "clipsLoaded": .init(graph.clipsLoaded),
             "clipsMissed": .init(graph.clipsMissed),
             "boneLODHeldFrom": .init(graph.heldFromBone),

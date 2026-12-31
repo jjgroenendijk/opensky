@@ -71,8 +71,8 @@ final class EffectGraphProject {
     let references: InstallBehaviorReferenceSource
     let skeleton: BehaviorSkeleton
     let objects: SharedBehaviorObjectSource
-    /// Every effect of the model reaches the same clips, so the first one asks for them.
-    private var hasPrefetched = false
+    /// The clips every effect of the model starts with, once the first one looked.
+    private var startClipNames: [String]?
 
     init(_ loaded: LoadedEffectGraphProject, files: any GameFileSource) {
         asset = loaded.asset
@@ -83,7 +83,7 @@ final class EffectGraphProject {
             queue: AssetLoadQueue.background,
             load: InstallBehaviorClipSource.load(fileSystem: files)
         )
-        clips = InstallBehaviorClipSource(project: loaded.asset, worker: worker)
+        clips = InstallBehaviorClipSource(objectProject: loaded.asset, worker: worker)
         references = InstallBehaviorReferenceSource(
             fileSystem: files, pathsByName: loaded.referencePaths
         )
@@ -100,10 +100,7 @@ final class EffectGraphProject {
         instance.characterProperties = asset.characterProperties
         instance.sequenceClock = GamebryoSequenceClock(timings: sequenceTimings)
         instance.activate()
-        if !hasPrefetched {
-            hasPrefetched = true
-            instance.prefetchReachableClips()
-        }
+        startClipNames = instance.holdStartClips(startClipNames)
         return instance
     }
 }

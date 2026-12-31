@@ -53,11 +53,13 @@ seat, but the furniture clips put the root on the floor. Observed on the install
 Dropping the marker's own z offset is OpenSky's reading of the clip data; no source states the rule.
 `openskycli nif <mesh>` prints a mesh's markers.
 
-The actor's entry side is the allowed side that faces where it stood. The idle runtime then
-plays the entry idle that the `ActionActivate` tree picks for the marker
+The entry side and the entry idle are planned when a package reserves the seat
+(`IdleCoordinator.planFurniture`): the nearest allowed side whose `ActionActivate` idle passes. An
+actor with no plan, such as the player, gets both when it sits down. The idle runtime then plays the
+entry idle
 ([idles](../animation/idle-runtime.md)), and the actor's scripts get `OnSit`. An NPC also
-The player's own
-activation already sends that event. When a package seats the AI-driven player, as in the
+activates the seat, so the seat's scripts get `OnActivate`. The player's own activation already
+sends that event. When a package seats the AI-driven player, as in the
 opening's walk to the chopping block, the package sends it instead. The block's script waits
 for that event before the scene goes on.
 

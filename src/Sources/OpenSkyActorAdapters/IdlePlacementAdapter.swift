@@ -179,6 +179,34 @@ extension IdlePlacementAdapter {
         return true
     }
 
+    public func prepareIdle(_ event: String, on actor: ReferenceKey) -> Bool {
+        guard actor != .player else {
+            return game.gameSession?.locomotion.prepareIdle(event) ?? true
+        }
+        guard let graph = game.actorGraphWorld.graphs.instance(of: actor) else { return true }
+        return graph.clipSets?.prepareIdle(event, in: graph) ?? true
+    }
+
+    /// The player sits down where it stands, so only an NPC asks ahead.
+    public func prepareFurniture(_ event: String?, on actor: ReferenceKey) {
+        guard actor != .player, let graph = game.actorGraphWorld.graphs.instance(of: actor)
+        else { return }
+        guard let event else {
+            graph.clipSets?.cancelAhead(.furniture)
+            return
+        }
+        graph.clipSets?.prepareAhead(event, for: .furniture, in: graph)
+    }
+
+    public func idleStopped(on actor: ReferenceKey, isInstant: Bool) {
+        guard actor != .player else {
+            game.gameSession?.locomotion.idleStopped(isInstant: isInstant)
+            return
+        }
+        guard let graph = game.actorGraphWorld.graphs.instance(of: actor) else { return }
+        graph.clipSets?.idleStopped(isInstant: isInstant, in: graph)
+    }
+
     public func idleEventWouldBeTaken(_ name: String, on actor: ReferenceKey) -> Bool {
         guard actor == .player else {
             return game.actorGraphWorld.graphs.wouldTake(name, on: actor)

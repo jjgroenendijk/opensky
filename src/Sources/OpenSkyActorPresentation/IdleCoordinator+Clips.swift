@@ -114,16 +114,33 @@ extension IdleCoordinator {
     }
 
     /// Drops what the ending idle showed without a graph. A finite clip retires on its own; a held
-    /// one is stopped.
-    func endIdle(of actor: ReferenceKey) {
+    /// one is stopped. An idle that ends by itself keeps its clip set.
+    func endIdle(of actor: ReferenceKey, byItself: Bool = false) {
         positions[actor] = nil
         guard let playing = sessions[actor]?.playing else { return }
+        defer {
+            if !byItself {
+                world?.idleStopped(on: actor, isInstant: !playing.end.isFinite)
+            }
+        }
         if !playing.end.isFinite, playing.throughGraph {
             _ = world?.raiseIdleEvent(Self.defaultStateEvent, state: nil, on: actor)
         } else if !playing.end.isFinite {
             actorPlayback(actor)?.endOverride()
         }
         endObjects(of: actor)
+    }
+
+    /// The end of a part of a package stops the idle, so the clips of one that ended by itself
+    /// before go too.
+    func letEndedClipsGo(actors: [ReferenceKey: IdleActorPresence]) {
+        let procedures = actors.compactMapValues(\.procedure)
+        for actor in lastProcedures.keys.sorted() where actors[actor] != nil {
+            if procedures[actor] != lastProcedures[actor], sessions[actor]?.playing == nil {
+                world?.idleStopped(on: actor, isInstant: false)
+            }
+        }
+        lastProcedures = procedures
     }
 
     /// A bone of the clip `actor` plays now, in the actor's root frame. The player's
