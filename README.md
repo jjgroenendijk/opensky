@@ -30,7 +30,7 @@ area counts.
 
 <!-- gaps:begin -->
 
-Measured on 2026-12-13 by `make rank-gaps`.
+Measured on 2026-12-31 by `make rank-gaps`.
 
 | Area | Done | Left | Total | Done % |
 | --- | --: | --: | --: | --: |
@@ -38,22 +38,22 @@ Measured on 2026-12-13 by `make rank-gaps`.
 | Papyrus events | 68 | 0 | 68 | 100% |
 | Condition functions | 258 | 0 | 258 | 100% |
 | Record types | 120 | 0 | 120 | 100% |
-| Record fields | 1962 | 72 | 2034 | 96% |
-| Record flag bits | 336 | 26 | 362 | 92% |
-| Record enum values | 137 | 4 | 141 | 97% |
-| Game settings | 1644 | 4 | 1648 | 99% |
-| Shallow Papyrus natives | 272 | 0 | 272 | 100% |
-| Shallow condition functions | 185 | 0 | 185 | 100% |
+| Record fields | 2047 | 1 | 2048 | 99% |
+| Record flag bits | 364 | 1 | 365 | 99% |
+| Record enum values | 141 | 0 | 141 | 100% |
+| Game settings | 1610 | 38 | 1648 | 97% |
+| Shallow Papyrus natives | 278 | 0 | 278 | 100% |
+| Shallow condition functions | 191 | 0 | 191 | 100% |
 | Shallow perk functions | 5 | 0 | 5 | 100% |
 | Magic effect archetypes | 37 | 0 | 37 | 100% |
 | Perk entry points | 68 | 0 | 68 | 100% |
 | Perk entry-point functions | 9 | 0 | 9 | 100% |
 | AI package procedures | 30 | 0 | 30 | 100% |
 | AI packages that do not resolve | - | 0 | - | - |
-| Behavior node classes | 55 | 0 | 55 | 100% |
-| Behavior features ignored | - | 139 | - | - |
+| Behavior node classes | 55 | 1 | 56 | 98% |
+| Behavior features ignored | - | 133 | - | - |
 | Havok classes | 100 | 0 | 100 | 100% |
-| Animation events | 145 | 0 | 145 | 100% |
+| Animation events | 144 | 1 | 145 | 99% |
 | Behavior graph variables | 696 | 0 | 696 | 100% |
 | NIF block types | 145 | 0 | 145 | 100% |
 | Lighting shader types | 11 | 0 | 11 | 100% |
