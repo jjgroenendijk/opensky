@@ -67,6 +67,10 @@ struct GameSettingValuesTests {
         #expect(GameSettingsUnused.reason(for: "iSpeechChallengeDifficultyHard") == .speechGlobals)
         #expect(GameSettingsUnused.reason(for: "sActorFade") == .movieLabel)
         #expect(GameSettingsUnused.reason(for: "fSneakAmbushTargetMod") == nil)
+        #expect(GameSettingsUnused.reason(for: "fTrackDeadZoneXY") == .neverRead)
+        #expect(GameSettingsUnused.reason(for: "sRemoteActivation") == .neverRead)
+        #expect(GameSettingsUnused.reason(for: "fTrackSpeed") == nil)
+        #expect(GameSettingsUnused.reason(for: "fAIShoutMinAimSeconds") == nil)
     }
 
     @Test func regenerationSettingsComeFromTheLoadOrder() throws {
