@@ -117,6 +117,8 @@ struct InventoryItemActions {
         let family = definition(of: item)?.family
         facts.isKey = family == .key
         facts.isLockedOn = game.inventory.scriptItems.isLockedOn(item)
+        facts.isSecondBoundEnchantment = game.magic.weaponEnchantments
+            .refusesWornEnchantment(of: item, on: .player)
         facts.cannotBeWorn = game.inventory.equipment?.occupancy(of: item).isEmpty == true
         facts.isQuestItem = game.inventory.scriptItems.isQuestItem(item)
         facts.canBeFavourite = family.map(Self.favouriteFamilies.contains) ?? true

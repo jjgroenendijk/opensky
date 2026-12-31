@@ -29,6 +29,11 @@ extension InventoryCoordinator.EquipmentChanges {
                 in: state, occupancy: equipment.occupancy(of:)
             )
         else { return InventoryResult(coordinator.note(.nothingEquippable)) }
+        guard !coordinator.world.refusesWornEnchantment(of: chosen, on: holder) else {
+            return InventoryResult(coordinator.note(.failed(
+                action: "Equip", reason: "a worn enchantment of the same kind already runs"
+            )))
+        }
         do {
             let change = try equipment.equip(chosen, on: holder, hand: hand)
             let outcome = coordinator.note(.equipped(

@@ -343,3 +343,13 @@ extension InventoryWorldAdapterTests {
         #expect(book.openCalls.isEmpty)
     }
 }
+
+extension InventoryWorldAdapterTests {
+    @Test func theMagicSideAnswersForASecondWornEnchantment() {
+        #expect(!adapter.refusesWornEnchantment(of: FormID(0x30), on: .player))
+        let enchantments = FakeMagicWeaponEnchantmentsPort()
+        enchantments.refusesWornEnchantmentResult = true
+        host.fakeMagic.weaponEnchantments = enchantments
+        #expect(adapter.refusesWornEnchantment(of: FormID(0x30), on: .player))
+    }
+}

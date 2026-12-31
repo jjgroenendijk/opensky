@@ -63,6 +63,10 @@ extension InventoryWorldAdapter {
         readouts.enchantmentLine(of: item, on: owner)
     }
 
+    public func refusesWornEnchantment(of item: FormID, on holder: InventoryHolder) -> Bool {
+        readouts.refusesWornEnchantment(of: item, on: holder)
+    }
+
     public func warmthKeywords(of item: FormID) -> Set<String>? {
         vendor.warmthKeywords(of: item)
     }

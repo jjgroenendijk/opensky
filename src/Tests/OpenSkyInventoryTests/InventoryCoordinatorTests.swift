@@ -360,6 +360,8 @@ extension InventoryCoordinatorTests {
 extension InventoryCoordinatorTests {
     final class FakeWorld: InventoryWorld {
         var activateLabel: String?
+        /// Items whose enchantment another worn one keeps off.
+        var refusedEnchantments: Set<FormID> = []
         var crosshairInteraction: PlacedInteraction?
         var placement: DropPlacement?
         var actorValues: [Int32: Float] = [:]
@@ -383,6 +385,10 @@ extension InventoryCoordinatorTests {
         var fighters: Set<ReferenceKey> = []
         var unarmedActors: Set<ReferenceKey> = []
         var carryWeights: [ReferenceKey: Float] = [:]
+
+        func refusesWornEnchantment(of item: FormID, on _: InventoryHolder) -> Bool {
+            refusedEnchantments.contains(item)
+        }
 
         func carryWeight(of key: ReferenceKey) -> Float? {
             carryWeights[key]

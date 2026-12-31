@@ -135,6 +135,7 @@ public protocol MagicWeaponEnchantmentsPort {
     func enchantmentProfile(of item: FormID, on holder: InventoryHolder?) -> ItemEnchantmentProfile?
     @discardableResult func equipmentChanged(on holder: InventoryHolder) -> WornEnchantmentReport
     func chargePercent(of item: FormID) -> Float?
+    func refusesWornEnchantment(of item: FormID, on holder: InventoryHolder) -> Bool
     func rechargeOffer(for item: FormID) -> RechargeOffer?
     @discardableResult func recharge(_ item: FormID, gemIndex: Int) -> Bool
 }

@@ -174,6 +174,7 @@ extension InventoryCoordinator.ScriptItems {
             }
         }
         guard
+            !coordinator.world.refusesWornEnchantment(of: item, on: holder),
             attempt({ try equipment.equip(item, on: holder, preventRemoval: preventRemoval) })
             != nil
         else { return InventoryResult(false) }

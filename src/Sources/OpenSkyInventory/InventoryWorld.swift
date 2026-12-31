@@ -32,6 +32,8 @@ public protocol InventoryWorld: AnyObject {
     func theftBounty(of item: FormID, from reference: ReferenceKey) -> Int32
     /// The enchantment `item` carries, as worn by `owner`.
     func enchantmentLine(of item: FormID, on owner: ReferenceKey) -> String?
+    /// Whether `holder` cannot put on `item` beside the bound weapon enchantment it wears.
+    func refusesWornEnchantment(of item: FormID, on holder: InventoryHolder) -> Bool
     /// The names in `ArmourWarmth.keywords` that `item` has; nil outside survival mode.
     func warmthKeywords(of item: FormID) -> Set<String>?
     var enchantmentCacheReadout: EnchantmentCacheReadout { get }

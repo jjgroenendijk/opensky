@@ -27,6 +27,8 @@ nonisolated public final class FakeMagicWeaponEnchantmentsPort: MagicWeaponEncha
     public var equipmentChangedResult: WornEnchantmentReport?
     public var chargePercentCalls: [FormID] = []
     public var chargePercentResult: Float?
+    public var refusesWornEnchantmentCalls: [(item: FormID, holder: InventoryHolder)] = []
+    public var refusesWornEnchantmentResult = false
     public var rechargeOfferCalls: [FormID] = []
     public var rechargeOfferResult: RechargeOffer?
     public var rechargeCalls: [(item: FormID, gemIndex: Int)] = []
@@ -124,6 +126,11 @@ nonisolated extension FakeMagicWeaponEnchantmentsPort {
     public func chargePercent(of item: FormID) -> Float? {
         chargePercentCalls.append(item)
         return chargePercentResult
+    }
+
+    public func refusesWornEnchantment(of item: FormID, on holder: InventoryHolder) -> Bool {
+        refusesWornEnchantmentCalls.append((item: item, holder: holder))
+        return refusesWornEnchantmentResult
     }
 
     public func rechargeOffer(for item: FormID) -> RechargeOffer? {

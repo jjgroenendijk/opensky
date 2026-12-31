@@ -253,7 +253,9 @@ extension InventoryCoordinator.GearRoutine {
     }
 
     private func wear(_ pieces: [FormID], on actor: InventoryHolder) {
-        for piece in pieces {
+        for piece in pieces
+            where !coordinator.world.refusesWornEnchantment(of: piece, on: actor)
+        {
             _ = attempt { try coordinator.equipment?.equip(piece, on: actor) }
         }
     }

@@ -278,3 +278,21 @@ extension InventoryCoordinatorTests.FakeWorld {
         unarmedActors.contains(key)
     }
 }
+
+extension GearRoutineTests {
+    /// A second bound weapon enchantment stays off for the menu, a script, and an NPC.
+    @Test func aRefusedEnchantmentStaysOffHoweverItIsEquipped() throws {
+        let scene = try Self.scene(isTeammate: true)
+        let coordinator = scene.harness.coordinator
+        scene.harness.world.refusedEnchantments = [InventoryBaselineFixture.gauntlets]
+        let gloves = InventoryBaselineFixture.gauntlets
+        #expect(!scene.items.scriptEquipItem(gloves, on: .player, preventRemoval: false).value)
+        let used = coordinator.equipmentChanges.equipItem(gloves, on: .player)
+        #expect(used.commands.isEmpty)
+        #expect(coordinator.equipmentChanges.equippedReadout(on: .player).isEmpty)
+        #expect(scene.items.scriptRemoveItem(
+            gloves, count: 1, from: .player, to: scene.actor
+        ).value)
+        #expect(!scene.worn.contains(gloves))
+    }
+}

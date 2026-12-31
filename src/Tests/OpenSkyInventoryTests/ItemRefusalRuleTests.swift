@@ -5,6 +5,15 @@
 import Testing
 
 struct ItemRefusalRuleTests {
+    @Test func aSecondBoundWeaponEnchantmentStaysOff() {
+        var facts = ItemRequestFacts()
+        facts.isSecondBoundEnchantment = true
+        #expect(ItemRefusalRule.refusal(.equip, facts) == .cannotEquipWornEnchantment)
+        #expect(ItemRefusalRule.refusal(.unequip, facts) == nil)
+        #expect(ItemRefusalText.cannotEquipWornEnchantment.fallback
+            == "You cannot equip this item right now.")
+    }
+
     @Test func aDropRefusesKeysQuestItemsAndTheAir() {
         var facts = ItemRequestFacts()
         #expect(ItemRefusalRule.refusal(.drop, facts) == nil)
