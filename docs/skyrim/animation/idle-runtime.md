@@ -91,10 +91,10 @@ process"), is not in high processing, has sit state 1, 2, 4, 5, 6, or 8, is dead
 knock state, when the idle's [tree](#trees) is not one of the actor's path, or when the idle's own
 conditions fail. The action of the tree does not matter here.
 It also returns false when the actor has no behaviour graph, such as before its 3D is built, and
-nothing is kept for later. Otherwise the game looks for the clips that the event would play from
-the graph's present state. With no transition for the event, the clips that play now count. With
-at least one clip, the idle waits and `PlayIdle` returns true, also when the clips are in memory.
-With no clip, the event goes to the graph at once, and `PlayIdle` returns the graph's answer. A
+nothing is kept for later. Otherwise the game looks up the [clip set](clip-loading.md#how-a-set-is-found)
+of the event; the present state of the graph does not matter. With a set, the idle waits and
+`PlayIdle` returns true, also when the clips are in memory. A project with only one set always gives
+one. With no set, the event goes to the graph at once, and `PlayIdle` returns the graph's answer. A
 refused idle has no other effect, except that a true `bForceIdleStop` graph variable stops the
 current idle first.
 
@@ -104,7 +104,8 @@ in the next frame at the earliest. At that time the game checks again that the g
 that the actor is not dead, knocked down, or in a paired animation. It does not check the sit
 state or the idle's conditions again. When the graph refuses the event, the idle is lost, and the
 script is not told. The waiting idle is also removed when the actor leaves the High level, when
-its idle is stopped at once, and on a `Disable`. An [instant furniture
+its idle is stopped at once, and on a `Disable`. There is no time limit, and a clip file that does
+not exist does not hold the idle back. An [instant furniture
 entry](../world/furniture-instant-entry.md) waits in a place of its own.
 
 A clip generator's `m_mode` says how its clip plays: 0 once, 1 in a loop, 3 back and forth

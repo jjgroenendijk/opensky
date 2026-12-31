@@ -163,8 +163,11 @@ combo window.
 The attack travel is how far the actor's attack clips carry it up to their hits:
 
 1. Each race and sex has attack sets in `meshes\animationsetdatasinglefile.txt`, chosen by the
-   animation types of the two hands (`iLeftHandType`, `iRightHandType`). Each attack entry there
-   has an event name, a 0 or 1 flag, a clip count, and the clip names.
+   animation types of the two hands (`iLeftHandType`, `iRightHandType`). Only the conditions count
+   here, not the trigger events. The first set in file order that has attack entries and passes is
+   used, and a set without conditions never is. A condition on any other variable, such as
+   `iWantMountedWeaponAnims`, always passes. Each attack entry has an event name, a 0 or 1 flag, a
+   clip count, and the clip names.
 2. For each attack in the actor's attack data, the entry with the same event name gives its
    travel. Only the entry's first clip counts.
 3. That travel is the straight 3D length (x, y, and z) of the clip's root offset at its

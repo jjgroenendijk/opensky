@@ -64,7 +64,7 @@ A name, of an event or a variable, matches without case. The game shows this: th
 ## Bindings
 
 A `hkbVariableBindingSet` maps a member path on a node to a variable index. Writing a graph variable
-changes a node field. The binding at `m_indexOfBindingToEnable` becomes the node's enable flag.
+changes a node field. The binding at `m_indexOfBindingToEnable` writes the node's enable flag.
 
 Bindings are copied only into nodes in the active-node list; a node that is not active gets
 nothing. The copies happen once per graph update before the nodes update, when a node activates,
@@ -73,10 +73,15 @@ before and after a modifier's activate, update, and deactivate. A binding is ski
 
 - its member path did not resolve;
 - its variable index, mapped through the graph's and the character's variable maps, is -1;
+- it reads a character property that the character file does not hold, or the character has no
+  properties;
 - its direction does not match: input bindings are only copied in, output bindings only out, and
   pointer variables are input only;
 - it is a bool with a bit index other than -1 and the member is not an 8-, 16-, or 32-bit integer.
   So an enable flag such as `m_enable` (an `hkBool`) bound with a bit index gets nothing.
+
+A skipped binding writes nothing. The member keeps its authored value, or the last value that was
+copied. So a modifier with a skipped enable binding stays on or off as its file says.
 
 When an enable binding changes a bool enable member, the graph rebuilds its active-node list.
 
