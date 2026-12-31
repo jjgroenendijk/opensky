@@ -194,6 +194,8 @@ The game works the travel out again when the pair of hand animation types change
   not tested. Most creatures are like this. A project with more sets has no fallback, so the base
   set of a human is never used here.
 - A chosen set without attack entries counts as no set. Example: a draugr with a bow.
+- The table of all pairs is made once for each animation project and sex, and every race of that
+  project and sex shares it. The equipment flags of the first race that is set up count for all.
 
 The radii are the attacker's radius plus the target's. An actor's radius is the forward (Y) half
 size of its bounding box times its scale; a box with no size gives 16. Anything else uses its

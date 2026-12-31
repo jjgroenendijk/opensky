@@ -23,8 +23,10 @@ Its first idle there starts when it faces within 1 degree; furniture uses 10 deg
 marker 5. The turn plays a [Path End
 idle](../ai/path-animations.md#turns-on-the-spot) when one fits.
 
-Once the actor faces within that 1 degree, the game puts it exactly on the marker's place and
-heading. Example: an actor that stops 20 units from a wall marker still leans against the wall.
+The walk there has a radius of 50 units, but it must end on the marker's exact place. So an actor
+that walks from 300 units away ends on the marker. An actor that already stands within the 50 units
+has arrived: it turns where it stands and is not moved. Example: an actor that stands 20 units from
+a wall marker plays the idle 20 units from the wall. At lower AI process levels the radius is 25.
 
 ## Selection
 

@@ -63,7 +63,7 @@ arrives this way: it is seated only by a perch landing or the instant entry
 The entry point and the entry idle are chosen when the path to the furniture is made:
 
 1. The game takes the entry points whose entry idle passes its conditions, and of those the one
-   nearest to the actor.
+   nearest to the actor. Entry points that another actor holds are left out first.
 2. It keeps that entry point and its idle, and asks for the [clip
    set](../animation/clip-loading.md#events-that-wait) of the idle.
 3. On arrival the actor plays the kept idle. The conditions are not tested again. The game does test
@@ -76,8 +76,10 @@ How the actor gets onto the seat:
 - An NPC is not moved by hand. It gets a path to the entry point with a radius of 50 units, the
   entry point's heading as the end heading, and 10 degrees allowed. The movement system turns it
   there: a [Path End idle](../ai/path-animations.md#animation-at-the-end-of-a-path) first, and
-  without one the [normal turn](../ai/path-animations.md#the-normal-turn). It has arrived within 50
-  units of the point. The entry clip then starts where the NPC stands. The game [corrects
+  without one the [normal turn](../ai/path-animations.md#the-normal-turn). A walking NPC goes on
+  toward the exact point. It [has arrived](../ai/path-animations.md#animation-at-the-end-of-a-path)
+  at the point, or when it is slower than 5 units a second inside the 50 units, also when something
+  blocks it there. The entry clip then starts where the NPC stands. The game [corrects
   it](../ai/path-animations.md#how-the-clip-moves-the-actor), so that it ends on the seated pose.
   The place correction is the entry point minus the NPC's place, and the turn correction is the
   entry point's heading minus the NPC's heading. Without motion data the NPC is put on the entry
@@ -104,8 +106,11 @@ flowchart TD
     T -- yes --> Clip[Play the entry clip]
 ```
 
-Example: a walk ends 40 units to the side of the left entry point of a chair. The clip lasts 1.77 s,
-so the correction runs for 1.67 s. The NPC has slid 6 units after 0.42 s, 20 after 0.83 s, and 40
+Example: a guest walks to a counter lean, stops 6 units from its marker, and turns with an
+animation. The entry clip then slides the guest to within 0.1 units of the marker.
+
+Example: an NPC stands 40 units to the side of the left entry point of a chair. The clip lasts 1.77
+s, so the correction runs for 1.67 s. The NPC has slid 6 units after 0.42 s, 20 after 0.83 s, and 40
 after 1.67 s. There is no jump.
 
 ### The entry point

@@ -180,7 +180,8 @@ letter: 88 X, 89 Y, 90 Z.
     the direction of the path at its end, or minus the heading at the goal. About X it is 0;
     about Y it is minus the actor's roll.
   - 622 about Z is 0, because the target velocity points straight ahead.
-  - 684 about Z is the world heading of the actor's velocity, 0 for north.
+  - 684 about Z is the direction of the actor's velocity measured from its own facing: 0 forward,
+    90 right, 180 back, 270 left. A horse that walks straight ahead to the east gives 0.
   - A zero velocity points to 270, so a standing actor gives 270 for 684, and a target speed
     of 0 gives 270 for 622.
 - `IsMoving` (25) is 1 when `GetMovementDirection` is not 0.
