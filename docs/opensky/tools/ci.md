@@ -131,7 +131,8 @@ file. For example, SwiftFormat 0.63.0 wants
 The jobs download the macOS release binaries of SwiftFormat, SwiftLint, shellcheck, and
 actionlint, and cache them by version. They do not run `brew install`, because Homebrew installs
 only its newest version, not the pin. markdownlint-cli2 and jscpd come from `npm`. clang-format
-for the shaders is Xcode's, through `xcrun`, the same as locally.
+for the shaders is Xcode's, through `xcrun`, the same as locally. The runner image has `rustup`,
+which installs the pinned Rust with clippy and rustfmt.
 
 actionlint also runs shellcheck on each `run:` script, so the two share a job and a pin.
 

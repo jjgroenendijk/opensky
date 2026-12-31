@@ -60,6 +60,8 @@ if [ -n "$compiles" ]; then
         SDK_EXPLICIT_MODULES_OUTPUT_PATH="$OPENSKY_SDK_MODULES" \
         -IDEBuildingContinueBuildingAfterErrors=YES
     "$root/tools/drop-signing-temp.sh" "$derived_data/Build/Products"
+    # Warnings only: the compiler decides, so the build goes on.
+    "$root/tools/opensky-lint.sh" || true
 fi
 echo "[INFO] transcript: $log"
 

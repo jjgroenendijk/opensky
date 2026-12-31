@@ -76,6 +76,8 @@ tops="$(awk -v wanted="$wanted" '
 count="$(printf '%s\n' "$tops" | wc -l | tr -d ' ')"
 
 log="$run_dir/compile.log"
+# Warnings only: the compiler decides, so the build goes on.
+"$root/tools/opensky-lint.sh" || true
 "$root/tools/drop-signing-temp.sh" "$root/src/.build/out/Products"
 status=0
 if [ "$count" -gt "${OPENSKY_COMPILE_MAX:-12}" ]; then
