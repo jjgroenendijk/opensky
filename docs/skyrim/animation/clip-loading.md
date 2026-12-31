@@ -38,7 +38,8 @@ has no animation, and acts as a clip of 0.01333 s:
 
 - It writes no bones. In a blend, a bone that one child leaves out takes its full value from the
   children that write it. A bone that no child writes gets the reference pose of the skeleton.
-- A play-once clip reaches its end on its first update, and fires its authored triggers.
+- A play-once clip reaches its end after 0.01333 s, and fires its authored triggers. That is its
+  first update, or its second above 75 frames a second.
 - A looping clip stays at its start time and fires no trigger of its cycle. Acyclic triggers still
   run on their own clock.
 - It has no annotations.
@@ -57,6 +58,8 @@ A clip that waits for its file acts as a clip without an animation. Its generato
 every update. When the file is there, the clip activates again in the same update: it starts from
 its normal start time and plays whole. So its authored triggers can fire twice, once in the wait and
 once in the play.
+
+A play-once clip that already played to its end in the same graph fires no trigger in a later wait.
 
 When the generator deactivates first, it stops waiting. The load goes on only when something else
 wants the file.
@@ -121,7 +124,7 @@ which is the set `1HMSolo` with 178 files.
 | --- | --- | --- |
 | Base | with the 3D of the actor | when its graph goes away |
 | Weapon | with the 3D, and at a change of the hand types, a mount, or a dismount | when a new one replaces it, or its graph goes away |
-| Idle | when an idle is queued | when the set of a new idle replaces it, or 1.0 s after the idle stops |
+| Idle | when an idle is queued | when the set of a new idle replaces it, or 1.0 s after the game stops the idle |
 | Furniture | at an instant entry, or when the path to the marker is made | when another replaces it, or the use is cancelled |
 | Turn | when its idle is chosen | when path following goes on after the turn, or at a new path or a stop |
 
@@ -133,7 +136,7 @@ that of an NPC, the idles, entries, and turns of the player, those of NPCs, and 
 after a save is loaded.
 
 The two graphs of the player are asked together. Each uses the sets of its own project, and an event
-waits for the clips of both.
+waits for the clips of both. When only one project has a set for it, the event waits for that one.
 
 ### A change of weapons
 
@@ -160,7 +163,8 @@ A draw and an attack do not test the set. If a clip is not in memory, it loads w
 
 ### Events that wait
 
-An idle's event goes to the graph when every clip of its set is ready. The game tests this once per
+An idle's event goes to the graph when every clip of its set is ready. A set that lists no files,
+such as `idle_A_pull_pants`, does not wait. The game tests this once per
 frame, and there is no time limit. A file that does not exist is left out, so it does not block the
 others. An instant furniture entry waits in the same way: the sit state and the place change at
 once, and the actor keeps its pose until the event goes out.
@@ -184,7 +188,11 @@ the extra 1.0 s of an idle.
 | Race change | The graph is built again, with sets of the new race. For a beast form the new base set loads before the change |
 | A second weapon change during the wait | The first request is cancelled, and the actor changes only to the last weapon |
 
-The 1.0 s of an idle's set starts when the idle stops. After an instant stop that the graph accepts,
-it starts only when the actor moves at 5 units a second or more, or turns by 1 degree or more. This
-holds for an actor whose movement drives its animation. In the other case the game sends
-`StartIdleAnimationDriven`. When the graph takes it, the set stays until another replaces it.
+The 1.0 s of an idle's set starts when the game stops the idle. An idle that ends by itself starts
+no timer. Its set stays until another replaces it, or until 1.0 s after the next stop by the game,
+such as the end of a part of the package. Example: an idle ends by itself at 10 s and the package
+part at 40 s, so the set goes at 41 s. After an instant stop that the graph accepts, it starts only
+when the actor moves at 5 units a second or more, or turns by 1 degree or more. This holds for an
+actor whose movement drives its animation. In the other case the game sends
+`StartIdleAnimationDriven`. When the graph takes it, the set stays until another replaces it, and
+when the graph refuses it, the 1.0 s starts at once.

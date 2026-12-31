@@ -108,9 +108,15 @@ end.
 ## Start-moving animation
 
 Only an actor at the highest AI process level that has the movement parts tries it. The others, and
-an actor whose test fails, use the [normal turn](path-animations.md#the-normal-turn). It is tried
-only when the walker needs a start turn: above 5 degrees for a walker that stands, and from 15
-degrees for one that moves.
+an actor whose test fails, use the [normal turn](path-animations.md#the-normal-turn). When it is
+tried depends on the speed of the walker:
+
+- At 5 units per second or slower, the list is read for any angle.
+- Faster, it is read from a turn of 15 degrees, and only when the movement type cannot move
+  sideways, as for a horse, dog, wolf, bear, or dragon. A person, draugr, or giant that moves
+  already never plays a start animation.
+- It is refused when the race avoids others and a collision is predicted within 1 s, and when an
+  actor that cannot move sideways has a face target and must turn more than 160 degrees.
 
 1. The candidates come from the Path Start action. The game walks its idle tree depth first, and
    every idle whose conditions pass is a candidate. Before the walk it fills in the values the
@@ -119,7 +125,8 @@ degrees for one that moves.
    - the angle offset is the path's direction where the actor stands minus its heading, from 0
      to 360 and growing clockwise;
    - the target speed is the walk or run speed of the actor's movement type, in units per
-     second;
+     second. It is 0 when the path bends more tightly at the actor than the actor's own radius,
+     or when avoidance holds the actor;
    - the current speed is the actor's speed along its facing, normally 0, because it stands.
 2. For each candidate the game reads the motion of its clips from the [animation
    data](../formats/animation-data.md): travel, turn, length, end speed, and two event times. This
@@ -130,6 +137,8 @@ degrees for one that moves.
    - with d = path left − |clip travel|, deceleration a and goal speed v0: when a ≥ 5,
      (0.8 × |clip end speed|)² < 2·a·d + v0²;
    - the distance along the path to the closest point is below 2 × |clip travel|.
+
+   The path left runs to the next special point, such as a door, or to the goal's radius.
 4. The score is the squared flat distance from the end point to its path point. The lowest score
    wins. It must have a [clip set](../animation/clip-loading.md#how-a-set-is-found), and |clip
    travel| must be at most the path left. If not, the walker turns in place; the game does not try
@@ -137,11 +146,12 @@ degrees for one that moves.
 5. The game asks for the clip set of the chosen idle only. The walker stands still until the set is
    ready, with no time limit. A new path starts again with a new choice, and a stop ends the wait.
 6. Then the game plays the chosen idle. The clip [moves the
-   actor](path-animations.md#how-the-clip-moves-the-actor) and is corrected, so that it ends on the
-   path: at the point that lies |clip travel| further along the path from where the actor stands,
-   facing the path's direction there. Example: `NPC_TurnToWalkRight90` travels 37.5 units. When the
-   path starts 100° to the right, the actor ends 37.5 units along it, with a turn of 100°. When the
-   actor's graph refuses the idle, the actor walks along the path at once, without the normal turn.
+   actor](path-animations.md#how-the-clip-moves-the-actor), turned and corrected so that it ends on
+   the path: at the point that lies |clip travel| further along the path from where the actor
+   stands, facing the path's direction there. Example: `NPC_TurnToWalkRight90` travels 37.5 units.
+   When the path starts 100° to the right, the actor ends 37.5 units along it, with a turn of 100°.
+   When the actor's graph refuses the idle, the actor walks along the path at once, without the
+   normal turn.
 
 A turn-in-place idle has no root travel, so its limit is 0 and it never fits. When only
 turn-in-place idles pass their conditions, nothing from the list plays and the normal turn runs.

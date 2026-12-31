@@ -20,7 +20,7 @@ keeps the actor's face on a target of its own.
 ```mermaid
 stateDiagram-v2
     [*] --> Walking
-    Walking --> Chosen: halfway along the last stretch, an idle passes
+    Walking --> Chosen: at the middle path point of the last stretch, an idle passes
     Walking --> NormalTurn: no idle passes
     Chosen --> Waiting: at the clip's start point, clip set not ready
     Chosen --> Playing: at the clip's start point, clip set ready
@@ -30,15 +30,26 @@ stateDiagram-v2
     NormalTurn --> Done: facing reached
 ```
 
-- The candidates come from the Path End action. The first idle whose conditions pass is taken. There
-  is no score. The list is read for any angle; its conditions decide which angles need a clip.
-- The choice is made before the actor arrives, normally about halfway along the last stretch of the
-  path. That stretch starts at the last special point, such as a door, or at the path's start. The
+- The candidates come from the Path End action. The first idle is taken whose conditions pass and
+  whose event gives motion from the graph's present state. There is no score. The list is read for
+  any angle; its conditions decide which angles need a clip.
+- An idle that gives motion only from standing is taken too. The game then waits until the actor is
+  slower than 5 units a second, with no time limit.
+- When the taken idle has no clip set, the actor makes the normal turn. No other idle is tried.
+- The choice is made before the actor arrives, at the middle of the last stretch of the path. The
+  middle is counted in path points, not in distance. Example: with points at 0, 100, and 1000 units,
+  the choice is made at 100. The stretch starts at the last special point, such as a door, or at the
+  path's start. It ends 1 unit inside the goal's radius, or at the goal when the walk must end
+  exactly there. The
   [clip set](../animation/clip-loading.md#how-a-set-is-found) is asked for at the same time. It
   is not chosen again in the same path.
 - The actor walks on to the point where the clip starts. It waits there, standing, until the set is
   ready, with no time limit.
-- The clip [turns the actor](#how-the-clip-moves-the-actor) and ends at the goal facing.
+- The actor has arrived when it is inside the goal's radius (less 1 unit) and either stands at the
+  last path point or is slower than 5 units a second. This holds for a goal that asks for its exact
+  place. Without that, the radius alone is enough, at any speed.
+- The clip [turns the actor](#how-the-clip-moves-the-actor) to the goal facing, up to a degree or
+  two. The turn stops when the clip's own turn ends; there is no test of the heading.
 - No normal turn follows in the same path, also when the graph refused the idle.
 
 The pathing-target conditions read these values during the choice:
@@ -67,7 +78,8 @@ In the vanilla data every Path End idle is a turn in place:
 | 180° to 225° | `NPC_TurnLeft180` |
 | 225° to 315° | `NPC_TurnLeft90` |
 
-Draugr, centurions, trolls, and seekers have only the two 180° turns. The roots of skeevers, dogs,
+Draugr, centurions, seekers, mammoths, and trolls out of combat have only the two 180° turns, and
+dragons only the two 90° turns. The roots of skeevers, dogs,
 wolves, horses, and dragons also ask for a `GetMovementSpeed` of 40 or less. A walking skeever (36)
 passes. A walking dog or wolf (75), horse (125), or dragon (384) does not, so these play a Path End
 idle only when they already stand at the goal.
@@ -110,17 +122,40 @@ movement type.
 | `Dragon_Default_MT` | 33.75°/s | 33.75°/s |
 | `Mammoth_Default_MT` | 45°/s | 45°/s |
 
-A turn on the spot uses the walk rate as its maximum. Its acceleration is 2 × the larger of the
-present turn rate and the run rate, in degrees per second squared. The race's angular acceleration
-time does not count here, but it does for a fighter that faces its enemy.
+The maximum of a turn on the spot is the walk rate. One acceleration serves for speeding up and for
+braking:
 
-| Actor | Maximum rate | Acceleration |
-| --- | --- | --- |
-| Person | 180°/s | 360°/s² |
-| Horse | 90°/s | 540°/s² |
-| Giant | 45°/s | 180°/s² |
+```text
+acceleration = factor × the larger of the present turn rate and the run rate
+```
 
-Example: a person turns 90° in 1.0 s and 180° in 1.5 s.
+The run rate is the "in place, run" rate while the wanted speed is below 5 units a second, and else
+the "rotate while moving" rate.
+
+| Turn | Factor |
+| --- | --- |
+| On a path that a package asks for: a walk, a walk to an idle marker, a follow, a flight | 1 ÷ the race's angular acceleration time (`RACE DATA`) |
+| A plain turn on the spot | 2 |
+| The path has ended or was stopped during the turn | 2 |
+
+| Actor | Race time | Acceleration on a package's path | Plain turn |
+| --- | --- | --- | --- |
+| Person | 0.25 s | 720°/s² | 360°/s² |
+| Horse | 0.25 s | 1080°/s² | 540°/s² |
+| Wolf | 0.3 s | 900°/s² | 540°/s² |
+| Draugr | 0.12 s | 1500°/s² | 360°/s² |
+| Mammoth | 0.5 s | 90°/s² | 90°/s² |
+| Giant | 1.0 s | 90°/s² | 180°/s² |
+
+The actor brakes so that it stops at the wanted heading. When its path ends during the turn, the
+wanted heading is dropped, and the turn only runs out. A fighter that faces its enemy has [its own
+values](navigation.md).
+
+Example: a person on a package's path turns 90° in 0.75 s and 180° in 1.25 s. A plain turn takes
+1.0 s and 1.5 s.
+
+Example of a turn that runs out: a person's walk ends after 0.1 s, during the turn. The turn has
+sped up at 720°/s² to 172°/s. It slows at 360°/s² and stops after 58°, without turning back.
 
 During the turn the graph gets a `Speed` of 0, and `TurnDelta` with the turn rate in degrees a
 second, positive to the left. It is also told when a left turn, a right turn, or no turn starts, at
@@ -130,7 +165,9 @@ second, positive to the left. It is also told when a left turn, a right turn, or
 
 While a start or end animation plays, the path does not steer the actor, and it does not go round
 others. The clip's travel and turn from the [animation data](../formats/animation-data.md) move it.
-When several clips are active, their motion is added by weight. The motion goes through the actor's
+The data is that of the actor's
+own project, so a man and a woman move differently in a clip of the same name. When several clips
+are active, their motion is added by weight. The motion goes through the actor's
 body on the ground, so walls, slopes, steps, and other bodies still count, and the clip's vertical
 part is dropped. A wall can stop the actor short of its place, and the clip does not wait.
 
@@ -147,20 +184,44 @@ turn correction  = wanted heading − (heading at the start + the clip's turn)
 - Place and turn use the same curve. With u the share of that window that has passed, the share of
   the correction that is done is 3u² − 2u³.
 - When the actor's speed at the start, or the wanted speed at the end, differs from the clip's, the
-  curve also blends the speed. Then the correction done is as below, with W the length of the window,
-  T the correction, and v0 and v1 the speed differences at its start and end. After the window the
-  speed v1 goes on to the clip's end, and T is less by that part, so the sum stays exact.
+  curve also blends the speed. Then the correction done is as below, with W the length of the
+  window, T the correction, and v0 and v1 the speed differences at its start and end. After the
+  window the speed v1 goes on to the clip's end, and T is less by that part, so the sum stays exact.
 
 ```text
 done = T × (3u² − 2u³) + W × v0 × (u − 2u² + u³) + W × v1 × (u³ − u²)
 ```
+
+A start or end clip that travels more than 10 units, to a wanted place more than 10 units away, is
+first turned as a whole. Its travel then points at the wanted place from the first frame, and only
+the difference in length is left to correct. Example: `NPC_TurnToWalkRight90` travels 35.9 right and
+10.6 back, 37.5 in all. A person who faces west and leaves to the north ends 2.4 east and 35 north
+of the start, not 10.6 east.
+
+The same formula blends the turn rate. There v0 is the actor's turn rate minus the clip's rate in
+its first 1/30 s, and v1 is 0 minus the clip's rate in its last 1/30 s. An end rate below 1° a
+second counts as 0. A furniture entry has 0 for both. The correction starts at once and the clip's
+own turn about two frames later, so an actor can turn up to 3° the wrong way first.
+
+Example: three turns of a woman, Hulda, with the clips of the female project:
+
+| Clip | The clip's own turn | v0 | v1 | What is seen |
+| --- | --- | --- | --- | --- |
+| `NPC_TurnToWalkRight90` | even, 0 to 1.23 s | −73°/s | −73°/s | a smooth start and a smooth end |
+| `NPC_TurnLeft90` | even, 0 to 1.53 s | +59°/s | 0 | a smooth start, and a stop at 60°/s |
+| `NPC_TurnRight90` | even, 0.17 to 1.63 s | 0 | 0 | an even 63 to 68°/s |
+
+The speed blend has a limit, which does not count for the turn. An actor whose speed differs from
+the clip's by more than 20% of the clip's speed counts as moving at the clip's speed, in its own
+direction. A speed of 0.1 or less counts as the clip's own. The same holds for the wanted speed at
+the end, where less than 0.1 counts as 0.
 
 The wanted place and heading:
 
 | Animation | Wanted place | Wanted heading |
 | --- | --- | --- |
 | [Start animation](static-pathing-patrols.md#start-moving-animation) | the path point that lies the clip's travel further along the path | the path's direction there |
-| Turn after a walk | the clip's own end when it is inside the goal's radius, else the goal | the goal facing |
+| Turn after a walk | the clip's own end when it is inside the goal's radius, else the edge of the radius on the way in; the goal itself when the walk must end exactly there | the goal facing |
 | Turn on the spot | the clip's own end when it is inside the goal's radius, else where the actor stands | the wanted facing |
 | [Furniture entry](../world/furniture.md#the-entry-point) | the seat | the seated heading |
 
@@ -172,7 +233,8 @@ The vanilla turns in place of people travel 0, so their place does not change.
 | --- | --- |
 | A new path, also from a package, a fight, or a sit request | A request that waits is dropped, the correction stops, and the clip set is let go. The new path chooses again |
 | A stop, or the actor leaves the highest AI process level | The same, without a new choice |
-| A short pause of the walk | The animation goes on |
+| A short pause of the walk while the animation waits or plays | The animation goes on |
+| A short pause between the choice and the clip's start | The choice is dropped, and the normal turn follows |
 
 A clip that already plays goes on in the graph with its own motion until the graph leaves it. The
 actor keeps the heading it has reached.
