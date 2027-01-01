@@ -22,7 +22,7 @@ struct GuardCrimeListTests {
 
     @Test func theNewestCrimeIsInFrontUntilTheArrest() throws {
         let world = FakeCrimeSessionWorld()
-        let coordinator = try CrimeAlarmTests.coordinator(world, witnesses: [])
+        let coordinator = try CrimeAlarmTests.coordinator(world, witnesses: [Self.guardKey])
         let runtime = try #require(coordinator.reporter?.runtime)
         #expect(runtime.newestCrime(of: Self.guardKey) == nil)
         Self.raise(.theft, coordinator)
@@ -35,7 +35,7 @@ struct GuardCrimeListTests {
     /// The fifth answer takes the crime but adds nothing, also for a guard that answered.
     @Test func theCountIsOfAnswers() throws {
         let world = FakeCrimeSessionWorld()
-        let coordinator = try CrimeAlarmTests.coordinator(world, witnesses: [])
+        let coordinator = try CrimeAlarmTests.coordinator(world, witnesses: [Self.guardKey])
         for kind in [CrimeKind.theft, .theft, .theft, .trespass, .theft] {
             Self.raise(kind, coordinator)
         }

@@ -9,16 +9,40 @@ import OpenSkyGameData
 import simd
 
 extension CrimeCoordinator {
-    /// A seen crime's alarm. `direct` get it without the hearing tests.
+    /// A seen crime's alarm. Those of `direct` that detect the criminal and mind the crime get
+    /// it at any distance. So does the victim.
     func raiseAlarm(
         _ event: CrimeEvent, faction: ReferenceKey, gold: Int32, direct: [ReferenceKey]
     ) {
         let id = alarm.add(event, faction: faction, gold: gold, at: playSeconds)
         noteReported(id, victim: event.victim)
-        for key in direct where key != event.perpetrator && key != .player && !world.isDead(key) {
+        let detecting = Set(reporter?.witnesses.witnesses(of: event.perpetrator) ?? [])
+        for key in direct where key != event.perpetrator && key != .player && !world.isDead(key)
+            && (isVictim(key, of: event)
+                || detecting.contains(key) && (owns(key, id) || minds(key, event, faction)))
+        {
             AlarmSteps(owner: self).join(key, crime: id)
         }
         AlarmSteps(owner: self).broadcast(id)
+    }
+
+    /// A caller of a trespass alarm is a witness like any other.
+    private func isVictim(_ key: ReferenceKey, of event: CrimeEvent) -> Bool {
+        event.victim == key && event.kind != .trespass
+    }
+
+    /// The victim of a theft gets the alarm at once.
+    private func owns(_ key: ReferenceKey, _ crime: Int) -> Bool {
+        alarm.crimes[crime].map { AlarmSteps(owner: self).mayTakeBack(key, $0) } == true
+    }
+
+    /// Whether `key` cares about `faction`, and its own crime faction charges the crime.
+    private func minds(
+        _ key: ReferenceKey, _ event: CrimeEvent, _ faction: ReferenceKey
+    ) -> Bool {
+        guard let own = world.socialProfile(of: key)?.crimeFaction, !doesIgnore(event.kind, own)
+        else { return false }
+        return own == faction || owners.sharedCrimeFactions(of: own).contains(faction)
     }
 
     /// One tick of `seconds` real time for every Alarm package.
@@ -73,6 +97,7 @@ extension CrimeCoordinator {
         assaultedActors.remove(victim)
         struckWithoutKiller.remove(victim)
         assaultBlows[victim] = nil
+        countedAssaults.remove(victim)
         murders[victim] = nil
         pendingReports.removeAll { $0.victim == victim }
         actorFirstStrikes = actorFirstStrikes.filter { $0.target != victim }
@@ -97,7 +122,6 @@ extension CrimeCoordinator {
             let world = owner.world
             owner.alarm.dropUnheldCrimes()
             guard !owner.alarm.witnesses.isEmpty || !owner.alarm.fighters.isEmpty else { return }
-        countedAssaults.remove(victim)
             let feet = Dictionary(
                 world.livingActors().map { ($0.key, $0.feet) },
                 uniquingKeysWith: { first, _ in first }
