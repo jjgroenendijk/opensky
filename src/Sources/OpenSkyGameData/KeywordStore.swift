@@ -121,6 +121,29 @@ nonisolated public struct KeywordStore: Sendable {
         return list.contains(keyword)
     }
 
+    /// The script `HasKeyword` on a base form: its own list, and for a magic item also the
+    /// lists of its effects. A form without a list has no keyword.
+    public func formHasKeyword(_ keyword: ResolvedFormID, on form: ResolvedFormID) -> Bool {
+        guard let keyword = self.keyword(keyword)?.id else { return false }
+        return ([form] + magicEffects(of: form)).contains { part in
+            keywords(on: part)?.contains(keyword) == true
+        }
+    }
+
+    private func magicEffects(of form: ResolvedFormID) -> [ResolvedFormID] {
+        guard
+            case let .record(indexed) = index.lookup(form),
+            ["SPEL", "SCRL", "ENCH", "ALCH", "INGR"].contains(indexed.record.type),
+            let fields = attempt({ try indexed.record.fields() }) else { return [] }
+        return fields.compactMap { field in
+            guard
+                field.type == "EFID",
+                let effect = attempt({ try InventoryItemFields.optionalFormID(field) })
+            else { return nil }
+            return resolvedID(effect, fromPlugin: indexed.sourcePlugin)
+        }
+    }
+
     /// The resolved keywords of `form`'s winning record; nil for a form that is not
     /// indexed or whose fields do not decode.
     private func keywords(on form: ResolvedFormID) -> Set<ResolvedFormID>? {
