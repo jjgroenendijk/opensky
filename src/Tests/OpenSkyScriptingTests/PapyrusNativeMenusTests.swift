@@ -164,7 +164,8 @@ struct PapyrusNativeMenusTests {
         #expect(registry.invoke(Self.game("PrecacheCharGen")) == .returned(.none))
         #expect(registry.invoke(Self.game("PrecacheCharGenClear")) == .returned(.none))
         #expect(menus.calls == [
-            "race(false)", "race(true)", "travel(false)", "cart(true)", "cart(false)"
+            "race(false)", "race(true)", "travel(false)", "cart(true)", "cart(false)",
+            "precache(true)", "precache(false)"
         ])
     }
 
@@ -254,7 +255,7 @@ struct PapyrusNativeMenusTests {
         #expect(actor("GetRace") == .returned(.none))
     }
 
-    @Test func setRaceWithNoneAsksForTheOriginalRace() throws {
+    @Test func setRaceWithNoneChangesNothing() throws {
         let fixture = try PapyrusNativeReferenceFixture.make()
         let menus = FakeMenuBridge()
         menus.races[fixture.key] = FormID(0x100)
@@ -263,7 +264,7 @@ struct PapyrusNativeMenusTests {
             "Actor", "SetRace", receiver: fixture.receiver, arguments: [.none]
         ))
         #expect(result == .returned(.none))
-        #expect(menus.races[fixture.key] == nil)
+        #expect(menus.races[fixture.key] == FormID(0x100))
     }
 
     @Test func voiceTypeAndGiftFilterReadTheBase() throws {

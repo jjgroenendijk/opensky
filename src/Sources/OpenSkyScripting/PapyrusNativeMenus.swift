@@ -203,7 +203,7 @@ extension PapyrusNativeFunctions.MenusNatives {
             else { return .returned(.none) }
             return .returned(.object(handle))
         }
-        // "Change actors race and reload his art." None restores the original race.
+        // No race changes nothing (docs/skyrim/magic/archetypes.md#summons-races-and-feeding).
         withReference("Actor", "SetRace", into: &registry) { call, world, menus, key in
             let race = objectArgument(call, at: 0).flatMap(world.referenceKey(for:))
                 .flatMap { (key: ReferenceKey) -> FormID? in
@@ -212,7 +212,9 @@ extension PapyrusNativeFunctions.MenusNatives {
                         of: ResolvedFormID(plugin: plugin, objectID: objectID)
                     )
                 }
-            menus.setRace(of: key, to: race)
+            if let race {
+                menus.setRace(of: key, to: race)
+            }
             return .returned(.none)
         }
     }
