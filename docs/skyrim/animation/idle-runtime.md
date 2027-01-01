@@ -64,8 +64,14 @@ and by the actor's own path.
 - A tree whose top idle has no `DNAM` is never found. The `DNAM` of an idle below the top is never
   read. Below the top, only the conditions decide.
 - Two top idles with the same `DNAM` and the same action: the last loaded one replaces the first.
-- A top idle without an action counts only with the `DATA` flag 0x01, and only for
-  [`PlayIdle`](#papyrus-playidle) and the lists of markers and packages.
+  [`PlayIdle`](#papyrus-playidle) and the lists of markers and packages then refuse the first one
+  and every idle below it. In the game data this happens once: the `DraugrSummonedStartRoot` of
+  `Dragonborn.esm` replaces the one of `Dawnguard.esm`.
+- A top idle without an action counts only with the `DATA` flag 0x01, and only for `PlayIdle` and
+  the lists of markers and packages. All such idles with one `DNAM` are kept side by side, and none
+  replaces another. `0_Master.hkx` has 341 of them, such as `IdleCartPrisonerCIdle`.
+- `PlayIdle` and the lists go up from the idle to its top idle. That top idle itself must be one of
+  those kept for the actor's path. The same path text is not enough.
 - An actor without a tree for the action finds nothing. Bears, trolls, and giants have none under
   `ActionActivate`.
 

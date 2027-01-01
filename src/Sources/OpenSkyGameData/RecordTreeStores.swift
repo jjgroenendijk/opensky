@@ -105,8 +105,10 @@ nonisolated public struct IdleStore: Sendable {
 
     /// The behavior file a pick finds the idle's tree by, lowercased: the `DNAM` of its top
     /// idle. Nil for a tree no pick finds (docs/skyrim/animation/idle-runtime.md#trees).
+    /// A script's ID has its plugin in lowercase, so the record gives the stored spelling.
     public func treeFile(of idle: ResolvedFormID) -> String? {
-        treeFiles[Self.top(of: idle, in: forest, actions: actions)]
+        guard let stored = idles.record(idle)?.id else { return nil }
+        return treeFiles[Self.top(of: stored, in: forest, actions: actions)]
     }
 
     /// The idle with the behavior file of its top idle. Its own file never counts.
@@ -134,14 +136,15 @@ nonisolated public struct IdleStore: Sendable {
         return top
     }
 
-    /// One tree per behavior file and action: the last loaded one. A tree without an action
-    /// counts only with the "parent" flag.
+    /// One tree per behavior file and action: the last loaded one. Trees without an action
+    /// stand side by side, and each counts only with the "parent" flag.
     private static func storedTrees(
         _ idles: TypedRecordStore<IdleAnimation>, forest: RecordForest<ResolvedFormID>,
         actions: Set<ResolvedFormID>
     ) -> [ResolvedFormID: String] {
         struct Place: Hashable {
-            let action: ResolvedFormID?
+            /// The action, or the top idle itself when it has none.
+            let root: ResolvedFormID
             let file: String
         }
         var trees: [Place: ResolvedFormID] = [:]
@@ -151,7 +154,7 @@ nonisolated public struct IdleStore: Sendable {
                 let file = idle.record.fileName?.lowercased(), !file.isEmpty,
                 parent.map(actions.contains) ?? (idle.record.properties?.isParent == true)
             else { continue }
-            trees[Place(action: parent, file: file)] = idle.id
+            trees[Place(root: parent ?? idle.id, file: file)] = idle.id
         }
         return Dictionary(uniqueKeysWithValues: trees.map { ($0.value, $0.key.file) })
     }
