@@ -38,7 +38,11 @@ extension PapyrusWorldStateBridge.ReferenceReads {
             ?? entry.placedActor?.details.linkedReferences ?? []
     }
 
+    /// The player has no placement here, so its base is named: the `Player` record.
     public func baseObject(of key: ReferenceKey) -> FormID? {
+        guard key != bridge.playerKey else {
+            return PapyrusWorldStateBridge.ActorValueCalls.playerBase
+        }
         guard
             let references = bridge.ports.references,
             let entry = references.referenceEntry(key: key)
