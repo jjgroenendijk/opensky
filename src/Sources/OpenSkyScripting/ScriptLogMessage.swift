@@ -35,6 +35,8 @@ nonisolated enum ScriptLogMessage {
     private static let headLimit = 1001
     /// The text of an error about an object is cut here.
     static let objectErrorLimit = 79
+    /// The text of an object is cut here.
+    static let objectTextLimit = 259
 
     /// The severity, the text, and the call stack, innermost first.
     static func text(_ severity: ScriptLogSeverity, _ text: String, stack: [String]) -> String {

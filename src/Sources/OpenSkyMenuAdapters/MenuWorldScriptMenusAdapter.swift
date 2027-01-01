@@ -55,6 +55,14 @@ extension MenuWorldScriptMenusAdapter {
         game.raceMenu.open(limited: limited)
     }
 
+    public func setRaceMenuPrecached(_ isOn: Bool) {
+        if isOn {
+            skillsRace.precacheRaceMenu()
+        } else {
+            state.isRaceMenuPrecached = false
+        }
+    }
+
     public func fastTravel(to marker: ReferenceKey) -> Bool {
         guard game.mapMenu.select(key: marker) else { return false }
         game.mapMenu.travelToSelected(byScript: true)

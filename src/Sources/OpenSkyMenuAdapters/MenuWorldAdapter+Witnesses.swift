@@ -66,6 +66,10 @@ extension MenuWorldAdapter {
         newGame.quitApplication()
     }
 
+    public func setRaceMenuPrecached(_ isOn: Bool) {
+        scriptMenus.setRaceMenuPrecached(isOn)
+    }
+
     public func showRaceMenu(limited: Bool) {
         scriptMenus.showRaceMenu(limited: limited)
     }

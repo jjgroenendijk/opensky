@@ -93,7 +93,23 @@ public struct PapyrusNativeRegistry: PapyrusNativeDispatch {
             Self.logger.info("\(message, privacy: .public)")
             return .failed(.unimplemented(call.qualifiedName))
         }
+        if
+            Self.needsObject(call), let receiver = call.receiver,
+            (context.world as? PapyrusWorldStateBridge)?.itemScripts.hasNoObject(receiver) == true
+        {
+            return .failed(.noNativeObject(
+                function: call.qualifiedName, detail: "an inventory item has no reference"
+            ))
+        }
         return function.body(call, context)
+    }
+
+    /// Every `ObjectReference` function but the registrations, which belong to the script.
+    private static func needsObject(_ call: PapyrusNativeCall) -> Bool {
+        let name = call.functionName.lowercased()
+        return call.scriptName.lowercased() == "objectreference"
+            && !name.hasPrefix("registerfor") && !name.hasPrefix("unregisterfor")
+            && !name.hasSuffix("inventoryeventfilter") && !name.hasSuffix("inventoryeventfilters")
     }
 
     public func contains(scriptName: String, functionName: String) -> Bool {

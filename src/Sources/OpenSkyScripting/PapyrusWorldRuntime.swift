@@ -120,6 +120,7 @@ public final class PapyrusWorldRuntime {
     var lineEndFragments: [PapyrusInstanceKey: String] = [:]
     /// The quest that owns each scene or topic whose fragment ran, for `GetOwningQuest`.
     public var fragmentQuests: [ReferenceKey: ReferenceKey] = [:]
+    var objectTexts = PapyrusObjectTextSources()
     /// Stage fragments enqueued this session, for the Scripts readout.
     public var questFragmentsQueued = 0
     /// Newest fragment enqueued, worded like a `recentEvents` entry. Nil until
@@ -291,7 +292,9 @@ public final class PapyrusWorldRuntime {
             tracker.noteResume(of: call, outcome: outcome)
         }
         runtime.isLocked = { tracker.isLocked($0, for: $1) }
-        runtime.formText = { [weak self] in self?.scriptEvents.formText(of: $0) }
+        runtime.formText = { [weak self] handle in
+            self.map { ObjectText(world: $0).text(of: handle) }
+        }
         scheduler.queuedEvents = { [weak self] in self?.scriptEvents.queuedEvents(on: $0) ?? 0 }
         runtime.isSameObject = { [weak self] in
             self?.activationRuns.isSameObject($0, $1) ?? false

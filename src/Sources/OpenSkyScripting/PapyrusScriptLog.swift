@@ -18,6 +18,14 @@ final class PapyrusScriptLog {
         book?.options.loadsLines ?? false
     }
 
+    /// A message with no stack lines.
+    func write(_ severity: ScriptLogSeverity, _ text: String) {
+        let line = "\(severity.rawValue): \(text)"
+        lines.append(line)
+        Self.logger.info("\(line, privacy: .public)")
+        book?.write(line)
+    }
+
     /// `stack` runs only when the message goes to a file.
     func write(_ severity: ScriptLogSeverity, _ text: String, stack: () -> [String]) {
         let line = "\(severity.rawValue): \(text)"

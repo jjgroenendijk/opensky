@@ -1,6 +1,5 @@
 // The race menu, map marker, fast travel, HUD cart mode, identity, and MoveTo natives.
-// The menus answer through `PapyrusMenuBridge`, which the app sets. Signatures follow
-// the Creation Kit wiki pages for `Game`, `ObjectReference`, `Actor`, `ActorBase`, and `Form`.
+// The menus answer through `PapyrusMenuBridge`, which the app sets.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -22,6 +21,12 @@ extension PapyrusNativeFunctions.MenusNatives {
         game("ShowLimitedRaceMenu", into: &registry) { _, menus in
             menus.showRaceMenu(limited: true)
             return .returned(.none)
+        }
+        for (name, isOn) in [("PrecacheCharGen", true), ("PrecacheCharGenClear", false)] {
+            game(name, into: &registry) { _, menus in
+                menus.setRaceMenuPrecached(isOn)
+                return .returned(.none)
+            }
         }
         game("EnableFastTravel", into: &registry) { call, menus in
             menus.setFastTravelEnabled(boolean(call, at: 0, default: true))

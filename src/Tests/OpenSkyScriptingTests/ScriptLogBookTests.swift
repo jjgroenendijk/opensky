@@ -37,6 +37,13 @@ private final class MemoryLogFiles: ScriptLogFiles {
 
 @MainActor
 struct ScriptLogBookTests {
+    private static let opening = [
+        "Papyrus log opened (PC)",
+        "Update budget: 1.200000ms (Extra tasklet budget: 1.200000ms, "
+            + "Load screen budget: 2000.000000ms)",
+        "Memory page: 128 (min) 512 (max) 153600 (max total)"
+    ]
+
     private let files = MemoryLogFiles()
 
     private func book(isLogging: Bool = true, isTracing: Bool = true) -> ScriptLogBook {
@@ -91,7 +98,7 @@ struct ScriptLogBookTests {
         noTracing.trace("text")
         #expect(files.files.isEmpty)
         noTracing.write("error: text")
-        #expect(files.lines(.main) == ["Papyrus log opened (PC)", "error: text"])
+        #expect(files.lines(.main) == Self.opening + ["error: text"])
     }
 
     @Test func aLoadOpensTheSavedLogsAgain() {
@@ -111,7 +118,7 @@ struct ScriptLogBookTests {
         book.start()
         book.closeUserLogs()
         book.finish()
-        #expect(files.lines(.main) == ["Papyrus log opened (PC)", "Log closed"])
+        #expect(files.lines(.main) == Self.opening + ["Log closed"])
         #expect(files.isFinished)
         self.book(isLogging: false).start()
         #expect(files.files.count == 1)
@@ -123,6 +130,15 @@ struct ScriptLogBookTests {
             name: "Skyrim.ini", file: INIFile(data: Data(text.utf8))
         )]))
         #expect(options == ScriptLogOptions(isLogging: true, isTracing: false))
+    }
+
+    @Test func theFirstLinesNameTheBudgetsOfTheINI() {
+        let text = "[Papyrus]\nfPostLoadUpdateTimeMS=500.0\nfUpdateBudgetMS=2.4\n"
+        let limits = ScriptLogLimits(ini: INISettings(sources: [INISettingsSource(
+            name: "Skyrim.ini", file: INIFile(data: Data(text.utf8))
+        )]))
+        #expect(limits.lines.first == "Update budget: 2.400000ms (Extra tasklet budget: "
+            + "1.200000ms, Load screen budget: 500.000000ms)")
     }
 
     @Test func aScriptErrorWritesItsStack() throws {
@@ -153,8 +169,7 @@ struct ScriptLogBookTests {
         _ = runtime.invoke("Run", on: handle)
         let file = try #require(runtime.sources["tracer"]?.file)
         let caller = "\n\t[Tracer <>].Tracer.Run() - \"\(file)\" Line ?"
-        #expect(files.lines(.main) == [
-            "Papyrus log opened (PC)",
+        #expect(files.lines(.main) == Self.opening + [
             "warning: look\nstack:\n\t<unknown self>.Debug.TraceStack() - \"<native>\" Line ?"
                 + caller,
             "error: Trace error severity is out of range: 4294967295\nstack:"

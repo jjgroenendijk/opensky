@@ -37,6 +37,10 @@ final class FakeMenuBridge: PapyrusMenuBridge {
         calls.append("race(\(limited))")
     }
 
+    func setRaceMenuPrecached(_ isOn: Bool) {
+        calls.append("precache(\(isOn))")
+    }
+
     func fastTravel(to marker: ReferenceKey) -> Bool {
         true
     }
@@ -157,6 +161,8 @@ struct PapyrusNativeMenusTests {
         #expect(registry.invoke(enable) == .returned(.none))
         #expect(registry.invoke(Self.game("SetHudCartMode")) == .returned(.none))
         #expect(registry.invoke(Self.game("SetHudCartMode", [.boolean(false)])) == .returned(.none))
+        #expect(registry.invoke(Self.game("PrecacheCharGen")) == .returned(.none))
+        #expect(registry.invoke(Self.game("PrecacheCharGenClear")) == .returned(.none))
         #expect(menus.calls == [
             "race(false)", "race(true)", "travel(false)", "cart(true)", "cart(false)"
         ])
