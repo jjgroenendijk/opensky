@@ -64,13 +64,13 @@ nonisolated public struct SWFEditText: Equatable, Sendable {
     public static let tagCode: UInt16 = 37
 
     public let characterId: UInt16
-    public let bounds: SWFRect
-    public let flags: SWFEditTextFlags
-    public let fontID: UInt16?
-    public let fontClass: String?
+    public internal(set) var bounds: SWFRect
+    public internal(set) var flags: SWFEditTextFlags
+    public internal(set) var fontID: UInt16?
+    public internal(set) var fontClass: String?
     /// Font height in twips; present when a font id or font class is set.
-    public let fontHeight: UInt16?
-    public let color: SWFColor?
+    public internal(set) var fontHeight: UInt16?
+    public internal(set) var color: SWFColor?
     public let maxLength: UInt16?
     public let layout: SWFEditTextLayout?
     public let variableName: String
@@ -79,15 +79,14 @@ nonisolated public struct SWFEditText: Equatable, Sendable {
     public let initialText: String?
     /// Shared by the copies of this field that keep its text.
     let htmlParse: SWFHTMLParse
+    /// How a script fits the text into the box; a movie's own field does not.
+    public var placing = SWFTextPlacing()
 
     /// The same field with another box, for a field a script resized.
     public func withBounds(_ box: SWFRect) -> SWFEditText {
-        SWFEditText(
-            characterId: characterId, bounds: box, flags: flags, fontID: fontID,
-            fontClass: fontClass, fontHeight: fontHeight, color: color, maxLength: maxLength,
-            layout: layout, variableName: variableName, initialText: initialText,
-            htmlParse: htmlParse
-        )
+        var field = self
+        field.bounds = box
+        return field
     }
 
     /// Plain-text view of `initialText`: the text of its HTML when the field is HTML,

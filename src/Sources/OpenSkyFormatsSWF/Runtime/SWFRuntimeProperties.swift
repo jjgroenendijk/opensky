@@ -24,8 +24,10 @@ nonisolated extension SWFMovieRuntime {
         of node: SWFDisplayObject
     ) -> AS2Value? {
         switch property {
-        case .positionX: .number(Double(node.translation.x / Self.twipsPerPixel))
-        case .positionY: .number(Double(node.translation.y / Self.twipsPerPixel))
+        case .positionX:
+            .number(Double((textCorner(of: node) ?? node.translation).x / Self.twipsPerPixel))
+        case .positionY:
+            .number(Double((textCorner(of: node) ?? node.translation).y / Self.twipsPerPixel))
         case .scaleX: .number(Double(node.basisScale.x * 100))
         case .scaleY: .number(Double(node.basisScale.y * 100))
         case .width: .number(Double(parentBounds(of: node).width / Self.twipsPerPixel))
@@ -76,6 +78,18 @@ nonisolated extension SWFMovieRuntime {
         DisplayProperties(owner: self).setDisplayProperty(property, of: node, to: value)
     }
 
+    /// From the node's origin to the corner `_x` and `_y` place: the box of a text field
+    /// need not start at its origin.
+    private func cornerInset(of node: SWFDisplayObject) -> SIMD2<Int32> {
+        guard node.isTextField else { return .zero }
+        node.textCorner.isStale = true
+        guard let corner = textCorner(of: node) else { return .zero }
+        return SIMD2(
+            Int32(clamping: Int64((corner.x - node.translation.x).rounded())),
+            Int32(clamping: Int64((corner.y - node.translation.y).rounded()))
+        )
+    }
+
     /// `_width = n` on a clip rescales its matrix so the transformed box is `n` pixels
     /// wide. On a text field it sets the unscaled box, as CLIK's `Constraints` expects:
     /// it converts a size to local units for every element but a `TextField`.
@@ -84,6 +98,7 @@ nonisolated extension SWFMovieRuntime {
         if let field = textField(of: node) {
             guard target.isFinite, target >= 0 else { return }
             node.textBounds = Self.resized(field.bounds, to: target, horizontal: horizontal)
+            node.textCorner.isStale = true
             return
         }
         let box = parentBounds(of: node)
@@ -271,12 +286,16 @@ extension SWFMovieRuntime {
             let number = runtime.coercion.toNumber(value)
             switch property {
             case .positionX:
-                node.moveTo(twipsX: SWFMovieRuntime.twips(number), twipsY: nil)
+                let inset = owner.cornerInset(of: node).x
+                node.moveTo(twipsX: SWFMovieRuntime.twips(number) &- inset, twipsY: nil)
             case .positionY:
-                node.moveTo(twipsX: nil, twipsY: SWFMovieRuntime.twips(number))
+                let inset = owner.cornerInset(of: node).y
+                node.moveTo(twipsX: nil, twipsY: SWFMovieRuntime.twips(number) &- inset)
             case .scaleX:
+                node.textCorner.isStale = true
                 node.setBasisScale(Float(number) / 100, horizontal: true)
             case .scaleY:
+                node.textCorner.isStale = true
                 node.setBasisScale(Float(number) / 100, horizontal: false)
             case .alpha:
                 node.alpha = SWFMovieRuntime.finite(Float(number) / 100)
