@@ -4,6 +4,7 @@
 import Foundation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyGameData
 
 nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
     /// The `[Display]` INI thresholds, in degrees from straight up.
@@ -17,10 +18,7 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
                 try MaterialObject(record: record)
             }
         owner.caches.directionalMaterials.index = index
-        let records = owner.recordIndex.loadOrderRecords(of: "DOBJ") { record, _ in
-            try DefaultObjects(record: record)
-        }
-        let defaults = Self.lodMaterialDefaults(records)
+        let defaults = owner.recordIndex.loadOrderIndexBuildingIfNeeded().loadOrder.defaultObjects()
         var surface = ModelSurfaceOverride(diffuseTexture: nil, normalTexture: nil, tint: nil)
         surface.shapeProjections = Self.lodMaterialShapes(defaults).compactMap { shape in
             shape.material.flatMap { index[$0.rawValue]?.properties }.map {
@@ -30,19 +28,6 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
             }
         }
         return surface
-    }
-
-    /// The `SLDM`, `SLHD`, `ALDM`, and `ALHD` default objects, the last plugin's winning.
-    static func lodMaterialDefaults(_ records: [UInt32: DefaultObjects]) -> [String: FormID] {
-        var objects: [String: FormID] = [:]
-        for record in records.values {
-            for tag in ["SLDM", "SLHD", "ALDM", "ALHD"] {
-                if let object = record.entry(tag: tag)?.object, !object.isNull {
-                    objects[tag] = object
-                }
-            }
-        }
-        return objects
     }
 
     /// Each LOD shape name with its material and threshold. Without both ash materials the

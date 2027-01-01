@@ -35,12 +35,8 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
 
     /// The references to the `LMHP` default object.
     nonisolated func localMapHidePlanes(refs: [PlacedReference]) -> [LocalMapHidePlane] {
-        let records = owner.recordIndex.loadOrderRecords(of: "DOBJ") { record, _ in
-            try DefaultObjects(record: record)
-        }
-        let plane = records.values.compactMap { $0.entry(tag: "LMHP")?.object }
-            .first { !$0.isNull }
-        guard let plane else { return [] }
+        let objects = owner.recordIndex.loadOrderIndexBuildingIfNeeded().loadOrder.defaultObjects()
+        guard let plane = objects["LMHP"] else { return [] }
         return refs.filter { $0.base == plane }
             .map { LocalMapHidePlane(placement: $0.placement, scale: $0.scale) }
     }

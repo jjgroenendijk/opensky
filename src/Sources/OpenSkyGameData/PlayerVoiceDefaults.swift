@@ -15,14 +15,9 @@ nonisolated public struct PlayerVoiceDefaults: Equatable, Sendable {
     }
 
     init(loadOrder: LoadOrderPlugins) {
-        var skipped = SkippedRecords()
-        let records = loadOrder.indexRecords(of: "DOBJ", skipped: &skipped) { record, _ in
-            try DefaultObjects(record: record)
-        }
-        for objects in records.values {
-            male = objects.entry(tag: "PVMA")?.object ?? male
-            female = objects.entry(tag: "PVFA")?.object ?? female
-        }
+        let objects = loadOrder.defaultObjects()
+        male = objects["PVMA"]
+        female = objects["PVFA"]
     }
 
     public func voiceType(isFemale: Bool) -> FormID? {

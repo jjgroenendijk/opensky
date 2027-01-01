@@ -58,13 +58,9 @@ nonisolated public struct PresentationRecordStore: Sendable {
     private static func defaultStyle(
         in styles: TypedRecordStore<CombatStyle>
     ) -> ResolvedRecord<CombatStyle>? {
-        let objects = TypedRecordStore(
-            index: styles.index, types: ["DOBJ"],
-            decode: { try DefaultObjects(record: $0.record) }, editorID: \.editorID
-        )
-        return objects.records.reversed().lazy.compactMap {
-            styles.resolve($0.record.entry(tag: "CSTY")?.object, fromPlugin: $0.sourcePlugin)
-        }.first
+        DefaultObjectStore(index: styles.index).entry(tag: "CSTY").flatMap {
+            styles.resolve($0.rawObject, fromPlugin: $0.sourcePlugin)
+        }
     }
 
     /// The model path a loading screen shows, or nil when its STAT is missing.

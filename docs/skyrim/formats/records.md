@@ -102,6 +102,11 @@ Overrides work per entry, not per record. All masters share one record,
 `Skyrim.esm:000031`. Later `DNAM` arrays hold zero padding plus only the entries they add
 or change. Replacing the whole record would lose the `Skyrim.esm` defaults.
 
+- When one record has a tag twice, the last entry wins. An unknown tag is skipped.
+- After all plugins are read, an object that does not exist, or that has the wrong record type for
+  its tag, becomes null. The object of the earlier plugin does not come back. The one exception is a
+  `SOUN` record where another type is expected: the game takes its sound descriptor.
+
 | plugin | DNAM bytes / slots | tags used |
 | --- | --- | --- |
 | Skyrim.esm | 2424 / 303 | 303 |
