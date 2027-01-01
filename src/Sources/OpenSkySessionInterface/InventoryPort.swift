@@ -310,6 +310,10 @@ public protocol InventoryTeammateTradesPort {
     func actorReset(_ actor: ReferenceKey)
     /// Dresses the actors that waited for the next refresh of their model.
     func dressWaitingActors() -> [InventoryCommand]
+    /// While a save loads, an NPC that wears nothing in it stays that way
+    /// (docs/skyrim/items/inventory-equipment.md#when-the-routine-runs).
+    func saveLoadBegan()
+    func saveLoadEnded()
     /// Dresses each actor of `keys` that wears nothing.
     func dressBareActors(_ keys: [ReferenceKey])
 }

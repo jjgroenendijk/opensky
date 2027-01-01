@@ -24,6 +24,9 @@ public protocol ScriptWorld: AnyObject {
     var playerLocation: ResolvedFormID?? { get }
     /// The location of each loaded actor's cell but the player's, nil in the wilderness.
     func actorLocations() -> [ReferenceKey: ResolvedFormID?]
+    /// The location of a cell, loaded or not, `.some(nil)` in the wilderness. Nil for a cell
+    /// the game data does not know.
+    func location(ofCell cell: CellSceneLocation, worldspace: String?) -> ResolvedFormID??
 }
 
 @MainActor
@@ -39,8 +42,9 @@ public final class ScriptCoordinator {
     weak let world: (any ScriptWorld)?
     /// The player's location at the last frame. The outer nil means no frame has read it.
     private var lastPlayerLocation: ResolvedFormID??
-    /// The same for each actor that was loaded then.
-    private var lastActorLocations: [ReferenceKey: ResolvedFormID?] = [:]
+    private let actorLocationWatch = ActorLocationWatch()
+    /// The player's placements the quest queue has seen. The first one of a new game counts.
+    private var seenPlacements = 0
 
     /// Without game data there is no VM, and every call does nothing.
     public convenience init(world: any ScriptWorld) {
@@ -122,6 +126,15 @@ public final class ScriptCoordinator {
         Self.logger.info("[INFO] quest scripts instantiated: \(started, privacy: .public)")
     }
 
+    /// Starts the scripts of every persistent reference. The session start calls it before
+    /// the start-game pass, and a load does it again.
+    public func attachPersistentReferences() {
+        let attached = bridge?.questScripts.attachPersistentReferences() ?? 0
+        Self.logger.info(
+            "[INFO] persistent reference scripts instantiated: \(attached, privacy: .public)"
+        )
+    }
+
     /// The frame's drain point. The first call is the first frame: from then on,
     /// scripts load off the main actor, and work that waits for one runs here.
     public func drainLoads() {
@@ -183,6 +196,7 @@ public final class ScriptCoordinator {
         calls: PapyrusCallSnapshot = .empty
     ) {
         runtime?.lifecycle.resetSession()
+        attachPersistentReferences()
         bridge?.attachRunningQuestScripts()
         runtime?.lifecycle.restore(instanceStates: instances)
         runtime?.lifecycle.restore(timerStates: timers)
@@ -190,7 +204,7 @@ public final class ScriptCoordinator {
         runtime?.scriptEvents.queuePlayerLoadGame()
         bridge?.skipJournals()
         lastPlayerLocation = nil
-        lastActorLocations = [:]
+        actorLocationWatch.reset(bridge: bridge)
     }
 
     /// The first frame only records the location: the player started there and did not move.
@@ -200,16 +214,15 @@ public final class ScriptCoordinator {
     }
 
     private func queueActorLocationChanges() {
-        guard let runtime, let locations = world?.actorLocations() else { return }
-        let moved = locations.filter { actor, location in
-            lastActorLocations[actor].map { $0 != location } ?? false
-        }
-        for (actor, location) in moved.sorted(by: { $0.key < $1.key }) {
+        guard let runtime, let world else { return }
+        for change in actorLocationWatch.changes(in: world, bridge: bridge) {
+            if runtime.instanceKeys(on: change.actor).isEmpty {
+                _ = runtime.attachOnUse?(change.actor)
+            }
             runtime.scriptEvents.queueLocationChange(
-                actor: actor, from: lastActorLocations[actor].flatMap(\.self), to: location
+                actor: change.actor, from: change.old, to: change.new
             )
         }
-        lastActorLocations = locations
     }
 
     private func queuePlayerLocationChange() {

@@ -539,6 +539,9 @@ extension PapyrusWorldStateBridge {
         public var referenceJournalCursor: UInt64?
         /// Load doors whose `Close` animation still runs, each with who used it.
         var closingLoadDoors: [(door: ReferenceKey, activator: ReferenceKey?)] = []
+        /// Loaded actors that `MoveTo` sent to a place in the same outdoor worldspace. Their
+        /// `OnLocationChange` comes twice.
+        var teleportedActors: Set<ReferenceKey> = []
         public var statsJournalCursor: UInt64?
         /// The journal entries `Game.IncrementStat` wrote, which send no event.
         var silentStatWrites: Set<UInt64> = []

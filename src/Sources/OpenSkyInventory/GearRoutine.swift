@@ -211,11 +211,13 @@ extension InventoryCoordinator.GearRoutine {
         return equipment.equipped(on: actor) != worn
     }
 
-    /// Dresses each living actor of `keys` that wears nothing, as its 3D is built fresh.
+    /// Dresses each living actor of `keys` that wears nothing, as its 3D is built fresh. An
+    /// actor that is bare in the save keeps that while the save loads.
     func dressBare(_ keys: [ReferenceKey]) {
         guard let equipment = coordinator.equipment else { return }
         for key in keys where key != .player && !coordinator.world.isDead(key) {
             guard
+                !coordinator.bareInLoadingSave.contains(key),
                 let holder = coordinator.scriptItems.scriptHolder(key),
                 case .actor = holder.owner,
                 equipment.inventory.hasRuntimeInventory(holder),

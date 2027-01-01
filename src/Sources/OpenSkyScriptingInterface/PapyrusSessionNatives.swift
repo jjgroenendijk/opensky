@@ -42,6 +42,8 @@ public struct PapyrusSessionNatives {
     public var skyMode: (() -> Int32)?
     /// The VMAD scripts of an item's base record, for `OnEquipped` and `OnRead`.
     public var itemScripts: ((ReferenceKey) -> [AttachedScript])?
+    /// The load order's persistent references with scripts, loaded or not.
+    public var persistentReferences: (() -> [RuntimeReferenceEntry])?
     /// The shared roller's script changes; nil in a session without leveled lists.
     public var leveledEdits: (() -> LeveledScriptEdits?)?
 

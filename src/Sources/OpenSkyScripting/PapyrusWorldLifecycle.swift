@@ -165,17 +165,16 @@ extension PapyrusWorldRuntime.Lifecycle {
         entry.scripts
     }
 
-    /// A persistent reference keeps its scripts while its cell is unloaded, so they
-    /// attach on first use and stay. A later cell attach keeps them and fires no
-    /// second `OnInit`. Returns the instances created.
+    /// A persistent reference keeps its scripts while its cell is unloaded. A later cell
+    /// attach keeps them and fires no second `OnInit`. Returns the instances created.
     @discardableResult
     func attachUnloaded(
-        _ entry: RuntimeReferenceEntry,
+        _ entries: [RuntimeReferenceEntry],
         formIDResolver: FormIDResolver
     ) -> Int {
-        let names = attachedScripts(of: entry).filter { !$0.isRemoved }.map(\.name)
-        guard !names.isEmpty, !scriptsLoading(names) else { return 0 }
-        let plan = collectAttachPlan(references: RuntimeReferenceIndex(entries: [entry]))
+        let names = Set(entries.flatMap(attachedScripts(of:)).filter { !$0.isRemoved }.map(\.name))
+        guard !names.isEmpty, !scriptsLoading(names.sorted()) else { return 0 }
+        let plan = collectAttachPlan(references: RuntimeReferenceIndex(entries: entries))
         var created: Set<PapyrusInstanceKey> = []
         for item in plan {
             world.persistentKeys.insert(item.key)

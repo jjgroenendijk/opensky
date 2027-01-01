@@ -47,6 +47,7 @@ public protocol MenuWorldActorResetHost: AnyObject, SendableMetatype {
     var dialogueMenu: any DialogueMenuPort { get }
     var idleWorld: any IdleWorldPort { get }
     var packages: any PackagePort { get }
+    var ragdoll: any RagdollPort { get }
 }
 
 /// Part of `MenuWorldAdapter`, over its own narrow host.
@@ -210,7 +211,8 @@ struct NewGameSessionReset {
         actors.dialogueMenu.dropHeldConversation()
         actors.packages.sessionReplaced()
         game.messages.closeAll()
-        teleports.endPlayerDeath()
+        // A new game brings a dead player back, as a load does.
+        actors.ragdoll.resetForLoad()
         game.messages.reloadHelpRecords()
         race.grantSpells()
         game.storyWorld.rerunSessionStart()
