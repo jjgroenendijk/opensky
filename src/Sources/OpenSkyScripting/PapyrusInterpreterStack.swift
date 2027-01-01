@@ -49,14 +49,15 @@ extension PapyrusRuntime.Interpreter {
                 .flatMap { runtime.instance(for: $0)?.rootScriptName }
             let source = runtime.sources[PapyrusRuntime.key(owner)]
             let place = frame.compiled.place
-            let line = runtime.scriptLog.showsLines
+            let isSaved = frame.compiled.isFromSave
+            let line = runtime.scriptLog.showsLines && !isSaved
                 ? source?.debugInfo?.line(
                     of: max(0, frame.instructionIndex - 1), in: place, object: owner
                 ) : nil
             return ScriptLogMessage.stackLine(
                 object: frame.instanceHandle.map { objectText($0, typed: owner) },
                 script: script ?? owner, function: place.name,
-                file: source?.file ?? "", line: line
+                file: isSaved ? ScriptLogMessage.savedFile : source?.file ?? "", line: line
             )
         }
     }

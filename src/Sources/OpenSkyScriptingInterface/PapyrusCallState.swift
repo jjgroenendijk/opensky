@@ -3,6 +3,7 @@
 // docs/opensky/scripting/papyrus-world.md#script-state-in-a-save.
 
 public import OpenSkyFormatsESM
+public import OpenSkyFormatsPEX
 
 /// A value of a saved call. An object is named by what it stands for in the world.
 nonisolated public enum PapyrusSavedValue: Equatable, Sendable {
@@ -41,6 +42,18 @@ nonisolated public enum PapyrusSavedReturn: Equatable, Sendable {
     case assign(String?)
 }
 
+/// The function of a saved frame. The save keeps the code, because the installed script can
+/// be another one at the load.
+nonisolated public struct PapyrusSavedFunction: Equatable, Sendable {
+    public var place: PexFunctionPlace
+    public var code: PexFunction
+
+    public init(place: PexFunctionPlace, code: PexFunction) {
+        self.place = place
+        self.code = code
+    }
+}
+
 /// One function of the call stack.
 nonisolated public struct PapyrusFrameState: Equatable, Sendable {
     /// The script that declares the function, and the function's place in it.
@@ -53,6 +66,8 @@ nonisolated public struct PapyrusFrameState: Equatable, Sendable {
     public var completion: PapyrusSavedReturn
     public var instructionIndex: Int
     public var slots: [PapyrusSavedValue]
+    /// Nil in an older save, whose frames name the function by its ordinal alone.
+    public var function: PapyrusSavedFunction?
 
     public init(
         script: String, functionOrdinal: Int, instructionCount: Int,
@@ -87,6 +102,8 @@ nonisolated public enum PapyrusSavedWake: Equatable, Sendable {
 }
 
 nonisolated public struct PapyrusCallState: Equatable, Sendable {
+    /// Names the chain of calls in the script log; 0 in an older save.
+    public var number: UInt64 = 0
     /// The instance whose event started the call.
     public var owner: PapyrusInstanceKey?
     /// A used-up slice holds its instance; a latent call does not.
@@ -147,6 +164,17 @@ nonisolated public struct PapyrusSavedScript: Equatable, Sendable {
     }
 }
 
+/// The declared types of one script's own variables, to find the ones that changed.
+nonisolated public struct PapyrusSavedScriptTypes: Equatable, Sendable {
+    public var script: String
+    public var variables: [PexTypedName]
+
+    public init(script: String, variables: [PexTypedName]) {
+        self.script = script
+        self.variables = variables
+    }
+}
+
 /// A quest fragment that was queued and had not started.
 nonisolated public struct PapyrusSavedFragmentEvent: Equatable, Sendable {
     public var target: PapyrusInstanceKey
@@ -190,11 +218,14 @@ nonisolated public struct PapyrusCallSnapshot: Equatable, Sendable {
     public var registrations: [PapyrusSavedRegistration] = []
     /// The names of the open user logs, in order.
     public var openUserLogs: [String] = []
+    /// One entry per script of a live instance, in name order.
+    public var scriptTypes: [PapyrusSavedScriptTypes] = []
 
     public static let empty = Self()
 
     public init() {}
 
+    /// The types alone say nothing, because they only describe the variables.
     public var isEmpty: Bool {
         calls.isEmpty && scripts.isEmpty && fragmentEvents.isEmpty && questScripts.isEmpty
             && registrations.isEmpty && openUserLogs.isEmpty

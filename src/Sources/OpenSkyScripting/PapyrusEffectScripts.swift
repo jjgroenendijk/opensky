@@ -1,5 +1,5 @@
 // Which script instances serve which running magic effects. Pure bookkeeping for the
-// `ActiveMagicEffect` scripts (<https://ck.uesp.net/wiki/ActiveMagicEffect_Script>).
+// `ActiveMagicEffect` scripts.
 // See docs/opensky/scripting/papyrus-magic-effects.md.
 
 import Foundation
@@ -54,8 +54,25 @@ nonisolated public struct PapyrusEffectScripts: Equatable, Sendable {
 
     mutating func begin(_ run: PapyrusActiveEffectRun) {
         runs[run.id] = run
-        serials[run.id] = nextSerial
-        nextSerial &+= 1
+        reserveSerial(for: run.id)
+    }
+
+    /// The serial of `id`, made now when it has none. A load asks before the effect is back.
+    @discardableResult
+    mutating func reserveSerial(for id: PapyrusActiveEffectID) -> UInt64 {
+        if let serial = serials[id] {
+            return serial
+        }
+        defer { nextSerial &+= 1 }
+        serials[id] = nextSerial
+        return nextSerial
+    }
+
+    /// Forgets a serial whose effect did not come back.
+    mutating func releaseSerial(of id: PapyrusActiveEffectID) {
+        if runs[id] == nil {
+            serials[id] = nil
+        }
     }
 
     /// Records that `instance` serves the run `id`. False when the run already ended.

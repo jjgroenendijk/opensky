@@ -1,7 +1,6 @@
 // Typed Papyrus instruction model for Skyrim's PEX 3.x bytecode.
 //
-// Layout: UESP "Skyrim Mod:Compiled Script File Format", Instruction and
-// Opcodes. The parser preserves an unknown raw byte instead of rejecting the
+// The parser preserves an unknown raw byte instead of rejecting the
 // whole script; the interpreter decides whether executing it is a fault.
 
 import Foundation
@@ -229,4 +228,9 @@ nonisolated public struct PexInstruction: Equatable, Sendable {
     public let opcode: PexOpcode
     /// Fixed operands followed by the call count value and call arguments.
     public let operands: [PexValue]
+
+    public init(opcode: PexOpcode, operands: [PexValue]) {
+        self.opcode = opcode
+        self.operands = operands
+    }
 }

@@ -3,6 +3,7 @@
 
 import Foundation
 import OpenSkyFormatsESM
+@testable import OpenSkyFormatsPEX
 @testable import OpenSkyFormatsTesting
 @testable import OpenSkySave
 import OpenSkySaveFixtures
@@ -60,6 +61,23 @@ struct OpenSkySaveCallTests {
         return call
     }
 
+    /// One operand of every kind.
+    private static var savedFunction: PapyrusSavedFunction {
+        PapyrusSavedFunction(
+            place: PexFunctionPlace(state: "Busy", name: "OnLoad", kind: .method),
+            code: PexFunction(
+                returnTypeName: "None", flags: [],
+                parameters: [PexTypedName(name: "count", typeName: "Int")],
+                localVariables: [PexTypedName(name: "::temp0", typeName: "Float")],
+                instructions: [
+                    PexInstruction(opcode: .assign, operands: [.identifier("a"), .string("text")]),
+                    PexInstruction(opcode: .assign, operands: [.float(1.5), .integer(-3)]),
+                    PexInstruction(opcode: .assign, operands: [.boolean(true), .null])
+                ]
+            )
+        )
+    }
+
     private static var snapshot: PapyrusCallSnapshot {
         var snapshot = PapyrusCallSnapshot()
         snapshot.arrays = [
@@ -111,6 +129,15 @@ struct OpenSkySaveCallTests {
             ))
         ]
         snapshot.openUserLogs = ["Alpha", "beta 2"]
+        snapshot.calls[0].number = 42
+        snapshot.calls[0].frames[0].function = savedFunction
+        snapshot.calls[1].frames[1].function = savedFunction
+        snapshot.scriptTypes = [
+            .init(script: "Empty", variables: []),
+            .init(
+                script: "WaiterScript", variables: [PexTypedName(name: "list", typeName: "Int[]")]
+            )
+        ]
         var ownerless = PapyrusCallState(wake: .lost, resume: .root, frames: [])
         ownerless.returnType = "None"
         snapshot.calls.append(ownerless)
@@ -132,6 +159,20 @@ struct OpenSkySaveCallTests {
     @Test func callsSurviveARoundTrip() throws {
         let decoded = try OpenSkySaveDecoder.decode(encode(Self.snapshot))
         #expect(decoded.calls == Self.snapshot)
+    }
+
+    @Test func brokenFunctionsThrow() {
+        for (tag, payload) in [
+            ("PFNC", [UInt8](repeating: 0xFF, count: 8)), ("PTYP", [1, 0, 0]),
+            // One function with no names and kind 9.
+            ("PFNC", [1, 0, 0, 0] + [UInt8](repeating: 0, count: 8) + [9] + [
+                UInt8
+            ](repeating: 0, count: 32))
+        ] {
+            #expect(throws: OpenSkySaveError.self) {
+                try OpenSkySaveDecoder.decode(fileWithCallPayload(Data(payload), tag: tag))
+            }
+        }
     }
 
     @Test func encodingIsDeterministic() {

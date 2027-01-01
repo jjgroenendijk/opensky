@@ -34,9 +34,14 @@ extension PapyrusWorldRuntime.Lifecycle {
     /// missing instances are created from the script library on demand — and
     /// the `OnInit`-fired set is repopulated from `hasFiredOnInit`.
     public func restore(instanceStates: [PapyrusInstanceState]) {
-        for state in instanceStates {
-            restoreInstance(state)
+        var missing: [(number: Int, script: String)] = []
+        for (index, state) in instanceStates.enumerated() where !restoreInstance(state) {
+            if world.scriptAvailability(named: state.key.scriptName) == .missing {
+                missing.append((index + 1, world.savedTypes.name(of: state.key.scriptName)))
+            }
         }
+        world.savedInstanceCount = instanceStates.count
+        world.saveLog.instancesNotMade(missing)
     }
 
     /// Pending update-timer slots of every instance but those of magic effects, sorted
@@ -68,23 +73,25 @@ extension PapyrusWorldRuntime.Lifecycle {
         }
     }
 
-    private func restoreInstance(_ state: PapyrusInstanceState) {
+    /// False when the script does not load.
+    private func restoreInstance(_ state: PapyrusInstanceState) -> Bool {
         guard
             let handle = existingOrCreatedHandle(for: state.key),
             let instance = world.runtime.instance(for: handle)
         else {
             world.skips.note(.unknownSaveScript)
-            return
+            return false
         }
         instance.activeState = state.activeState
-        for variable in state.variables where !instance.restore(variable) {
-            world.skips.note(.unknownSaveVariable)
+        for variable in state.variables {
+            world.restore(variable, in: instance)
         }
         if state.hasFiredOnInit {
             world.firedOnInit.insert(state.key)
         } else {
             world.firedOnInit.remove(state.key)
         }
+        return true
     }
 
     private func existingOrCreatedHandle(

@@ -132,6 +132,8 @@ nonisolated public enum OpenSkySaveDecoder: Sendable {
              OpenSkySaveFormat.ChunkTag.papyrusFragments,
              OpenSkySaveFormat.ChunkTag.papyrusQuestScripts,
              OpenSkySaveFormat.ChunkTag.papyrusRegistrations,
+             OpenSkySaveFormat.ChunkTag.papyrusFunctions,
+             OpenSkySaveFormat.ChunkTag.papyrusTypes,
              OpenSkySaveFormat.ChunkTag.papyrusUserLogs:
             try OpenSkySaveCallDecoder.decode(tag: tag, payload: payload, into: &body.calls)
         default:

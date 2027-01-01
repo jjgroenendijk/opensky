@@ -13,6 +13,8 @@ nonisolated private enum CallTag {
     static let reference: UInt8 = 6
     static let alias: UInt8 = 7
     static let array: UInt8 = 8
+    /// A script instance of a magic effect, whose number on the actor follows.
+    static let effectInstance: UInt8 = 9
 
     static let returnRoot: UInt8 = 0
     static let returnDiscard: UInt8 = 1
@@ -29,6 +31,11 @@ nonisolated private enum CallTag {
 
     static let hasOwner: UInt8 = 1 << 0
     static let holdsInstance: UInt8 = 1 << 1
+    static let isEffectOwner: UInt8 = 1 << 2
+
+    static let frameWithoutInstance: UInt8 = 0
+    static let frameInstance: UInt8 = 1
+    static let frameEffectInstance: UInt8 = 2
 }
 
 nonisolated enum OpenSkySaveCallWriter {
@@ -37,6 +44,7 @@ nonisolated enum OpenSkySaveCallWriter {
         if !(snapshot.calls.isEmpty && snapshot.arrays.isEmpty) {
             writeCalls(snapshot, into: &writer)
         }
+        OpenSkySaveFunctionCodec.write(snapshot, into: &writer)
         OpenSkySaveQuestScriptWriter.write(snapshot, into: &writer)
         OpenSkySaveRegistrationCodec.write(snapshot.registrations, into: &writer)
         guard !snapshot.openUserLogs.isEmpty else { return }
@@ -89,6 +97,7 @@ nonisolated enum OpenSkySaveCallWriter {
     private static func writeCall(_ call: PapyrusCallState, into writer: inout BinaryWriter) {
         let flags = (call.owner == nil ? 0 : CallTag.hasOwner)
             | (call.holdsInstance ? CallTag.holdsInstance : 0)
+            | (call.owner?.effectRun == nil ? 0 : CallTag.isEffectOwner)
         writer.writeUInt8(flags)
         if let owner = call.owner {
             writeInstance(owner, into: &writer)
@@ -103,9 +112,13 @@ nonisolated enum OpenSkySaveCallWriter {
             writer.writeString(frame.script)
             writer.writeUInt32(UInt32(clamping: frame.functionOrdinal))
             writer.writeUInt32(UInt32(clamping: frame.instructionCount))
-            writer.writeUInt8(frame.instance == nil ? 0 : 1)
             if let instance = frame.instance {
+                writer.writeUInt8(
+                    instance.effectRun == nil ? CallTag.frameInstance : CallTag.frameEffectInstance
+                )
                 writeInstance(instance, into: &writer)
+            } else {
+                writer.writeUInt8(CallTag.frameWithoutInstance)
             }
             writeReturn(frame.completion, into: &writer)
             writer.writeUInt32(UInt32(clamping: frame.instructionIndex))
@@ -116,6 +129,9 @@ nonisolated enum OpenSkySaveCallWriter {
     private static func writeInstance(_ key: PapyrusInstanceKey, into writer: inout BinaryWriter) {
         writer.writeKey(key.reference)
         writer.writeString(key.scriptName)
+        if let effect = key.effectRun {
+            writer.writeUInt64(effect)
+        }
     }
 
     private static func writeReturn(_ target: PapyrusSavedReturn, into writer: inout BinaryWriter) {
@@ -183,7 +199,9 @@ nonisolated enum OpenSkySaveCallWriter {
         case let .string(text):
             writer.writeScriptValue(.string(text))
         case let .instance(key):
-            writer.writeUInt8(CallTag.scriptInstance)
+            writer.writeUInt8(
+                key.effectRun == nil ? CallTag.scriptInstance : CallTag.effectInstance
+            )
             writeInstance(key, into: &writer)
         case let .reference(key):
             writer.writeUInt8(CallTag.reference)
@@ -200,7 +218,7 @@ nonisolated enum OpenSkySaveCallWriter {
 }
 
 nonisolated enum OpenSkySaveCallDecoder {
-    /// These chunks fill one snapshot, in any order, but `PFRG` follows `PCAL`.
+    /// These chunks fill one snapshot, in any order, but `PFRG` and `PFNC` follow `PCAL`.
     static func decode(
         tag: String, payload: Data, into snapshot: inout PapyrusCallSnapshot
     ) throws {
@@ -213,6 +231,10 @@ nonisolated enum OpenSkySaveCallDecoder {
             snapshot.questScripts = try OpenSkySaveQuestScriptDecoder.decodeScripts(payload)
         case OpenSkySaveFormat.ChunkTag.papyrusRegistrations:
             snapshot.registrations = try OpenSkySaveRegistrationCodec.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.papyrusFunctions:
+            try OpenSkySaveFunctionCodec.decodeFunctions(payload, into: &snapshot)
+        case OpenSkySaveFormat.ChunkTag.papyrusTypes:
+            snapshot.scriptTypes = try OpenSkySaveFunctionCodec.decodeTypes(payload)
         case OpenSkySaveFormat.ChunkTag.papyrusUserLogs:
             snapshot.openUserLogs = try decodeUserLogs(payload)
         default:
@@ -299,7 +321,9 @@ nonisolated enum OpenSkySaveCallDecoder {
 
     private static func decodeCall(_ reader: inout SaveReader) throws -> PapyrusCallState {
         let flags = try reader.uint8("PCAL call flags")
-        let owner = flags & CallTag.hasOwner == 0 ? nil : try decodeInstance(&reader)
+        let owner = flags & CallTag.hasOwner == 0 ? nil : try decodeInstance(
+            &reader, isEffect: flags & CallTag.isEffectOwner != 0
+        )
         let nativeScript = try reader.string("PCAL native script")
         let nativeFunction = try reader.string("PCAL native function")
         let returnType = try reader.string("PCAL return type")
@@ -325,7 +349,7 @@ nonisolated enum OpenSkySaveCallDecoder {
         let script = try reader.string("PCAL frame script")
         let ordinal = try reader.uint32("PCAL function ordinal")
         let instructionCount = try reader.uint32("PCAL instruction count")
-        let instance = try reader.bool("PCAL frame instance flag") ? decodeInstance(&reader) : nil
+        let instance = try decodeFrameInstance(&reader)
         var frame = try PapyrusFrameState(
             script: script, functionOrdinal: Int(ordinal), instructionCount: Int(instructionCount),
             instance: instance, completion: decodeReturn(&reader)
@@ -335,10 +359,26 @@ nonisolated enum OpenSkySaveCallDecoder {
         return frame
     }
 
-    private static func decodeInstance(_ reader: inout SaveReader) throws -> PapyrusInstanceKey {
+    private static func decodeFrameInstance(
+        _ reader: inout SaveReader
+    ) throws -> PapyrusInstanceKey? {
+        let tag = try reader.uint8("PCAL frame instance flag")
+        switch tag {
+        case CallTag.frameWithoutInstance: return nil
+        case CallTag.frameInstance: return try decodeInstance(&reader)
+        case CallTag.frameEffectInstance: return try decodeInstance(&reader, isEffect: true)
+        default: throw OpenSkySaveError.invalidValue(context: "PCAL frame instance flag \(tag)")
+        }
+    }
+
+    private static func decodeInstance(
+        _ reader: inout SaveReader, isEffect: Bool = false
+    ) throws -> PapyrusInstanceKey {
         let reference = try OpenSkySaveEntryDecoder.decodeKey(&reader)
+        let script = try reader.string("PCAL instance script")
         return try PapyrusInstanceKey(
-            reference: reference, scriptName: reader.string("PCAL instance script")
+            reference: reference, scriptName: script,
+            effectRun: isEffect ? reader.uint64("PCAL instance effect") : nil
         )
     }
 
@@ -411,6 +451,8 @@ nonisolated enum OpenSkySaveCallDecoder {
             return try .string(reader.string("PCAL string value"))
         case CallTag.scriptInstance:
             return try .instance(decodeInstance(&reader))
+        case CallTag.effectInstance:
+            return try .instance(decodeInstance(&reader, isEffect: true))
         case CallTag.reference:
             return try .reference(OpenSkySaveEntryDecoder.decodeKey(&reader))
         case CallTag.alias:

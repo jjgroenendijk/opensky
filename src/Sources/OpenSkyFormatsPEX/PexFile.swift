@@ -35,7 +35,7 @@ nonisolated public enum PexFunctionKind: UInt8, Sendable {
 }
 
 /// How the debug information of a script names a function.
-nonisolated public struct PexFunctionPlace: Sendable {
+nonisolated public struct PexFunctionPlace: Equatable, Sendable {
     public var state: String
     public var name: String
     public var kind: PexFunctionKind

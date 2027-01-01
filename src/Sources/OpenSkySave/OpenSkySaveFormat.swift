@@ -47,6 +47,10 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let papyrusRegistrations = "PREG"
         /// The names of the open user logs.
         static let papyrusUserLogs = "PLOG"
+        /// The code of the functions that the frames of `PCAL` run.
+        static let papyrusFunctions = "PFNC"
+        /// The declared types of script variables.
+        static let papyrusTypes = "PTYP"
         /// Runtime inventories: stacks and equipped set per deviating owner. Kept out of
         /// `RDLT` (an entry whose only component is inventory is omitted there), so older
         /// builds still load the save. The decoder merges both back into one delta.

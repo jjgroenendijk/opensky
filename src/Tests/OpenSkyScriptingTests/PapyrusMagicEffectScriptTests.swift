@@ -29,6 +29,11 @@ struct PapyrusMagicEffectScriptTests {
     private let registry: PapyrusNativeRegistry
 
     init() throws {
+        try self.init(startBody: PapyrusWorldFixture.probeBody(note: "oneffectstart"))
+    }
+
+    /// `startBody` is the `OnEffectStart` of the effect's script.
+    init(startBody: PexFunction) throws {
         let lever = try PapyrusWorldFixture.referenceEntry(
             objectID: PapyrusNativeReferenceFixture.leverID,
             scripts: [VMADFixture.Script("Lever", properties: [])]
@@ -37,9 +42,11 @@ struct PapyrusMagicEffectScriptTests {
             objects: [
                 PapyrusWorldFixture.eventScript(Self.effectScript, events: [
                     ("OnInit", PapyrusWorldFixture.probeBody(note: "oninit")),
-                    ("OnEffectStart", PapyrusWorldFixture.probeBody(note: "oneffectstart")),
+                    ("OnEffectStart", startBody),
                     ("OnEffectFinish", PapyrusWorldFixture.probeBody(note: "oneffectfinish"))
-                ]),
+                ], variables: [PexVariable(
+                    name: "me", typeName: "ActiveMagicEffect", userFlags: 0, initialValue: .null
+                )]),
                 PapyrusWorldFixture.eventScript("Lever", events: [
                     ("OnMagicEffectApply", PapyrusWorldFixture.probeBody(note: "lever.apply"))
                 ])
@@ -52,7 +59,7 @@ struct PapyrusMagicEffectScriptTests {
         registry = PapyrusWorldFixture.registry(for: session)
     }
 
-    private static func store() throws -> MagicEffectStore {
+    static func store() throws -> MagicEffectStore {
         let vmad = VMADFixture.payload(scripts: [VMADFixture.Script(effectScript, properties: [])])
         let record = ESMFixture.record(
             "MGEF",

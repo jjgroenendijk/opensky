@@ -213,6 +213,8 @@ public final class ScriptCoordinator {
         runtime?.lifecycle.resetSession()
         attachPersistentReferences()
         bridge?.attachRunningQuestScripts()
+        bridge?.itemScripts.startAll()
+        runtime?.compareTypes(with: calls.scriptTypes)
         runtime?.lifecycle.restore(instanceStates: instances)
         runtime?.lifecycle.restore(timerStates: timers)
         runtime?.lifecycle.restore(calls: calls)

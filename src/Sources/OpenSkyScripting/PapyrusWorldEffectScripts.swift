@@ -1,7 +1,6 @@
 // `ActiveMagicEffect` scripts: a magic effect's VMAD scripts run while the effect runs
 // on an actor. `OnEffectStart` follows `OnInit`; `OnEffectFinish` is the last event
-// before the instance retires (<https://ck.uesp.net/wiki/OnEffectStart_-_ActiveMagicEffect>,
-// <https://ck.uesp.net/wiki/OnEffectFinish_-_ActiveMagicEffect>).
+// before the instance retires.
 // See docs/opensky/scripting/papyrus-magic-effects.md.
 
 import Foundation
@@ -20,7 +19,9 @@ extension PapyrusWorldRuntime.ActiveEffects {
         announces: Bool = true
     ) {
         let live = scripts.filter { !$0.isRemoved }
-        guard !live.isEmpty else { return }
+        guard !live.isEmpty || world.heldEffectScripts.unbound.values.contains(run.id) else {
+            return
+        }
         world.effectScripts.begin(run)
         attachEffectScripts(
             run,
@@ -67,6 +68,10 @@ extension PapyrusWorldRuntime.ActiveEffects {
             )
             if !announces {
                 world.firedOnInit.insert(key)
+            }
+            if world.heldEffectScripts.unbound.removeValue(forKey: key) != nil {
+                let item = PapyrusAttachItem(key: key, script: script, isPersistent: false)
+                world.lifecycle.bind(plan: [item], created: [key], formIDResolver: formIDResolver)
             }
             guard world.instancesByKey[key] != nil || makeEffectInstance(
                 key,
