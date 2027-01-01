@@ -10,6 +10,8 @@ nonisolated public final class FakeInventoryItemConditionsPort: InventoryItemCon
     public var conditionEquipmentResult: ActorEquipmentFacts?
     public var heldLightCalls: [ReferenceKey] = []
     public var heldLightResult: FormID?
+    public var conditionIsEquippedCalls: [(item: FormID, key: ReferenceKey)] = []
+    public var conditionIsEquippedResult: Bool?
     public var conditionKeywordCountsCalls: [ReferenceKey] = []
     public var conditionKeywordCountsResult: [FormID: Int32]?
 
@@ -25,6 +27,11 @@ nonisolated extension FakeInventoryItemConditionsPort {
     public func heldLight(of key: ReferenceKey) -> FormID? {
         heldLightCalls.append(key)
         return heldLightResult
+    }
+
+    public func conditionIsEquipped(_ item: FormID, on key: ReferenceKey) -> Bool? {
+        conditionIsEquippedCalls.append((item: item, key: key))
+        return conditionIsEquippedResult
     }
 
     public func conditionKeywordCounts(of key: ReferenceKey) -> [FormID: Int32]? {

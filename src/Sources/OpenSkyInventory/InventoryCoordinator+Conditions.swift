@@ -59,14 +59,28 @@ extension InventoryCoordinator.ItemConditions {
         return equipment.equipped(on: holder).first { items.definition($0)?.family == .light }
     }
 
+    /// `GetEquipped`: whether `key` wears `item`, loaded or not. A weapon only in the left
+    /// hand does not count. Nil without a holder.
+    public func conditionIsEquipped(_ item: FormID, on key: ReferenceKey) -> Bool? {
+        let scripts = coordinator.scriptItems
+        guard
+            let equipment = coordinator.equipment, let holder = scripts.storedHolder(key)
+        else { return nil }
+        guard !scripts.isBeforeBody(holder), equipment.isEquipped(item, on: holder) else {
+            return false
+        }
+        let left = equipment.leftHand(on: holder)
+        return left?.item != item || left?.paired == true
+    }
+
     /// How many items of each KWDA keyword the holder carries. Nil without a holder.
     public func conditionKeywordCounts(of key: ReferenceKey) -> [FormID: Int32]? {
         guard
             let runtime = coordinator.runtime,
-            let holder = coordinator.scriptItems.scriptHolder(key) else { return nil }
+            let holder = coordinator.scriptItems.storedHolder(key) else { return nil }
         let items = runtime.inventory.baselines.items
         var counts: [FormID: Int32] = [:]
-        for stack in runtime.inventory.inventory(of: holder).stacks {
+        for stack in coordinator.scriptItems.heldStacks(of: holder) {
             for keyword in items.definition(stack.item)?.keywords ?? [] {
                 counts[keyword, default: 0] += stack.count
             }

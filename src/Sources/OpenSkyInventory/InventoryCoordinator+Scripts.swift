@@ -16,7 +16,7 @@ extension InventoryCoordinator.ScriptItems {
     /// `ObjectReference.AddItem`. False without a holder or for a bad count.
     public func scriptAddItem(_ item: FormID, count: Int32, to key: ReferenceKey) -> Bool {
         guard
-            let runtime = coordinator.runtime, let holder = scriptHolder(key),
+            let runtime = coordinator.runtime, let holder = storedHolder(key),
             count > 0 else { return false }
         do {
             try runtime.inventory.add(
@@ -32,7 +32,7 @@ extension InventoryCoordinator.ScriptItems {
 
     /// Dresses the NPC `key` after `AddItem` gave it something.
     public func scriptDressAfterAdd(on key: ReferenceKey) -> InventoryResult<Bool> {
-        guard let holder = scriptHolder(key), coordinator.gearRoutine.itemAdded(to: holder)
+        guard let holder = storedHolder(key), coordinator.gearRoutine.itemAdded(to: holder)
         else { return InventoryResult(false) }
         return InventoryResult(true, commands: [.equipmentChanged(holder)])
     }
@@ -44,11 +44,11 @@ extension InventoryCoordinator.ScriptItems {
     ) -> InventoryResult<Bool> {
         guard
             let runtime = coordinator.runtime,
-            let holder = scriptHolder(key) else { return InventoryResult(false) }
-        let taken = min(count, runtime.inventory.count(of: item, in: holder))
+            let holder = storedHolder(key) else { return InventoryResult(false) }
+        let taken = min(count, heldCount(of: item, in: holder))
         guard taken > 0 else { return InventoryResult(true) }
         let worn = runtime.inventory.inventory(of: holder).equipped
-        let destination = other.flatMap(scriptHolder)
+        let destination = other.flatMap(storedHolder)
         guard move(item, count: taken, from: holder, to: destination) else {
             return InventoryResult(false)
         }
@@ -66,7 +66,7 @@ extension InventoryCoordinator.ScriptItems {
         _ item: FormID, count: Int32, from key: ReferenceKey
     ) -> InventoryResult<ReferenceKey?> {
         guard
-            let runtime = coordinator.runtime, let holder = droppingHolder(key),
+            let runtime = coordinator.runtime, let holder = storedHolder(key),
             runtime.inventory.baselines.items.definition(item) != nil,
             let placement = key == .player
             ? coordinator.world.dropPlacement(of: item)
@@ -100,8 +100,8 @@ extension InventoryCoordinator.ScriptItems {
     ) -> InventoryResult<Bool> {
         guard
             let runtime = coordinator.runtime,
-            let holder = scriptHolder(key) else { return InventoryResult(false) }
-        let destination = other.flatMap(scriptHolder)
+            let holder = storedHolder(key) else { return InventoryResult(false) }
+        let destination = other.flatMap(storedHolder)
         let owners = ItemMoveOwners.emptied(
             owner: keepOwnership ? runtime.ownerOfContents(of: holder) : nil
         )
@@ -165,8 +165,8 @@ extension InventoryCoordinator.ScriptItems {
 
     /// `ObjectReference.GetItemCount`. Nil without a holder.
     public func scriptItemCount(_ item: FormID, in key: ReferenceKey) -> Int32? {
-        guard let runtime = coordinator.runtime, let holder = scriptHolder(key) else { return nil }
-        return runtime.inventory.count(of: item, in: holder)
+        guard coordinator.runtime != nil, let holder = storedHolder(key) else { return nil }
+        return heldCount(of: item, in: holder)
     }
 
     /// `Actor.EquipItem`. An actor that does not hold the item is given one first.
@@ -329,9 +329,9 @@ extension InventoryCoordinator.ScriptItems {
         return InventoryResult(true, commands: [.equipmentChanged(holder)])
     }
 
-    /// The plugin inventory of a resident holder, for a diff against its first write.
+    /// The plugin inventory of a holder, for a diff against its first write.
     public func scriptBaselineInventory(of key: ReferenceKey) -> ReferenceInventoryState? {
-        guard let runtime = coordinator.runtime, let holder = scriptHolder(key) else { return nil }
+        guard let runtime = coordinator.runtime, let holder = storedHolder(key) else { return nil }
         return runtime.inventory.baseline(of: holder)
     }
 
@@ -362,8 +362,9 @@ extension InventoryCoordinator.ScriptItems {
         return Self.holder(of: entry, in: references.cellLocation(of: entry.key))
     }
 
-    /// `scriptHolder`, or the same for a placed reference whose cell is not loaded.
-    private func droppingHolder(_ key: ReferenceKey) -> InventoryHolder? {
+    /// `scriptHolder`, or the same for a placed reference whose cell is not loaded: items are
+    /// data, so they need no 3D.
+    func storedHolder(_ key: ReferenceKey) -> InventoryHolder? {
         if let resident = scriptHolder(key) {
             return resident
         }
