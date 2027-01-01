@@ -13,7 +13,7 @@ import simd
 public final class PerceptionRuntime {
     /// Step the pass advances on, matching the combat loop's and the
     /// actor-value runtime's so one frame drives all three the same way. 1/60 s.
-    public static let fixedStepSeconds: Float = 1.0 / 60
+    nonisolated public static let fixedStepSeconds: Float = 1.0 / 60
 
     /// Most whole steps one `advance(by:)` runs, so a multi-second stall cannot
     /// spend a minute of watching in a single frame.

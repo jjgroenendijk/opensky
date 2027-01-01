@@ -12,6 +12,7 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
+import OpenSkyProgressionInterface
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionAdapters
@@ -108,5 +109,17 @@ struct RuntimeStateDeferredSeamsTests {
         _ = context[resolution: MotionConditionResolution.self]
         _ = context[resolution: PlaceConditionResolution.self]
         #expect(context.data.keywords == nil)
+    }
+
+    @Test func perksVoicesAndOwnersAreReadPerActor() {
+        let actor = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
+        let perk = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
+        host.fakePerks.ownershipResult = [perk]
+        host.fakeDialogueWorld.voiceTypeResult = FormID(0x40)
+        let context = context()
+        #expect(context.perks.facts.fact(of: actor) == [perk])
+        #expect(context.dialogue.voiceType(of: actor) == FormID(0x40))
+        #expect(context.dialogue.talking(to: actor).voiceType(of: actor) == FormID(0x40))
+        #expect(context.factions.facts.fact(of: actor) == nil)
     }
 }

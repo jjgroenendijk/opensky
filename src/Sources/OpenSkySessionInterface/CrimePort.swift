@@ -30,7 +30,7 @@ public protocol CrimePort: CrimeArrestSession {
     func hasReportedAttack(on victim: ReferenceKey, by attacker: ReferenceKey) -> Bool
     /// A script reset `victim`: the crimes against it and its anger go. Bounties stay.
     func forgetCrimes(against victim: ReferenceKey)
-    func conditionResolution(owning references: [ReferenceKey]) -> CrimeConditionResolution
+    func conditionResolution() -> CrimeConditionResolution
     func crimeActor(_ key: ReferenceKey) -> CrimeActor
     func crimeOwner(of key: ReferenceKey) -> ReferenceOwner?
     /// Whether the cell `key` stands in is a public area or has an owner.

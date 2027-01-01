@@ -43,6 +43,20 @@ nonisolated public struct CellLocationResolver: Sendable {
             ?? store.worldspaceLocations[worldspace]
     }
 
+    /// The location at a point outdoors where no cell is loaded: the location that lists the
+    /// square, else the encounter zone's of the worldspace, else the worldspace's own
+    /// (docs/skyrim/scripting/condition-functions-unloaded.md#where-the-actor-is).
+    public func unloadedLocation(of scene: CellLocationKey) -> ResolvedFormID? {
+        guard
+            case let .exterior(square)? = scene.location,
+            let worldspace = scene.worldspace.flatMap({
+                store.resolvedID($0, fromPlugin: FormIDResolver.loadOrderSpaceName)
+            })
+        else { return location(of: scene) }
+        return cells.location(worldspace: worldspace, x: square.x, y: square.y)
+            ?? zoneLocation(of: scene) ?? store.worldspaceLocations[worldspace]
+    }
+
     private func zoneLocation(of scene: CellLocationKey) -> ResolvedFormID? {
         guard
             let link = scene.encounterZone, let plugin = scene.ownerPluginName,

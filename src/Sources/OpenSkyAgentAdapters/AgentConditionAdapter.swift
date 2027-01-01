@@ -41,10 +41,8 @@ struct AgentConditionRead {
                 .invalidArgument, "unknown condition function '\(probe.function)'"
             )
         }
-        let subject = try hub.resolveReference(probe.reference)
-        let target = try probe.target.map { text throws(AgentFailure) in
-            try hub.resolveReference(text)
-        }
+        let subject = try resolve(probe.reference)
+        let target = try probe.target.map { text throws(AgentFailure) in try resolve(text) }
         // A reference parameter is indexed too, so the function can find a loaded actor.
         // A number or an unloaded form names no loaded reference, and adds nothing.
         let named = [probe.parameter, probe.parameter2]
@@ -81,6 +79,20 @@ struct AgentConditionRead {
         case let .failure(failure): answer["failure"] = .string(String(describing: failure))
         }
         return .object(answer)
+    }
+
+    /// A condition also runs on a reference whose cell is not loaded.
+    private func resolve(_ text: String) throws(AgentFailure) -> AgentReference {
+        let hub = owner.hub
+        if
+            let formID = FormID(hexText: text),
+            hub.game.streamer.referenceEntry(formID: formID) == nil,
+            let key = hub.hosts.scripts.bridge?.referenceKey(forFormID: formID),
+            hub.game.streamer.pluginPlacement(of: key) != nil
+        {
+            return AgentReference(key: key, formID: formID)
+        }
+        return try hub.resolveReference(text)
     }
 
     static func conditionFunctionIndex(named name: String) -> UInt16? {

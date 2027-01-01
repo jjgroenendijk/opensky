@@ -148,14 +148,30 @@ nonisolated public struct ActorStateResolution: Sendable {
     public static let empty = ActorStateResolution()
 
     private let states: [ReferenceKey: ActorConditionState]
+    private let elsewhere: (@MainActor @Sendable (ReferenceKey) -> ActorConditionState?)?
 
     public init(states: [ReferenceKey: ActorConditionState] = [:]) {
         self.states = states
+        elsewhere = nil
+    }
+
+    /// `states` first, then `elsewhere` for an actor outside the loaded cells, read when a
+    /// condition asks. Conditions run on the main actor, as the whole simulation does.
+    public init(
+        states: [ReferenceKey: ActorConditionState],
+        elsewhere: @escaping @MainActor @Sendable (ReferenceKey) -> ActorConditionState?
+    ) {
+        self.states = states
+        self.elsewhere = elsewhere
     }
 
     /// `key`'s state, or nil when this resolution carries none for it.
     public func state(for key: ReferenceKey) -> ActorConditionState? {
-        states[key]
+        if let state = states[key] {
+            return state
+        }
+        guard let elsewhere else { return nil }
+        return MainActor.assumeIsolated { elsewhere(key) }
     }
 
     /// Who `key` is fighting, or nil when it is fighting nobody and when

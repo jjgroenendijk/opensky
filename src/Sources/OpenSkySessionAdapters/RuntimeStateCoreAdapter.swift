@@ -151,7 +151,11 @@ extension RuntimeStateCoreAdapter {
             }
         }
         fillFights(&states)
-        return ActorStateResolution(states: states)
+        return ActorStateResolution(states: states) { [game, inventoryFacts] key in
+            UnloadedActorStates(game: game, inventoryFacts: inventoryFacts).state(
+                of: key, values: values
+            )
+        }
     }
 
     /// Whom each living fighter fights, and how many fight beside it.
@@ -245,6 +249,11 @@ extension RuntimeStateCoreAdapter {
 
     public func location(of key: CellLocationKey) -> ResolvedFormID? {
         cellLocationResolver()?.location(of: key)
+    }
+
+    /// The location of a place whose cell is not loaded.
+    func unloadedLocation(of key: CellLocationKey) -> ResolvedFormID? {
+        cellLocationResolver()?.unloadedLocation(of: key)
     }
 
     /// The `NAM1` music type of a resident cell's location.

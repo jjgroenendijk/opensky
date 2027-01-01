@@ -92,6 +92,12 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let ashPile = "ashPile"
     public static let essential = "essential"
     public static let protected = "protected"
+    /// On an actor, as its cell unloads: its body was in the world, and the essential and
+    /// protected marks it keeps
+    /// (docs/skyrim/scripting/condition-functions-unloaded.md#what-the-actor-is).
+    public static let hadBody = "hadBody"
+    public static let essentialMark = "essentialMark"
+    public static let protectedMark = "protectedMark"
     /// On an actor: `UnequipShout` took off the shout its record readies.
     public static let shoutUnequipped = "shoutUnequipped"
     /// On an actor: `EnableAI(false)` stopped its AI.

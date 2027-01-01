@@ -27,7 +27,7 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var hasReportedAttackCalls: [(victim: ReferenceKey, attacker: ReferenceKey)] = []
     public var hasReportedAttackResult = false
     public var forgetCrimesCalls: [ReferenceKey] = []
-    public var conditionResolutionCalls: [[ReferenceKey]] = []
+    public var conditionResolutionCallCount = 0
     public var conditionResolutionResult: CrimeConditionResolution?
     public var crimeActorCalls: [ReferenceKey] = []
     public var crimeActorResult: CrimeActor?
@@ -153,8 +153,8 @@ nonisolated extension FakeCrimePort {
         forgetCrimesCalls.append(victim)
     }
 
-    public func conditionResolution(owning references: [ReferenceKey]) -> CrimeConditionResolution {
-        conditionResolutionCalls.append(references)
+    public func conditionResolution() -> CrimeConditionResolution {
+        conditionResolutionCallCount += 1
         guard let conditionResolutionResult else {
             preconditionFailure("FakeCrimePort.conditionResolution has no result")
         }

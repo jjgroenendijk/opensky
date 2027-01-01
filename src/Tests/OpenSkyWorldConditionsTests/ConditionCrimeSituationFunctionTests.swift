@@ -19,13 +19,14 @@ struct ConditionCrimeSituationFunctionTests {
 
     private static func outcome(
         _ function: UInt16, equals value: Float, situation: CrimeSituation?,
-        profile: ActorSocialProfile? = nil, parameter1: UInt32 = 0
+        profile: ActorSocialProfile? = nil, parameter1: UInt32 = 0, owner: ReferenceOwner? = nil
     ) throws -> ConditionOutcome {
         var context = try ConditionEvaluatorFixture.populatedContext()
         let store = try CrimeFixture.factionStore()
         context.crime = CrimeConditionResolution(
             factions: store, sourcePlugin: CrimeFixture.pluginName, situation: situation
         )
+        context.crime.owners = { $0 == subject ? owner : nil }
         context.factions = FactionConditionResolution(
             factions: store, sourcePlugin: CrimeFixture.pluginName,
             profiles: profile.map { [subject: $0] } ?? [:]
@@ -95,12 +96,15 @@ struct ConditionCrimeSituationFunctionTests {
     }
 
     @Test func isOwnerComparesTheResolvedOwner() throws {
-        let owned = CrimeSituation(owners: [Self.subject: .faction(Self.hold, requiredRank: 0)])
+        let situation = CrimeSituation()
+        let owner = ReferenceOwner.faction(Self.hold, requiredRank: 0)
         #expect(try Self.outcome(
-            278, equals: 1, situation: owned, parameter1: CrimeFixture.Factions.hold
+            278, equals: 1, situation: situation, parameter1: CrimeFixture.Factions.hold,
+            owner: owner
         ) == .true)
         #expect(try Self.outcome(
-            278, equals: 0, situation: owned, parameter1: CrimeFixture.Factions.tolerant
+            278, equals: 0, situation: situation, parameter1: CrimeFixture.Factions.tolerant,
+            owner: owner
         ) == .true)
     }
 

@@ -210,7 +210,7 @@ struct AgentCommandParsingTests {
             try AgentDebugCommand.parse("flight", args(["ref": "1A2B", "order": "dive"]))
         }
         #expect(try AgentStateQuery.parse("flight", args([:])) == .flight(reference: nil))
-        #expect(try AgentStateQuery.parse("mount", args([:])) == .mount)
+        #expect(try AgentStateQuery.parse("mount", args([:])) == .mount(reference: nil))
     }
 
     @Test func eyesNamesTheActorAndTheTextureSet() throws {

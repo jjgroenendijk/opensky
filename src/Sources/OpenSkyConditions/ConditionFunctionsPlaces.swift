@@ -1,5 +1,5 @@
-// Cell and worldspace condition functions. They read the loaded cell of each
-// reference from `ConditionDataResolution`; a reference in no loaded cell fails.
+// Cell and worldspace condition functions. They read where each reference is now, loaded or
+// not, from `ConditionDataResolution`; a reference with no known place fails.
 // See docs/skyrim/scripting/condition-functions.md#places.
 
 import Foundation
@@ -8,54 +8,62 @@ import OpenSkyFormatsESM
 nonisolated extension ConditionFunctions.ConditionFunctionsData {
     nonisolated public enum ConditionFunctionsPlaces {
         public static func installPlaces(_ registry: inout ConditionFunctionRegistry) {
-            // "The cell must be an exact match" (<https://ck.uesp.net/wiki/GetInCell>).
             registry.register(ConditionFunction(
                 index: 67, name: "GetInCell", parameter1: .formID
             ) { call in
                 guard let parameter = call.parameter1 else {
                     return .failure(.unresolvedParameter(67))
                 }
-                return Self.referenceCell(call)
+                return Self.standing(call)
                     .map { ConditionFunctions.isTrue($0.cell == parameter.asFormID) }
             })
 
-            // "Always returns 0 if the actor is in an interior cell."
-            // (<https://ck.uesp.net/wiki/GetInWorldspace>)
             registry.register(ConditionFunction(
                 index: 310, name: "GetInWorldspace", parameter1: .formID
             ) { call in
                 guard let parameter = call.parameter1 else {
                     return .failure(.unresolvedParameter(310))
                 }
-                return Self.referenceCell(call).map {
+                guard call.subjectStandIn == nil else { return .success(0) }
+                return Self.standing(call).map {
                     ConditionFunctions.isTrue($0.worldspace == parameter.asFormID)
                 }
             })
 
-            // "Returns true if the calling reference is in the same cell as TargetRefID."
-            // (<https://ck.uesp.net/wiki/GetInSameCell>)
             registry.register(ConditionFunction(
                 index: 32, name: "GetInSameCell", parameter1: .formID
             ) { call in
                 guard let other = ConditionFunctions.referenceParameterKey(call) else {
                     return .failure(.unresolvedParameter(32))
                 }
-                guard let otherCell = call.context.data.cell(of: other) else {
+                guard let their = Self.standing(of: other, in: call.context.data) else {
                     return .failure(.unavailableData(.cell))
                 }
-                return Self.referenceCell(call).map { ConditionFunctions.isTrue($0 == otherCell) }
+                return Self.standing(call).map { own in
+                    ConditionFunctions.isTrue(own.cell != nil && own.cell == their.cell)
+                }
             })
         }
 
-        private static func referenceCell(
+        private static func standing(
             _ call: ConditionCall
-        ) -> Result<ReferenceCell, ConditionFailure> {
+        ) -> Result<ConditionStanding, ConditionFailure> {
             call.referenceKey().flatMap { key in
-                guard let cell = call.context.data.cell(of: key) else {
+                guard let standing = standing(of: key, in: call.context.data) else {
                     return .failure(.unavailableData(.cell))
                 }
-                return .success(cell)
+                return .success(standing)
             }
+        }
+
+        private static func standing(
+            of key: ReferenceKey, in data: ConditionDataResolution
+        ) -> ConditionStanding? {
+            data.cell(of: key).map { ($0.cell, $0.worldspace) }
+                ?? data.unloadedPlace(of: key).map { ($0.interior, $0.worldspace) }
         }
     }
 }
+
+/// The cell and the worldspace a reference is in; no cell for an unloaded one outdoors.
+private typealias ConditionStanding = (cell: FormID?, worldspace: FormID?)
