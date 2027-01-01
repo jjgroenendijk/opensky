@@ -26,7 +26,7 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
     /// Each actor in the air, or one actor's flight, with the player's dragon.
     case flight(reference: String?)
     /// The player's mount: its kind, phase, motion, and a dragon's flight and orders.
-    case mount
+    case mount(reference: String?)
     /// The cape cloth switch and how many capes stepped in the last frame.
     case cloth
     /// The frame profile recording: on or off, its file, and the frames in it.
@@ -118,7 +118,6 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
         case "effects": try .effects(reference: args.optionalString("ref"))
         case "nodes": try .nodes(reference: args.optionalString("ref"))
         case "changes": try .changes(limit: args.optionalInt("limit") ?? 20)
-        case "flight": try .flight(reference: args.optionalString("ref"))
         case "collision":
             try .collision(
                 position: args.vector("pos"),
@@ -132,14 +131,23 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
                 parameter2: args.optionalString("param2"),
                 target: args.optionalString("target")
             ))
+        default: try riding(name, args)
+        }
+    }
+
+    private static func riding(
+        _ name: String, _ args: AgentArguments
+    ) throws(AgentFailure) -> Self? {
+        switch name {
+        case "flight": try .flight(reference: args.optionalString("ref"))
+        case "mount": try .mount(reference: args.optionalString("ref"))
         default: session(name)
         }
     }
 
-    /// The reads that take no arguments: the ride, follower commands, and pushes.
+    /// The reads that take no arguments: follower commands, and pushes.
     private static func session(_ name: String) -> Self? {
         switch name {
-        case "mount": .mount
         case "cloth": .cloth
         case "grab": .grab
         case "paired": .paired

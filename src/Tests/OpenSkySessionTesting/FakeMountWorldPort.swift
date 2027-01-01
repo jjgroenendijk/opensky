@@ -24,6 +24,8 @@ nonisolated public final class FakeMountWorldPort: MountWorldPort {
     public var riderLockedTarget: ReferenceKey?
     public var mountOnActivationCalls: [ReferenceKey] = []
     public var mountOnActivationResult = false
+    public var mountRefusalCalls: [ReferenceKey] = []
+    public var mountRefusalResult: MountRefusal?
     public var promptLabelCalls: [ReferenceKey] = []
     public var promptLabelResult: String?
     public var hidesPromptCalls: [ReferenceKey] = []
@@ -71,6 +73,11 @@ nonisolated extension FakeMountWorldPort {
     public func mountOnActivation(_ key: ReferenceKey) -> Bool {
         mountOnActivationCalls.append(key)
         return mountOnActivationResult
+    }
+
+    public func mountRefusal(of key: ReferenceKey) -> MountRefusal? {
+        mountRefusalCalls.append(key)
+        return mountRefusalResult
     }
 
     public func promptLabel(for key: ReferenceKey) -> String? {

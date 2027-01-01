@@ -19,15 +19,27 @@ nonisolated public protocol ActorRecordsPort: WorldRecordsPort {
     var scriptFileSystem: (any GameFileSource)? { get }
     /// Every worldspace by its editor ID.
     var worldspaceIDs: [String: ResolvedFormID] { get }
+    /// `PCMD`, the form list of the worldspaces the player may mount a dragon in.
+    var dragonMountWorldspaces: ResolvedFormID? { get }
 }
 
 extension WorldDataStores: ActorRecordsPort {
     public var worldspaceIDs: [String: ResolvedFormID] {
         menuRecords?.worldspaceIDs ?? [:]
     }
+
+    public var dragonMountWorldspaces: ResolvedFormID? {
+        menuRecords?.dragonMountWorldspaces
+    }
 }
 
 nonisolated extension ActorRecordsPort {
+    public func allowsDragonMounts(inWorldspace editorID: String) -> Bool {
+        guard let list = dragonMountWorldspaces, let worldspace = worldspaceIDs[editorID]
+        else { return false }
+        return formListStore?.contains(worldspace, in: list) == true
+    }
+
     /// `DLC2TameDragonFastFlyingWorldspaces` holds the worldspace.
     public func fliesTamedDragonsFast(inWorldspace editorID: String) -> Bool {
         guard

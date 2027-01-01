@@ -33,6 +33,7 @@ import simd
 /// and the seat the player has to leave first.
 @MainActor
 public protocol MountCandidateHost: AnyObject, SendableMetatype {
+    var dragonFlight: any DragonFlightPort { get }
     var perks: any PerkPort { get }
     var ragdoll: any RagdollPort { get }
     var actorRecords: (any ActorRecordsPort)? { get }
@@ -472,6 +473,8 @@ extension MountCandidateReads.CandidateCheck {
             raceFlags: MountDismountReads(game: game, candidateHost: candidateHost).race(of: key)?
                 .details.properties?.behaviourFlags ?? []
         )
+        candidate.isFlying = game.mounts.drive?.mount != key
+            && candidateHost.dragonFlight.phase(of: key).isFlying
         candidate.isKnockedDown = candidateHost.ragdoll.knockdowns.isKnockedDown(key)
         if let rider = game.gameSession?.freeFlyCamera.position {
             candidate.distance = simd_distance(rider, actor.feet)
@@ -479,6 +482,9 @@ extension MountCandidateReads.CandidateCheck {
         if !candidate.hasHorseKeyword {
             candidate.allowMountActor = allowMountActor(on: key)
             guard candidate.allowMountActor != 0 else { return candidate }
+            let streamer = game.streamer
+            candidate.isInDragonWorldspace = !streamer.isInterior && candidateHost.actorRecords?
+                .allowsDragonMounts(inWorldspace: streamer.worldspaceEditorID) == true
         }
         candidate.saddleBone = MountCandidateReads(game: game, candidateHost: candidateHost)
             .saddleBone(of: key)

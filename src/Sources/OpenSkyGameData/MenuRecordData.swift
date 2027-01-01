@@ -63,6 +63,8 @@ nonisolated public struct MenuRecordData: Sendable {
     public static let helpManualTag = "HMPC"
     /// The Creations list without the Anniversary Edition upgrade; `HMAE` names the longer one.
     public static let installedContentTag = "HMCC"
+    /// The worldspaces the player may mount a dragon in.
+    public static let dragonMountWorldspacesTag = "PCMD"
     /// The image space the main menu and loading screen scenes draw through.
     public static let loadScreenImageSpaceTag = "LSIS"
 
@@ -100,6 +102,7 @@ nonisolated public struct MenuRecordData: Sendable {
     private struct Content: Sendable {
         let installedContent: ResolvedFormID?
         let helpManual: ResolvedFormID?
+        let dragonMountWorldspaces: ResolvedFormID?
         let loadScreenImageSpace: ImageSpace?
     }
 
@@ -164,6 +167,11 @@ nonisolated public struct MenuRecordData: Sendable {
         content.value.helpManual
     }
 
+    /// The FLST of the worldspaces the player may mount a dragon in.
+    public var dragonMountWorldspaces: ResolvedFormID? {
+        content.value.dragonMountWorldspaces
+    }
+
     /// The `LSIS` default object's `IMGS`, or nil when no plugin names one that decodes.
     public var loadScreenImageSpace: ImageSpace? {
         content.value.loadScreenImageSpace
@@ -203,6 +211,8 @@ nonisolated public struct MenuRecordData: Sendable {
             return Content(
                 installedContent: defaultObjects.object(tag: Self.installedContentTag),
                 helpManual: defaultObjects.object(tag: Self.helpManualTag),
+                dragonMountWorldspaces: defaultObjects
+                    .object(tag: Self.dragonMountWorldspacesTag),
                 loadScreenImageSpace: Self.imageSpace(
                     defaultObjects.object(tag: Self.loadScreenImageSpaceTag), loadOrder
                 )
