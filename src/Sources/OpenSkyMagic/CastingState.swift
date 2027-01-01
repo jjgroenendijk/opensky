@@ -1,7 +1,6 @@
 // Where a cast is: the per-hand state machine and its outcomes. A pure value
 // type over a clock. No casting graph is driven yet, so the charge is timed by
-// SPIT. UESP's Magic Overview gives the two shapes: concentration, and charge
-// then release (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>).
+// SPIT. A cast has two shapes: concentration, and charge then release.
 // See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
@@ -29,8 +28,8 @@ nonisolated public struct SpellCastState: Equatable, Sendable {
     public private(set) var held: Float = 0
     /// The held time at which the spell reaches its targets again.
     private(set) var nextRenewal: Float = 0
-    /// Magicka this cast has taken so far, which for a concentration spell
-    /// grows for as long as it runs.
+    /// Magicka or staff charge this cast has taken so far: over the charge of a
+    /// fire-and-forget spell, and for as long as a concentration spell runs.
     public private(set) var magickaSpent: Float = 0
     /// True once the input was released but the concentration has not yet
     /// reached the SPIT minimum cast duration.
@@ -41,7 +40,7 @@ nonisolated public struct SpellCastState: Equatable, Sendable {
     /// The caster's health when last seen during a dual cast.
     private var dualCastHealth: Float?
     /// Damage taken during the dual cast. The cast goes on, but `IsDualCasting` reads 0
-    /// until the next dual cast (CK wiki "IsDualCasting").
+    /// until the next dual cast.
     public private(set) var isDualCastInterrupted = false
 
     public var isDualCast: Bool {
@@ -66,6 +65,17 @@ nonisolated public struct SpellCastState: Equatable, Sendable {
         self = SpellCastState()
         phase = .charging
         self.spell = spell
+    }
+
+    /// The charge stands still until the caster's graph raises its begin-cast event.
+    private(set) var awaitsBeginCast = false
+
+    mutating func awaitBeginCast() {
+        awaitsBeginCast = true
+    }
+
+    mutating func hearBeginCast() {
+        awaitsBeginCast = false
     }
 
     /// Moves a fully charged fire-and-forget cast to the release window.

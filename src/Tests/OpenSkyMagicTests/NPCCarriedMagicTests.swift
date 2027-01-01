@@ -138,7 +138,7 @@ struct NPCCarriedMagicTests {
     /// The conditions of an effect are asked about its receiver.
     @Test func anEffectWithoutConditionsHoldsAndNamesItsItem() throws {
         let effect = try #require(source(.potion(Self.potion))?.effects.first)
-        #expect(coordinator.npcSources.holds(effect, on: Self.mage))
+        #expect(coordinator.npcSources.holds(effect, on: Self.mage, by: Self.mage.key))
         #expect(coordinator.npcSources.boundWeapon(of: effect) == FormID(0x100))
     }
 }

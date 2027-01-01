@@ -126,7 +126,7 @@ struct CombatMagicItemReads {
         var item = item
         item.isActive = port.isRunning(item.spell, on: receiver)
         guard item.use.kind == .reanimate else {
-            item.conditionsPass = port.allows(deciding, on: receiver)
+            item.conditionsPass = port.allows(deciding, on: receiver, by: pair.caster)
             return item
         }
         item.corpse = body(for: deciding)
@@ -233,7 +233,7 @@ struct CombatMagicItemReads {
         guard let caster = bodies.first(where: { $0.key == pair.caster }) else { return nil }
         return bodies.filter {
             $0.isDead && distance($0.feet, caster.feet) <= Self.bodyDistance
-                && port.allows(effect, on: $0.key)
+                && port.allows(effect, on: $0.key, by: pair.caster)
         }.max {
             let levels = (
                 owner.shared.world.level(of: $0.key) ?? 0,

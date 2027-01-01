@@ -73,7 +73,7 @@ extension CombatLoopWorldPart {
             let magic = owner.shared.world.magic
             return CombatStrength.spellFigure(
                 magnitudeSum: Self.healthDamage(
-                    of: spell.effects.filter { magic.allows($0, on: key) }
+                    of: spell.effects.filter { magic.allows($0, on: key, by: key) }
                 ),
                 castSeconds: spell.chargeSeconds, divides: spell.castingType == .fireAndForget
             )

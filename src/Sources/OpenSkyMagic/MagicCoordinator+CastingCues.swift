@@ -12,7 +12,10 @@ extension MagicCoordinator.CastingCueTracker {
     /// The event also starts a concentration hand that waits for it.
     func latched(_ intent: CastingIntent, events: [String]) -> CastingIntent {
         guard let caster = coordinator.caster else { return intent }
-        caster.spellFireCasters = intent.hasGraph ? [.player] : []
+        let playerHasGraph = intent.hasGraph
+        // An NPC never starts a cast without a graph, so its spell always has an event to wait for.
+        caster.waitsForSpellFire = { $0 != .player || playerHasGraph }
+        caster.waitsForBeginCast = caster.waitsForSpellFire
         var latched = intent
         for hand in SpellHand.allCases {
             let fired = firedSpell(in: hand, events: events)
@@ -31,6 +34,33 @@ extension MagicCoordinator.CastingCueTracker {
             }
         }
         return latched
+    }
+
+    /// Starts the charges and breaks off the casts that `actor`'s graph events name.
+    func hearCastEvents(_ events: [String], from actor: ReferenceKey) {
+        guard
+            !events.isEmpty, let caster = coordinator.caster,
+            let holder = coordinator.world.actorValueHolder(for: actor)
+        else { return }
+        for event in events {
+            caster.hearGraphEvent(
+                event, on: holder,
+                isStaggered: coordinator.world.disarmTarget(actor)?.isStaggered == true
+            )
+        }
+    }
+
+    /// Either button casts a spell that fills both hands, with the left hand
+    /// (docs/skyrim/magic/casting-graph.md#ritual-spells).
+    func castingWithLeftHand(_ intent: CastingIntent) -> CastingIntent {
+        guard
+            let book = coordinator.caster?.spellbook,
+            let spell = readiedSpell(in: .left).flatMap(book.record), book.takesBothHands(spell)
+        else { return intent }
+        var both = intent
+        both.leftHeld = intent.leftHeld || intent.rightHeld
+        both.rightHeld = false
+        return both
     }
 
     /// Whether the player's graph raised the spell-fire event of `hand` this frame. A dual
@@ -128,8 +158,13 @@ extension MagicCoordinator.CastingCueTracker {
         return "Casting cues: \(coordinator.castingState.castingCueCount)\(last)\(waiting)\(event)"
     }
 
+    /// A hand whose charge has not started yet makes no sound.
     private func view(of state: SpellCastState) -> CastingHandView {
-        CastingHandView(
+        guard !(state.phase == .charging && state.awaitsBeginCast) else {
+            return CastingHandView()
+        }
+        let spell = state.spell.flatMap { coordinator.caster?.castable($0) }
+        return CastingHandView(
             phase: state.phase,
             spell: state.spell,
             isDualCast: state.isDualCast,

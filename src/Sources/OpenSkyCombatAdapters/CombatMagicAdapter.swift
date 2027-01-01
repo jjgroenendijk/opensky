@@ -66,8 +66,10 @@ extension CombatMagicAdapter: CombatMagicPort {
         holder(key).map { game.magic.npcSources.isRunning(spell, on: $0) } ?? false
     }
 
-    func allows(_ effect: ResolvedSpellEffect, on key: ReferenceKey) -> Bool {
-        holder(key).map { game.magic.npcSources.holds(effect, on: $0) } ?? false
+    func allows(
+        _ effect: ResolvedSpellEffect, on key: ReferenceKey, by caster: ReferenceKey
+    ) -> Bool {
+        holder(key).map { game.magic.npcSources.holds(effect, on: $0, by: caster) } ?? false
     }
 
     func holds(
@@ -112,14 +114,12 @@ extension CombatMagicAdapter: CombatMagicPort {
     }
 
     func release(in hand: SpellHand, by key: ReferenceKey) -> Bool {
-        game.magic.releaseNPCSpell(
-            hand, by: key, hasGraph: game.actorGraphWorld.graphInstance(of: key) != nil
-        )
+        game.magic.releaseNPCSpell(hand, by: key)
     }
 
-    func stop(in hand: SpellHand, by key: ReferenceKey) {
+    func stop(in hand: SpellHand, by key: ReferenceKey, losesPayment: Bool) {
         guard let runtime = game.magic.caster, let holder = holder(key) else { return }
-        runtime.cancel(hand, on: holder)
+        runtime.cancel(hand, on: holder, losesPayment: losesPayment)
     }
 
     func shout(_ spell: ReferenceKey, by key: ReferenceKey) -> Bool {

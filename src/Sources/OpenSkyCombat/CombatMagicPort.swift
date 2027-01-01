@@ -43,6 +43,8 @@ nonisolated public struct CombatShoutAim: Equatable, Sendable {
     public var tracksHead = false
     /// The graph's `LookAtHeadingMaxAngle`, in radians.
     public var headingMaximum: Float = .nan
+    /// From the start of the shout until its spell leaves.
+    public var releaseSeconds: Float = 0
 
     public init() {}
 
@@ -84,11 +86,18 @@ public protocol CombatMagicCalls {
     func begin(in hand: SpellHand, dual: Bool, by key: ReferenceKey) -> Bool
     /// Lets the charged spell go. The graph's spell-fire event throws it.
     func release(in hand: SpellHand, by key: ReferenceKey) -> Bool
-    func stop(in hand: SpellHand, by key: ReferenceKey)
+    /// Breaks the cast off. The paid part comes back unless `losesPayment`.
+    func stop(in hand: SpellHand, by key: ReferenceKey, losesPayment: Bool)
     /// Starts the shout with the word spell `spell`. False when the voice cannot start.
     func shout(_ spell: ReferenceKey, by key: ReferenceKey) -> Bool
     /// `key` drinks or eats one `item` of its own.
     func drink(_ item: FormID, by key: ReferenceKey) -> Bool
+}
+
+extension CombatMagicCalls {
+    public func stop(in hand: SpellHand, by key: ReferenceKey) {
+        stop(in: hand, by: key, losesPayment: false)
+    }
 }
 
 public typealias CombatMagicPort = CombatMagicCalls & CombatMagicReads

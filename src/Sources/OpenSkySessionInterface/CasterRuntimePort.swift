@@ -13,7 +13,8 @@ public protocol CasterRuntimePort: SpellCasting {
     ) -> SpellCastOutcome
     /// Starts one cast with both hands of an NPC, led by the left one.
     @discardableResult func beginDual(on caster: ActorValueHolder) -> SpellCastOutcome
-    func cancel(_ hand: SpellHand, on caster: ActorValueHolder)
+    /// Breaks the cast off. The paid part comes back unless `losesPayment`.
+    func cancel(_ hand: SpellHand, on caster: ActorValueHolder, losesPayment: Bool)
     func isCasting(_ caster: ReferenceKey) -> Bool
     var perks: (any PerkAccess)? { get set }
     func phase(of hand: SpellHand, on caster: ReferenceKey) -> SpellCastPhase

@@ -14,7 +14,7 @@ nonisolated public final class FakeCasterRuntimePort: CasterRuntimePort {
     public var beginResult: SpellCastOutcome?
     public var beginDualCalls: [ActorValueHolder] = []
     public var beginDualResult: SpellCastOutcome?
-    public var cancelCalls: [(hand: SpellHand, caster: ActorValueHolder)] = []
+    public var cancelCalls: [CancelCall] = []
     public var isCastingCalls: [ReferenceKey] = []
     public var isCastingResult = false
     public var perks: (any PerkAccess)?
@@ -36,6 +36,22 @@ nonisolated public final class FakeCasterRuntimePort: CasterRuntimePort {
     public var interruptCastsOfOnCalls: [(spell: ReferenceKey, caster: ActorValueHolder)] = []
 
     public init() {}
+}
+
+extension FakeCasterRuntimePort {
+    nonisolated public struct CancelCall: CustomStringConvertible {
+        public let hand: SpellHand
+        public let caster: ActorValueHolder
+        public let losesPayment: Bool
+
+        public var description: String {
+            [
+                "hand: " + String(describing: hand),
+                "caster: " + String(describing: caster),
+                "losesPayment: " + String(describing: losesPayment)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakeCasterRuntimePort {
@@ -60,8 +76,8 @@ nonisolated extension FakeCasterRuntimePort {
         return beginDualResult
     }
 
-    public func cancel(_ hand: SpellHand, on caster: ActorValueHolder) {
-        cancelCalls.append((hand: hand, caster: caster))
+    public func cancel(_ hand: SpellHand, on caster: ActorValueHolder, losesPayment: Bool) {
+        cancelCalls.append(CancelCall(hand: hand, caster: caster, losesPayment: losesPayment))
     }
 
     public func isCasting(_ caster: ReferenceKey) -> Bool {

@@ -60,6 +60,35 @@ struct CastingGraphEventTests {
             .isEmpty)
     }
 
+    @Test func aRitualSpellHasItsOwnStartWithNoHandPrefix() {
+        var storm = CastGraphSpell(castingType: .fireAndForget, delivery: .selfTarget)
+        storm.isRitual = true
+        var beam = CastGraphSpell(castingType: .concentration, delivery: .aimed)
+        beam.isRitual = true
+        #expect(storm.startEvent == "RitualSpellStart")
+        #expect(beam.startEvent == "RitualSpellAimConcentrationStart")
+
+        var charging = Self.hand(.charging)
+        charging.isRitual = true
+        charging.start = storm.startEvent
+        let idle = CastingGraphHand()
+        #expect(CastingGraphEventRule.start(of: .left, from: idle, to: charging)
+            == "RitualSpellStart")
+        #expect(CastingGraphEventRule.start(of: .left, from: charging, to: charging) == nil)
+        #expect(CastingGraphEventRule.events(.left, from: charging, to: idle, cast: false)
+            == ["RitualSpellOut"])
+        #expect(CastingGraphEventRule.events(
+            .left,
+            from: Self.hand(.charging),
+            to: idle,
+            cast: false
+        ) == ["MLh_Equipped_Event"])
+        var releasing = Self.hand(.ready, releasing: true)
+        releasing.isRitual = true
+        #expect(CastingGraphEventRule.events(.left, from: releasing, to: idle, cast: true)
+            .isEmpty)
+    }
+
     /// An NPC's release casts at once, with no latch.
     @Test func anNPCReleaseRaisesTheReleaseEventWhenItCasts() {
         #expect(CastingGraphEventRule.events(
@@ -74,32 +103,25 @@ struct CastingGraphEventTests {
             == ["MRh_SpellRelease_Event"])
         #expect(CastingGraphEventRule.events(
             .right, from: held, to: CastingGraphHand(), cast: false
-        ).isEmpty)
+        ) == ["MRh_Equipped_Event"])
     }
 
-    @Test func aConcentrationHandWithNoChargeReleasesRightAfterItsStart() {
+    /// The start goes out when the graph raised its begin-cast event, with the release right
+    /// after it, so no graph update comes between them.
+    @Test func aHandStartsWhenItsGraphBeginsTheCast() {
+        var waiting = Self.hand(.charging, concentration: true)
+        waiting.awaitsBegin = true
         let ready = Self.hand(.ready, concentration: true)
         #expect(
-            CastingGraphEventRule.afterStart(.right, state: ready) == ["MRh_SpellRelease_Event"]
+            CastingGraphEventRule.start(of: .right, from: CastingGraphHand(), to: waiting) == nil
         )
-        #expect(CastingGraphEventRule.afterStart(
-            .left, state: Self.hand(.concentrating, concentration: true)
-        ) == ["MLh_SpellRelease_Event"])
-        var lead = ready
-        lead.isDualLead = true
-        #expect(CastingGraphEventRule.afterStart(.right, state: lead) == ["MLh_SpellRelease_Event"])
-        let charging = Self.hand(.charging, concentration: true)
-        #expect(CastingGraphEventRule.afterStart(.right, state: charging).isEmpty)
-        #expect(CastingGraphEventRule.afterStart(.right, state: Self.hand(.ready)).isEmpty)
-    }
-
-    @Test func aQueuedStartGoesOutOnlyWhileItsCastStillHolds() {
-        let single = "MRh_SpellAimedStart"
-        let dual = "DualMagic_SpellAimedStart"
-        #expect(CastingGraphEventRule.startStillHolds(single, phase: .charging, dual: false))
-        #expect(!CastingGraphEventRule.startStillHolds(single, phase: .idle, dual: false))
-        #expect(!CastingGraphEventRule.startStillHolds(single, phase: .charging, dual: true))
-        #expect(CastingGraphEventRule.startStillHolds(dual, phase: .charging, dual: true))
+        #expect(CastingGraphEventRule.start(of: .right, from: waiting, to: ready)
+            == "MRh_SpellAimedConcentrationStart")
+        #expect(CastingGraphEventRule.events(.right, from: waiting, to: ready, cast: false)
+            == ["MRh_SpellRelease_Event"])
+        #expect(CastingGraphEventRule.events(
+            .right, from: waiting, to: CastingGraphHand(), cast: false
+        ).isEmpty)
     }
 
     @Test func aDualCastUsesTheLeftHandAndItsOwnStart() {

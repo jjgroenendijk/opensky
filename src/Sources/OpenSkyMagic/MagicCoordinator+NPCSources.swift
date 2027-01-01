@@ -36,12 +36,14 @@ extension MagicCoordinator.NPCSources {
         coordinator.effects?.active(on: holder).contains { $0.source.record == spell } ?? false
     }
 
-    /// The entry's own conditions and those of its effect, asked about the receiver.
-    public func holds(_ effect: ResolvedSpellEffect, on holder: ActorValueHolder) -> Bool {
+    /// The conditions of the magic effect alone. Those of the spell's entry are asked only
+    /// once the effect is on its receiver.
+    public func holds(
+        _ effect: ResolvedSpellEffect, on holder: ActorValueHolder, by caster: ReferenceKey
+    ) -> Bool {
         coordinator.withEffects { effects in
             guard let record = effect.effect?.effect else { return false }
-            return effects.allows(record.conditions, on: holder)
-                && effects.allows(effect.item.conditions, on: holder)
+            return effects.allows(record.conditions, on: holder, from: caster)
         } ?? false
     }
 

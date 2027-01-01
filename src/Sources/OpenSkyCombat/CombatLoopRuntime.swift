@@ -552,7 +552,7 @@ extension CombatLoopRuntime {
 
         func noteStagger(of key: ReferenceKey, playsClip: Bool = true) {
             var machine = owner.machines[key]?.machine ?? owner.makeMachine(for: key)
-            owner.stopCasts(of: key)
+            owner.stopCasts(of: key, losesPayment: true)
             guard machine.stagger() else { return }
             owner.machines[key] = CombatMachineBox(machine)
             if playsClip {

@@ -25,6 +25,7 @@ struct NPCSpellReleaseTests {
         _ = caster.spellbook.learn(spell, on: holder)
         try caster.spellbook.equip(spell, in: .right, on: holder)
         _ = caster.begin(.right, on: holder)
+        coordinator.shoutVoice.hearNPCGraphEvent("BeginCastRight", from: mage)
         step(coordinator, seconds: 0.6)
         #expect(caster.phase(of: .right, on: mage) == .ready)
         return (coordinator, caster)
@@ -39,7 +40,7 @@ struct NPCSpellReleaseTests {
 
     @Test func theSpellLeavesOnTheHandsSpellFireEvent() throws {
         let (coordinator, caster) = try Self.readied()
-        #expect(coordinator.releaseNPCSpell(.right, by: Self.mage, hasGraph: true))
+        #expect(coordinator.releaseNPCSpell(.right, by: Self.mage))
         Self.step(coordinator, seconds: 0.1)
         #expect(caster.phase(of: .right, on: Self.mage) == .ready)
         coordinator.shoutVoice.hearNPCGraphEvent("MLh_SpellFire_Event", from: Self.mage)
@@ -50,21 +51,24 @@ struct NPCSpellReleaseTests {
         #expect(caster.phase(of: .right, on: Self.mage) == .idle)
     }
 
-    /// The game has no time-out; an actor with no running graph has nothing to throw it.
-    @Test func theWaitHasNoTimeOutButNoGraphReleasesAtOnce() throws {
+    @Test func theWaitHasNoTimeOut() throws {
         let (coordinator, caster) = try Self.readied()
-        coordinator.releaseNPCSpell(.right, by: Self.mage, hasGraph: true)
+        coordinator.releaseNPCSpell(.right, by: Self.mage)
         Self.step(coordinator, seconds: 30)
         #expect(caster.phase(of: .right, on: Self.mage) == .ready)
-        let (other, otherCaster) = try Self.readied()
-        other.releaseNPCSpell(.right, by: Self.mage, hasGraph: false)
-        #expect(otherCaster.phase(of: .right, on: Self.mage) == .idle)
+    }
+
+    /// A swim sends the event too, and no stagger runs then.
+    @Test func theGraphsInterruptEndsTheCast() throws {
+        let (coordinator, caster) = try Self.readied()
+        coordinator.shoutVoice.hearNPCGraphEvent("InterruptCast", from: Self.mage)
+        #expect(caster.phase(of: .right, on: Self.mage) == .idle)
     }
 
     /// While the release waits, the graph's `bWantCastRight` goes false so it throws.
     @Test func theWaitClearsTheWantCastFlag() throws {
         let (coordinator, _) = try Self.readied()
-        coordinator.releaseNPCSpell(.right, by: Self.mage, hasGraph: true)
+        coordinator.releaseNPCSpell(.right, by: Self.mage)
         let flags = Self.step(coordinator, seconds: 0.01).compactMap { command in
             if case let .actorGraphFlag(name, value, actor) = command, actor == Self.mage {
                 return (name, value)
@@ -76,6 +80,6 @@ struct NPCSpellReleaseTests {
 
     @Test func thePlayerIsNotAnNPC() throws {
         let (coordinator, _) = try Self.readied()
-        #expect(!coordinator.releaseNPCSpell(.right, by: .player, hasGraph: true))
+        #expect(!coordinator.releaseNPCSpell(.right, by: .player))
     }
 }

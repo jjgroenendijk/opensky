@@ -35,6 +35,7 @@ public final class FakeCombatMagic: CombatMagicWorld {
     public private(set) var begins: [Begin] = []
     public private(set) var releases: [(hand: SpellHand, key: ReferenceKey)] = []
     public private(set) var stops: [(hand: SpellHand, key: ReferenceKey)] = []
+    public private(set) var lostPayments = 0
     public private(set) var shouts: [ReferenceKey] = []
     public private(set) var drinks: [FormID] = []
 
@@ -85,7 +86,7 @@ public final class FakeCombatMagic: CombatMagicWorld {
         isDark
     }
 
-    public func shoutAim(of _: ReferenceKey) -> CombatShoutAim {
+    public func shoutAim(of _: ReferenceKey, with _: ReferenceKey) -> CombatShoutAim {
         shoutAim
     }
 
@@ -123,8 +124,9 @@ public final class FakeCombatMagic: CombatMagicWorld {
         return releasesCasts
     }
 
-    public func stop(in hand: SpellHand, by key: ReferenceKey) {
+    public func stop(in hand: SpellHand, by key: ReferenceKey, losesPayment: Bool) {
         stops.append((hand, key))
+        lostPayments += losesPayment ? 1 : 0
         casters[key]?.phases[hand] = .idle
     }
 

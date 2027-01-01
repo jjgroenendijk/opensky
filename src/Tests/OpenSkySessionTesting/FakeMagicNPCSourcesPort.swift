@@ -17,8 +17,8 @@ nonisolated public final class FakeMagicNPCSourcesPort: MagicNPCSourcesPort {
     public var staffChargesResult: [SpellHand: Float] = [:]
     public var isRunningCalls: [(spell: ReferenceKey, holder: ActorValueHolder)] = []
     public var isRunningResult = false
-    public var holdsEffectOnCalls: [(effect: ResolvedSpellEffect, holder: ActorValueHolder)] = []
-    public var holdsEffectOnResult = false
+    public var holdsEffectOnByCalls: [HoldsEffectOnByCall] = []
+    public var holdsEffectOnByResult = false
     public var holdsConditionsSubjectTargetCalls: [HoldsConditionsSubjectTargetCall] = []
     public var holdsConditionsSubjectTargetResult = false
 
@@ -26,6 +26,20 @@ nonisolated public final class FakeMagicNPCSourcesPort: MagicNPCSourcesPort {
 }
 
 extension FakeMagicNPCSourcesPort {
+    nonisolated public struct HoldsEffectOnByCall: CustomStringConvertible {
+        public let effect: ResolvedSpellEffect
+        public let holder: ActorValueHolder
+        public let caster: ReferenceKey
+
+        public var description: String {
+            [
+                "effect: " + String(describing: effect),
+                "holder: " + String(describing: holder),
+                "caster: " + String(describing: caster)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct HoldsConditionsSubjectTargetCall: CustomStringConvertible {
         public let conditions: ConditionList
         public let subject: ReferenceKey?
@@ -67,9 +81,15 @@ nonisolated extension FakeMagicNPCSourcesPort {
         return isRunningResult
     }
 
-    public func holds(_ effect: ResolvedSpellEffect, on holder: ActorValueHolder) -> Bool {
-        holdsEffectOnCalls.append((effect: effect, holder: holder))
-        return holdsEffectOnResult
+    public func holds(
+        _ effect: ResolvedSpellEffect, on holder: ActorValueHolder, by caster: ReferenceKey
+    ) -> Bool {
+        holdsEffectOnByCalls.append(HoldsEffectOnByCall(
+            effect: effect,
+            holder: holder,
+            caster: caster
+        ))
+        return holdsEffectOnByResult
     }
 
     public func holds(
