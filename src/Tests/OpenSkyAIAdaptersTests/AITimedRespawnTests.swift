@@ -160,4 +160,31 @@ struct AITimedRespawnTests {
         try place(at: Self.square)
         #expect(respawns(at: 1000), "a body in no known worldspace is not loaded")
     }
+
+    private func isDue(at hour: Double, asListEntry: Bool = false) -> Bool {
+        let session = FakeGameSessionPort()
+        session.gameClockValue = GameClock(
+            year: 0, month: 1, day: 1 + Int(hour / 24),
+            hour: Float(hour.truncatingRemainder(dividingBy: 24))
+        )
+        host.gameSession = session
+        return adapter.worlds.isDueToRespawn(Self.actor, asListEntry: asListEntry)
+    }
+
+    /// An alias also takes an essential, a protected, or a Start Dead actor.
+    @Test func anAliasTakesAnEssentialActorThatIsDue() throws {
+        bridge.actorFlagsResult = [.respawns, .essential]
+        try place(at: Self.house, startsDead: true)
+        #expect(!isDue(at: 340))
+        #expect(isDue(at: 341))
+        cache.neverResets[Self.actor] = true
+        #expect(!isDue(at: 341))
+    }
+
+    /// The ref type list does not read the Respawn flag.
+    @Test func aListEntryNeedsNoRespawnFlag() {
+        bridge.actorFlagsResult = []
+        #expect(!isDue(at: 700))
+        #expect(isDue(at: 341, asListEntry: true))
+    }
 }

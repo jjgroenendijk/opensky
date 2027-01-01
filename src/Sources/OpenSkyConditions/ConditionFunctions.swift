@@ -1,7 +1,6 @@
 // The implemented CTDA condition functions: only those answerable from owned state.
 // The rest stay unregistered and `ConditionTally` counts them. Indices are raw (the
-// Creation Kit adds 4096). Sources: UESP "CTDA Field", the Creation Kit wiki
-// function list, and xEdit wbDefinitionsTES5.pas.
+// Creation Kit adds 4096), from xEdit wbDefinitionsTES5.pas.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -34,7 +33,8 @@ nonisolated extension ConditionFunctionRegistry {
                 index: 35,
                 name: "GetDisabled"
             ) { call in
-                call.referenceIsDisabled().map(Self.isTrue)
+                guard call.subjectStandIn == nil else { return .success(0) }
+                return call.referenceIsDisabled().map(Self.isTrue)
             })
 
             registry.register(ConditionFunction(

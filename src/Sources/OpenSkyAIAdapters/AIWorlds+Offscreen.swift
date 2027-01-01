@@ -98,6 +98,11 @@ extension AIWorlds {
             .respawn(hour: gameSeconds / GameClock.secondsPerHour)
     }
 
+    public func isDueToRespawn(_ actor: ReferenceKey, asListEntry: Bool) -> Bool {
+        AITimedRespawnAdapter(game: packageState.game, schedule: offscreen)
+            .isDue(actor, asListEntry: asListEntry)
+    }
+
     public func skipLoadedWalks(seconds: Float) {
         packageState.game.streamer.actors.skipNPCWalks(seconds: seconds)
     }

@@ -50,7 +50,7 @@ extension PapyrusWorldStateBridge {
 extension PapyrusWorldStateBridge {
     /// Nil when no record of the actor's base is known. The base an actor uses now decides,
     /// and a temporary base is never Unique.
-    func isUnique(_ key: ReferenceKey) -> Bool? {
+    public func isUnique(_ key: ReferenceKey) -> Bool? {
         guard let base = baseObject(of: key), let flags = menus?.recordFlags(ofBase: base)
         else { return nil }
         return flags.contains(.unique) && leveledBase(of: key) == nil

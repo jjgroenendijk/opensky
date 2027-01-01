@@ -18,6 +18,15 @@ final class QuestAliasFillMemo {
     /// (docs/skyrim/quests/alias-fills.md#the-pass-of-a-new-game).
     var isNewGamePass = false
 
+    private struct Waiting {
+        let quest: ReferenceKey
+        let restoreRevision: UInt64
+        let job: QuestAliasFillJob
+    }
+
+    /// The one fill that goes on in a later frame.
+    private var waiting: Waiting?
+
     private var entries: [ReferenceKey: (run: Run, failure: QuestError?)] = [:]
 
     /// The result this run already has, or nil when it has none: `.success` for an empty
@@ -45,6 +54,29 @@ final class QuestAliasFillMemo {
 
     func forget(_ key: ReferenceKey) {
         entries[key] = nil
+        dropWaitingFill(of: key)
+    }
+
+    func keepWaiting(_ job: QuestAliasFillJob, of quest: ReferenceKey, store: WorldStateStore) {
+        waiting = Waiting(
+            quest: quest, restoreRevision: store.revision(of: []), job: job
+        )
+    }
+
+    /// The fill of `quest` that waits. A load drops it, so the fill starts again.
+    func waitingFill(of quest: ReferenceKey, store: WorldStateStore) -> QuestAliasFillJob? {
+        guard
+            let waiting, waiting.quest == quest,
+            waiting.restoreRevision == store.revision(of: [])
+        else { return nil }
+        return waiting.job
+    }
+
+    /// Drops the waiting fill of `quest`, or of any quest when it is nil.
+    func dropWaitingFill(of quest: ReferenceKey? = nil) {
+        if quest == nil || waiting?.quest == quest {
+            waiting = nil
+        }
     }
 
     /// The run the fill belongs to: the current one, or the one a start makes next.

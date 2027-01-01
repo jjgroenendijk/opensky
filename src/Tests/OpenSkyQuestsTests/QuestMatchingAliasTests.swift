@@ -18,7 +18,7 @@ import Testing
 struct QuestMatchingAliasTests {
     let quest = FormID(0x0100)
     let chairBase: UInt32 = 0x0900
-    private let tableBase: UInt32 = 0x0901
+    let tableBase: UInt32 = 0x0901
 
     func key(_ objectID: UInt32) -> ReferenceKey {
         .plugin(name: "test.esm", objectID: objectID)

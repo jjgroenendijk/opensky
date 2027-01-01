@@ -55,12 +55,17 @@ extension StoryWorldAdapter {
     public func questAccess(
         store: WorldStateStore, quests: QuestStore, locations: LocationStore?
     ) -> any QuestAccess {
-        QuestAccessBuilder.questAccess(of: self, store: store, quests: quests, locations: locations)
+        StoryQuestAccessBuilder.questAccess(
+            of: self,
+            store: store,
+            quests: quests,
+            locations: locations
+        )
     }
 
     /// What a "stores text" alias stores for a reference.
     func aliasBaseObject(of key: ReferenceKey) -> FormID? {
-        QuestAccessBuilder(owner: self).aliasBaseObject(of: key)
+        StoryQuestAccessBuilder(owner: self).aliasBaseObject(of: key)
     }
 
     /// Whether a script marked the location cleared.
@@ -229,84 +234,6 @@ extension StoryWorldAdapter {
             _ packages: [FormID], actor: ReferenceKey, owner: ScenePackageOwner
         ) -> ScenePackageState {
             host.sceneCast.runScenePackages(packages, actor: actor, owner: owner)
-        }
-    }
-}
-
-extension StoryWorldAdapter {
-    /// Builds the quest runtime's access to the world, and the alias base reads it uses.
-    struct QuestAccessBuilder {
-        let owner: StoryWorldAdapter
-
-        static func questAccess(
-            of owner: StoryWorldAdapter,
-            store: WorldStateStore, quests: QuestStore, locations: LocationStore?
-        ) -> any QuestAccess {
-            var runtime = QuestRuntime(store: store, quests: quests, locations: locations)
-            let persistent = locations.map {
-                owner.frames.state.persistentReferences
-                    ?? RuntimeReferenceIndex(persistent: $0.persistentPlacements)
-            }
-            let worlds = locations.map(StoryWorldAdapter.persistentWorlds(of:)) ?? [:]
-            let outside = locations.map(OutsideMemory.init(locations:))
-            let searchedOutside = SearchedOutside()
-            runtime.referenceSearch = { [weak owner] in
-                var search = owner?.questReferenceSearch()
-                search?.persistent = persistent
-                if let locations, var limited = search {
-                    SearchedCells.limit(
-                        &limited, locations: locations,
-                        residentWorldspace: owner?.socialSearch.game.streamer.residentWorldspace,
-                        persistentWorlds: worlds
-                    )
-                    limited.searchedOutside = searchedOutside.keys(of: limited)
-                    search = limited
-                }
-                search?.isDestroyed = { StoryWorldAdapter.isDestroyed($0, in: store) }
-                search?.isLocationCleared = { [weak owner] location in
-                    owner?.game.scripts.bridge?.isClearedThisHour(location)
-                        ?? StoryWorldAdapter.isCleared(location, in: store)
-                }
-                search?.rolledObject = { owner?.firstRoll(of: $0) }
-                if let outside {
-                    search?.savedDead = StoryWorldAdapter.savedDead(in: store)
-                    search?.deadBases = StoryWorldAdapter.SceneAndDeathReads
-                        .deadBases(in: store) { outside.actorBases[$0] }
-                    search?.listedActors = outside.listedActors
-                    search?.listedActorBases = outside.actorBases
-                    search?.locationOutside = outside.location(of:)
-                }
-                return search
-            }
-            runtime.referenceCreator = { [weak owner] creation in
-                owner?.createQuestReference(creation)
-            }
-            runtime.aliasDataChanged = { [weak owner] changes in
-                owner?.giveAliasData(changes)
-            }
-            runtime.aliasLocationObject = { [weak owner] location in
-                owner?.game.scripts.bridge?.localFormID(of: ReferenceKey(resolved: location))
-            }
-            runtime.aliasBaseObject = { [weak owner] key in
-                owner?.aliasBaseObject(of: key)
-            }
-            runtime.globalValue = { [weak owner] global in
-                owner?.game.runtimeState.globalResolution().floatValue(for: global)
-            }
-            runtime.authoredGlobalValue = { [weak owner] global in
-                GlobalResolution(defaults: owner?.game.runtimeState.globalStore)
-                    .floatValue(for: global)
-            }
-            return runtime
-        }
-
-        /// The base of a reference, with a leveled actor resolved to the NPC that owns its name.
-        func aliasBaseObject(of key: ReferenceKey) -> FormID? {
-            guard key != .player else { return MenuRecordData.playerBase }
-            let bridge = owner.game.scripts.bridge
-            guard let base = bridge?.baseObject(of: key) else { return nil }
-            guard let menus = bridge?.menus else { return base }
-            return menus.storedNPC(of: key, base: base)
         }
     }
 }

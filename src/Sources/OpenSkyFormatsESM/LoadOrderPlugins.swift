@@ -18,6 +18,12 @@ nonisolated public struct LoadOrderPlugin: Sendable {
         file.isLocalized
     }
 
+    /// A master file by its name or by its header flag.
+    var isMaster: Bool {
+        let type = URL(filePath: name).pathExtension.lowercased()
+        return type == "esm" || type == "esl" || file.tes4.flags.contains(.esm)
+    }
+
     /// The load-order FormID of a record this plugin holds.
     public func formID(of record: ESMRecord) -> FormID {
         translation(FormID(stored: record.formID))

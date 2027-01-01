@@ -7,6 +7,8 @@ public import OpenSkyFormatsESM
 nonisolated public struct ListedUniqueActor: Equatable, Sendable {
     public let base: ReferenceKey
     public let reference: ReferenceKey
+    /// The location whose list holds the entry.
+    public let location: ResolvedFormID
     /// Both FormIDs as the location's plugin spells them.
     public let rawBase: FormID
     public let rawReference: FormID
@@ -28,7 +30,7 @@ nonisolated public struct ListedUniqueActor: Equatable, Sendable {
                     !removed.contains(reference), seen.insert(reference).inserted
                 else { return nil }
                 return Self(
-                    base: base, reference: reference,
+                    base: base, reference: reference, location: resolved.id,
                     rawBase: actor.actorBase, rawReference: actor.actorReference
                 )
             }

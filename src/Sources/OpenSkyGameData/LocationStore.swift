@@ -59,6 +59,8 @@ nonisolated public struct LocationStore: Sendable {
     public let persistentPlacements: [PersistentPlacement]
     /// Each worldspace's own `XLCN` location (docs/skyrim/formats/locations.md#cell-link).
     public let worldspaceLocations: [ResolvedFormID: ResolvedFormID]
+    /// The location of each worldspace's encounter zone.
+    public let worldspaceZoneLocations: [ResolvedFormID: ResolvedFormID]
     /// The cells an alias search walks in each worldspace.
     public let worldspaceCellRanges: WorldspaceCellRanges
 
@@ -96,6 +98,7 @@ nonisolated public struct LocationStore: Sendable {
             listing: bossType, in: table.values.values, index: index
         )
         worldspaceLocations = Self.worldspaceLocations(index: index)
+        worldspaceZoneLocations = Self.worldspaceZoneLocations(index: index)
         worldspaceCellRanges = WorldspaceCellRanges(index: index)
     }
 

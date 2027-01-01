@@ -7,7 +7,7 @@
 
 import Foundation
 public import OpenSkyConditions
-public import OpenSkyFormatsCore
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyQuestsInterface
@@ -30,14 +30,12 @@ nonisolated public enum QuestAliasFiller: Sendable {
         translation: FormIDTranslation? = nil,
         running: [ReferenceKey: QuestAliasState] = [:]
     ) -> QuestAliasFillResult {
-        var pass = QuestAliasFillPass(
+        var job = QuestAliasFillJob(aliases: quest.aliases, pass: QuestAliasFillPass(
             resolver: resolver, locations: locations, event: event, scope: scope,
             quest: quest.formID, translation: translation, running: running
-        )
-        for alias in quest.aliases where pass.unfilledRequired.isEmpty {
-            pass.fill(alias)
-        }
-        return pass.result
+        ))
+        _ = job.run { true }
+        return job.pass.result
     }
 }
 
@@ -47,16 +45,18 @@ nonisolated struct QuestAliasFillPass {
     let resolver: FormIDResolver
     let locations: LocationStore?
     let event: StoryEventData?
-    let scope: QuestAliasSearchScope?
+    var scope: QuestAliasSearchScope?
     let quest: FormID
     let translation: FormIDTranslation?
-    let running: [ReferenceKey: QuestAliasState]
+    var running: [ReferenceKey: QuestAliasState]
     var state = QuestAliasState()
     var creations: [QuestAliasCreation] = []
     var skipped = QuestAliasTally()
     var unfilledRequired: [UInt32] = []
     /// The loaded references the match searches walk, built at the first search.
     var loadedCandidates: [ReferenceKey]?
+    /// A Find Matching Reference search that waits for a later frame.
+    var progress: QuestAliasSearchProgress?
     /// Every pick of the pass draws from one sequence.
     var random: ConditionRandom
 
@@ -84,12 +84,16 @@ nonisolated struct QuestAliasFillPass {
         )
     }
 
-    mutating func fill(_ alias: Quest.Alias) {
-        if alias.category == .reference {
-            fillReference(alias)
-        } else {
+    /// Returns false when the time ran out inside the search of this alias.
+    mutating func fill(_ alias: Quest.Alias, hasTime: () -> Bool) -> Bool {
+        if alias.category != .reference {
             fillLocation(alias)
+        } else if searchesMatches(alias) {
+            return fillMatching(alias, hasTime: hasTime)
+        } else {
+            fillReference(alias)
         }
+        return true
     }
 
     /// Stores what an implemented fill found, and stops the start when a required alias
@@ -142,7 +146,7 @@ nonisolated struct QuestAliasFillPass {
         return running[other]
     }
 
-    /// The event member `ALFD` names (<https://ck.uesp.net/wiki/Quest_Alias_Tab>).
+    /// The event member `ALFD` names.
     func eventMember(of alias: Quest.Alias) -> StoryEventData.Member? {
         alias.eventData.flatMap {
             StoryEventData.Member(rawValue: UInt16(truncatingIfNeeded: $0))

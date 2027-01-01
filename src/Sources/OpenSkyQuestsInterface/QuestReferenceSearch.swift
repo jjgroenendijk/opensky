@@ -1,7 +1,7 @@
 import Foundation
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 public import OpenSkyWorldState
 import simd
 
@@ -29,6 +29,8 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     public var listedActors: RuntimeReferenceIndex?
     /// The base of each reference in `listedActors`.
     public var listedActorBases: [ReferenceKey: ReferenceKey] = [:]
+    /// The location whose list holds each reference in `listedActors`.
+    public var listedActorLocations: [ReferenceKey: ResolvedFormID] = [:]
     public var isDisabledOutsideMemory: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
     /// The location of a persistent reference whose cell is not loaded.
     public var locationOutside: @MainActor @Sendable (ReferenceKey) -> ResolvedFormID? = { _ in
@@ -44,6 +46,26 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     public var isDestroyed: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
     /// Whether a location is cleared now.
     public var isLocationCleared: @MainActor @Sendable (ResolvedFormID) -> Bool = { _ in false }
+    /// Whether the base of an actor in memory has the "Unique" flag.
+    public var isUnique: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in true }
+    /// Whether a dead or deleted actor in memory is due to respawn
+    /// (docs/skyrim/quests/alias-search.md#an-actor-that-is-due-to-respawn).
+    public var isDueToRespawn: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
+    /// The form of that rule for a dead entry of a location's ref type list.
+    public var isListEntryDueToRespawn: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in
+        false
+    }
+
+    /// Where the world map marker of a location stands; nil without one.
+    public var markerPosition: @MainActor @Sendable (ResolvedFormID) -> SIMD3<Float>? = { _ in
+        nil
+    }
+
+    /// What the references of plugins that are not masters change in the ref type lists.
+    public var specialReferenceChanges: @MainActor @Sendable () -> [SpecialReferenceChange] = {
+        []
+    }
+
     /// Whether a reference stands in a cell the search walks: in an interior, or inside its
     /// worldspace's cell range
     /// (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
@@ -59,7 +81,7 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     private var searched: [ReferenceKey]?
 
     /// True for the search `listedOutsideMemory()` returns.
-    private var isOutsideMemory = false
+    public private(set) var isOutsideMemory = false
 
     public init(
         references: RuntimeReferenceIndex,
@@ -167,6 +189,41 @@ nonisolated public struct QuestReferenceSearch: Sendable {
         }
         guard let listed = listedOutsideMemory() else { return (false, false) }
         return (listed.countsAsDead(key), listed.disables(key))
+    }
+
+    /// The same for an entry of a location's ref type list. One that is not in memory is dead
+    /// when the save marks it dead, and not by the dead count of its base.
+    public func listEntryState(of key: ReferenceKey) -> (isDead: Bool, isDisabled: Bool) {
+        MainActor.assumeIsolated {
+            var state = state(of: key)
+            if !isInMemory(key) {
+                state = (savedDead.contains(key), isDisabledOutsideMemory(key))
+            }
+            return (state.isDead && !isListEntryDueToRespawn(key), state.isDisabled)
+        }
+    }
+
+    /// Whether the reference is loaded or persistent.
+    public func isInMemory(_ key: ReferenceKey) -> Bool {
+        references[key] != nil || persistent?[key] != nil
+    }
+
+    /// The ref type list changes of the references in memory.
+    public func listChangesInMemory() -> [SpecialReferenceChange] {
+        MainActor.assumeIsolated { specialReferenceChanges() }
+            .filter { $0.isPersistent || references[$0.reference] != nil }
+    }
+
+    public func hasUniqueBase(_ key: ReferenceKey) -> Bool {
+        MainActor.assumeIsolated { isUnique(key) }
+    }
+
+    public func respawnIsDue(_ key: ReferenceKey) -> Bool {
+        MainActor.assumeIsolated { isDueToRespawn(key) }
+    }
+
+    public func marker(of location: ResolvedFormID) -> SIMD3<Float>? {
+        MainActor.assumeIsolated { markerPosition(location) }
     }
 
     /// The references of the cells the search walks, in key order.

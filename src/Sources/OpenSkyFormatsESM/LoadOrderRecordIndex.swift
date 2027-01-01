@@ -104,6 +104,28 @@ nonisolated public struct LoadOrderRecordIndex: Sendable {
         sources.flatMap { $0.placed.cellChildren[cell.rawValue] ?? [] }
     }
 
+    /// The placed references of every plugin after the master files, the winning copy of
+    /// each, and whether a master file holds it too.
+    public func placedAfterMasters() -> [(child: CellChildRecord, isHeldByMaster: Bool)] {
+        var winners: [UInt32: CellChildRecord] = [:]
+        for source in sources where !source.plugin.isMaster {
+            for child in source.placed.cellChildren.values.joined()
+                where child.record.record.type == "REFR" || child.record.record.type == "ACHR"
+            {
+                winners[child.record.formID.rawValue] = child
+            }
+        }
+        let masters = sources.filter(\.plugin.isMaster)
+        return winners.sorted { $0.key < $1.key }.map { formID, child in
+            let resolved = space.resolve(FormID(formID))
+            let isHeld = masters.contains { master in
+                resolved.flatMap { master.plugin.translation.source.localFormID(of: $0) }
+                    .flatMap { master.index.record(withFormID: $0.rawValue) } != nil
+            }
+            return (child, isHeld)
+        }
+    }
+
     /// The CELL records the plugins after the first store in worldspace `world`,
     /// lowest priority first.
     public func laterCells(ofWorld world: FormID) -> [WorldCellRecord] {
