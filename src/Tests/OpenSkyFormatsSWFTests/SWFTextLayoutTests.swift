@@ -310,6 +310,20 @@ extension SWFTextLayoutTests {
 }
 
 extension SWFTextLayoutTests {
+    /// The line wraps at the space, which does not count for its place.
+    @Test(arguments: [(UInt8(2), Float(700)), (1, 1360)])
+    func theSpacesAtTheEndDoNotMoveALine(align: UInt8, start: Float) throws {
+        let font = try Self.makeFont()
+        let text = try Self.makeEditText(
+            text: "A  ",
+            bounds: SWFRect(xMin: 0, xMax: 2000, yMin: 0, yMax: 2000),
+            align: align
+        )
+        let layout = SWFTextLayout.editText(text, font: font)
+        #expect(layout.runs.first?.glyphs.first?.x == start)
+        #expect((layout.lines.first?.trailingSpace ?? 0) > 0)
+    }
+
     /// A DefineFont2 with glyphs for "A" (advance 600), "B" (advance 500),
     /// and space (advance 300), layout ascent 800 / descent 200, and one
     /// kerning pair AB = -100 (all glyph units, EM 1024).
