@@ -1,5 +1,5 @@
 // A held shot and a charged spell wait for a free line of fire
-// (docs/skyrim/combat/archery.md#the-line-of-fire).
+// (docs/skyrim/combat/npc-aim.md#the-line-of-fire).
 
 @testable import OpenSkyActorsInterface
 @testable import OpenSkyCombat

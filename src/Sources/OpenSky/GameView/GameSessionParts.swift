@@ -98,6 +98,7 @@ protocol SessionPortSet:
     OwnerDoorLocksHost,
     CombatSpellCastsHost, CombatImpactEffectsHost, CombatReportsHost, CombatActorFactsHost,
     CombatGearHost, CombatPickupHost, CombatGroupsHost, CombatWitnessHost, CombatMotionHost,
+    CombatBodySpeedsHost,
     CombatOutcomesHost, CombatSearchHost, CombatFlightHost, CombatPeaceHost,
     MagicArchetypeEffectsHost,
     MagicCastSoundsHost,

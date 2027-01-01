@@ -11,7 +11,8 @@ import OpenSkySessionTesting
 import simd
 
 @MainActor
-final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGearHost,
+final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatBodySpeedsHost,
+    CombatGearHost,
     CombatFlightHost, CombatPeaceHost, CombatImpactEffectsHost, CombatMotionHost,
     CombatOutcomesHost,
     CombatPainHost,
@@ -47,6 +48,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
     let fakeHud = FakeHUDPort()
     let fakeIdleWorld = FakeIdleWorldPort()
     let fakeDragonFlight = FakeDragonFlightPort()
+    let fakeDragonFlightWorld = FakeDragonFlightWorldPort()
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
     let fakeMagic = FakeMagicPort()
@@ -180,6 +182,10 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
 
     var dragonFlight: any DragonFlightPort {
         fakeDragonFlight
+    }
+
+    var dragonFlightWorld: any DragonFlightWorldPort {
+        fakeDragonFlightWorld
     }
 
     var idleWorld: any IdleWorldPort {

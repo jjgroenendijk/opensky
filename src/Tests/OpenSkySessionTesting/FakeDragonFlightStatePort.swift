@@ -15,6 +15,7 @@ nonisolated public final class FakeDragonFlightStatePort: DragonFlightStatePort 
     public var speed: Float = 0
     public var verticalSpeed: Float = 0
     public var yaw: Float = 0
+    public var motionValue: DragonFlightMotion?
 
     public init() {}
 }
@@ -36,5 +37,14 @@ nonisolated extension FakeDragonFlightStatePort {
             return landingRequestValue
         }
         set { landingRequestValue = newValue }
+    }
+
+    public var motion: DragonFlightMotion {
+        get {
+            guard let motionValue
+            else { preconditionFailure("FakeDragonFlightStatePort.motion is unset") }
+            return motionValue
+        }
+        set { motionValue = newValue }
     }
 }

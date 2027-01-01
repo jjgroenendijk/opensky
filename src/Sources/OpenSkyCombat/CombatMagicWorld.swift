@@ -19,7 +19,7 @@ public protocol CombatMagicWorld: CombatMagicCalls {
         _ item: CombatMagicItem, of key: ReferenceKey, against target: ReferenceKey
     ) -> CombatMagicItem
     func isDark(for key: ReferenceKey) -> Bool
-    func shoutAim(of key: ReferenceKey) -> CombatShoutAim
+    func shoutAim(of key: ReferenceKey, with spell: ReferenceKey) -> CombatShoutAim
     /// Whether `key` holds a weapon that a disarm can take.
     func canBeDisarmed(_ key: ReferenceKey) -> Bool
     /// The longest range of the hostile spells, scrolls, and staffs that `key` holds. Nil
@@ -46,7 +46,7 @@ extension CombatMagicWorld {
         false
     }
 
-    public func shoutAim(of _: ReferenceKey) -> CombatShoutAim {
+    public func shoutAim(of _: ReferenceKey, with _: ReferenceKey) -> CombatShoutAim {
         CombatShoutAim()
     }
 

@@ -44,6 +44,13 @@ extension MagicCoordinator.ShoutVoice {
         return true
     }
 
+    public func npcReleaseSeconds(of spell: ReferenceKey) -> Float {
+        let settings = coordinator.rules.shouts
+        return settings.combatRelease + ShoutCore.fullChargeHold(
+            unlocked: wordSlot(of: spell)?.words ?? 1, settings: settings
+        )
+    }
+
     /// Starts the shout of a Shout package, which asks `packageShout(of:)` how it goes.
     public func startPackageShout(
         _ spell: ReferenceKey, at target: ReferenceKey, by holder: ActorValueHolder,

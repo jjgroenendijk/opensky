@@ -1,5 +1,5 @@
 // The path of an NPC's shot and what blocks it
-// (docs/skyrim/combat/archery.md#the-line-of-fire).
+// (docs/skyrim/combat/npc-aim.md#the-line-of-fire).
 
 import OpenSkyActorsInterface
 @testable import OpenSkyCombat
@@ -24,7 +24,8 @@ struct CombatFireLineTests {
     ) -> FirePath {
         FirePath(
             from: SIMD3(0, 0, height), to: SIMD3(1000, 0, height), speed: 1000,
-            gravity: gravity, radius: 0, blastRadius: blast
+            gravity: gravity, radius: 0, blastRadius: blast,
+            blastCentre: SIMD3(1000, 0, height)
         )
     }
 
@@ -48,7 +49,8 @@ struct CombatFireLineTests {
     @Test func aPathWithoutGravityIsOneStraightLine() {
         #expect(Self.path().points == [SIMD3(0, 0, 60), SIMD3(1000, 0, 60)])
         let up = FirePath(
-            from: .zero, to: SIMD3(0, 0, 100), speed: 10, gravity: 1, radius: 0, blastRadius: 0
+            from: .zero, to: SIMD3(0, 0, 100), speed: 10, gravity: 1, radius: 0, blastRadius: 0,
+            blastCentre: SIMD3(0, 0, 100)
         )
         #expect(up.points.count == 2)
     }
@@ -122,7 +124,7 @@ struct CombatFireLineTests {
         var line = CombatFireLine(
             shooter: CombatActorObservation(key: Self.foe, feet: SIMD3(0, 500, 0)),
             target: Self.wolfTarget,
-            targetVelocity: .zero, weapon: .spell(Self.spell)
+            weapon: .spell(Self.spell)
         )
         #expect(part.combatLineIsClear(line), "a spell that launches nothing has no path")
         #expect(world.calls.surfaceQueries.isEmpty)
@@ -153,7 +155,7 @@ struct CombatFireLineTests {
         let through = MeleeTarget(key: Self.wolf, feet: SIMD3(0, -500, 0))
         world.aimPoints[Self.wolf] = SIMD3(0, -500, 90)
         #expect(!part.combatLineIsClear(CombatFireLine(
-            shooter: line.shooter, target: through, targetVelocity: .zero, weapon: line.weapon
+            shooter: line.shooter, target: through, weapon: line.weapon
         )))
     }
 
@@ -171,7 +173,7 @@ struct CombatFireLineTests {
         let line = CombatFireLine(
             shooter: CombatActorObservation(key: Self.foe, feet: SIMD3(0, 500, 0)),
             target: Self.wolfTarget,
-            targetVelocity: .zero, weapon: .bow(MeleeWeaponProfile(
+            weapon: .bow(MeleeWeaponProfile(
                 damage: 7, reach: 1, handType: .bow
             ))
         )

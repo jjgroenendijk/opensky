@@ -114,6 +114,19 @@ nonisolated public struct DragonFlightSettings: Equatable, Sendable {
     }
 }
 
+/// How a dragon in the air moves now, in units a second, and the curve it follows.
+nonisolated public struct DragonFlightMotion: Equatable, Sendable {
+    public let velocity: SIMD3<Float>
+    public let path: DragonFlightPath?
+    /// How fast it can turn, in radians a second.
+    public var turnSpeed: Float = 0
+
+    public init(velocity: SIMD3<Float>, path: DragonFlightPath?) {
+        self.velocity = velocity
+        self.path = path
+    }
+}
+
 nonisolated public struct DragonFlightState: Equatable, Sendable {
     struct TweenStart: Equatable, Sendable {
         let yaw: Float
@@ -194,7 +207,11 @@ nonisolated public struct DragonFlightState: Equatable, Sendable {
         return length > 0.001 ? velocity / length : .zero
     }
 
-    /// While the dragon flies a landing or hover path, which is when the game writes
+    public var motion: DragonFlightMotion {
+        DragonFlightMotion(velocity: movementDirection * airSpeed, path: path)
+    }
+
+    /// While the dragon flies a landing, hover, or grab path, which is when the game writes
     /// `HasTweenSpeed`.
     public var followsTweenPath: Bool {
         isApproaching || path != nil && (phase == .landing || phase == .hovering)

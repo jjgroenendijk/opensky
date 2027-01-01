@@ -14,6 +14,16 @@ extension FakeCombatWorld {
         return movementSucceeds
     }
 
+    public func combatAimPoint(of aim: NPCSpellAim, at _: ReferenceKey) -> SIMD3<Float>? {
+        liveAim(aim)
+    }
+
+    public func combatGraphSeconds(
+        until _: String, after _: String, on _: ReferenceKey
+    ) -> Float? {
+        graphSeconds
+    }
+
     public func combatPathPoint(of key: ReferenceKey) -> SIMD3<Float>? {
         pathPoints[key]
     }

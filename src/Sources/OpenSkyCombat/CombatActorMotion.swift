@@ -41,6 +41,14 @@ public protocol CombatActorMotion: StuckArrowWorld {
     func straightWay(
         from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
     ) -> CombatStraightWay
+    /// Where a body of `radius` gets on its straight way over the navmesh, or nil without one.
+    func straightPlace(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> SIMD3<Float>?
+    /// How fast `key` can turn on the spot, in radians a second.
+    func turnSpeed(of key: ReferenceKey) -> Float
+    /// How the body of `key` moves now, and the path or flight curve it follows.
+    func targetMotion(of key: ReferenceKey) -> TargetMotion
     /// The index of the place in `goals` that a path of `key` reaches first.
     func firstReached(of key: ReferenceKey, among goals: [SIMD3<Float>]) -> Int?
     /// The first navmesh spot on the cheapest way that passes `search` and `accepts`.
@@ -81,6 +89,8 @@ public protocol CombatActorMotion: StuckArrowWorld {
     /// One variable of the running graph of `key`, the player included, or nil when it runs
     /// none or lacks the name.
     func actorGraphVariable(named name: String, on key: ReferenceKey) -> BehaviorVariableValue?
+    /// Seconds from `event` to `mark` in the clip that the running graph of `key` would start.
+    func graphSeconds(until mark: String, after event: String, on key: ReferenceKey) -> Float?
     /// Whether the graph took a transition on the event it was sent last; nil until its next
     /// update.
     func actorGraphHandled(_ event: String, on key: ReferenceKey) -> Bool?
@@ -194,6 +204,24 @@ extension CombatActorMotion {
         from _: SIMD3<Float>, to _: SIMD3<Float>, radius _: Float
     ) -> CombatStraightWay {
         .free
+    }
+
+    public func straightPlace(
+        from _: SIMD3<Float>, to _: SIMD3<Float>, radius _: Float
+    ) -> SIMD3<Float>? {
+        nil
+    }
+
+    public func turnSpeed(of _: ReferenceKey) -> Float {
+        0
+    }
+
+    public func targetMotion(of _: ReferenceKey) -> TargetMotion {
+        TargetMotion()
+    }
+
+    public func graphSeconds(until _: String, after _: String, on _: ReferenceKey) -> Float? {
+        nil
     }
 
     public func firstReached(of _: ReferenceKey, among _: [SIMD3<Float>]) -> Int? {

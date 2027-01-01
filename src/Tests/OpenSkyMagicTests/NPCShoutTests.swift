@@ -54,6 +54,15 @@ struct NPCShoutTests {
         #expect(coordinator.shoutVoice.npcShouts(of: holder).isEmpty)
     }
 
+    /// 0.5 s, and how long one word or two words are held.
+    @Test func aFighterCountsOnALongerReleaseForMoreWords() throws {
+        let voice = try session().0.shoutVoice
+        let first = voice.npcReleaseSeconds(of: spell(ShoutPluginFixture.Form.spell1))
+        #expect(abs(first - 0.7) < 1e-5)
+        let second = voice.npcReleaseSeconds(of: spell(ShoutPluginFixture.Form.spell2))
+        #expect(abs(second - 1.4) < 1e-5)
+    }
+
     /// The second word: start and end lines, the spell on the event, and its 45 s recovery.
     @Test func aTwoWordShoutSpeaksBothLinesAndFiresOnTheEvent() throws {
         let (coordinator, world) = try session()

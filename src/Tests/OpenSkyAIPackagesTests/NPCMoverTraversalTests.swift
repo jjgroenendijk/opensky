@@ -51,7 +51,7 @@ struct NPCMoverTraversalTests {
         #expect(Self.plan(Self.mover(path: long, gait: .walk)).gait == .walk)
     }
 
-    /// `PathToReference(target, 0.25)` moves a quarter of the way from walk to run speed.
+    /// A blend of 0.25 is a quarter of the way from the walk speed to the run speed.
     @Test func aWalkRunBlendSetsASpeedBetweenWalkAndRun() {
         let path = NPCMovementRuntimeTests.path(
             waypoints: [SIMD3(100, 0, 0)], target: SIMD3(100, 0, 0)
@@ -142,6 +142,19 @@ struct NPCMoverTraversalTests {
         ]))
         // The placement faces +Y, a quarter turn from the waypoint.
         #expect(abs(mover.stepPlan(frameTime: 0.1).yaw - (.pi / 2 - 0.15)) < 1e-4)
+    }
+
+    /// A script's share of the walk speed is its share of the walking turn too, down to none.
+    @Test(arguments: [(Float(-0.5), Float(0.075)), (-1, 0)])
+    func aShareOfTheWalkTurnsSlowerToo(blend: Float, turned: Float) {
+        let path = NPCMovementRuntimeTests.path(
+            waypoints: [SIMD3(100, 0, 0)], target: SIMD3(100, 0, 0)
+        )
+        var mover = Self.mover(path: path, gait: .walk, walkRunBlend: blend, rotation: .zero)
+        mover.movementSpeeds = ActorMovementSpeeds(speeds: MovementType.Speeds(values: [
+            100, 400, 100, 400, 125, 450, 108, 300, 1.5, 3, 3
+        ]))
+        #expect(abs(mover.stepPlan(frameTime: 0.1).yaw - (.pi / 2 - turned)) < 1e-4)
     }
 
     /// A taller NPC walks faster by its height, on top of its reference scale.

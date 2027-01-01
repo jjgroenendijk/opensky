@@ -125,6 +125,9 @@ public protocol CellStreamerActorsPort {
         from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
     ) -> NavigationStraightWay
     /// The index of the place in `goals` that a path of the actor reaches first.
+    func npcStraightPlace(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> SIMD3<Float>?
     func npcFirstReached(
         of actor: ReferenceKey, among goals: [SIMD3<Float>], avoiding zones: [NavigationAvoidZone]
     ) -> Int?

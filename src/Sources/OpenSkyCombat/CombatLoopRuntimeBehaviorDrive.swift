@@ -217,14 +217,23 @@ extension CombatLoopRuntime.BehaviorStrikes {
                 .archerRange(of: actor, against: target, world: world)
                 .hold(distance: simd_distance(actor.feet, target.feet), unit: owner.unitRoll())
         }
-        let offset = target.feet - actor.feet
+        hold.releaseSeconds = hold.releaseSeconds ?? world.combatGraphSeconds(
+            until: ArcheryGraphNames.arrowRelease, after: ArcheryGraphNames.attackRelease,
+            on: actor.key
+        )
+        var held = fireLine(of: actor, at: target, weapon: .bow(bow))
+        held.releaseSeconds = hold.releaseSeconds ?? 0
         let decision = hold.step(
-            yaw: actor.yaw, directionToTarget: atan2(offset.y, offset.x),
+            facing: world.combatShotFacing(held),
             deltaTime: CombatLoopRuntime.fixedStepSeconds,
-            isClear: { aimsNormally in
-                var line = fireLine(of: actor, at: target, weapon: .bow(bow))
+            test: { aimsNormally in
+                guard owner.groupNotices(target.key, for: actor.key) else { return .lost }
+                var line = held
                 line.aimsNormally = aimsNormally
-                return world.combatLineIsClear(line)
+                line.variance = NPCArcheryAim.aimVariance
+                let range = CombatLoopRuntime.BehaviorInputReads(owner: owner)
+                    .archerRange(of: actor, against: target, world: world)
+                return world.testCombatShot(line, within: range.longest + range.radius)
             }
         )
         switch decision {
@@ -237,12 +246,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
             owner.archers.firingHolds[actor.key] = RangedFiringHold()
         case .fire:
             owner.archers.firingHolds[actor.key] = nil
-            var shot = CombatArrowShot(
-                shooter: actor, target: target,
-                targetVelocity: owner.archers.targetTracks[target.key]?.velocity ?? .zero,
-                bow: bow
-            )
+            var shot = CombatArrowShot(shooter: actor, target: target, bow: bow)
             shot.aimsNormally = hold.aimsNormally
+            shot.testedAim = hold.aim
             owner.updateBehavior(of: actor.key) { $0.loosedShot() }
             world.raiseCombatEvent(ArcheryGraphNames.attackRelease, on: actor.key)
             if owner.archers.graphShots[actor.key] != nil {

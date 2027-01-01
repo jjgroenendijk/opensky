@@ -143,6 +143,9 @@ public protocol MagicWeaponEnchantmentsPort {
 /// Shouts the player and NPCs voice.
 public protocol MagicShoutVoicePort {
     @discardableResult func npcShout(_ spell: ReferenceKey, by holder: ActorValueHolder) -> Bool
+    /// How long a fighter counts on from the start of the shout with the word spell `spell`
+    /// until the spell leaves.
+    func npcReleaseSeconds(of spell: ReferenceKey) -> Float
     /// Starts the shout of a Shout package. False when the voice cannot start.
     func startPackageShout(
         _ spell: ReferenceKey, at target: ReferenceKey, by holder: ActorValueHolder,

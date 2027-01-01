@@ -8,6 +8,8 @@ public protocol WalkPort {
     var isGrounded: Bool { get }
     var isSwimming: Bool { get }
     var verticalVelocity: Float { get }
+    /// The velocity the last step planned, before an edge or a wall held it.
+    var plannedVelocity: SIMD3<Float> { get }
     var groundNormal: SIMD3<Float>? { get }
     var activeStepSupport: CapsuleStepSupport? { get }
     var isHeldAtEdge: Bool { get }

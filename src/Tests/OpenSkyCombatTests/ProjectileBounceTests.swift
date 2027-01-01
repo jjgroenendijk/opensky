@@ -195,29 +195,30 @@ struct ProjectileBounceTests {
         #expect(index.arrowHoldingMaterials == [Self.wood])
     }
 
-    @Test func aNPCSpellAimsAheadAndOnlyACombatAimIsNoisy() throws {
+    @Test func aNPCSpellAimsAheadAndACombatAimKeepsItsPoint() throws {
         let runtime = ProjectileRuntime(settings: .synthetic, world: nil)
         var profile = ProjectileProfile(speed: 1000, gravityFactor: 0)
-        func aim(noisy: Bool, sideways: Float) -> SIMD3<Float>? {
-            runtime.npcSpellAim(NPCSpellAim(
+        func aim(sideways: Float, at point: SIMD3<Float>? = nil) -> SIMD3<Float>? {
+            var aim = NPCSpellAim(
                 origin: .zero, point: SIMD3(1000, 0, 0), velocity: SIMD3(0, sideways, 0),
-                profile: profile, isNoisy: noisy
-            ))
+                profile: profile, isNoisy: true
+            )
+            aim.aimPoint = point
+            return runtime.npcSpellAim(aim)
         }
-        #expect(aim(noisy: false, sideways: 0) == SIMD3(1, 0, 0))
-        let noisy = try #require(aim(noisy: true, sideways: 0))
-        #expect(noisy != SIMD3(1, 0, 0) && noisy.x > 0.999)
+        #expect(aim(sideways: 0) == SIMD3(1, 0, 0), "no noise outside a fight")
+        #expect(aim(sideways: 100, at: SIMD3(0, 500, 0)) == SIMD3(0, 1, 0))
         // One second of flight: 100 units to the side.
-        let led = try #require(aim(noisy: false, sideways: 100))
+        let led = try #require(aim(sideways: 100))
         #expect(abs(led.y / led.x - 0.1) < 0.001)
 
         profile.gravityFactor = 1
-        #expect(try #require(aim(noisy: false, sideways: 0)).z > 0)
+        #expect(try #require(aim(sideways: 0)).z > 0)
         for kind in [Projectile.Kind.beam, .flame] {
             profile.kind = kind
-            #expect(aim(noisy: false, sideways: 100) == SIMD3(1, 0, 0))
+            #expect(aim(sideways: 100) == SIMD3(1, 0, 0))
         }
         profile.correctsCombatAim = false
-        #expect(aim(noisy: false, sideways: 100) == nil)
+        #expect(aim(sideways: 100) == nil)
     }
 }

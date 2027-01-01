@@ -14,6 +14,9 @@ nonisolated public struct ShoutSettings: Equatable, Sendable {
     public var secondWordHold: Float = 0.2
     /// `fShoutTime2`: the hold that reaches the third word.
     public var thirdWordHold: Float = 0.9
+    /// `fCombatShoutReleaseTime`: how long a fighter counts on between the release of a shout
+    /// and its spell.
+    public var combatRelease: Float = 0.5
     /// `fShoutTimeout`: a voice cast not ended this long after the request is cancelled.
     public var timeout: Float = 8
     /// `fAIShoutMinAimSeconds`: how much of a busy voice counts toward the retry delay.
@@ -29,6 +32,7 @@ nonisolated public struct ShoutSettings: Equatable, Sendable {
         var settings = vanilla
         store.read("fShoutTime1", into: &settings, \.secondWordHold)
         store.read("fShoutTime2", into: &settings, \.thirdWordHold)
+        store.read("fCombatShoutReleaseTime", into: &settings, \.combatRelease)
         store.read("fShoutTimeout", into: &settings, \.timeout)
         store.read("fAIShoutMinAimSeconds", into: &settings, \.minAimSeconds)
         store.read("fAIShoutRetryDelaySeconds", into: &settings, \.retryDelay)

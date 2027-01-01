@@ -138,22 +138,38 @@ extension CombatLoopRuntime {
             let line = line(with: item)
             let magic = world.combatMagic
             return simd_distance(magic.aimPoint(of: line), magic.launchPoint(of: line))
-                <= range.maximum + radii
+                < range.maximum + radii
         }
 
         /// The aim is within `limit` to each side, and the path is clear.
-        func aims(within limit: Float, with item: CombatMagicItem) -> Bool {
-            faces(within: limit, for: item) && isClear(for: item, aimsNormally: false)
+        func aims(
+            within limit: Float, with item: CombatMagicItem, releaseSeconds: Float
+        ) -> Bool {
+            guard
+                faces(within: limit, for: item, releaseSeconds: releaseSeconds),
+                case .clear = test(item, aimsNormally: false, releaseSeconds: releaseSeconds)
+            else { return false }
+            return true
         }
 
-        func faces(within limit: Float, for item: CombatMagicItem) -> Bool {
-            angle(from: actor.yaw, to: aimPoint(of: item) - actor.feet) <= limit
+        func faces(
+            within limit: Float, for item: CombatMagicItem, releaseSeconds: Float
+        ) -> Bool {
+            var line = line(with: item)
+            line.releaseSeconds = releaseSeconds
+            return world.combatShotFacing(line).isWithin(limit)
         }
 
-        func isClear(for item: CombatMagicItem, aimsNormally: Bool) -> Bool {
+        func test(
+            _ item: CombatMagicItem, aimsNormally: Bool, releaseSeconds: Float
+        ) -> CombatShotTest {
             var line = line(with: item)
             line.aimsNormally = aimsNormally
-            return world.combatLineIsClear(line)
+            line.variance = NPCArcheryAim.spellAimVariance(concentration: item.isConcentration)
+            line.releaseSeconds = releaseSeconds
+            return world.testCombatShot(
+                line, within: item.range.map { $0.maximum + radii } ?? .infinity
+            )
         }
 
         // MARK: - The threat a ward waits for

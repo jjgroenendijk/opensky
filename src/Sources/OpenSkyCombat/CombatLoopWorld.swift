@@ -375,6 +375,20 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
     /// Looses an NPC's arrow. False when it has no arrow or nothing can fly.
     @discardableResult
     func fireCombatArrow(_ shot: CombatArrowShot) -> Bool
+    /// Seconds from `event` to `mark` in the clip that the graph of `key` would start.
+    func combatGraphSeconds(until mark: String, after event: String, on key: ReferenceKey)
+        -> Float?
+    /// One fixed step of the fight passed.
+    func noteCombatStep(_ seconds: Float)
+    /// The speed of `key`'s body now, falling included.
+    func combatTargetVelocity(of key: ReferenceKey) -> SIMD3<Float>
+    /// Where the spell of `aim` meets `target`, without noise. Nil without the target.
+    func combatAimPoint(of aim: NPCSpellAim, at target: ReferenceKey) -> SIMD3<Float>?
+    /// Where the shooter of `line` faces once the shot leaves, and where its aim lies.
+    func combatShotFacing(_ line: CombatFireLine) -> CombatShotFacing
+    /// Whether the shot of `line` may leave now: its target is nearer than `reach`, and then
+    /// its way is free.
+    func testCombatShot(_ line: CombatFireLine, within reach: Float) -> CombatShotTest
     /// Whether nothing blocks the shot `line` asks about on its way to the aim point.
     func combatLineIsClear(_ line: CombatFireLine) -> Bool
     /// Deals an NPC blow's damage to a destructible object.
@@ -389,6 +403,32 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
 }
 
 extension CombatLoopWorld {
+    public func combatGraphSeconds(
+        until _: String, after _: String, on _: ReferenceKey
+    ) -> Float? {
+        nil
+    }
+
+    public func noteCombatStep(_: Float) {}
+
+    public func combatTargetVelocity(of _: ReferenceKey) -> SIMD3<Float> {
+        .zero
+    }
+
+    public func combatAimPoint(of _: NPCSpellAim, at _: ReferenceKey) -> SIMD3<Float>? {
+        nil
+    }
+
+    public func combatShotFacing(_ line: CombatFireLine) -> CombatShotFacing {
+        CombatShotFacing(
+            yaw: line.shooter.yaw, from: line.shooter.feet, to: line.target.feet
+        )
+    }
+
+    public func testCombatShot(_ line: CombatFireLine, within _: Float) -> CombatShotTest {
+        combatLineIsClear(line) ? .clear(aim: nil) : .blocked
+    }
+
     /// A world with no strength facts gives every actor strength 0, so no music is wanted
     /// by strength.
     public func combatStrengthFacts(

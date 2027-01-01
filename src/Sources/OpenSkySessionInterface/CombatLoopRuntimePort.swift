@@ -22,8 +22,11 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     /// The dead body that `caster` raises with the spell in its hand.
     func corpseToRaise(by caster: ReferenceKey) -> ReferenceKey?
     func combatTarget(of key: ReferenceKey) -> ReferenceKey?
-    /// How `key` moved over the last combat step, units per second. Zero outside a fight.
-    func combatVelocity(of key: ReferenceKey) -> SIMD3<Float>
+    /// How fast the body of `key` moves now, in units a second.
+    func targetVelocity(of key: ReferenceKey) -> SIMD3<Float>
+    /// Where the aimed spell of a fighting `caster` goes, with its lead and its noise.
+    func castAimPoint(of aim: NPCSpellAim, at target: ReferenceKey, by caster: ReferenceKey)
+        -> SIMD3<Float>?
     /// Whether `key` steps aside from a threat now.
     func isDodging(_ key: ReferenceKey) -> Bool
     /// The target list of `key`. Empty when it is not in combat.

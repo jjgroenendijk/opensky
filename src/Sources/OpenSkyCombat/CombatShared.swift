@@ -52,6 +52,7 @@ final class CombatShared {
         hitReactions.removeFirst(max(0, hitReactions.count - 8))
     }
 
+    var playerTravel = PlayerTravelMean()
     /// Draws an NPC archer's aim noise and spread.
     var archeryRandom = ConditionRandom()
     /// Draws the blood sprayed around a hit on a body part.

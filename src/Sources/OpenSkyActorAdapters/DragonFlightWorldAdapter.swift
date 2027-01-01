@@ -72,6 +72,22 @@ public final class DragonFlightWorldAdapter {
         }
         return game.dragonFlight.phase(of: actor).isFlying
     }
+
+    public func flightMotion(of actor: ReferenceKey) -> DragonFlightMotion? {
+        guard isFlying(actor) else { return nil }
+        let isHovering: Bool
+        var motion: DragonFlightMotion?
+        if let drive = game.mounts.drive, drive.mount == actor {
+            motion = drive.flight?.motion
+            isHovering = drive.flight?.phase == .hovering
+        } else {
+            motion = game.dragonFlight.flights[actor]?.motion
+            isHovering = game.dragonFlight.phase(of: actor) == .hovering
+        }
+        let settings = dragonFlightSettings
+        motion?.turnSpeed = isHovering ? settings.hoverTurnRate : settings.turnRate
+        return motion
+    }
 }
 
 extension DragonFlightWorldAdapter: DragonFlightWorld {

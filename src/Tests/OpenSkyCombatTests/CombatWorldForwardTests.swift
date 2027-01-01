@@ -67,7 +67,10 @@ struct CombatWorldForwardTests {
         let magic = part.combatMagic
         world.magicPort.isDark = true
         #expect(magic.isDark(for: Self.foe))
-        #expect(magic.shoutAim(of: Self.foe) != CombatShoutAim(), "the angle is not a number")
+        #expect(
+            magic.shoutAim(of: Self.foe, with: .generated(20)) != CombatShoutAim(),
+            "the angle is not a number"
+        )
         #expect(!magic.canBeDisarmed(Self.foe))
         #expect(!magic.hasShotOnItsWay(to: Self.foe))
         #expect(magic.begin(in: .right, dual: false, by: Self.foe))
@@ -79,8 +82,12 @@ struct CombatWorldForwardTests {
         let spell = ReferenceKey.generated(20)
         let target = MeleeTarget(key: .player, feet: Self.far)
         func aim(_ velocity: SIMD3<Float>) -> SIMD3<Float> {
-            part.combatMagic.aimPoint(of: CombatFireLine(
-                shooter: world.actors[0], target: target, targetVelocity: velocity,
+            world.calls.motions[.player] = TargetMotion(velocity: velocity)
+            for _ in 0 ..< 30 {
+                part.noteCombatStep(0.05)
+            }
+            return part.combatMagic.aimPoint(of: CombatFireLine(
+                shooter: world.actors[0], target: target,
                 weapon: .spell(spell)
             ))
         }

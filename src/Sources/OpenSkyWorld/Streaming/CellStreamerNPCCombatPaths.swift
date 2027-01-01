@@ -79,6 +79,13 @@ extension CellNPCMovers {
         return streamer.navigationState.graph.straightWay(from: start, to: goal, radius: radius)
     }
 
+    func straightPlace(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> SIMD3<Float>? {
+        streamer.navigation.reconcileNavigation()
+        return streamer.navigationState.graph.straightPlace(from: start, to: goal, radius: radius)
+    }
+
     func firstReached(
         of actor: ReferenceKey, among goals: [SIMD3<Float>], avoiding zones: [NavigationAvoidZone]
     ) -> Int? {
@@ -176,6 +183,12 @@ extension CellStreamer.ActorSteps {
         from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
     ) -> NavigationStraightWay {
         movers.straightWay(from: start, to: goal, radius: radius)
+    }
+
+    public func npcStraightPlace(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> SIMD3<Float>? {
+        movers.straightPlace(from: start, to: goal, radius: radius)
     }
 
     public func npcFirstReached(

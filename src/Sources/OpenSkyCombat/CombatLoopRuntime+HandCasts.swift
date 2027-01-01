@@ -28,11 +28,11 @@ extension CombatLoopRuntime {
         let target: MeleeTarget
         let inputs: CombatBehaviorInputs
 
-        private var magic: any CombatMagicWorld {
+        var magic: any CombatMagicWorld {
             world.combatMagic
         }
 
-        private var key: ReferenceKey {
+        var key: ReferenceKey {
             actor.key
         }
 
@@ -104,6 +104,8 @@ extension CombatLoopRuntime {
             if let order {
                 carryOut(order, item: item, in: hand, now: now)
             }
+            let release = releaseSeconds(of: owner.magics[key]?.hands[hand], in: hand)
+            owner.magics[key]?.update(hand) { $0.releaseSeconds = release }
             if cast.isCasting, item.needsAim, now.sees(for: item) {
                 world.turnCombatActor(key, toward: now.aimPoint(of: item))
             }
@@ -115,14 +117,50 @@ extension CombatLoopRuntime {
         ) -> Bool {
             // A reanimation leaves without a test of the angle or the path.
             guard item.corpse == nil else { return true }
-            guard now.faces(within: limit, for: item) else { return false }
-            let isBlocked = owner.magics[key]?.hands[hand]?.line.isBlocked ?? false
-            let isClear = now.isClear(for: item, aimsNormally: isBlocked)
+            let held = owner.magics[key]?.hands[hand]
+            let release = held?.releaseSeconds ?? 0
+            guard now.faces(within: limit, for: item, releaseSeconds: release)
+            else { return false }
+            let isBlocked = held?.line.isBlocked ?? false
+            let test = now.test(item, aimsNormally: isBlocked, releaseSeconds: release)
             owner.magics[key]?.update(hand) {
-                $0.line.note(isClear: isClear)
                 $0.aimsNormally = isBlocked
+                switch test {
+                case .lost, .outOfRange:
+                    break
+                case .blocked:
+                    $0.line.note(isClear: false)
+                case let .clear(aim):
+                    $0.line.note(isClear: true)
+                    $0.aim = aim
+                }
             }
-            return isClear
+            if case .clear = test {
+                return true
+            }
+            return false
+        }
+
+        /// Nil before the spell is ready, or before the charge of a spell that keeps running.
+        /// It stays the same until the cast ends.
+        private func releaseSeconds(
+            of held: CombatFighterMagic.Hand?, in hand: SpellHand
+        ) -> Float? {
+            switch held?.cast.stage {
+            case .held: held?.releaseSeconds ?? graphReleaseSeconds(in: hand)
+            case .charging where held?.item.isConcentration == true:
+                held?.releaseSeconds ?? graphReleaseSeconds(in: hand)
+            case .releasing, .running: held?.releaseSeconds
+            default: nil
+            }
+        }
+
+        private func graphReleaseSeconds(in hand: SpellHand) -> Float? {
+            world.combatGraphSeconds(
+                until: hand == .left ? "MLh_SpellFire_Event" : "MRh_SpellFire_Event",
+                after: hand == .left ? "MLh_SpellRelease_Event" : "MRh_SpellRelease_Event",
+                on: key
+            )
         }
 
         private func store(_ cast: CombatHandCast, in hand: SpellHand) {
@@ -150,6 +188,7 @@ extension CombatLoopRuntime {
             }
             read.isInRange = now.isInRange(item)
             read.isInSight = now.sees(for: item)
+            read.isNoticed = item.corpse != nil || owner.groupNotices(target.key, for: key)
             read.isNear = situation.distance < situation.radii + CombatHandCast.nearDistance
             read.isVoiceBusy = caster.voice.holdsSpell
             read.offensive = now.style.offensiveMultiplier
@@ -203,94 +242,6 @@ extension CombatLoopRuntime {
             case .stop:
                 magic.stop(in: hand, by: key)
             }
-        }
-
-        // MARK: - Voice and potions
-
-        private func stepShout(_ caster: CombatCaster, now: SituationReads) {
-            guard let chosen = owner.magics[key]?.shout, var loop = owner.magics[key]?.shoutLoop
-            else { return }
-            guard loop.isShouting || loop.wait <= CombatLoopRuntime.fixedStepSeconds else {
-                loop.pass(CombatLoopRuntime.fixedStepSeconds)
-                owner.magics[key]?.shoutLoop = loop
-                return
-            }
-            let item = magic.refreshed(chosen, of: key, against: target.key)
-            var read = CombatShoutInputs(item: item)
-            let situation = now.situation(paidBy: nil)
-            let voice = caster.voice
-            read.isReady = voice.isReady && voice.recovery <= 0
-            read.passes = CombatMagicTest.mayCast(item, in: situation)
-            read.isInRange = now.isInRange(item)
-            read.isInSight = now.sees
-            read.isHandCasting = owner.magics[key]?.isHandCasting == true
-            read.isShouting = voice.isCasting
-            read.isFlying = inputs.flies && ![.ground, .perch].contains(
-                owner.machines[key]?.machine.flight.stage ?? .ground
-            )
-            read.offensive = now.style.offensiveMultiplier
-            let aim = magic.shoutAim(of: key)
-            let angle = CombatShoutLoop.aimAngle(
-                alignsWithNode: aim.alignsWithNode, tracksHead: aim.tracksHead,
-                headingMaximum: aim.headingMaximum,
-                speed: simd_length(inputs.actorVelocity)
-            )
-            let starts = loop.step(
-                by: CombatLoopRuntime.fixedStepSeconds, read,
-                aims: { now.aims(within: angle, with: item) }, roll: { owner.unitRoll() }
-            )
-            if starts, magic.shout(item.spell, by: key) {
-                loop.began()
-                noteUse(of: item, in: .voice, now: now)
-            }
-            owner.magics[key]?.shoutLoop = loop
-            if loop.isShouting, item.needsAim, now.sees {
-                world.turnCombatActor(key, toward: now.aimPoint(of: item))
-            }
-        }
-
-        private func stepPotion(_ now: SituationReads) {
-            guard
-                owner.magics[key]?.potion != nil,
-                owner.magics[key]?.potionLoop.isDue(after: CombatLoopRuntime.fixedStepSeconds)
-                == true,
-                let chosen = owner.magics[key]?.potion, case let .potion(record) = chosen.item
-            else { return }
-            let item = magic.refreshed(chosen, of: key, against: target.key)
-            guard
-                CombatMagicTest.mayCast(item, in: now.situation(paidBy: nil)),
-                magic.drink(record, by: key)
-            else { return }
-            owner.magics[key]?.potionLoop.drank()
-            noteUse(of: item, in: .potion, now: now)
-        }
-
-        // MARK: - What a use leaves behind
-
-        private func noteUse(
-            of item: CombatMagicItem, in place: CombatFighterMagic.Place, now: SituationReads
-        ) {
-            owner.magics[key]?.noteUse(of: item)
-            noteRestored(item, in: place, now: now)
-        }
-
-        /// The `Health` sum is not tested in bleedout.
-        private func noteRestored(
-            _ item: CombatMagicItem, in place: CombatFighterMagic.Place, now: SituationReads
-        ) {
-            let kind = item.use.kind
-            guard kind.isRestore else { return }
-            let share = world.combatHealthFraction(of: key)
-            let isHealth = kind == .restoreHealth
-            let maximum = isHealth
-                ? world.combatHealth(of: key) / max(share, 0.001) : now.caster.magickaMaximum
-            let limit = CombatRestoreLimits(defensive: now.style.defensiveMultiplier)
-                .limit(of: kind)
-            owner.magics[key]?.noteRestored(
-                item, in: place,
-                cap: isHealth && share <= 0
-                    ? .infinity : (limit + CombatMagicTest.restoreSlack) * maximum
-            )
         }
     }
 }

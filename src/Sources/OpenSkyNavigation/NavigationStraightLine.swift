@@ -73,6 +73,16 @@ nonisolated enum NavigationStraightLine {
     }
 }
 
+/// What a walk on a straight line may cross.
+nonisolated struct NavigationLineRules: OptionSet {
+    let rawValue: Int
+
+    /// A ledge does not stop it.
+    static let passesLinks = Self(rawValue: 1 << 0)
+    /// Water and a triangle under an opening door or an obstacle stop it.
+    static let keepsToOpenGround = Self(rawValue: 1 << 1)
+}
+
 /// One border a line crosses.
 nonisolated struct NavigationLineStep {
     let from: RuntimeNavigationTriangle
@@ -120,16 +130,16 @@ nonisolated extension RuntimeNavigationGraph {
         from start: SIMD3<Float>, to end: SIMD3<Float>
     ) -> (end: SIMD3<Float>, isClear: Bool)? {
         triangle(holding: start).map { node in
-            let walked = walk(from: start, on: node, to: end, passesLinks: true)
+            let walked = walk(from: start, on: node, to: end, rules: .passesLinks)
             return (walked.end, walked.isClear)
         }
     }
 
-    /// The walk from `start` on `node`, which goes as far as the navmesh does. Without
-    /// `passesLinks` a ledge stops it.
+    /// The walk from `start` on `node`, which goes as far as the navmesh does and
+    /// `rules` let it.
     func walk(
         from start: SIMD3<Float>, on node: NavigationTriangleID, to end: SIMD3<Float>,
-        passesLinks: Bool = false
+        rules: NavigationLineRules = []
     ) -> NavigationReach {
         var here = node
         let origin = SIMD2(start.x, start.y)
@@ -148,11 +158,18 @@ nonisolated extension RuntimeNavigationGraph {
             }
             reached = exit.point
             guard
-                let step = step(from: here, across: exit.side), passesLinks || !step.isSpecialLink
+                let step = step(from: here, across: exit.side),
+                rules.contains(.passesLinks) || !step.isSpecialLink,
+                !rules.contains(.keepsToOpenGround) || isOpenGround(step)
             else { break }
             here = step.node
         }
         return NavigationReach(end: reached, node: here, isClear: false)
+    }
+
+    private func isOpenGround(_ step: NavigationLineStep) -> Bool {
+        !step.into.flags.contains(.water) && obstacles.blocked[step.node]?.isEmpty != false
+            && obstacles.byTriangle[step.node]?.isEmpty != false
     }
 
     /// Whether a line may cross that side of the triangle.

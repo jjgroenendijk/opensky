@@ -11,25 +11,28 @@ import simd
 
 extension ProjectileRuntime {
     /// The launch direction of an NPC's aimed spell, or nil when its `PROJ` keeps the
-    /// caster's own aim. See docs/skyrim/combat/archery.md#the-aim.
+    /// caster's own aim. See docs/skyrim/combat/npc-aim.md#the-aim.
     public func npcSpellAim(_ aim: NPCSpellAim) -> SIMD3<Float>? {
         let profile = aim.profile
         guard profile.correctsCombatAim else { return nil }
-        // A beam or a flame arrives at once.
-        let isInstant = profile.kind == .beam || profile.kind == .flame
-        let gravity = isInstant ? 0 : profile.aimGravity
-        let led = isInstant ? aim.point : NPCArcheryAim.lead(
-            from: aim.origin, to: aim.point, velocity: aim.velocity, speed: profile.speed,
-            gravity: gravity
-        )
-        let point = NPCArcheryAim.noisy(
-            led, random: &spellAimRandom,
-            variance: NPCArcheryAim.spellAimVariance(concentration: !aim.isNoisy),
-            drifts: aim.drifts
-        )
+        let (speed, gravity) = profile.aimFlight
+        guard let point = aim.aimPoint else {
+            let led = NPCArcheryAim.plainLead(
+                from: aim.origin, to: aim.point, velocity: aim.velocity, speed: speed,
+                gravity: gravity
+            )
+            return NPCArcheryAim.ballistic(from: aim.origin, to: led, speed: 0, gravity: 0)
+        }
         return NPCArcheryAim.ballistic(
-            from: aim.origin, to: point, speed: profile.speed, gravity: gravity
+            from: aim.origin, to: point, speed: speed, gravity: gravity
         )
+    }
+}
+
+extension ProjectileProfile {
+    /// The speed and the gravity an aim counts on. A beam or a flame arrives at once.
+    nonisolated var aimFlight: (speed: Float, gravity: Float) {
+        kind == .beam || kind == .flame ? (.infinity, 0) : (speed, aimGravity)
     }
 }
 

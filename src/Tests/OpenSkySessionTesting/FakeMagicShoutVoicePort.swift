@@ -9,6 +9,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeMagicShoutVoicePort: MagicShoutVoicePort {
     public var npcShoutCalls: [(spell: ReferenceKey, holder: ActorValueHolder)] = []
     public var npcShoutResult = false
+    public var npcReleaseSecondsCalls: [ReferenceKey] = []
+    public var npcReleaseSecondsResult: Float = 0
     public var startPackageShoutCalls: [StartPackageShoutCall] = []
     public var startPackageShoutResult = false
     public var packageShoutTargetCalls: [ReferenceKey] = []
@@ -72,6 +74,11 @@ nonisolated extension FakeMagicShoutVoicePort {
     public func npcShout(_ spell: ReferenceKey, by holder: ActorValueHolder) -> Bool {
         npcShoutCalls.append((spell: spell, holder: holder))
         return npcShoutResult
+    }
+
+    public func npcReleaseSeconds(of spell: ReferenceKey) -> Float {
+        npcReleaseSecondsCalls.append(spell)
+        return npcReleaseSecondsResult
     }
 
     public func startPackageShout(

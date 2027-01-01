@@ -465,11 +465,14 @@ extension MagicSpellDeliveryAdapter.Aiming {
         var spellAim = NPCSpellAim(
             origin: shooter.origin,
             point: owner.castTarget(of: shooter.key, aimsLow: aimsLow),
-            velocity: loop?.combatVelocity(of: target) ?? .zero,
+            velocity: loop?.targetVelocity(of: target) ?? .zero,
             profile: profile, isNoisy: !payload.isConcentration && shoutTarget == nil
         )
         if spellAim.isNoisy, !aimsLow {
             spellAim.drifts = owner.game.aiWorld.combatAimDrifts(at: target, by: shooter.key)
+        }
+        if shoutTarget == nil {
+            spellAim.aimPoint = loop?.castAimPoint(of: spellAim, at: target, by: shooter.key)
         }
         guard let direction = projectiles.npcSpellAim(spellAim) else { return shooter }
         return ProjectileShooter(

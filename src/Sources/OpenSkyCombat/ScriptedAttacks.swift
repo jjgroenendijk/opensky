@@ -327,8 +327,9 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
             .meleeTarget(use.target, world: world)
         var shot = CombatArrowShot(
             shooter: actor, target: target ?? MeleeTarget(key: use.target, feet: use.aim),
-            targetVelocity: .zero, bow: world.combatWeapon(of: key)
+            bow: world.combatWeapon(of: key)
         )
+        shot.isInFight = false
         shot.options = use.options
         shot.aim = target == nil ? use.aim : nil
         world.fireCombatArrow(shot)

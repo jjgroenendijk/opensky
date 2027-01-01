@@ -50,6 +50,7 @@ public protocol CombatMotionHost: AnyObject, SendableMetatype {
 public struct CombatMotionAdapter {
     public let game: any CombatMotionHost
     public let impactEffects: CombatImpactEffectsAdapter
+    public let speeds: CombatBodySpeedsAdapter
 }
 
 extension CombatMotionAdapter {
@@ -170,6 +171,12 @@ extension CombatMotionAdapter {
             return game.gameSession?.locomotion.graph?.variable(named: name)
         }
         return game.actorGraphs.variable(named: name, on: key)
+    }
+
+    public func graphSeconds(
+        until mark: String, after event: String, on key: ReferenceKey
+    ) -> Float? {
+        game.actorGraphs.seconds(until: mark, after: event, on: key)
     }
 
     public func actorGraphHandled(_ event: String, on key: ReferenceKey) -> Bool? {

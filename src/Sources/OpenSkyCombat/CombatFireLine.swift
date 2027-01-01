@@ -1,6 +1,7 @@
 // Whether the path of an NPC's shot to its aim point is free.
-// See docs/skyrim/combat/archery.md#the-line-of-fire.
+// See docs/skyrim/combat/npc-aim.md#the-line-of-fire.
 
+import Foundation
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics
@@ -15,24 +16,54 @@ nonisolated public struct CombatFireLine: Equatable, Sendable {
 
     public let shooter: CombatActorObservation
     public let target: MeleeTarget
-    public let targetVelocity: SIMD3<Float>
     public let weapon: Weapon
     /// The targets of the shooter's combat group. One of them in the way does not block.
     public var foes: Set<ReferenceKey> = []
     /// Asks for the shot from this far beside where the shooter stands.
     public var shift = SIMD3<Float>.zero
+    /// The noise of the aim, as `NPCArcheryAim.noisy` takes it.
+    public var variance: Float = 0
+    /// Seconds from the release to the moment the shot leaves.
+    public var releaseSeconds: Float = 0
     /// The line has been blocked for too long, so a large blast aims at the normal point.
     public var aimsNormally = false
 
-    public init(
-        shooter: CombatActorObservation, target: MeleeTarget,
-        targetVelocity: SIMD3<Float>, weapon: Weapon
-    ) {
+    public init(shooter: CombatActorObservation, target: MeleeTarget, weapon: Weapon) {
         self.shooter = shooter
         self.target = target
-        self.targetVelocity = targetVelocity
         self.weapon = weapon
     }
+}
+
+/// Where a shooter faces when its shot leaves, and where the aim lies from there. Yaws in
+/// radians, counter-clockwise from +X.
+nonisolated public struct CombatShotFacing: Equatable, Sendable {
+    public let yaw: Float
+    public let toTarget: Float
+
+    public init(yaw: Float, toTarget: Float) {
+        self.yaw = yaw
+        self.toTarget = toTarget
+    }
+
+    public init(yaw: Float, from feet: SIMD3<Float>, to point: SIMD3<Float>) {
+        self.init(yaw: yaw, toTarget: atan2(point.y - feet.y, point.x - feet.x))
+    }
+
+    /// Whether the aim lies within `limit` to each side.
+    public func isWithin(_ limit: Float) -> Bool {
+        abs(remainder(toTarget - yaw, 2 * .pi)) <= limit
+    }
+}
+
+/// What the test of a shot that waits to leave found.
+nonisolated public enum CombatShotTest: Equatable, Sendable {
+    /// The shooter's group no longer notices the target.
+    case lost
+    case outOfRange
+    case blocked
+    /// The shot goes to `aim`. Nil leaves the point to the launch.
+    case clear(aim: SIMD3<Float>?)
 }
 
 /// How long the line of fire has been blocked without a break.
@@ -59,24 +90,33 @@ nonisolated struct BlockedFireLine: Equatable, Sendable {
 nonisolated struct FiringCheck: Equatable, Sendable {
     /// The state the newest test of the line ran with, which the shot then keeps.
     private(set) var aimsNormally = false
+    /// The point the newest clear test aimed at, which the shot copies.
+    private(set) var aim: SIMD3<Float>?
     private var line = BlockedFireLine()
     private var untilCheck: Float = 0
 
-    /// True when the shot may leave now. `isClear` gets whether a large blast aims at the
-    /// normal point. The yaws are radians; the first step checks at once.
+    /// True when the shot may leave now. `test` gets whether a large blast aims at the
+    /// normal point. The first step checks at once.
     mutating func step(
-        yaw: Float, directionToTarget: Float, deltaTime: Float, isClear: (Bool) -> Bool
+        facing: () -> CombatShotFacing, deltaTime: Float, test: (Bool) -> CombatShotTest
     ) -> Bool {
         line.pass(deltaTime)
         untilCheck -= deltaTime
         guard untilCheck <= 0 else { return false }
         untilCheck += RangedFiringHold.checkInterval
-        guard RangedFiringHold.isInArc(yaw: yaw, directionToTarget: directionToTarget)
-        else { return false }
+        guard facing().isWithin(RangedFiringHold.halfArc) else { return false }
         aimsNormally = line.isBlocked
-        let clear = isClear(aimsNormally)
-        line.note(isClear: clear)
-        return clear
+        switch test(aimsNormally) {
+        case .lost, .outOfRange:
+            return false
+        case .blocked:
+            line.note(isClear: false)
+            return false
+        case let .clear(aim):
+            line.note(isClear: true)
+            self.aim = aim
+            return true
+        }
     }
 }
 
@@ -95,6 +135,11 @@ nonisolated struct FirePath: Equatable, Sendable {
     let radius: Float
     /// Zero without an explosion.
     let blastRadius: Float
+    /// Where a blast is measured from: the aim point without its noise.
+    let blastCentre: SIMD3<Float>
+
+    /// No loaded thing lies further along a shot: five cells of 4096 units, corner to corner.
+    private static let loadedReach: Float = 5 * 4096 * 1.4143
 
     /// The corners of the path, the start point included.
     var points: [SIMD3<Float>] {
@@ -137,10 +182,11 @@ nonisolated struct FirePath: Equatable, Sendable {
         sweep: (ShapeSweepQuery) -> ShapeSweepHit?
     ) -> Bool {
         guard
-            blastRadius > 0, simd_distance(hit.impact.position, to) < blastRadius
+            blastRadius > 0, simd_distance(hit.impact.position, blastCentre) < blastRadius
         else { return false }
         return FirePath(
-            from: hit.before, to: target.centre, speed: 0, gravity: 0, radius: 0, blastRadius: 0
+            from: hit.before, to: target.centre, speed: 0, gravity: 0, radius: 0, blastRadius: 0,
+            blastCentre: target.centre
         ).obstacle(from: hit.before, to: target.centre, actors: [], sweep: sweep) == nil
     }
 
@@ -155,10 +201,10 @@ nonisolated struct FirePath: Equatable, Sendable {
         guard length.isFinite, length > Float.ulpOfOne else { return nil }
         let direction = (end - start) / length
         let stride = 2 * ball * Float(ShapeSweeper.sampleCount)
-        let count = Int((length / stride).rounded(.up))
+        let count = Int((min(length, Self.loadedReach) / stride).rounded(.up))
         for index in 0 ..< count {
             let from = start + direction * (stride * Float(index))
-            let to = index == count - 1 ? end : from + direction * stride
+            let to = length <= stride * Float(index + 1) ? end : from + direction * stride
             guard
                 let impact = ProjectileImpactQuery.first(
                     step: ProjectileStep(from: from, to: to, radius: ball),

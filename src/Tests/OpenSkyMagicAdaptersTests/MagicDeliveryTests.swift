@@ -127,7 +127,7 @@ struct MagicDeliveryTests {
     @Test func anNPCSpellCarriesTheTrackerNoiseOfItsCastingType() {
         let archery = FakeArcheryRuntimePort()
         archery.projectiles.npcSpellAimResult = SIMD3(0, 0, 1)
-        loop.combatVelocityResult = SIMD3(0, 90, 0)
+        loop.targetVelocityResult = SIMD3(0, 90, 0)
         archery.settings = .synthetic
         host.fakeCombat.archery = archery
         let delivery = MagicSpellDeliveryAdapter(game: host)
@@ -136,12 +136,14 @@ struct MagicDeliveryTests {
         )
         var concentration = Self.payload
         concentration.isConcentration = true
+        loop.castAimPointResult = SIMD3(7, 8, 9)
 
         let aimed = delivery.aimed(npc, casting: concentration, flying: Self.bolt)
 
         #expect(aimed.aim == SIMD3(0, 0, 1))
         #expect(archery.projectiles.npcSpellAimCalls.first?.isNoisy == false)
         #expect(archery.projectiles.npcSpellAimCalls.first?.velocity == SIMD3(0, 90, 0))
+        #expect(archery.projectiles.npcSpellAimCalls.first?.aimPoint == SIMD3(7, 8, 9))
         archery.projectiles.npcSpellAimResult = nil
         let own = delivery.aimed(npc, casting: Self.payload, flying: Self.bolt)
         #expect(own.aim == npc.aim, "the projectile keeps the caster's own aim")
@@ -172,7 +174,8 @@ struct MagicDeliveryTests {
         )
         _ = delivery.aimed(npc, casting: Self.payload, flying: Self.bolt)
         #expect(archery.projectiles.npcSpellAimCalls.map(\.isNoisy) == [false])
-        #expect(loop.combatVelocityCalls == [Self.friend])
+        #expect(loop.targetVelocityCalls == [Self.friend])
+        #expect(loop.castAimPointCalls.isEmpty, "a package has a plain lead")
     }
 
     /// A spell that raises the dead goes to the body and not to the fighter's foe.

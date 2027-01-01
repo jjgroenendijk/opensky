@@ -88,6 +88,12 @@ extension ActorGraphCoordinator {
         running[actor]?.instance.variable(named: name)
     }
 
+    public func seconds(
+        until mark: String, after event: String, on actor: ReferenceKey
+    ) -> Float? {
+        running[actor]?.instance.seconds(until: mark, after: event)
+    }
+
     public func takeRootTravel(of actor: ReferenceKey, collecting: Bool) -> GraphRootTravel? {
         guard let entry = running[actor] else { return nil }
         let travel = entry.rootTravel ?? .zero
