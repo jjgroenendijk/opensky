@@ -313,8 +313,8 @@ After all passes, read 4 bits: the quantiser row, 0 to 15. They are always read,
 
 The quantiser tables are indexed `[row][scan position]`, **not** by raster index.
 
-- Coefficient 0: value x table[row][0], then floor shift right by 11. This is always done.
-- Each coefficient that was read, with scan position c: value x table[row][c], low 32 bits taken
+- Coefficient 0: value x `table[row][0]`, then floor shift right by 11. This is always done.
+- Each coefficient that was read, with scan position c: value x `table[row][c]`, low 32 bits taken
   as signed, then floor shift right by 11.
 
 There is no rounding term. Negative numbers round down.
