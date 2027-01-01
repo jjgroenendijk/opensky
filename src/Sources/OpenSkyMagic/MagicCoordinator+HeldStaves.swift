@@ -10,6 +10,14 @@ import OpenSkyMagicInterface
 extension MagicCoordinator.HeldStaves {
     /// The staff `holder` holds in `hand`, or nil.
     func heldStaff(of holder: ActorValueHolder, in hand: SpellHand) -> HeldStaff? {
+        heldEnchantment(of: holder, in: hand, where: \.isStaff)
+    }
+
+    /// The item in `hand` whose enchantment passes `accepts`, with it as a spell.
+    func heldEnchantment(
+        of holder: ActorValueHolder, in hand: SpellHand,
+        where accepts: (ItemEnchantmentProfile) -> Bool
+    ) -> HeldStaff? {
         guard
             let equipment = coordinator.world.equipment,
             let store = coordinator.enchantmentStore,
@@ -28,7 +36,7 @@ extension MagicCoordinator.HeldStaves {
                     of: item,
                     on: owner
                 ),
-                profile.isStaff,
+                accepts(profile),
                 let id = items.definition(item)?.enchantment?.resolvedID,
                 let enchantment = store.enchantment(id)
             else { continue }

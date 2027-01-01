@@ -56,6 +56,10 @@ struct HeldStaffHandTests {
             pluginName: plugin,
             conditionRegistry: ConditionFunctionRegistry()
         )
+        data.casting = try MagicCastingData(
+            spellbook: SpellbookFixture.runtime().0, values: FixedActorValues(),
+            spellPluginName: plugin, baselines: nil
+        )
         return MagicCoordinator(world: world, data: data)
     }
 
@@ -71,6 +75,30 @@ struct HeldStaffHandTests {
         #expect(try hands(left: nil) == [false, true])
         #expect(try hands(left: LeftHandHold(item: Self.staff)) == [true, false])
         #expect(try hands(left: LeftHandHold(item: Self.staff, paired: true)) == [true, true])
+    }
+
+    /// A staff shows and sounds its main effect as a spell does, while it is drawn.
+    @Test func aDrawnStaffShowsItsEnchantmentInItsHand() throws {
+        let coordinator = try coordinator(left: nil)
+        let cues = coordinator.castingCues
+        cues.advanceCastingCues(weaponsDrawn: false)
+        #expect(coordinator.castingState.handArt.isEmpty)
+        cues.advanceCastingCues(weaponsDrawn: true)
+        let staff = try #require(coordinator.heldStaves.heldStaff(of: .player, in: .right)).spell
+        #expect(coordinator.castingState.handArt
+            == [CastSlot(caster: .player, hand: .right): staff.key])
+        #expect(coordinator.castingState.itemSpells[staff.key]?.key == staff.key)
+        cues.advanceCastingCues(weaponsDrawn: false)
+        #expect(coordinator.castingState.handArt.isEmpty)
+    }
+
+    /// A button held since the staff was away casts after 1.5 seconds, as a spell's does.
+    @Test func aHeldPressWithTheStaffAwayCastsAfterAWait() throws {
+        let step = try coordinator(left: nil).frameStep
+        let intent = CastingIntent(rightHeld: true, deltaTime: 1)
+        #expect(!step.holdingSheathedPresses(intent, weaponsDrawn: false).rightHeld)
+        #expect(!step.holdingSheathedPresses(intent, weaponsDrawn: true).rightHeld)
+        #expect(step.holdingSheathedPresses(intent, weaponsDrawn: true).rightHeld)
     }
 
     /// The staff's own charge pays, and a spell of a staff no longer held has none.

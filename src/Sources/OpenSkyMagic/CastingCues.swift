@@ -1,7 +1,6 @@
-// What a casting hand shows and sounds as pure rules. CK wiki "Magic Effect": the
-// casting art is "on the hands while preparing to cast", and each MGEF sound kind plays
-// at one step of the cast. The release waits for the hand's spell-fire event, as a
-// shout waits for its exhale. See docs/skyrim/magic/spellcasting.md.
+// What a casting hand shows and sounds as pure rules: each MGEF sound kind plays at one
+// step of the cast. The release waits for the hand's spell-fire event, as a shout waits
+// for its exhale. See docs/skyrim/magic/spellcasting.md#casting-cues.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -34,17 +33,20 @@ nonisolated struct CastingHandView: Equatable, Sendable {
     /// The spell the hand is casting, nil while idle.
     var spell: ReferenceKey?
     var isDualCast = false
-    /// The wiki gives Charge and Ready to fire-and-forget spells only.
+    /// A concentration spell has no Ready sound.
     var isConcentration = false
+    /// The spell has no charge time. Its Charge sound plays anyway.
+    var chargesAtOnce = false
 
     init(
         phase: SpellCastPhase = .idle, spell: ReferenceKey? = nil, isDualCast: Bool = false,
-        isConcentration: Bool = false
+        isConcentration: Bool = false, chargesAtOnce: Bool = false
     ) {
         self.phase = phase
         self.spell = spell
         self.isDualCast = isDualCast
         self.isConcentration = isConcentration
+        self.chargesAtOnce = chargesAtOnce
     }
 }
 
@@ -68,23 +70,25 @@ nonisolated struct CastingCue: Equatable, Sendable {
 }
 
 nonisolated enum CastingCueRule {
-    /// The cues of one hand going from `old` to `new`. `cast` is the spell a release
-    /// cast this frame, which the wiki's Release sound needs: "successfully casts".
+    /// The cues of one hand going from `old` to `new`. `cast` is the spell a release cast
+    /// this frame. Of a concentration cast only the player hears a Release sound, when the
+    /// spell starts.
     static func cues(
-        from old: CastingHandView, to new: CastingHandView, cast: ReferenceKey?
+        from old: CastingHandView, to new: CastingHandView, cast: ReferenceKey?,
+        isPlayer: Bool = true
     ) -> [CastingCue] {
-        var cues: [CastingCue] = []
-        let changed = old.phase != new.phase || old.spell != new.spell
-        if changed, let spell = old.spell, let kind = loopKind(of: old) {
-            cues.append(CastingCue(.sound(kind), starts: false, spell: spell))
+        let before = old.spell.map { spell in loops(of: old).map { ($0, spell) } } ?? []
+        let after = new.spell.map { spell in loops(of: new).map { ($0, spell) } } ?? []
+        let stops = before.filter { sound in !after.contains { $0 == sound } }
+        let starts = after.filter { sound in !before.contains { $0 == sound } }
+        var released = old.isConcentration || new.isConcentration ? nil : cast
+        if isPlayer, new.phase == .concentrating, old.phase != .concentrating {
+            released = new.spell
         }
-        if let cast {
-            cues.append(CastingCue(.sound(.release), starts: true, spell: cast))
-        }
-        if changed, let spell = new.spell, let kind = loopKind(of: new) {
-            cues.append(CastingCue(.sound(kind), starts: true, spell: spell))
-        }
-        return cues
+        return stops.map { CastingCue(.sound($0.0), starts: false, spell: $0.1) }
+            + [released.map { CastingCue(.sound(.release), starts: true, spell: $0) }]
+            .compactMap(\.self)
+            + starts.map { CastingCue(.sound($0.0), starts: true, spell: $0.1) }
     }
 
     /// A hand's art goes from the spell that shows it to the one that should: the
@@ -99,23 +103,28 @@ nonisolated enum CastingCueRule {
         ].compactMap(\.self)
     }
 
-    /// "The sound that plays when the player draws or sheathes their weapons with this
-    /// spell in either hand."
-    static func drawCues(
-        drawn old: Bool?, now new: Bool?, readied: [ReferenceKey]
-    ) -> [CastingCue] {
-        guard let old, let new, old != new else { return [] }
-        return Set(readied).sorted()
+    /// The Draw/Sheathe sound of a spell plays from the moment a drawn hand holds it until
+    /// no drawn hand does. `old` and `new` are the spells in an actor's drawn hands.
+    static func drawCues(from old: Set<ReferenceKey>, to new: Set<ReferenceKey>) -> [CastingCue] {
+        old.subtracting(new).sorted()
+            .map { CastingCue(.sound(.drawSheathe), starts: false, spell: $0) }
+            + new.subtracting(old).sorted()
             .map { CastingCue(.sound(.drawSheathe), starts: true, spell: $0) }
     }
 
-    /// The sound a hand's phase holds while it lasts.
-    static func loopKind(of hand: CastingHandView) -> MagicEffectSoundKind? {
+    /// The sounds a hand's phase holds while it lasts. A concentration hand in its ready
+    /// phase waits for the spell-fire event, and still charges.
+    static func loops(of hand: CastingHandView) -> [MagicEffectSoundKind] {
         switch hand.phase {
-        case .idle: nil
-        case .charging: hand.isConcentration ? nil : .charge
-        case .ready: hand.isConcentration ? nil : .ready
-        case .concentrating: .castLoop
+        case .idle: []
+        case .charging: [.charge]
+        case .ready:
+            if hand.isConcentration {
+                [.charge]
+            } else {
+                hand.chargesAtOnce ? [.charge, .ready] : [.ready]
+            }
+        case .concentrating: [.castLoop]
         }
     }
 }

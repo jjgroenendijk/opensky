@@ -1,6 +1,6 @@
 // The casting hands' cues as pure rules: which MGEF sound kind starts and stops at each
-// step of a cast, when the casting art shows, and how a release waits for its event.
-// Semantics: CK wiki "Magic Effect", Sounds and Visual Effects.
+// step of a cast, when the casting art shows, and how a release waits for its event
+// (docs/skyrim/magic/spellcasting.md#casting-cues).
 
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyMagic
@@ -47,7 +47,6 @@ struct CastingCueTests {
         ])
     }
 
-    /// Release "plays when the player releases the button and successfully casts".
     @Test func onlyACastReleaseSoundsTheRelease() {
         let cast = CastingCueRule.cues(
             from: Self.hand(.ready), to: Self.hand(.idle), cast: Self.flames
@@ -60,27 +59,41 @@ struct CastingCueTests {
         #expect(!cancelled.contains { $0.what == .sound(.release) })
     }
 
-    /// Charge is for fire-and-forget spells; a concentration spell loops its Cast Loop.
-    @Test func aConcentrationSpellLoopsItsCastLoopOnly() {
-        let charging = CastingCueRule.cues(
-            from: Self.hand(.idle), to: Self.hand(.charging, concentration: true), cast: nil
-        )
-        #expect(!charging.contains { $0.what == .sound(.charge) })
-        let held = CastingCueRule.cues(
-            from: Self.hand(.charging, concentration: true),
-            to: Self.hand(.concentrating, concentration: true),
-            cast: nil
-        )
-        #expect(held == [CastingCue(.sound(.castLoop), starts: true, spell: Self.flames)])
+    /// It charges until the spell-fire event, in its ready phase too, and has no Ready sound.
+    @Test func aConcentrationSpellChargesAndThenLoopsItsCastLoop() {
+        let charging = Self.hand(.charging, concentration: true)
+        let waiting = Self.hand(.ready, concentration: true)
+        let running = Self.hand(.concentrating, concentration: true)
+        #expect(CastingCueRule.cues(from: Self.hand(.idle), to: charging, cast: nil)
+            == [CastingCue(.sound(.charge), starts: true, spell: Self.flames)])
+        #expect(CastingCueRule.cues(from: charging, to: waiting, cast: nil).isEmpty)
+        let stops = CastingCue(.sound(.charge), starts: false, spell: Self.flames)
+        let loops = CastingCue(.sound(.castLoop), starts: true, spell: Self.flames)
+        #expect(CastingCueRule.cues(from: waiting, to: running, cast: Self.flames)
+            == [stops, CastingCue(.sound(.release), starts: true, spell: Self.flames), loops])
+        #expect(CastingCueRule.cues(
+            from: waiting, to: running, cast: Self.flames, isPlayer: false
+        ) == [stops, loops], "only the player gets the Release sound")
+        #expect(CastingCueRule.cues(from: running, to: running, cast: nil).isEmpty)
     }
 
-    @Test func drawingOrSheathingSoundsEachReadiedSpellOnce() {
-        let cues = CastingCueRule.drawCues(
-            drawn: false, now: true, readied: [Self.flames, Self.flames]
-        )
-        #expect(cues == [CastingCue(.sound(.drawSheathe), starts: true, spell: Self.flames)])
-        #expect(CastingCueRule.drawCues(drawn: nil, now: true, readied: [Self.flames]).isEmpty)
-        #expect(CastingCueRule.drawCues(drawn: true, now: true, readied: [Self.flames]).isEmpty)
+    @Test func aSpellWithoutAChargeTimeStillSoundsItsCharge() {
+        let ready = CastingHandView(phase: .ready, spell: Self.flames, chargesAtOnce: true)
+        let cues = CastingCueRule.cues(from: Self.hand(.idle), to: ready, cast: nil)
+        #expect(cues == [
+            CastingCue(.sound(.charge), starts: true, spell: Self.flames),
+            CastingCue(.sound(.ready), starts: true, spell: Self.flames)
+        ])
+    }
+
+    @Test func theDrawSoundLastsWhileADrawnHandHoldsTheSpell() {
+        #expect(CastingCueRule.drawCues(from: [], to: [Self.flames])
+            == [CastingCue(.sound(.drawSheathe), starts: true, spell: Self.flames)])
+        #expect(CastingCueRule.drawCues(from: [Self.flames], to: [Self.flames]).isEmpty)
+        #expect(CastingCueRule.drawCues(from: [Self.flames], to: [Self.heal]) == [
+            CastingCue(.sound(.drawSheathe), starts: false, spell: Self.flames),
+            CastingCue(.sound(.drawSheathe), starts: true, spell: Self.heal)
+        ])
     }
 
     @Test func aReleaseWaitsForItsHandsSpellFireEvent() {
