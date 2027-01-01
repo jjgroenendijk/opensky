@@ -169,7 +169,7 @@ extension AgentWorldAdapter {
         func riderInspection(_ query: AgentStateQuery) throws(AgentFailure) -> AgentJSON {
             let hub = owner.hub
             return switch query {
-            case .mount: owner.motion.mountState()
+            case let .mount(reference): try owner.motion.mountState(reference: reference)
             case .paired: owner.behaviour.pairedState()
             case .favor: owner.objects.favorState()
             case .alarm:

@@ -31,6 +31,7 @@ struct MountRulesTests {
             $0.hasHorseKeyword = false
             $0.isDragon = true
             $0.allowMountActor = 1
+            $0.isInDragonWorldspace = true
         }
         #expect(MountRules.decide(dragon, isRiding: false)
             == .mount(.dragon, saddleBone: "SaddleBone", steals: false))
@@ -60,8 +61,12 @@ struct MountRulesTests {
         #expect(MountRules.decide(dragon, isRiding: false) == .refuse(.needsPerk))
         var tamed = dragon
         tamed.allowMountActor = 1
+        #expect(MountRules.decide(tamed, isRiding: false) == .refuse(.wrongPlace))
+        tamed.isInDragonWorldspace = true
         #expect(MountRules.decide(tamed, isRiding: false)
             == .mount(.dragon, saddleBone: "NPC Saddlebone", steals: false))
+        tamed.isFlying = true
+        #expect(MountRules.decide(tamed, isRiding: false) == .refuse(.flying))
     }
 
     @Test func steeringTurnsWithTheAngleControllerAndNeverBacksUp() {

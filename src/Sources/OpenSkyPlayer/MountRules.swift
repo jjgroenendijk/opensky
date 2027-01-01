@@ -34,6 +34,9 @@ nonisolated public struct MountCandidate: Equatable, Sendable {
     /// The result of the player's Allow Mount Actor entry points with this actor as
     /// the target, starting from 0.
     public var allowMountActor: Float = 0
+    /// `PCMD` holds the worldspace the player is in.
+    public var isInDragonWorldspace = false
+    public var isFlying = false
     /// Another actor already sits on it.
     public var isRidden = false
     public var ownership = MountOwnership.free
@@ -76,12 +79,15 @@ nonisolated public enum MountRules: Sendable {
         guard let candidate else { return .refuse(.notLoaded) }
         guard !candidate.isDead else { return .refuse(.dead) }
         guard !candidate.isKnockedDown else { return .refuse(.knockedDown) }
+        guard !candidate.isFlying else { return .refuse(.flying) }
         guard !candidate.isRidden else { return .refuse(.ridden) }
         guard candidate.distance <= maximumMountDistance else { return .refuse(.tooFar) }
         let kind = candidate.kind
         if !candidate.hasHorseKeyword, candidate.allowMountActor == 0 {
             return .refuse(candidate.isDragon ? .needsPerk : .notMount)
         }
+        guard candidate.hasHorseKeyword || candidate.isInDragonWorldspace
+        else { return .refuse(.wrongPlace) }
         guard let saddle = candidate.saddleBone else { return .refuse(.noSaddle) }
         return .mount(
             kind, saddleBone: saddle, steals: kind == .horse && candidate.ownership == .other

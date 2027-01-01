@@ -31,6 +31,8 @@ public protocol MountWorldPort: AnyObject {
     /// The actor the player locked on from a flying mount.
     var riderLockedTarget: ReferenceKey? { get }
     func mountOnActivation(_ key: ReferenceKey) -> Bool
+    /// Why the player cannot mount the actor now, or nil when it can.
+    func mountRefusal(of key: ReferenceKey) -> MountRefusal?
     func promptLabel(for key: ReferenceKey) -> String?
     func hidesPrompt(for key: ReferenceKey) -> Bool
     func run(_ commands: [MountCommand])

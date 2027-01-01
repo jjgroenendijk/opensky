@@ -136,7 +136,19 @@ extension AgentMotionAdapter {
         ]
     }
 
-    func mountState() -> AgentJSON {
+    /// With a reference, whether the player can mount that actor, and why not.
+    func mountState(reference: String?) throws(AgentFailure) -> AgentJSON {
+        guard let reference else { return mountState() }
+        let actor = try hub.resolveReference(reference)
+        let refusal = game.mountWorld.mountRefusal(of: actor.key)
+        return [
+            "ref": .formID(actor.formID.rawValue),
+            "mountable": .bool(refusal == nil),
+            "refusal": refusal.map { .string($0.rawValue) } ?? .null
+        ]
+    }
+
+    private func mountState() -> AgentJSON {
         let mounts = game.mounts
         guard let drive = mounts.drive else {
             return [

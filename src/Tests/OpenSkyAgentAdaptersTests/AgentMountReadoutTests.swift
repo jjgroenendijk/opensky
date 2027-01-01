@@ -22,14 +22,14 @@ extension AgentReadoutTests {
         host.fakeMounts.dragonOrders.isFlightMarked = true
         host.fakeMounts.dragonOrders.travelPoint = SIMD3(1, 2, 3)
 
-        let orders = try object(object(world.query(.mount))["orders"] ?? .null)
+        let orders = try object(object(world.query(.mount(reference: nil)))["orders"] ?? .null)
         #expect(orders["waitingOrder"] == .string("land"))
         #expect(orders["flightMark"] == .bool(true))
         #expect(orders["travelPoint"] == AgentJSON(SIMD3<Float>(1, 2, 3)))
         #expect(orders["orbitMarker"] == .null)
 
         host.fakeMounts.dragonOrders.orbitMarker = SIMD3(4, 5, 6)
-        let marked = try object(object(world.query(.mount))["orders"] ?? .null)
+        let marked = try object(object(world.query(.mount(reference: nil)))["orders"] ?? .null)
         #expect(marked["orbitMarker"] == AgentJSON(SIMD3<Float>(4, 5, 6)))
     }
 }

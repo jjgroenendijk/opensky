@@ -8,6 +8,8 @@ nonisolated public enum MountRefusal: String, Equatable, Sendable {
     case notMount = "it is not a mount"
     case tooFar = "it is too far away"
     case noSaddle = "its skeleton has no saddle bone"
+    case flying = "it flies"
+    case wrongPlace = "no dragon is ridden here"
     case needsPerk = "Allow Mount Actor does not pass for it"
     case ridden = "somebody rides it"
     case notLoaded = "it is not loaded"

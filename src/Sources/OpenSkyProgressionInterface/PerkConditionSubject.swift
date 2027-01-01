@@ -1,9 +1,7 @@
-// Which object each PRKC condition tab of a perk effect runs against. The PRKC
-// byte is an index whose meaning depends on the entry point; this file
-// transcribes UESP's "Condition Types" column
-// (<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PERK>). Entry points 12
-// and 91 are missing there and fall back to the perk owner. A tab whose
-// subject is unbound fails, and `PerkRuntime` counts it. See docs/skyrim/progression/perks.md.
+// Which object each PRKC condition tab of a perk effect runs against. The PRKC byte is an index
+// whose meaning depends on the entry point. Entry point 12 is missing here and falls back to the
+// perk owner. A tab whose subject is unbound fails, and `PerkRuntime` counts it.
+// See docs/skyrim/progression/perks.md#condition-tabs-and-their-subjects.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -40,8 +38,7 @@ nonisolated extension PerkEntryPoint {
 }
 
 nonisolated extension PerkConditionSubject {
-    /// Entry-point id to its ordered condition subjects, transcribed from
-    /// UESP's "Perk Effect Types" table.
+    /// Entry-point id to its ordered condition subjects.
     static let table: [UInt8: [PerkConditionSubject]] = [
         0: [.perkOwner, .weapon, .target],
         1: [.perkOwner, .weapon, .target],
@@ -132,6 +129,7 @@ nonisolated extension PerkConditionSubject {
         87: [.perkOwner, .item],
         88: [.perkOwner, .spell],
         89: [.perkOwner, .spell],
-        90: [.perkOwner, .lockedReference]
+        90: [.perkOwner, .lockedReference],
+        91: [.perkOwner, .target]
     ]
 }

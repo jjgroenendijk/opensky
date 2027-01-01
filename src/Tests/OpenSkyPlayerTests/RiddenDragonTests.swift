@@ -36,6 +36,7 @@ private final class FakeDragonMountWorld: MountWorld {
         candidate.saddleBone = "SaddleBone"
         candidate.isDragon = true
         candidate.allowMountActor = 1
+        candidate.isInDragonWorldspace = true
         return candidate
     }
 

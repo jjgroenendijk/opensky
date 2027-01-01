@@ -70,7 +70,9 @@ nonisolated extension AgentCommandCatalog {
             positionals: [optionalText("ref", refHelp)]
         ),
         command(
-            "state.mount", "The player's mount: kind, phase, motion, and a dragon's orders."
+            "state.mount",
+            "The player's mount and a dragon's orders, or why an actor cannot be mounted.",
+            positionals: [optionalText("ref", refHelp)]
         ),
         command("state.cloth", "The cape cloth switch and the capes stepped last frame."),
         command("state.profile", "The frame profile recording and its file."),

@@ -11,6 +11,7 @@ final class FakeActorRecords: ActorRecordsPort {
     var factionStore: FactionStore?
     var formListStore: FormListStore?
     var worldspaceIDs: [String: ResolvedFormID] = [:]
+    var dragonMountWorldspaces: ResolvedFormID?
     var gameSettings = GameSettingStore(plugins: [])
     var magicItemPluginName: String?
     var locationKeywords: KeywordStore?
