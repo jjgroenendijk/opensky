@@ -64,3 +64,13 @@ struct ActorGraphReadoutTests {
         #expect(graphs.readout(for: Self.actor)?.status == "loading")
     }
 }
+
+extension ActorGraphReadoutTests {
+    @Test func anActorWithoutAGraphHasNoTimeToAMark() {
+        let world = OneActorGraphWorld(ActorGraphCandidate(
+            key: Self.actor, projectPath: Self.project, feet: .zero, rotationZ: 0
+        ))
+        let graphs = ActorGraphCoordinator(world: world) { nil }
+        #expect(graphs.seconds(until: "HitFrame", after: "attackStart", on: Self.actor) == nil)
+    }
+}

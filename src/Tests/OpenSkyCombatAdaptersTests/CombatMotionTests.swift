@@ -337,3 +337,15 @@ extension CombatMotionTests {
         )
     }
 }
+
+extension CombatMotionTests {
+    @Test func theTimeToAMarkComesFromTheActorsGraph() {
+        host.fakeActorGraphs.secondsResult = 0.4
+        #expect(adapter.movement.graphSeconds(
+            until: "BowRelease", after: "attackRelease", on: Self.foe
+        ) == 0.4)
+        #expect(host.fakeActorGraphs.secondsCalls.map(\.mark) == ["BowRelease"])
+        #expect(host.fakeActorGraphs.secondsCalls.map(\.event) == ["attackRelease"])
+        #expect(host.fakeActorGraphs.secondsCalls.map(\.actor) == [Self.foe])
+    }
+}

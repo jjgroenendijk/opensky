@@ -400,3 +400,27 @@ extension ActorMountPlayerTests {
         #expect(player.eyesDrift(on: FormID(0x500)))
     }
 }
+
+extension ActorMountPlayerTests {
+    /// A flying actor moves along its curve, and turns slower while it hovers.
+    @Test func aFlyingActorReportsItsMotion() throws {
+        let flight = DragonFlightWorldAdapter(game: host, stage: nil)
+        host.fakeDragonFlight.phaseResult = .grounded
+        #expect(flight.flightMotion(of: Self.actor) == nil)
+        let state = FakeDragonFlightStatePort()
+        state.motion = DragonFlightMotion(velocity: [300, 0, 0], path: nil)
+        host.fakeDragonFlight.flights = [Self.actor: state]
+        host.fakeDragonFlight.phaseResult = .cruising
+        let cruising = try #require(flight.flightMotion(of: Self.actor))
+        #expect(cruising.velocity == [300, 0, 0])
+        #expect(cruising.turnSpeed == flight.dragonFlightSettings.turnRate)
+        host.fakeDragonFlight.phaseResult = .hovering
+        #expect(flight.flightMotion(of: Self.actor)?.turnSpeed
+            == flight.dragonFlightSettings.hoverTurnRate)
+    }
+
+    @Test func aMountThatIsNotLoadedIsRefused() {
+        #expect(MountWorldAdapter(game: host, stage: nil).mountRefusal(of: Self.actor)
+            == .notLoaded)
+    }
+}

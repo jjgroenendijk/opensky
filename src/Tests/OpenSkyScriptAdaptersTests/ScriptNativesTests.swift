@@ -12,7 +12,9 @@ import OpenSkyRuntimeState
 import OpenSkyScripting
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import OpenSkyWorldState
+import OpenSkyWorldTesting
 import Testing
 
 @MainActor
@@ -148,5 +150,29 @@ struct ScriptNativesTests {
         host.fakeStreamer.currentCellLocation = .interior(FormID(0x51))
         #expect(adapter.actorLocations().count == 1)
         #expect(host.fakeStreamer.residents.residentSceneCalls.last == .interior(FormID(0x51)))
+    }
+}
+
+extension ScriptNativesTests {
+    /// A load places the player too, and that is no move.
+    @Test func thePlacementsOfALoadDoNotCount() {
+        #expect(adapter.playerPlacements == 0)
+        let session = FakeGameSessionPort()
+        session.playerPlacements = 5
+        session.loadPlacements = 2
+        host.gameSession = session
+        #expect(adapter.playerPlacements == 3)
+    }
+
+    @Test func aCellAsksTheSessionForItsLocation() throws {
+        let cell = CellSceneLocation.interior(FormID(0x1000))
+        #expect(adapter.location(ofCell: cell, worldspace: nil) == nil)
+        let plugin = try ESMFile(data: CellSceneFixture().doorPairPlugin())
+        host.fakeStreamer.placedRecords = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", plugin)])
+        )
+        let town = ResolvedFormID(plugin: "Skyrim.esm", objectID: 0x30)
+        host.fakeRuntimeStateWorld.locationResult = town
+        #expect(adapter.location(ofCell: cell, worldspace: nil) == .some(town))
     }
 }

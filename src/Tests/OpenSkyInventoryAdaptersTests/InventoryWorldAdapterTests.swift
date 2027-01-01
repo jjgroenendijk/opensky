@@ -9,6 +9,7 @@ import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyInventory
 @testable import OpenSkyInventoryAdapters
 import OpenSkyInventoryInterface
 import OpenSkyMenusInterface
@@ -18,6 +19,7 @@ import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import OpenSkyWorldTesting
 import simd
 import Testing
 
@@ -351,5 +353,46 @@ extension InventoryWorldAdapterTests {
         enchantments.refusesWornEnchantmentResult = true
         host.fakeMagic.weaponEnchantments = enchantments
         #expect(adapter.refusesWornEnchantment(of: FormID(0x30), on: .player))
+    }
+}
+
+// MARK: - Scripted items
+
+extension InventoryWorldAdapterTests {
+    @Test func theStepForScriptedItemsReachesTheInventory() {
+        host.fakeInventory.scriptItems.scriptAddScriptsResult = true
+        #expect(adapter.addScriptsToItems(of: Self.key))
+        #expect(host.fakeInventory.scriptItems.scriptAddScriptsCalls == [Self.key])
+    }
+
+    @Test func anActorHadABodyWhenItsStateSaysSo() {
+        #expect(!adapter.hadBody(Self.key))
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        bridge.scriptedStateResult = ScriptedReferenceState()
+        #expect(!adapter.hadBody(Self.key))
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.hadBody: true]
+        )
+        #expect(adapter.hadBody(Self.key))
+    }
+
+    /// An item is scripted when its record names a script.
+    @Test func theRecordsSayWhichItemsAreScripted() throws {
+        let script = ESMFixture.field("VMAD", VMADFixture.payload(
+            scripts: [.init("BookScript", properties: [])]
+        ))
+        let file = try ESMFile(data: ESMFixture.tes4(masters: []) + ESMFixture.topGroup(
+            "MISC", contents: ESMFixture.record("MISC", formID: 0x101, data: script)
+                + ESMFixture.record("MISC", formID: 0x102, data: Data())
+        ))
+        let isScripted = InventorySessionBuilder.scriptedItems(of: host.fakeStreamer)
+        #expect(!isScripted(FormID(0x101)), "no records are loaded")
+        host.fakeStreamer.placedRecords = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", file)])
+        )
+        #expect(isScripted(FormID(0x101)))
+        #expect(isScripted(FormID(0x101)), "a second question reads the kept answer")
+        #expect(!isScripted(FormID(0x102)))
     }
 }

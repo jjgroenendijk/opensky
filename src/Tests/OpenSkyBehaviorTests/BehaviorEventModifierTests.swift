@@ -163,3 +163,31 @@ struct BehaviorEventModifierTests {
         #expect(graph.isActive)
     }
 }
+
+extension BehaviorEventModifierTests {
+    /// A modifier whose bound `enable` turns false deactivates once.
+    @Test func aModifierThatIsSwitchedOffDeactivatesOnce() {
+        var table = BehaviorObjectTable()
+        let set = table.add(
+            BehaviorFixture.bindingSet([BehaviorBindingSpec("enable", 0)]), at: 0x100
+        )
+        let modifier = table.add(BSEventOnDeactivateModifier(
+            modifier: BehaviorFixture.modifierHeader("stopper", bindingSet: set),
+            event: HKBEventProperty(id: 0, payload: nil), unresolved: []
+        ), at: 0x110)
+        let root = table.add(
+            BehaviorFixture.modifierGenerator("root", modifier: modifier, generator: nil),
+            at: 0x200
+        )
+        let graph = BehaviorFixture.instance(
+            root: root,
+            table: table,
+            data: BehaviorFixture
+                .graphData(variables: [BehaviorVariableSpec("On", .bool, 1)], events: ["Stopped"])
+        )
+        #expect(graph.update(deltaTime: 0.1).firedEvents.isEmpty)
+        _ = graph.setVariable(.bool(false), named: "On")
+        let fired = (0 ..< 3).flatMap { _ in graph.update(deltaTime: 0.1).firedEvents }
+        #expect(fired.count == 1)
+    }
+}

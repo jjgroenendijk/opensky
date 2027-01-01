@@ -8,6 +8,7 @@ import Foundation
 @testable import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import OpenSkyWorldTesting
 import Testing
 
@@ -236,5 +237,41 @@ struct PlacedRecordLookupTests {
         #expect(lookup.activatorKeyword(for: key(0x210)) == FormID(0x400))
         #expect(lookup.activatorKeyword(for: key(0x211)) == nil)
         #expect(lookup.activatorKeyword(for: key(0x999)) == nil)
+    }
+}
+
+extension PlacedRecordLookupTests {
+    /// The scripts of a reference, and those of a base record by key and by FormID.
+    @Test
+    func theRecordsNameTheirScripts() throws {
+        func vmad(_ name: String) -> Data {
+            ESMFixture.field("VMAD", VMADFixture.payload(
+                scripts: [.init(name, properties: [])]
+            ))
+        }
+        let refs = fixtures.refrRecord(
+            formID: 0x210, base: 0x101, extraFields: vmad("PlacedScript")
+        ) + fixtures.refrRecord(formID: 0x211, base: 0x102)
+        let plugin = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup("MISC", contents: ESMFixture.record(
+                    "MISC", formID: 0x101, data: vmad("BaseScript")
+                ) + ESMFixture.record("MISC", formID: 0x102, data: Data()))
+                + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
+                    formID: 0x1234, refs: refs
+                ))
+        )
+        let lookup = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", plugin)])
+        )
+        func key(_ objectID: UInt32) -> ReferenceKey {
+            .plugin(name: "skyrim.esm", objectID: objectID)
+        }
+        let entries = lookup.scriptedEntries(of: [key(0x210), key(0x211), .playerReference])
+        #expect(entries.map(\.key) == [key(0x210)])
+        #expect(lookup.scripts(ofBase: FormID(0x101)).map(\.name) == ["BaseScript"])
+        #expect(lookup.scripts(ofBase: key(0x101)).map(\.name) == ["BaseScript"])
+        #expect(lookup.scripts(ofBase: FormID(0x999)).isEmpty)
+        #expect(lookup.scripts(ofBase: .player).isEmpty)
     }
 }

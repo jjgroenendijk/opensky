@@ -38,7 +38,9 @@ nonisolated extension CellSceneBuilder.CellActorAnimationBuilder {
                 return .failure(.invalid(key.skeletonPath, error))
             }
         }
-        let model = skeletonModel(meshPath: meshPath, clip: clip)
+        let model = owner.caches.skeletonModel(
+            meshPath: meshPath, rigBones: Set(clip.skeleton.boneNames), in: owner.fileSystem
+        )
         return .success(ActorAnimationPlayback(
             actor: assembly.actor,
             clip: clip,
@@ -53,29 +55,6 @@ nonisolated extension CellSceneBuilder.CellActorAnimationBuilder {
             modelNodes: model.nodes,
             decapitationArmour: assembly.visual.decapitationArmour
         ))
-    }
-
-    /// The nodes of a skeleton mesh outside its rig, read once per skeleton.
-    nonisolated func skeletonModel(
-        meshPath path: String, clip: ActorAnimationClip
-    ) -> ActorSkeletonModel {
-        if let known = owner.caches.actorSkeletonModels[path] {
-            return known
-        }
-        let animation = owner.fileSystem.flatMap { source in
-            attempt {
-                try NIFNodeAnimationDecoder.animation(
-                    of: NIFFile(data: source.contents(forPath: path))
-                )
-            }
-        }
-        let bones = Set(clip.skeleton.boneNames)
-        let model = ActorSkeletonModel(
-            lagBones: animation.flatMap { ActorLagBoneRig(animation: $0, rigBones: bones) },
-            nodes: animation.map { ActorModelNodes(animation: $0, rigBones: bones) } ?? .empty
-        )
-        owner.caches.actorSkeletonModels[path] = model
-        return model
     }
 
     nonisolated private func loadAnimationClip(
@@ -110,4 +89,28 @@ nonisolated extension CellSceneBuilder.CellActorAnimationBuilder {
 nonisolated struct ActorSkeletonModel: Sendable {
     let lagBones: ActorLagBoneRig?
     let nodes: ActorModelNodes
+}
+
+nonisolated extension CellSceneCaches {
+    /// The nodes of a skeleton mesh outside its rig, read once per skeleton.
+    func skeletonModel(
+        meshPath path: String, rigBones: Set<String>, in files: (any GameFileSource)?
+    ) -> ActorSkeletonModel {
+        if let known = actorSkeletonModels[path] {
+            return known
+        }
+        let animation = files.flatMap { source in
+            attempt {
+                try NIFNodeAnimationDecoder.animation(
+                    of: NIFFile(data: source.contents(forPath: path))
+                )
+            }
+        }
+        let model = ActorSkeletonModel(
+            lagBones: animation.flatMap { ActorLagBoneRig(animation: $0, rigBones: rigBones) },
+            nodes: animation.map { ActorModelNodes(animation: $0, rigBones: rigBones) } ?? .empty
+        )
+        actorSkeletonModels[path] = model
+        return model
+    }
 }

@@ -154,7 +154,7 @@ nonisolated public struct ResolvedActorFactions: Equatable {
 
     public let crimeFactionField: ActorSourcedField<FormID?>
     /// The placed base has the Unique flag and no leveled list picked it.
-    public var isUnique = false
+    public let isUnique: Bool
 }
 
 /// Resolves template chains against pre-built single-plugin record indexes

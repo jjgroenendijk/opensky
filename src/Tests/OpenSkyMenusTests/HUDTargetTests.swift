@@ -30,3 +30,16 @@ struct HUDTargetTests {
         #expect(hud.compassLocations.isEmpty)
     }
 }
+
+extension HUDTargetTests {
+    /// The readout lists what the movie holds, and no movie is loaded here.
+    @Test func withoutAMovieNoMarkerIsShown() {
+        let hud = HUDCoordinator(movies: SWFMovieSource())
+        hud.updateCompass(CompassFrame(player: .zero))
+        #expect(hud.compass != nil)
+        #expect(hud.shownCompassMarkers.isEmpty)
+        #expect(hud.shownFloatingMarkers.isEmpty)
+        hud.updateCompass(nil)
+        #expect(hud.compass == nil)
+    }
+}

@@ -10,6 +10,8 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyQuests
+import OpenSkyQuestsInterface
 import OpenSkySessionTesting
 @testable import OpenSkyStoryAdapters
 import OpenSkyWorldState
@@ -158,5 +160,31 @@ struct StoryOutsideMemoryTests {
         #expect(adapter.firstRoll(of: InventoryBaselineFixture.sword)
             == InventoryBaselineFixture.sword)
         #expect(adapter.firstRoll(of: InventoryBaselineFixture.emptyList) == nil)
+    }
+}
+
+extension StoryOutsideMemoryTests {
+    /// A search outside the loaded cells knows every persistent and listed actor.
+    @Test func aSearchGetsTheReferencesOutsideMemory() throws {
+        let locations = try Self.store([
+            Self.placement(0x20, x: 100, location: Self.hold, worldspace: Self.id(0x3C))
+        ])
+        let host = StoryHost()
+        host.fakeStreamer.residents.residentReferenceIndexResult = .empty
+        host.fakeDialogueWorld.conditionContextResult = ConditionContext()
+        let owner = StoryWorldAdapter(
+            game: host, stage: nil, now: { Date(timeIntervalSinceReferenceDate: 0) }
+        )
+        let access = owner.questAccess(
+            store: WorldStateStore(), quests: .empty, locations: locations
+        )
+        let runtime = try #require(access as? QuestRuntime)
+        let search = try #require(runtime.referenceSearch?())
+        #expect(search.listedActors?[Self.key(0x200)] != nil)
+        #expect(search.locationOutside(Self.key(0x20)) == Self.village)
+        #expect(search.isUnique(Self.key(0x40)))
+        #expect(!search.isDueToRespawn(Self.key(0x20)))
+        #expect(!search.isListEntryDueToRespawn(Self.key(0x20)))
+        #expect(search.specialReferenceChanges().isEmpty)
     }
 }

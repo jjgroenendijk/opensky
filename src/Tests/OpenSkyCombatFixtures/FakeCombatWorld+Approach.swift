@@ -14,6 +14,10 @@ extension FakeCombatWorld {
         return movementSucceeds
     }
 
+    public func combatTargetVelocity(of key: ReferenceKey) -> SIMD3<Float> {
+        targetVelocities[key] ?? .zero
+    }
+
     public func combatAimPoint(of aim: NPCSpellAim, at _: ReferenceKey) -> SIMD3<Float>? {
         liveAim(aim)
     }

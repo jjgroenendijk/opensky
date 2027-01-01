@@ -111,3 +111,34 @@ struct CompassAdapterTests {
         }
     }
 }
+
+extension CompassAdapterTests {
+    /// The middle of the model counts before the record's box.
+    @Test func theMarkerStandsAboveTheMiddleOfTheModel() throws {
+        let door = ESMFixture.record(
+            "DOOR", formID: 0x100, data: ESMFixture.field("MODL", ESMFixture.zstring("door.nif"))
+        )
+        let file = try ESMFile(
+            data: ESMFixture.tes4(masters: []) + ESMFixture.topGroup("DOOR", contents: door)
+        )
+        records.locationKeywords = KeywordStore(index: RecordIndex(
+            plugins: [("Skyrim.esm", file)], recordTypes: ["DOOR"]
+        ))
+        let files = try InMemoryFileSource(files: [
+            "meshes\\door.nif": CellSceneFixture().staticNIF(
+                positions: [[0, 0, 0], [40, 0, 0], [0, 20, 100]]
+            )
+        ])
+        startSession(at: .zero)
+        host.fakeStreamer.referenceEntryKeyResult = lookup.entry(for: Self.key(0x210))
+        let adapter = CompassAdapter(game: host)
+        adapter.modelCentres = AssetLoader(worker: ImmediateAssetLoadWorker { path in
+            try CompassAdapter.centre(ofMeshAt: path, in: files)
+        })
+        let point = try #require(
+            adapter.frame(of: [target(0x210)])?.quests.first?.floating
+        )
+        #expect(point.x == 120)
+        #expect(point.y == 10)
+    }
+}

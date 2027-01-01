@@ -225,3 +225,12 @@ struct CombatBodyPartsTests {
         )
     }
 }
+
+extension CombatBodyPartsTests {
+    @Test func aPartTypeNamesItsNode() {
+        let combat = CombatWorldAdapter(game: host)
+        #expect(combat.bodyPartNode(of: Self.actor, type: 1) == "NPC Head")
+        #expect(combat.bodyPartNode(of: Self.actor, type: 0) == "NPC Spine")
+        #expect(combat.bodyPartNode(of: Self.actor, type: 9) == nil)
+    }
+}

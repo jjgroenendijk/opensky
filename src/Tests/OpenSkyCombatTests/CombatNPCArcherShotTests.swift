@@ -151,3 +151,63 @@ struct CombatNPCArcherShotTests {
         return try ItemDefinitionStore(file: SpellStoreFixture.plugin(records: records))
     }
 }
+
+extension CombatNPCArcherShotTests {
+    /// Outside a fight the arrow flies along the plain lead, without an arc or noise.
+    @Test func aPackageShotFliesStraightAlongItsPlainLead() throws {
+        let world = FakeCoordinatorWorld()
+        let coordinator = try CombatCoordinator(
+            world: world, data: CombatSessionData(
+                combat: .synthetic, archery: .synthetic, items: Self.archerItems()
+            )
+        )
+        world.equipped[Self.foe] = [
+            (item: FormID(0x800), temperLevel: 0), (item: FormID(0x810), temperLevel: 0)
+        ]
+        let target = ReferenceKey.generated(8)
+        world.calls.motions[target] = TargetMotion(velocity: SIMD3(0, 300, 0))
+        let part = coordinator.loopWorld
+        var shot = CombatArrowShot(
+            shooter: CombatActorObservation(key: Self.foe, feet: .zero),
+            target: MeleeTarget(key: target, feet: SIMD3(1000, 0, 0)),
+            bow: part.combatWeapon(of: Self.foe)
+        )
+        shot.isInFight = false
+        #expect(part.fireCombatArrow(shot))
+        let arrow = try #require(coordinator.shared.archery?.projectiles.live.first)
+        #expect(arrow.state.velocity.y > 0, "it leads the running target")
+    }
+
+    /// A spell that aims until it leaves leads its target by the time it still needs.
+    @Test func aLiveAimLeadsTheActorItIsCastAt() throws {
+        let world = FakeCoordinatorWorld()
+        let part = CombatCoordinator(
+            world: world, data: CombatSessionData(combat: .synthetic, archery: .synthetic)
+        ).loopWorld
+        world.actors = [CombatActorObservation(key: Self.foe, feet: SIMD3(1000, 0, 0))]
+        world.calls.motions[Self.foe] = TargetMotion(velocity: SIMD3(0, 100, 0))
+        #expect(part.combatTargetVelocity(of: Self.foe) == SIMD3(0, 100, 0))
+        #expect(part.combatTargetVelocity(of: .player) == .zero)
+        var aim = NPCSpellAim(
+            origin: .zero, point: SIMD3(1000, 0, 0), velocity: .zero,
+            profile: ProjectileProfile(speed: 1000, gravityFactor: 0), isNoisy: false
+        )
+        aim.releaseSeconds = 1
+        let led = try #require(part.combatAimPoint(of: aim, at: Self.foe))
+        #expect(led.y > 100)
+        #expect(part.combatAimPoint(of: aim, at: .player) == SIMD3(1000, 0, 0))
+        #expect(part.combatAimPoint(of: aim, at: .generated(99)) == nil)
+    }
+
+    @Test func aReleaseAsksTheGraphForItsDelay() {
+        let world = FakeCoordinatorWorld()
+        let part = CombatCoordinator(
+            world: world, data: CombatSessionData(combat: .synthetic, archery: .synthetic)
+        ).loopWorld
+        world.calls.graphSeconds = ["arrowRelease": 0.25]
+        #expect(part.combatGraphSeconds(
+            until: "arrowRelease", after: "attackRelease", on: Self.foe
+        ) == 0.25)
+        #expect(part.combatGraphSeconds(until: "other", after: "x", on: Self.foe) == nil)
+    }
+}

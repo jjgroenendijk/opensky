@@ -7,6 +7,8 @@ import OpenSkyFactionsFixtures
 @testable import OpenSkyFactionsInterface
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+import OpenSkyGameData
 import Testing
 
 struct ConditionRelationshipRecordTests {
@@ -148,5 +150,37 @@ struct ConditionRelationshipRecordTests {
         #expect(try Self.evaluate(719, equals: 0, pairs: friends, prepare: { actor, _ in
             actor.warnsStrangers = true
         }) == .true)
+    }
+}
+
+extension ConditionRelationshipRecordTests {
+    /// Two factions share crimes when the list of the subject's faction holds the other.
+    @Test(arguments: [(UInt32(0x11), Float(1)), (0x12, 0)])
+    func aCrimeListSharesCrimes(other: UInt32, expected: Float) throws {
+        let file = try ESMFixture.plugin(records: [
+            ESMFixture.record("FACT", formID: 0x10, data: FactionFixture.link("CRGR", 0x204)),
+            ESMFixture.record("FACT", formID: 0x11, data: Data()),
+            ESMFixture.record("FACT", formID: 0x12, data: Data()),
+            ESMFixture.record("FLST", formID: 0x204, data: FactionFixture.link("LNAM", 0x11))
+        ])
+        let plugins = [(name: Fixture.pluginName, file: file)]
+        var mine = Fixture.profile(actor: Self.parent, key: Self.subject)
+        mine.crimeFaction = Fixture.key(0x10)
+        var theirs = Fixture.profile(actor: Self.child, key: Self.target)
+        theirs.crimeFaction = Fixture.key(other)
+        var context = try ConditionEvaluatorFixture.populatedContext()
+        context.data = ConditionDataResolution(formLists: FormListStore(plugins: plugins))
+        context.factions = try FactionConditionResolution(
+            factions: FactionStore(plugins: plugins), sourcePlugin: Fixture.pluginName,
+            derivation: Fixture.derivation(pairs: []),
+            profiles: [Self.subject: mine, Self.target: theirs]
+        )
+        var registry = ConditionFunctionRegistry()
+        ConditionFunctionsFaction.installFaction(&registry)
+        var evaluator = ConditionEvaluator(context: context.using(registry))
+        #expect(try evaluator.evaluate(ConditionEvaluatorFixture.condition(
+            comparisonValue: expected.bitPattern, functionIndex: 652,
+            parameter1: ConditionEvaluatorFixture.targetFormID
+        )) == .true)
     }
 }

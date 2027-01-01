@@ -357,3 +357,17 @@ extension AIOffscreenPathTests {
         #expect(worlds.offscreenFlightSpeed(of: Self.actor, runs: false) == nil)
     }
 }
+
+extension AIOffscreenPathTests {
+    /// A dragon drops a grab whose target is unknown, gone, or down but alive.
+    @Test func aGrabTargetIsLostOnceItCannotBeCaught() {
+        let worlds = adapter.worlds
+        let target = Self.key(Self.first)
+        #expect(!worlds.packageGrabTargetIsLost(target))
+        host.fakeRagdoll.isDownedEssentialResult = true
+        #expect(worlds.packageGrabTargetIsLost(target))
+        host.fakeRagdoll.isDownedEssentialResult = false
+        bridge.placementResult = nil
+        #expect(worlds.packageGrabTargetIsLost(target))
+    }
+}

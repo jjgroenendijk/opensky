@@ -45,6 +45,11 @@ struct StoryWorldTests {
         #expect(!adapter.startOpeningQuest())
         #expect(host.fakeHud.showNotificationCalls.count == 1)
         #expect(throws: (any Error).self) { try adapter.startQuest(FormID(0x90), event: nil) }
+        #expect(throws: (any Error).self) {
+            try adapter.continueQuestStart(FormID(0x90), event: StoryEventData(event: "SCPT")) {
+                true
+            }
+        }
         adapter.questFailed(FormID(0x90))
         #expect(host.fakeHud.showNotificationCalls.count == 1)
     }

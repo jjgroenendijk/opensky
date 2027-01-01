@@ -411,14 +411,6 @@ extension CombatLoopWorld {
 
     public func noteCombatStep(_: Float) {}
 
-    public func combatTargetVelocity(of _: ReferenceKey) -> SIMD3<Float> {
-        .zero
-    }
-
-    public func combatAimPoint(of _: NPCSpellAim, at _: ReferenceKey) -> SIMD3<Float>? {
-        nil
-    }
-
     public func combatShotFacing(_ line: CombatFireLine) -> CombatShotFacing {
         CombatShotFacing(
             yaw: line.shooter.yaw, from: line.shooter.feet, to: line.target.feet

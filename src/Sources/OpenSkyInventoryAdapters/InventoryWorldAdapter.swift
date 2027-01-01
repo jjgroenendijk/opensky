@@ -241,7 +241,7 @@ public struct InventorySessionBuilder {
     }
 
     /// Reads each record once, because every item of every loaded holder is asked for.
-    private static func scriptedItems(of streamer: any CellStreamerPort) -> (FormID) -> Bool {
+    static func scriptedItems(of streamer: any CellStreamerPort) -> (FormID) -> Bool {
         var known: [FormID: Bool] = [:]
         return { [weak streamer] item in
             if let isScripted = known[item] {

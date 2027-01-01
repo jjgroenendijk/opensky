@@ -206,24 +206,6 @@ extension CombatActorMotion {
         .free
     }
 
-    public func straightPlace(
-        from _: SIMD3<Float>, to _: SIMD3<Float>, radius _: Float
-    ) -> SIMD3<Float>? {
-        nil
-    }
-
-    public func turnSpeed(of _: ReferenceKey) -> Float {
-        0
-    }
-
-    public func targetMotion(of _: ReferenceKey) -> TargetMotion {
-        TargetMotion()
-    }
-
-    public func graphSeconds(until _: String, after _: String, on _: ReferenceKey) -> Float? {
-        nil
-    }
-
     public func firstReached(of _: ReferenceKey, among _: [SIMD3<Float>]) -> Int? {
         nil
     }

@@ -40,3 +40,16 @@ struct MessageBoxMovieBridgeTests {
         #expect(rows.events == [1])
     }
 }
+
+extension MessageBoxMovieBridgeTests {
+    /// The movie's key listener sees the capital's code and the typed character, then the
+    /// release.
+    @Test func aLetterKeyGoesDownAndUp() throws {
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        MessageBoxMovieBridge.press(letter: "y", runtime: runtime)
+        #expect(!runtime.input.isDown(89), "it is up again")
+        #expect(runtime.input.lastKeyAscii == 121)
+        MessageBoxMovieBridge.press(letter: "é", runtime: runtime)
+        #expect(runtime.input.lastKeyAscii == 121, "a letter outside ASCII is not sent")
+    }
+}

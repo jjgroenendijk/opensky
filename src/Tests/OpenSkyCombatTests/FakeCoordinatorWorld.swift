@@ -374,6 +374,8 @@ struct CoordinatorCallLog {
     var turnSpeed: Float = 0
     /// Where a straight walk over the navmesh ends; nil has no navmesh.
     var straightPlace: SIMD3<Float>?
+    /// The time from an event to a mark of its clip, by the mark.
+    var graphSeconds: [String: Float] = [:]
 }
 
 extension FakeCoordinatorWorld {
@@ -389,6 +391,10 @@ extension FakeCoordinatorWorld {
         from _: SIMD3<Float>, to _: SIMD3<Float>, radius _: Float
     ) -> SIMD3<Float>? {
         calls.straightPlace
+    }
+
+    func graphSeconds(until mark: String, after _: String, on _: ReferenceKey) -> Float? {
+        calls.graphSeconds[mark]
     }
 }
 

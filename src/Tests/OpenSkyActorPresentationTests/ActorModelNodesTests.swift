@@ -72,3 +72,18 @@ struct ActorModelNodesTests {
         #expect(playback.nodeTransform(named: "Wing", at: 0) == nil)
     }
 }
+
+extension ActorModelNodesTests {
+    /// A lag bone hangs from the nearest bone of the rig, unless the rig has it itself.
+    @Test func aLagBoneHangsFromTheNearestRigBone() throws {
+        let rig = try #require(ActorLagBoneRig(
+            animation: Self.animation, rigBones: ["Root", "Neck"]
+        ))
+        #expect(rig.bones.map(\.name) == ["Lag"])
+        #expect(rig.bones.map(\.parent) == ["Neck"])
+        #expect(rig.bones.first?.lag.maximumDistance == 15)
+        #expect(ActorLagBoneRig(
+            animation: Self.animation, rigBones: ["Root", "Neck", "Lag"]
+        ) == nil)
+    }
+}

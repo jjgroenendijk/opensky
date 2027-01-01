@@ -360,3 +360,20 @@ extension CellStreamerNPCMovementTests {
         #expect(writes == 0)
     }
 }
+
+extension CellStreamerNPCMovementTests {
+    /// A straight walk ends at its goal, or at the edge of the navmesh.
+    @Test
+    func aStraightWalkStaysOnTheNavmesh() throws {
+        let streamer = try Self.streamerWithWalker()
+        let start = SIMD3<Float>(30, 30, 0)
+        let near = try #require(streamer.actors.npcStraightPlace(
+            from: start, to: SIMD3(60, 30, 0), radius: 0
+        ))
+        #expect(simd_distance(near, SIMD3(60, 30, 0)) < 1)
+        let far = try #require(streamer.actors.npcStraightPlace(
+            from: start, to: SIMD3(9000, 30, 0), radius: 0
+        ))
+        #expect(far.x < 8000)
+    }
+}

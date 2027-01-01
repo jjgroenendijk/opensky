@@ -141,4 +141,12 @@ struct DragonOrbitCurveTests {
         #expect(flown.state.waypoints.count == waypointsLeft)
         #expect(!flown.state.hasFlownLap)
     }
+
+    @Test func theMotionIsTheSpeedAlongTheHeading() {
+        var state = DragonFlightState(feet: .zero, yaw: .pi / 2, phase: .cruising)
+        #expect(state.motion.velocity == .zero)
+        state.speed = 300
+        state.verticalSpeed = 400
+        #expect(simd_distance(state.motion.velocity, SIMD3(0, 300, 400)) < 0.01)
+    }
 }
