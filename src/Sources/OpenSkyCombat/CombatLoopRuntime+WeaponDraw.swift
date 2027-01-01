@@ -82,12 +82,15 @@ extension CombatLoopRuntime.WeaponReadiness {
                 equipBestWeapon(of: key, world: world)
             }
             let clip = before == .drawing || before == .sheathing
-                ? world.combatDrawClip(of: key, isSheathing: before == .sheathing) : .playing
+                ? world.combatDrawClip(
+                    of: key, isSheathing: before == .sheathing, after: draw.event
+                ) : .playing
             let asksGraph = draw.advance(wantsDrawn: wantsDrawn, clip: clip)
             owner.weaponDraws[key] = draw.state == .sheathed && !wantsDrawn ? nil : draw
             if asksGraph {
                 owner.replacedHands[key]?.equipChangeSent()
-                WeaponDrawGraph().ask(of: key, to: draw.state, world: world)
+                let event = WeaponDrawGraph().ask(of: key, to: draw.state, world: world)
+                owner.weaponDraws[key]?.event = event
             } else if draw.state != before {
                 WeaponDrawGraph()
                     .writeDrawnHands(of: key, drawn: draw.state == .drawn, world: world)
@@ -101,14 +104,22 @@ extension CombatLoopRuntime.WeaponReadiness {
     /// the draw or the sheathe completes
     /// (docs/opensky/animation/actor-state-graph.md#inputs-the-engine-writes).
     struct WeaponDrawGraph {
-        /// Sends the graph the draw or the sheathe it must play.
-        func ask(of key: ReferenceKey, to state: WeaponDrawState, world: any CombatLoopWorld) {
-            guard state == .drawing else {
-                world.raiseCombatEvent(CombatGraphNames.unequip, on: key)
-                return
+        /// Sends the graph the draw or the sheathe that the idles of the action pick, and
+        /// returns it.
+        func ask(
+            of key: ReferenceKey, to state: WeaponDrawState, world: any CombatLoopWorld
+        ) -> String? {
+            let draws = state == .drawing
+            if draws {
+                writeHandTypes(of: key, world: world)
             }
-            writeHandTypes(of: key, world: world)
-            world.raiseCombatEvent(CombatGraphNames.weapEquip, on: key)
+            let event = world.combatActionEvent(
+                draws ? CombatGraphNames.drawAction : CombatGraphNames.sheatheAction, of: key
+            )
+            if let event {
+                world.raiseCombatEvent(event, on: key)
+            }
+            return event
         }
 
         /// What each hand holds. A weapon that fills both hands reports its type on the

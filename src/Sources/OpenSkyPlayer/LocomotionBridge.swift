@@ -105,7 +105,7 @@ nonisolated public final class LocomotionBridge {
     var wasSprinting = false
     /// Whether the graph fired `JumpLandEnd` on the last update.
     private var graphLandingEnded = false
-    /// The `iCombatStance` the riding graph was last told about.
+    /// The stance the riding graph last heard an event for.
     var wasCombatStance = false
     private var wasSneaking = false
     private var wasSwimming = false

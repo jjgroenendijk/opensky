@@ -290,9 +290,6 @@ public final class PlayerMountDrive {
     }
 
     private func raiseStance(_ weaponDrawn: Bool) {
-        bridge.write(
-            .int(MountGraphNames.combatStanceValue(weaponDrawn)), to: MountGraphNames.combatStance
-        )
         if
             let event = MountGraphNames.combatStanceEvent(
                 from: bridge.wasCombatStance, to: weaponDrawn

@@ -24,11 +24,6 @@ nonisolated public enum MountGraphNames: Sendable {
     public static let standingRearUp = "standingRearUp"
     public static let forwardJumpStart = "forwardJumpStart"
 
-    /// The `iCombatStance` value of a stance.
-    static func combatStanceValue(_ combat: Bool) -> Int32 {
-        combat ? 1 : 0
-    }
-
     /// The event a change of stance raises, or nil when it did not change.
     public static func combatStanceEvent(from old: Bool, to new: Bool) -> String? {
         guard old != new else { return nil }

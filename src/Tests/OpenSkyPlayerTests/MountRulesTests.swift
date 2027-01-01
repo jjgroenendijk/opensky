@@ -158,8 +158,7 @@ struct MountRulesTests {
         #expect(abs(nosingDown.y - 65 * sin(0.3)) < 0.001)
     }
 
-    @Test func theStanceIsAnIntAndAChangeRaisesItsEvent() {
-        #expect(MountGraphNames.combatStanceValue(true) == 1)
+    @Test func aChangeOfStanceRaisesItsEvent() {
         #expect(MountGraphNames.combatStanceEvent(from: false, to: true) == "combatStanceStart")
         #expect(MountGraphNames.combatStanceEvent(from: true, to: false) == "combatStanceStop")
         #expect(MountGraphNames.combatStanceEvent(from: true, to: true) == nil)

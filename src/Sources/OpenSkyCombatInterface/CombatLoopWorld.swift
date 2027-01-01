@@ -34,7 +34,8 @@ nonisolated public struct CombatActorObservation: Equatable, Sendable {
     /// target and never attacks.
     public let isDead: Bool
     public var isSwimming = false
-    /// It swims, and its race cannot draw a weapon in the water.
+    /// It swims, and its race cannot draw a weapon in the water, or its graph still loads and
+    /// would lose the draw.
     public var refusesDraw = false
     /// FULL name, editor ID, or key and base form, formatted only when read.
     public let label: ActorLabel

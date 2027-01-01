@@ -19,8 +19,13 @@ extension FakeCombatWorld {
     }
 
     /// Any other action is the power attack.
-    public func combatActionEvent(_ name: String, of _: ReferenceKey) -> String? {
-        name == "ActionForceEquip" ? Self.equipChangeEvent : genericPowerAttack
+    public func combatActionEvent(_ name: String, of actor: ReferenceKey) -> String? {
+        switch name {
+        case "ActionForceEquip": Self.equipChangeEvent
+        case CombatGraphNames.drawAction: drawEvents[actor] ?? CombatGraphNames.weapEquip
+        case CombatGraphNames.sheatheAction: CombatGraphNames.unequip
+        default: genericPowerAttack
+        }
     }
 
     public static let equipChangeEvent = "WeapOutRightReplaceForceEquip"

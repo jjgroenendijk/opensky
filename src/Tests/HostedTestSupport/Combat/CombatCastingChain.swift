@@ -204,7 +204,9 @@ extension CombatCastingChain: StillCombatWorld {
         nil
     }
 
-    public func combatDrawClip(of _: ReferenceKey, isSheathing _: Bool) -> WeaponDrawClip {
+    public func combatDrawClip(
+        of _: ReferenceKey, isSheathing _: Bool, after _: String?
+    ) -> WeaponDrawClip {
         .missing
     }
 
@@ -224,8 +226,12 @@ extension CombatCastingChain: StillCombatWorld {
         nil
     }
 
-    public func combatActorVariable(named _: String, on _: ReferenceKey) -> BehaviorVariableValue? {
-        nil
+    /// The hands are always ready to cast.
+    public func combatActorVariable(
+        named name: String, on _: ReferenceKey
+    ) -> BehaviorVariableValue? {
+        [CombatGraphNames.leftCastReady, CombatGraphNames.rightCastReady].contains(name)
+            ? .bool(true) : nil
     }
 
     public func combatGraphIsAttackReady(_: ReferenceKey) -> Bool? {
@@ -530,8 +536,8 @@ extension CombatCastingChain {
             chain.caster.release(hand, on: holder).isFinished
         }
 
-        func stop(in hand: SpellHand, by _: ReferenceKey) {
-            chain.caster.cancel(hand, on: holder)
+        func stop(in hand: SpellHand, by _: ReferenceKey, losesPayment: Bool) {
+            chain.caster.cancel(hand, on: holder, losesPayment: losesPayment)
         }
 
         func shout(_: ReferenceKey, by _: ReferenceKey) -> Bool {

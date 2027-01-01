@@ -62,9 +62,6 @@ nonisolated public enum AggroStepOutcome: Equatable, Sendable {
 nonisolated public enum AggroRadiusRule {
     /// A warning needs the actor to face its target within this angle.
     public static let lineFacingRadians: Float = 20 * .pi / 180
-    /// The weapon events of the warning, as a guard's warning raises them.
-    public static let drawEvent = "WeapEquip"
-    public static let sheatheEvent = "Unequip"
 
     /// The vanilla `fWarningTimer`: seconds between two warnings.
     public static let warnInterval: Float = 5

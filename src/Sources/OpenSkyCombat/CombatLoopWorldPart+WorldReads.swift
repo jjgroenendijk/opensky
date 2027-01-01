@@ -91,13 +91,6 @@ extension CombatLoopWorldPart {
             )?.boolValue
         }
 
-        func combatDrawClip(of actor: ReferenceKey, isSheathing: Bool) -> WeaponDrawClip {
-            owner.drawClip(
-                after: isSheathing ? CombatGraphNames.unequip : CombatGraphNames.weapEquip,
-                of: actor
-            )
-        }
-
         func combatWeapon(of key: ReferenceKey) -> MeleeWeaponProfile {
             if let weapon = ActorReads(owner: owner).handWeapon(of: key, \.right) {
                 return weapon

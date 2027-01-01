@@ -7,7 +7,10 @@ nonisolated public enum SyncedActionRefusal {
     /// The graph bool that the kill move machines drive while a half plays.
     public static let syncedVariable = "bIsSynced"
     /// The graph events of the draw and sheathe actions.
-    public static let drawAndSheatheEvents = ["WeapEquip", "Magic_Equip", "Unequip"]
+    public static let drawAndSheatheEvents = [
+        "WeapEquip", "Magic_Equip", "Unequip", "weapUnequip", "equip", "combatStanceStart",
+        "combatStanceStop"
+    ]
     /// How the graph events of the attack, bash, and block actions start, for either hand.
     static let actionPrefixes = [
         "attackStart", "attackPowerStart", "bowAttackStart", "bashStart", "bashPowerStart",

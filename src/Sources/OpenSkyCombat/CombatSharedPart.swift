@@ -88,10 +88,14 @@ class CombatSharedPart {
     }
 
     /// What `actor`'s graph, the player's included, did with the equip or unequip `event`.
-    func drawClip(after event: String, of actor: ReferenceKey) -> WeaponDrawClip {
+    /// Without an event no idle passed, which counts as a refusal.
+    func drawClip(
+        after event: String?, isSheathing: Bool, of actor: ReferenceKey
+    ) -> WeaponDrawClip {
         let graph = shared.world.movement
         return CombatGraphNames.drawClip(
-            after: event, isTaken: graph.actorGraphHandled(event, on: actor),
+            isSheathing: isSheathing,
+            isTaken: event.map { graph.actorGraphHandled($0, on: actor) } ?? false,
             flag: { graph.actorGraphVariable(named: $0, on: actor)?.boolValue }
         )
     }

@@ -22,7 +22,9 @@ extension FakeCombatWorld {
         tookEvents[event]
     }
 
-    public func combatDrawClip(of actor: ReferenceKey, isSheathing _: Bool) -> WeaponDrawClip {
+    public func combatDrawClip(
+        of actor: ReferenceKey, isSheathing _: Bool, after _: String?
+    ) -> WeaponDrawClip {
         drawClips[actor] ?? .missing
     }
 

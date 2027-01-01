@@ -32,8 +32,6 @@ nonisolated public enum ActorStateGraphNames: Sendable {
     public static let inCastState = "IsInCastState"
     /// The actor's state, as the value of one `iState_*` constant. Int32.
     public static let state = "iState"
-    /// 1 while a weapon is drawn: the riding graph's combat idle (MountGraphNames.swift).
-    public static let combatStance = MountGraphNames.combatStance
     /// What each drawn hand holds, in the `iRightHandType` encoding, else 0. The jump,
     /// sprint, stagger, and shout selectors pick a child by it. Int32.
     public static let rightHandEquipped = "iRightHandEquipped"
@@ -53,8 +51,8 @@ nonisolated public enum ActorStateGraphNames: Sendable {
     public static let inputs = [
         headTracking, targetLocation, cameraFromX, cameraFromY, cameraFromZ, pitch,
         sprintOK, wantBlock, wantCastLeft, wantCastRight, wantCastVoice, inCastState,
-        combatStance, rightHandEquipped, leftHandEquipped, isBeastRace, getUpType,
-        weaponAdjust, attackPowerStartTime, attackIntroLength, attackComboStartFraction
+        rightHandEquipped, leftHandEquipped, isBeastRace, getUpType, weaponAdjust,
+        attackPowerStartTime, attackIntroLength, attackComboStartFraction
     ]
 
     // MARK: - Outputs the graph publishes

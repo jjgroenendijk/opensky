@@ -276,7 +276,7 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
     func combatGraphTook(_ event: String, on actor: ReferenceKey) -> Bool?
 
     /// What the NPC's graph did with the draw or the sheathe it was sent last.
-    func combatDrawClip(of actor: ReferenceKey, isSheathing: Bool) -> WeaponDrawClip
+    func combatDrawClip(of: ReferenceKey, isSheathing: Bool, after: String?) -> WeaponDrawClip
 
     /// True while the actor plays either half of a kill move.
     func combatIsInKillMove(_ actor: ReferenceKey) -> Bool

@@ -121,9 +121,8 @@ nonisolated public enum ActorGraphNames {
     public static let sneakStart = "SneakStart"
     public static let sneakStop = "SneakStop"
 
-    /// The start state of `StandingIdleBehavior` in both horse graphs: 0 is
-    /// `NonCombatIdleState`, 1 is `CombatIdleState` (docs/skyrim/world/riding.md). Int32.
-    public static let combatStance = "iCombatStance"
+    /// A horse graph picks its start state from its stance: 0 is
+    /// `NonCombatIdleState`, 1 is `CombatIdleState` (docs/skyrim/world/riding.md).
     public static let combatStanceStart = "combatStanceStart"
     public static let combatStanceStop = "combatStanceStop"
 
@@ -195,7 +194,6 @@ nonisolated public enum ActorGraphCore {
             (Names.isFirstPerson, .bool(false)),
             (Names.firstPersonInt, .int(0)),
             (Names.firstPersonReal, .real(0)),
-            (Names.combatStance, .int(input.motion.isInCombatStance ? 1 : 0)),
             (Names.timeDelta, .real(input.deltaTime)),
             (Names.weaponAdjust, .real(weaponAdjust(weight: input.weight)))
         ]
