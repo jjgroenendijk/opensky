@@ -63,6 +63,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var lastReportResult: IdleReport?
     public var leaveFurnitureCalls: [(actor: ReferenceKey, exit: FurnitureExit)] = []
     public var leaveFurnitureResult: IdleReport?
+    public var instantExitMotionCalls: [ReferenceKey] = []
+    public var instantExitMotionResult: AnimationRootMotion?
     public var forgetFurnitureCalls: [ReferenceKey] = []
     public var startAnewCalls: [ReferenceKey] = []
     public var respondToFurnitureEventCalls: [(name: String, actor: ReferenceKey)] = []

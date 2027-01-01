@@ -10,20 +10,19 @@ extension FurnitureCoordinator {
         guard let world else { return }
         for (actor, occupancy) in exits {
             let seat = occupancy.seat.seat
-            let isFree = givesControlsBack(actor)
             // Until the exit plays, the motion is still that of the seat idle.
-            if world.furnitureExitIsLoading(actor), !isFree {
+            if world.furnitureExitIsLoading(actor) {
                 world.moveFurnitureActor(actor, to: seat.seatedPose)
                 continue
             }
             guard let sample = world.furnitureMotion(of: actor) else {
                 // The idle may end before this step sees its last frame.
-                let end = exitEnds[actor] ?? seat.standingPose(entry: occupancy.entry)
+                let end = exitEnds[actor] ?? instantExitPose(of: actor, from: occupancy)
                 finishExit(of: actor, at: end)
                 continue
             }
             let pose = seat.leavingPose(sample)
-            if sample.isFinished || isFree {
+            if sample.isFinished {
                 finishExit(of: actor, at: pose)
             } else {
                 let last = FurnitureMotionSample(sample.track, elapsed: sample.track.seconds)

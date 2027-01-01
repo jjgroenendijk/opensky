@@ -253,6 +253,17 @@ nonisolated extension PackageProcedureMachine {
         beginSandboxActivity(sandbox.seatActivity ?? Self.activity(of: seat)) + [.sit]
     }
 
+    /// The actor walks to the same seat again while the seat is its own
+    /// (docs/skyrim/ai/sandbox.md#weights).
+    mutating func tryActivitySeatAgain(_ hold: SandboxPlaceHold) -> [PackageProcedureCommand] {
+        guard case .sandboxing = state, awaitsSeat, let seat = sandbox.seat else { return [] }
+        return switch hold {
+        case .gettingUp: []
+        case .held: move(to: seat.seat.root)
+        case .lost: leaveSandboxSeat() + seekActivities()
+        }
+    }
+
     /// Gives the seat back, sat in or only reserved.
     mutating func leaveSandboxSeat() -> [PackageProcedureCommand] {
         guard let seat = sandbox.seat else { return [] }

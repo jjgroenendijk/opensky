@@ -165,6 +165,31 @@ struct SandboxProcedureTests {
         #expect(machine.handle(.clock(hours: 32)).first == .endActivity(.sleeping))
     }
 
+    /// An entry that hung ends no activity: the actor walks to the same seat again.
+    @Test(arguments: [SandboxPlaceHold.held, .gettingUp, .lost])
+    func aSeatWhoseEntryHungIsTriedAgain(hold: SandboxPlaceHold) {
+        var machine = Self.machine(settings: .vanilla)
+        _ = machine.start()
+        let seat = PackageSeat(furniture: Self.bed, index: 0, seat: Self.seat(1))
+        machine.sandbox.seat = seat
+        machine.sandbox.seatActivity = .sitting
+        _ = machine.beginSandboxActivity(.sitting)
+        let commands = machine.handle(.seatLeft(hold))
+        switch hold {
+        case .held:
+            #expect(commands == [.move(to: seat.seat.root)])
+            #expect(machine.sandbox.seat == seat)
+            #expect(machine.handle(.arrived) == [.sit])
+        case .gettingUp:
+            #expect(commands.isEmpty)
+        case .lost:
+            #expect(commands.first == .endActivity(.sitting))
+            #expect(machine.sandbox.seat == nil)
+        }
+        _ = machine.handle(.seated)
+        #expect(hold == .lost || machine.handle(.seatLeft(.held)).isEmpty, "it sits now")
+    }
+
     @Test func theKindJustPickedIsRareAndTheOthersGrow() {
         var weights = SandboxWeights()
         #expect(weights[.sitting] == 128)

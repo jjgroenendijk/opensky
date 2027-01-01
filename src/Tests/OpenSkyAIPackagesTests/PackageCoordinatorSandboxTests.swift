@@ -56,6 +56,15 @@ struct PackageCoordinatorSandboxTests {
         #expect(world.reservedSeats.map(\.furniture) == [Self.chair])
         #expect(world.moves.last == Self.seat.seat.root)
 
+        // Its entry hangs, and it walks to the seat again.
+        world.feet = Self.seat.seat.root
+        coordinator.movementSettled(actor: Self.actor, reason: .arrival)
+        #expect(world.seatings == [Self.seat])
+        let walks = world.moves.count
+        coordinator.advance(by: 0.1)
+        #expect(world.moves.count == walks + 1)
+        #expect(world.reservedSeats.count == 1, "the seat is still its own")
+
         coordinator.apply(
             [PackageTreeCommand(leaf: 0, command: .eat(.defaultFood))], actor: Self.actor,
             endedBefore: false

@@ -57,8 +57,8 @@ is written, after a save file is deleted, and at an event of a remote gamepad.
   - VATS is active;
   - the player gets on or off a mount, or takes part in a paired animation such as a kill move;
   - the camera is in the furniture state, also when that state waits below another one
-    ([furniture](../world/furniture.md#the-camera-on-furniture)), in the animated state, or changes
-    between first and third person;
+    ([furniture camera](../camera/vehicle-camera.md#on-a-chair-or-a-bed)), in the animated state, or
+    changes between first and third person;
   - an open menu does not allow saving.
 - Load is disabled when the list of saves is empty, while an open menu forbids loading, and while
   the player is in a vehicle. Only `SetVehicle` puts the player in one, as in the opening cart. A

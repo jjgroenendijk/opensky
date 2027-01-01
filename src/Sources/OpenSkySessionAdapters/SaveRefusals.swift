@@ -64,7 +64,7 @@ struct SaveRefusals {
         return game.actorWorld.actorValueHolder(for: link.carrier) == nil
     }
 
-    /// See docs/skyrim/world/furniture.md#the-camera-on-furniture.
+    /// See docs/skyrim/camera/vehicle-camera.md#on-a-chair-or-a-bed.
     private var isFurnitureCameraOn: Bool {
         guard
             let use = game.idleWorld.idles.furnitureResolution.uses[.player],

@@ -100,6 +100,8 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case targetMoved(SIMD3<Float>)
     /// What became of the place a sandboxing actor got up from.
     case placeLeft(SandboxPlaceHold)
+    /// The entry of the actor's seat hung, and whether the seat is still the actor's.
+    case seatLeft(SandboxPlaceHold)
     /// There is no food to eat.
     case noFood
     /// The actor used up this item of its inventory, and eats it.
@@ -376,7 +378,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .placed(point, actor):
             return handlePlace(point, actor: actor)
         case .placeLost, .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated,
-             .placeLeft, .faced, .targetMoved, .noFood, .foodTaken, .eats, .placedByGame,
+             .placeLeft, .seatLeft, .faced, .targetMoved, .noFood, .foodTaken, .eats, .placedByGame,
              .interrupted, .resumed, .repeated:
             return handlePlaceEvent(event)
         }
@@ -418,6 +420,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .foodTaken(food): handleFoodTaken(food)
         case .eats: handleMealIdle()
         case let .repeated(_, sits): sitAgain(sits: sits)
+        case let .seatLeft(hold): tryActivitySeatAgain(hold)
         default: []
         }
     }

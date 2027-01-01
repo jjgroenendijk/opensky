@@ -115,10 +115,12 @@ extension IdleCoordinator {
             && use.animationType == Self.sitAnimationType
         // The graph's `idleChairSitting` or `idleBedSleeping` seats the actor. An entry
         // with no known length seats it at once, because no event may ever come.
-        // An entry the graph refused stays on its way, and `advanceSitStates` tries again.
+        // An entry the graph refused is not sent again
+        // (docs/skyrim/world/furniture.md#stuck-on-the-way-on-or-off).
         let entrySeconds = Self.exitSeconds(report)
-        let seatsAtOnce = entrySeconds == nil && report.failure != Self.graphRefusal
-        entering.sitState = loads ? .loading : seatsAtOnce ? .sitting : .readyToSit
+        entering.isRefused = report.failure == Self.graphRefusal
+        entering.sitState = loads || entering.isRefused
+            ? .loading : entrySeconds == nil ? .sitting : .readyToSit
         furnitureUses[actor] = entering
         sittingBy[actor] = entrySeconds.map { now + $0 }
         return report
@@ -140,6 +142,8 @@ extension IdleCoordinator {
         sittingBy[actor] = nil
         refusedSeatEvents.remove(actor)
         quickLeavers.remove(actor)
+        furnitureUses[actor]?.isRefused = false
+        instantExits[actor] = nil
         let report = playExit(exit, of: actor, now: now)
         furnitureUses[actor]?.exit = nil
         if exit != .instant, report?.chosen == nil || report?.failure == Self.graphRefusal {
@@ -172,12 +176,30 @@ extension IdleCoordinator {
         guard let store else { return nil }
         let roots = store.roots(underAction: Self.furnitureEntryAction)
         let selection = selector(for: actor).select(roots: roots)
+        if exit == .instant {
+            instantExits[actor] = wholeMotion(of: selection, on: actor)
+        }
         // Something else already moved an instant leaver, so only an idle picked for
         // that exit may play, not the clip that carries an actor out of its seat.
         guard exit != .instant || picksInstantExit(selection) else { return nil }
         // A second hit that finds nothing does not end the exit that plays.
         guard exit != .quick || selection.chosen != nil else { return nil }
         return play(selection, on: actor, source: Self.furnitureExitSource, now: now)
+    }
+
+    /// The motion of the picked idle's clip, when the clip is there.
+    private func wholeMotion(
+        of selection: IdleSelection, on actor: ReferenceKey
+    ) -> AnimationRootMotion? {
+        guard let chosen = selection.chosen, let store, let plans else { return nil }
+        return plans.plan(for: planKey(store.withTreeFile(chosen), for: actor, variant: 0))
+            .plan?.rootMotion
+    }
+
+    /// The whole motion of the idle the actor's instant exit picked
+    /// (docs/skyrim/world/furniture.md#without-a-usable-exit).
+    public func instantExitMotion(of actor: ReferenceKey) -> AnimationRootMotion? {
+        instantExits[actor]
     }
 
     /// No exit idle passed, or the graph refused its event. After a hit the actor stays
@@ -234,8 +256,27 @@ extension IdleCoordinator {
             && sessions[actor]?.waiting?.source == Self.furnitureEntrySource
     }
 
+    func skeletonPath(of actor: ReferenceKey) -> String? {
+        actorPlayback(actor)?.clip.skeletonMeshPath
+            ?? (actor == .player ? Self.playerSkeletonPath : nil)
+    }
+
+    /// The report of an entry or exit whose event the graph would not take now.
+    func refusal(
+        of chosen: ResolvedRecord<IdleAnimation>, by selection: IdleSelection, source: String,
+        on actor: ReferenceKey
+    ) -> IdleReport? {
+        guard refusesSeatEvent(chosen.record.animationEvent, source: source, on: actor) else {
+            return nil
+        }
+        if source == Self.furnitureExitSource {
+            refusedSeatEvents.insert(actor)
+        }
+        return record(.refused(chosen, by: selection, source: source, on: actor))
+    }
+
     /// Whether the actor's own graph has no way to take the entry or exit event now.
-    func refusesSeatEvent(
+    private func refusesSeatEvent(
         _ event: String?, source: String, on actor: ReferenceKey
     ) -> Bool {
         guard
@@ -245,19 +286,13 @@ extension IdleCoordinator {
         return !world.idleEventWouldBeTaken(event, on: actor)
     }
 
-    /// Tries each refused entry again (docs/skyrim/world/furniture.md#stuck-on-the-way-on-or-off).
-    private func retryRefusedEntries() {
-        for actor in refusedSeatEvents.sorted() {
-            guard let use = furnitureUses[actor] else {
-                refusedSeatEvents.remove(actor)
-                continue
-            }
-            switch use.sitState {
-            case .readyToSit, .loading: enterFurniture(actor, use: use)
-            case .readyToStand: continue
-            default: refusedSeatEvents.remove(actor)
-            }
-        }
+    /// An entry that waited for its load and was then refused stays on its way, until the time
+    /// limit of the furniture ends it.
+    func entryArrived(_ report: IdleReport) {
+        guard
+            report.source == Self.furnitureEntrySource, report.failure == Self.graphRefusal
+        else { return }
+        furnitureUses[report.actor]?.sitState = .readyToSit
     }
 
     /// An exit idle that waited for its load times the stand-up once it plays.
@@ -357,8 +392,7 @@ extension IdleCoordinator {
 
     /// A loading sit becomes seated once its idle plays; a stand-up ends on time.
     func advanceSitStates(now: Float) {
-        retryRefusedEntries()
-        for (actor, use) in furnitureUses where use.sitState == .loading {
+        for (actor, use) in furnitureUses where use.sitState == .loading && !use.isRefused {
             if sessions[actor]?.playing != nil {
                 furnitureUses[actor]?.sitState = .sitting
             }

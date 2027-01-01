@@ -173,22 +173,6 @@ In the game the seated player's eye is the first-person
 skeleton's `Camera1st [Cam1]` node, posed by the seat clips
 ([camera on a vehicle](../camera/vehicle-camera.md#where-the-eye-is)).
 
-### The camera on furniture
-
-A seat that the player activates starts the furniture camera, a third-person view. It also takes a
-player out of first person. A keyword of the furniture record decides how long it lasts:
-
-| Furniture | Furniture camera |
-| --- | --- |
-| No camera keyword, such as a chair or a bench | Until the sit-down animation ends. Then the earlier view comes back |
-| `FurnitureForce3rdPerson`, such as a throne, a lever, a mining marker, or a cart seat | Until the stand-up animation ends |
-| `FurnitureForce1stPerson`, the two execution blocks | Never. The view goes to first person |
-| A workbench | Never. The normal third-person view is used |
-| A bed that opens the sleep menu | Never |
-
-The player [cannot save](../ui/system-menu.md#which-rows-can-be-chosen) while the furniture camera
-is on. So a player who sits still on a common chair can save.
-
 ### Getting up
 
 A move key or the jump key gets the player up. A package actor gets up when its package
@@ -243,8 +227,11 @@ An exit has failed when no exit idle passes, or when the behaviour graph refuses
 | Its package ends | It is taken off at once, in the same step |
 | It was hit | It keeps sit state 4 or 8, its furniture, and its seated pose [likely]. The [time limit](#stuck-on-the-way-on-or-off) ends it. A second hit picks again, but does not restart the time |
 
-"Taken off at once" sets sit state 4 or 8, picks once more with `IsExitingInstant` 1, and ignores
-the result. Then the sit state is 0 and the seat is free.
+"Taken off at once" sets sit state 4 or 8 and picks once more with `IsExitingInstant` 1. The actor is
+moved in one step by the full motion of the idle it picks, and keeps its heading. There is no ground
+search. The exit idles of chairs and beds need sit state 3 or 4, so an actor that was still getting
+on does not move. An actor without a loaded animation graph is not moved either. Then the sit state
+is 0 and the seat is free, but it stays reserved for an NPC for 5 s.
 
 Sitting changes collision. It happens on sit state 1 or sleep state 5, or on a direct change from
 0 to 3 or 7, and also when the controller is built while the actor already sits:
@@ -294,15 +281,24 @@ phase 42 waits for the prisoner to die while the chop plays on the block.
 
 | Actor | Time | What happens then |
 | --- | --- | --- |
-| NPC, on a seat or a bed | 15 real seconds, counted again from each change to "getting on" or "getting off" | It is taken off at once, with no exit clip |
-| Player | 3 s | The controls come back, but not on a flying mount [likely] |
+| NPC or player, on a seat or a bed | 15 real seconds, counted again from each change to "getting on" or "getting off". The loading of the enter clip counts too | It is taken off at once |
+| Player whose entry, or whose exit, has not begun | 3 s, but not on a flying mount | It is taken off at once, and the controls come back |
 
-The NPC's time runs only while the NPC gets its full update.
+Both times are fixed. The time runs while the actor gets its updates, at the two highest
+[process levels](../ai/ai-process-levels.md). A drop from the highest level on the way on or off
+takes the actor off at once.
 
-- When the behaviour graph refuses the entry, the actor stays on its way to the seat and tries again
-  at every update. After a [failed exit](#without-a-usable-exit) only an actor that was hit waits
-  for the 15 s.
+- When the behaviour graph refuses the entry event, the event is not sent again. If the enter clip
+  was ready, the sit state is 1 and no time runs for an NPC. An order to get up, a hit, a drop to a
+  lower level, or a reset of its AI frees it. If the clip was still loading, the sit state is 2
+  already, and the 15 s end it.
+- When no enter idle passes its conditions, the actor walks to the furniture, stands near it, and
+  looks for an entry again at each update. That is no failure.
+- After a [failed exit](#without-a-usable-exit) only an actor that was hit waits for the 15 s.
 - When the graph refuses an instant entry, the actor is forced off.
+- **After a hanging entry** the actor stays where it stands. An NPC keeps the seat for 5 s. Its Sit,
+  Sleep, or Sandbox step tries the same seat again at the next update, with no limit on the number
+  of tries. The seat gets no mark as unusable, for this actor or for another one.
 - **Wait and sleep.** A seated NPC near the player runs no package, stays seated, and its time
   stands still. At the end it picks its package again, but it is not placed, so the player first
   sees it on its seat. At its next update it gets up with its exit clip, unless the new package

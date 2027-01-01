@@ -221,6 +221,11 @@ nonisolated extension FakeIdlePort {
         return leaveFurnitureResult
     }
 
+    public func instantExitMotion(of actor: ReferenceKey) -> AnimationRootMotion? {
+        instantExitMotionCalls.append(actor)
+        return instantExitMotionResult
+    }
+
     public func forgetFurniture(_ actor: ReferenceKey) {
         forgetFurnitureCalls.append(actor)
     }
