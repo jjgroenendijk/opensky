@@ -1,6 +1,6 @@
 // The measured AS2 contract of `Interface\messagebox.swf`. The movie registers
 // `setMessageText`, `setButtons`, `setIsVertical`, and `setIsCancellable`, and
-// calls `buttonPress([index])` when a button is clicked or the box is cancelled.
+// calls `buttonPress([index])` when a button is clicked.
 // See docs/skyrim/ui/messages.md#message-boxes.
 
 import Foundation
@@ -12,7 +12,7 @@ nonisolated enum MessageBoxMovieBridge: Sendable {
     static let menuPath = "/MessageMenu"
     static let sinkHostFunctions = ["PlaySound", "myLog"]
 
-    /// `buttonPress` carries the button's position among the buttons sent.
+    /// `buttonPress` carries the button's position among the labels sent, its `MESG` index.
     static func prepare(
         runtime: SWFMovieRuntime,
         onButton: @escaping @MainActor @Sendable (Int) -> Void
@@ -37,21 +37,24 @@ nonisolated enum MessageBoxMovieBridge: Sendable {
         )
     }
 
-    /// Sends one box. A one-button box can be cancelled, as the engine model allows.
-    static func publish(_ request: MessageBoxRequest, runtime: SWFMovieRuntime) {
-        let text = [request.title, request.text]
-            .compactMap { $0?.isEmpty == false ? $0 : nil }
-            .joined(separator: "\n\n")
-        runtime.callMovie("setMessageText", arguments: [.string(text), .boolean(false)])
-        runtime.callMovie("setIsVertical", arguments: [.boolean(request.buttons.count > 2)])
-        runtime.callMovie(
-            "setIsCancellable",
-            arguments: [.boolean(request.buttons.count == 1), .integer(0)]
-        )
+    /// Sends one box. Its buttons are always in a row, and no key cancels it.
+    static func publish(_ request: MessageBoxRequest, focuses: Bool, runtime: SWFMovieRuntime) {
+        runtime.callMovie("setMessageText", arguments: [.string(request.text), .boolean(false)])
+        runtime.callMovie("setIsVertical", arguments: [.boolean(false)])
+        runtime.callMovie("setIsCancellable", arguments: [.boolean(false), .integer(-1)])
         runtime.callMovie(
             "setButtons",
-            arguments: [.boolean(true)] + request.buttons.map { .string($0.text) }
+            arguments: [.boolean(focuses)] + request.labels.map { .string($0) }
         )
+    }
+
+    /// Sends a letter key. The movie answers "Yes" to Y, "No" to N, and "Yes to All" to A.
+    static func press(letter: Character, runtime: SWFMovieRuntime) {
+        guard
+            let ascii = letter.asciiValue,
+            let code = letter.uppercased().first?.asciiValue else { return }
+        _ = runtime.handle(.keyDown(code: Int(code), ascii: Int(ascii)))
+        _ = runtime.handle(.keyUp(code: Int(code)))
     }
 
     /// Moves the movie's focus to the button at `row`, which draws its highlight.

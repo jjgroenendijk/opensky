@@ -48,6 +48,8 @@ final class GameMetalView: MTKView {
     var onCapturedKey: ((UInt32) -> Bool)?
     /// A menu that takes typed text, such as the race menu name; true when it did.
     var onTypedText: ((String) -> Bool)?
+    /// A letter key in a menu that no control is bound to, such as Y for "Yes".
+    var onMenuLetter: ((Character) -> Void)?
     /// The Backspace key went down in a menu, or up.
     var onEraseHeld: ((Bool) -> Void)?
     /// The console key; true when the developer console took it.
@@ -127,6 +129,8 @@ final class GameMetalView: MTKView {
             // A menu swallows unbound keys so none reaches the world.
             if !inMenu {
                 super.keyDown(with: event)
+            } else if let letter = event.charactersIgnoringModifiers?.first {
+                onMenuLetter?(letter)
             }
             return
         }

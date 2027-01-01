@@ -295,6 +295,9 @@ extension GameViewController {
         gameView.onEraseHeld = { [weak self] held in
             self?.session?.raceMenu.holdErase(held)
         }
+        gameView.onMenuLetter = { [weak self] in
+            _ = self?.session?.messages.press(letter: $0)
+        }
         gameView.onTypedText = { [weak self] text in
             guard let session = self?.session else { return false }
             return session.raceMenu.type(text) || session.menuScreens.textEntry.type(text)

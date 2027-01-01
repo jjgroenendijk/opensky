@@ -13,7 +13,7 @@ import Testing
 
 /// Holds each request until the test answers it.
 @MainActor
-private final class WaitingMovies: MenuMovieLoading {
+final class WaitingMovies: MenuMovieLoading {
     private var use: ((Result<SWFMovieScene, AssetLoadFailure>) -> Void)?
 
     var isAvailable: Bool {
@@ -77,5 +77,19 @@ struct MessageBoxOverlayTests {
         let messages = MessageCoordinator(menuMode: MenuModeController(), world: bare)
         _ = messages.showMessage(MessageCoordinatorTests.question, arguments: [])
         #expect(!bare.uiScene.nodes.isEmpty)
+    }
+
+    /// With keyboard and mouse no button has the focus, so these keys answer nothing.
+    @Test func withoutAGamepadNoMenuKeyAnswers() {
+        for event: MenuInputEvent in [
+            .move(.right), .button(.accept), .activate, .button(.cancel), .move(.down)
+        ] {
+            messages.route(event)
+        }
+        #expect(messages.boxes.isOpen)
+        #expect(messages.presentation?.selection == nil)
+        #expect(!messages.press(letter: "y"), "the movie is not loaded yet")
+        messages.choose(row: 1)
+        #expect(world.answers.map(\.1) == [2])
     }
 }

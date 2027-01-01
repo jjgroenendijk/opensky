@@ -28,6 +28,8 @@ public protocol MessageWorld: SWFLayerWorld {
     func messageKey(editorID: String) -> ReferenceKey?
     /// Receives keys while a box is open.
     var menuInputConsumer: (any MenuInputConsumer)? { get }
+    /// A gamepad is connected, so a box gives its first button the focus.
+    var usesGamepad: Bool { get }
     /// A notice the HUD showed, for what goes with it, such as the cleared-dungeon music.
     func worldNoticeShown(_ notice: WorldNotice)
 }
@@ -83,8 +85,10 @@ public final class MessageCoordinator {
 
     public func tick(time: Double) {
         frame += 1
-        for row in movie.tick(now: time) where boxes.isOpen {
-            choose(row: row)
+        for index in movie.tick(now: time) {
+            if let row = boxes.current?.buttons.firstIndex(where: { $0.index == index }) {
+                choose(row: row)
+            }
         }
         // A movie that fails while it loads tells nobody, so the open box looks for it.
         if boxes.isOpen, !drawsOverlay, !movie.isLoaded, movie.error != nil {
@@ -126,13 +130,13 @@ public final class MessageCoordinator {
     public func route(_ event: MenuInputEvent) {
         guard boxes.isOpen else { return }
         switch event {
-        case .move(.up), .move(.left): boxes.moveSelection(by: -1)
-        case .move(.down), .move(.right): boxes.moveSelection(by: 1)
-        case .button(.accept): finish(boxes.accept())
-        case .button(.cancel): finish(boxes.cancel())
-        case .button(.xButton), .button(.yButton), .button(.leftEquip), .button(.equip), .pointer,
-             .release,
-             .activate: return
+        case .move(.left): boxes.moveSelection(by: -1)
+        case .move(.right): boxes.moveSelection(by: 1)
+        // The overlay stacks its buttons; the movie has them in one row.
+        case .move(.up) where drawsOverlay: boxes.moveSelection(by: -1)
+        case .move(.down) where drawsOverlay: boxes.moveSelection(by: 1)
+        case .button(.accept): finish(boxes.accept(focusesNext: usesGamepad))
+        default: return
         }
         publish()
     }
@@ -147,10 +151,20 @@ public final class MessageCoordinator {
         }
     }
 
+    /// A letter key that no menu control is bound to. False when no box took it.
+    public func press(letter: Character) -> Bool {
+        guard boxes.isOpen, movie.isLoaded else { return false }
+        movie.publish { MessageBoxMovieBridge.press(letter: letter, runtime: $0) }
+        return true
+    }
+
     public func choose(row: Int) {
-        boxes.select(row: row)
-        finish(boxes.accept())
+        finish(boxes.choose(row: row, focusesNext: usesGamepad))
         publish()
+    }
+
+    private var usesGamepad: Bool {
+        world?.usesGamepad == true
     }
 
     /// Shows a MESG from the readout as a notification or as a box, as the
@@ -163,7 +177,6 @@ public final class MessageCoordinator {
         else { return .notFound(editorID) }
         if asBox {
             open(MessageBoxRequest(
-                title: built.title,
                 text: built.text,
                 buttons: built.buttons,
                 token: nil
@@ -181,13 +194,12 @@ public final class MessageCoordinator {
     /// A box the engine itself asks, such as the perk activate menu. `answer` gets the
     /// picked button's index.
     public func presentChoices(
-        title: String?, text: String, buttons: [String], answer: @escaping (Int) -> Void
+        text: String, buttons: [String], answer: @escaping (Int) -> Void
     ) {
         let token = nextToken
         nextToken += 1
         choiceHandlers[token] = answer
         open(MessageBoxRequest(
-            title: title,
             text: text,
             buttons: buttons.enumerated()
                 .map { MessageBoxButton(index: $0.offset, text: $0.element) },
@@ -205,7 +217,9 @@ public final class MessageCoordinator {
     }
 
     private func open(_ request: MessageBoxRequest) {
-        guard boxes.enqueue(request) else { return }
+        var request = request
+        request.text = MenuBodyText.withoutCarriageReturns(request.text)
+        guard boxes.enqueue(request, focuses: usesGamepad) else { return }
         menuMode.inputConsumer = world?.menuInputConsumer
         menuMode.present(Self.identifier)
         publish()
@@ -246,9 +260,13 @@ public final class MessageCoordinator {
         let selection = boxes.selection
         movie.publish { runtime in
             if movieRequest != request {
-                MessageBoxMovieBridge.publish(request, runtime: runtime)
+                MessageBoxMovieBridge.publish(
+                    request, focuses: selection != nil, runtime: runtime
+                )
             }
-            MessageBoxMovieBridge.highlight(row: selection, runtime: runtime)
+            if let selection {
+                MessageBoxMovieBridge.highlight(row: selection, runtime: runtime)
+            }
         }
         movieRequest = request
     }
@@ -256,6 +274,9 @@ public final class MessageCoordinator {
     /// Draws the open box as overlay text once the movie has failed; nothing before that.
     private func drawOverlay() {
         drawsOverlay = movie.error != nil
+        if drawsOverlay {
+            boxes.focusFirst()
+        }
         world?.uiScene = drawsOverlay ? presentation?.scene ?? .empty : .empty
     }
 
@@ -311,7 +332,6 @@ extension MessageCoordinator: PapyrusPresenting {
         let token = nextToken
         nextToken += 1
         open(MessageBoxRequest(
-            title: built.title,
             text: built.text,
             buttons: built.buttons,
             token: token
@@ -321,7 +341,7 @@ extension MessageCoordinator: PapyrusPresenting {
 
     @discardableResult
     public func showMessageBox(_ text: String) -> Bool {
-        open(MessageBoxRequest(title: nil, text: text, buttons: [], token: nil))
+        open(MessageBoxRequest(text: text, buttons: [], token: nil))
         return true
     }
 

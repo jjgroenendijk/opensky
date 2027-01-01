@@ -33,7 +33,7 @@ extension MessageCoordinator {
         snapshot.helpLines = help.records.sorted { $0.key < $1.key }.map { event, record in
             "\(event): shown \(record.timesShown)" + (record.isDone ? ", done" : "")
         }
-        snapshot.openBox = boxes.current.map { $0.title ?? String($0.text.prefix(40)) }
+        snapshot.openBox = boxes.current.map { String($0.text.prefix(40)) }
         snapshot.queuedBoxes = max(0, boxes.queue.count - 1)
         if boxes.isOpen {
             snapshot.boxDrawing = movie.isLoaded ? "movie" : movie.error.map { "overlay, \($0)" }

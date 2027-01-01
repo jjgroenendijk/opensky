@@ -13,8 +13,8 @@ nonisolated public struct MessageBoxAnswer: Equatable, Sendable {
 
 nonisolated public struct MessageBoxMenuModel: Equatable, Sendable {
     public private(set) var queue: [MessageBoxRequest] = []
-    /// The highlighted row of the open box.
-    public private(set) var selection = 0
+    /// The row with the focus. Nil without a gamepad, so a key cannot pick a button.
+    public private(set) var selection: Int?
 
     public init() {}
 
@@ -28,44 +28,41 @@ nonisolated public struct MessageBoxMenuModel: Equatable, Sendable {
 
     /// Queues a box. Returns true when it opened now, so the caller pauses the world.
     @discardableResult
-    mutating func enqueue(_ request: MessageBoxRequest) -> Bool {
+    mutating func enqueue(_ request: MessageBoxRequest, focuses: Bool) -> Bool {
         queue.append(request)
         if queue.count == 1 {
-            selection = 0
+            selection = focuses ? 0 : nil
         }
         return queue.count == 1
     }
 
-    /// Moves the highlight by `step` rows, wrapping around.
+    /// Gives the first button the focus, for the overlay, which takes no click on a row.
+    mutating func focusFirst() {
+        selection = selection ?? 0
+    }
+
+    /// Moves the focus to the next button that way, and no further than the last one.
     public mutating func moveSelection(by step: Int) {
-        guard let count = current?.buttons.count, count > 0 else { return }
-        selection = ((selection + step) % count + count) % count
+        guard let count = current?.buttons.count, let selection else { return }
+        self.selection = min(max(0, selection + step), count - 1)
     }
 
-    public mutating func select(row: Int) {
-        guard let count = current?.buttons.count, (0 ..< count).contains(row) else { return }
-        selection = row
+    /// Picks the button with the focus, closes the box, and opens the next one.
+    public mutating func accept(focusesNext: Bool) -> MessageBoxAnswer? {
+        selection.flatMap { choose(row: $0, focusesNext: focusesNext) }
     }
 
-    /// Picks the highlighted button, closes the box, and opens the next one.
-    public mutating func accept() -> MessageBoxAnswer? {
-        guard let box = current, box.buttons.indices.contains(selection) else { return nil }
-        let answer = MessageBoxAnswer(token: box.token, buttonIndex: box.buttons[selection].index)
+    /// Picks the button at `row`, as a click does.
+    public mutating func choose(row: Int, focusesNext: Bool) -> MessageBoxAnswer? {
+        guard let box = current, box.buttons.indices.contains(row) else { return nil }
         queue.removeFirst()
-        selection = 0
-        return answer
+        selection = focusesNext && isOpen ? 0 : nil
+        return MessageBoxAnswer(token: box.token, buttonIndex: box.buttons[row].index)
     }
 
     /// Drops every box unanswered.
     mutating func removeAll() {
         queue.removeAll()
-        selection = 0
-    }
-
-    /// Escape closes only a one-button box, as an OK. A question must be answered.
-    public mutating func cancel() -> MessageBoxAnswer? {
-        guard current?.buttons.count == 1 else { return nil }
-        selection = 0
-        return accept()
+        selection = nil
     }
 }

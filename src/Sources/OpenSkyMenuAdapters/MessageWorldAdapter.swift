@@ -34,6 +34,7 @@ public protocol MessageWorldHost: MenuInputConsumer, SendableMetatype {
     var scripts: any ScriptPort { get }
     var subtitles: any SubtitlePort { get }
     var menuRecords: (any MenuRecordsPort)? { get }
+    var menuRouter: any MenuRouterPort { get }
     var worldState: any WorldStateStorePort { get }
 }
 
@@ -114,6 +115,10 @@ extension MessageWorldAdapter: MessageWorld {
 
     public var menuInputConsumer: (any MenuInputConsumer)? {
         game
+    }
+
+    public var usesGamepad: Bool {
+        game.menuRouter.gamepads.count >= 1
     }
 }
 

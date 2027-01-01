@@ -107,7 +107,7 @@ extension RagdollPlayerFallAdapter {
         }
         let texts = deathTexts
         game.messages.presentChoices(
-            title: nil, text: texts[.reloading],
+            text: texts[.reloading],
             buttons: [texts[.loadOption], texts[.menuOption]]
         ) { index in
             if index == 0 {

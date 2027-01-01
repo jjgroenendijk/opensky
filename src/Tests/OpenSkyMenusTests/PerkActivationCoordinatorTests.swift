@@ -125,7 +125,7 @@ struct PerkActivationCoordinatorTests {
         #expect(messages.boxes.current?.buttons.map(\.text) == ["Feed", "Feed in bed", "Open"])
         #expect(messages.boxes.current?.text == "What would you like to do?")
 
-        messages.route(.button(.accept))
+        messages.choose(row: 0)
         #expect(world.fragments.map(\.index) == [1])
         #expect(world.fragments.first?.actor == .player)
         #expect(world.fragments.first?.target == targetKey)

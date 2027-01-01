@@ -51,7 +51,7 @@ struct InventoryMenuItemDetails {
     func ask(_ question: String, answer: @escaping @MainActor (Bool) -> Void) {
         let words = game.mapWorld.settingTexts(MessageBoxText.self)
         messages.presentChoices(
-            title: nil, text: question, buttons: [words[.yes], words[.no]]
+            text: question, buttons: [words[.yes], words[.no]]
         ) { choice in
             answer(choice == 0)
         }

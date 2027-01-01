@@ -205,7 +205,7 @@ struct AgentMenuRowsReadout {
             return AgentMenuRows(
                 menu: top.name,
                 rows: box.request.buttons.map(\.text),
-                selected: box.selection
+                selected: box.selection ?? -1
             )
         default:
             return craftingRows(top)

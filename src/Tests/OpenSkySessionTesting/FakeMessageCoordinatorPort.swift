@@ -11,13 +11,16 @@ nonisolated public final class FakeMessageCoordinatorPort: MessageCoordinatorPor
     public var postNotificationResult = false
     public var postWorldNoticeCalls: [WorldNotice] = []
     public var postWorldNoticeResult = false
-    public var presentChoicesCalls: [PresentChoicesCall] = []
+    public var presentChoicesCalls: [(text: String, buttons: [String])] = []
     public var closeAllCallCount = 0
     public var noteInputEventCalls: [String] = []
     public var presentation: MessageBoxPresentation?
     public var reloadHelpRecordsCallCount = 0
     public var routeEventMenuInputEventCalls: [MenuInputEvent] = []
     public var routeEventMenuPointerEventCalls: [MenuPointerEvent] = []
+    public var chooseCalls: [Int] = []
+    public var pressCalls: [Character] = []
+    public var pressResult = false
     public var tickCalls: [Double] = []
     public var showMessageCalls: [(message: ReferenceKey, arguments: [Float])] = []
     public var showMessageResult: PapyrusMessageShowResult?
@@ -35,20 +38,6 @@ nonisolated public final class FakeMessageCoordinatorPort: MessageCoordinatorPor
 }
 
 extension FakeMessageCoordinatorPort {
-    nonisolated public struct PresentChoicesCall: CustomStringConvertible {
-        public let title: String?
-        public let text: String
-        public let buttons: [String]
-
-        public var description: String {
-            [
-                "title: " + String(describing: title),
-                "text: " + String(describing: text),
-                "buttons: " + String(describing: buttons)
-            ].joined(separator: ", ")
-        }
-    }
-
     nonisolated public struct ShakeCameraCall: CustomStringConvertible {
         public let source: ReferenceKey?
         public let strength: Float
@@ -78,12 +67,11 @@ nonisolated extension FakeMessageCoordinatorPort {
     }
 
     public func presentChoices(
-        title: String?,
         text: String,
         buttons: [String],
         answer: @escaping (Int) -> Void
     ) {
-        presentChoicesCalls.append(PresentChoicesCall(title: title, text: text, buttons: buttons))
+        presentChoicesCalls.append((text: text, buttons: buttons))
     }
 
     public func closeAll() {
@@ -104,6 +92,15 @@ nonisolated extension FakeMessageCoordinatorPort {
 
     public func route(_ event: MenuPointerEvent) {
         routeEventMenuPointerEventCalls.append(event)
+    }
+
+    public func choose(row: Int) {
+        chooseCalls.append(row)
+    }
+
+    public func press(letter: Character) -> Bool {
+        pressCalls.append(letter)
+        return pressResult
     }
 
     public func tick(time: Double) {

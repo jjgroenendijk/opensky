@@ -6,7 +6,6 @@ public protocol MessageCoordinatorPort: AnyObject, PapyrusPresenting {
     @discardableResult func postNotification(_ text: String) -> Bool
     @discardableResult func postWorldNotice(_ notice: WorldNotice) -> Bool
     func presentChoices(
-        title: String?,
         text: String,
         buttons: [String],
         answer: @escaping (Int) -> Void
@@ -18,5 +17,9 @@ public protocol MessageCoordinatorPort: AnyObject, PapyrusPresenting {
     func reloadHelpRecords()
     func route(_ event: MenuInputEvent)
     func route(_ event: MenuPointerEvent)
+    /// Picks the open box's button at `row`, as a click does.
+    func choose(row: Int)
+    /// A letter key no menu control is bound to. False when no box took it.
+    func press(letter: Character) -> Bool
     func tick(time: Double)
 }

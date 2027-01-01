@@ -124,7 +124,6 @@ public final class PerkActivationCoordinator {
             buttons.append(verb.isEmpty ? target.interaction.action.defaultLabel : verb)
         }
         messages.presentChoices(
-            title: nil,
             text: world?.activationChoiceMessage ?? ActivationChoiceText.message.fallback,
             buttons: buttons
         ) { [weak self] index in

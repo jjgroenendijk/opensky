@@ -141,13 +141,13 @@ extension MenuScreensCraftingDeskAdapter {
     public func confirm(_ text: String, answer: @escaping (Bool) -> Void) {
         let words = game.mapWorld.settingTexts(MessageBoxText.self)
         game.messages.presentChoices(
-            title: nil, text: text, buttons: [words[.yes], words[.no]]
+            text: text, buttons: [words[.yes], words[.no]]
         ) { answer($0 == 0) }
     }
 
     public func inform(_ text: String) {
         let words = game.mapWorld.settingTexts(MessageBoxText.self)
-        game.messages.presentChoices(title: nil, text: text, buttons: [words[.ok]]) { _ in }
+        game.messages.presentChoices(text: text, buttons: [words[.ok]]) { _ in }
     }
 }
 

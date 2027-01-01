@@ -121,6 +121,14 @@ extension AgentInputAdapter {
         guard let target = Self.rowIndex(of: label, in: start.rows) else {
             throw AgentFailure(.notFound, "no row '\(label)' in \(start.menu)")
         }
+        // Without a gamepad no button of a box has the focus, so the label picks it.
+        if game.menuMode.topMenu == .messageBoxMenu {
+            game.messages.choose(row: target)
+            return [
+                "menu": .string(start.menu), "index": .init(target),
+                "label": .string(start.rows[target]), "picked": .bool(true)
+            ]
+        }
         var current = start.selected
         while current != target {
             let action: GameInputAction = target > current ? .menuDown : .menuUp
@@ -179,6 +187,7 @@ extension AgentInputAdapter {
         let inMap = game.menuMode.topMenu == .mapMenu
         guard let action = settings.action(forScanCode: code, inMenu: inMenu, inMap: inMap) else {
             result["action"] = .null
+            sendLetter(ofScanCode: code)
             return .object(result)
         }
         if !inMenu, let event = action.helpEvent {
@@ -196,6 +205,13 @@ extension AgentInputAdapter {
         }
         result["action"] = .string(action.rawValue)
         return .object(result)
+    }
+
+    /// A letter no control is bound to goes to the open message box.
+    private func sendLetter(ofScanCode code: UInt32) {
+        if let letter = DirectInputKeyCodes.typedText(code)?.first {
+            _ = game.messages.press(letter: letter)
+        }
     }
 
     /// The Controls page's key wait, or the open text field, takes the key first.

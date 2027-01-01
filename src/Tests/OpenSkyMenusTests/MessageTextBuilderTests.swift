@@ -84,6 +84,13 @@ struct MessageTextBuilderTests {
         ])
     }
 
+    /// The OK button comes after the hidden ones, so a script reads their number.
+    @Test func whenEveryButtonIsHiddenOKFollowsThem() throws {
+        let message = try Self.message(text: "Sleep?", box: true, buttons: ["Yes", "No"])
+        let built = MessageTextBuilder(strings: nil).build(message) { _ in false }
+        #expect(built.buttons == [MessageBoxButton(index: 2, text: "OK")])
+    }
+
     @Test func boxWithoutButtonsGetsOK() throws {
         let built = try MessageTextBuilder(strings: nil).build(Self.message(
             text: "Hello",
