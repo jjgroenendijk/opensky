@@ -30,9 +30,6 @@ nonisolated extension MessageBoxPresentation {
             )
         )]
         let top = -height / 2
-        if let title = request.title, !title.isEmpty {
-            nodes.append(label(title, y: top + 24, size: 16, color: Self.highlight))
-        }
         nodes.append(label(
             request.text,
             y: top + 50 + Self.textHeight / 2,

@@ -153,7 +153,7 @@ extension MapWorldAdapter.HostCalls {
     }
 
     func ask(_ text: String, buttons: [String], answer: @escaping (Int) -> Void) {
-        game.messages.presentChoices(title: nil, text: text, buttons: buttons, answer: answer)
+        game.messages.presentChoices(text: text, buttons: buttons, answer: answer)
     }
 
     func playDiscoveryMusic(markerType: UInt8) {

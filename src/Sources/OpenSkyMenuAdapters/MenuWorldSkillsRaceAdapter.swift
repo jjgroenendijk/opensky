@@ -74,7 +74,7 @@ extension MenuWorldSkillsRaceAdapter {
     public func askSkillsMenuQuestion(
         _ text: String, buttons: [String], answer: @escaping (Int) -> Void
     ) {
-        game.messages.presentChoices(title: nil, text: text, buttons: buttons, answer: answer)
+        game.messages.presentChoices(text: text, buttons: buttons, answer: answer)
     }
 
     public var skillsMenuTexts: GameSettingTexts<SkillsMenuText> {
@@ -135,7 +135,7 @@ extension MenuWorldSkillsRaceAdapter {
     public func askRaceMenuQuestion(
         _ text: String, buttons: [String], answer: @escaping (Int) -> Void
     ) {
-        game.messages.presentChoices(title: nil, text: text, buttons: buttons, answer: answer)
+        game.messages.presentChoices(text: text, buttons: buttons, answer: answer)
     }
 
     public func raceMenuOptions(race: FormID, isFemale: Bool) -> RaceMenuOptions {

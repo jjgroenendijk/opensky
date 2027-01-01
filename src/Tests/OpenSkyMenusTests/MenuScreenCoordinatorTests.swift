@@ -94,10 +94,11 @@ struct MenuScreenCoordinatorTests {
         let world = FakeMenuScreenWorld()
         world.topics["HelpAlchemyLong"] = HelpTopic(
             title: "Alchemy",
-            text: "Press [Activate]."
+            text: "Press [Activate].\r\nMix."
         )
         let menu = TutorialMenuCoordinator(menuMode: MenuModeController(), world: world)
         #expect(menu.openFirstTopic())
+        #expect(menu.topic?.text == "Press [Activate]. \nMix.")
         #expect(menu.isOpen)
         #expect(HelpTopic.isTopic(editorID: "HelpAlchemyLong"))
         #expect(!HelpTopic.isTopic(editorID: "HelpAlchemyShort"))

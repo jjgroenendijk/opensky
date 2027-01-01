@@ -69,7 +69,8 @@ struct AgentSweepTests {
     @Test func readoutsWithoutAReferenceAnswer() {
         let queries: [AgentStateQuery] = [
             .target, .scenes, .scripts(reference: nil), .objects(reference: nil),
-            .effects(reference: nil), .nodes(reference: nil), .flight(reference: nil), .mount,
+            .effects(reference: nil), .nodes(reference: nil), .flight(reference: nil),
+            .mount(reference: nil),
             .paired, .favor, .impulses, .changes(limit: 5), .time, .frame
         ]
         let answered = queries.filter(answers)

@@ -45,8 +45,8 @@ nonisolated public struct MessageTextBuilder: Sendable {
         )
     }
 
-    /// The buttons whose conditions pass, each keeping its MESG index. A box
-    /// with no buttons, or none visible, gets one OK button at index 0.
+    /// The buttons whose conditions pass, each keeping its MESG index. When none does, an
+    /// OK button follows the hidden ones.
     public func buttons(
         of message: GameMessage,
         visible: (GameMessage.Button) -> Bool
@@ -56,7 +56,8 @@ nonisolated public struct MessageTextBuilder: Sendable {
             let text = JournalMenuModel.text(button.text, kind: .strings, strings: strings)
             return MessageBoxButton(index: index, text: text ?? "")
         }
-        return shown.isEmpty ? [MessageBoxButton(index: 0, text: Self.defaultButtonText)] : shown
+        guard shown.isEmpty else { return shown }
+        return [MessageBoxButton(index: message.buttons.count, text: Self.defaultButtonText)]
     }
 
     /// The button check for one condition context: every CTDA must pass.

@@ -36,13 +36,13 @@ struct MapMessageWorldTests {
     @Test func mapNoticesReachTheHUDAndMessages() {
         let map = MapWorldAdapter(game: host)
         map.showNotification("Discovered")
-        map.showQuestMarkers([QuestCompassTarget(position: .one, isDoor: true)])
+        map.showQuestMarkers([QuestCompassTarget(reference: .player, position: .one, isDoor: true)])
         map.showPlayerSetMarker(.zero)
         map.incrementStat("Locations Discovered")
         map.ask("Travel?", buttons: ["Yes", "No"]) { _ in }
         #expect(host.fakeHud.showNotificationCalls == ["Discovered"])
         #expect(host.fakeHud.updateQuestTargetsCalls == [[QuestCompassTarget(
-            position: .one,
+            reference: .player, position: .one,
             isDoor: true
         )]])
         #expect(host.fakeHud.updatePlayerSetMarkerCalls == [.zero])

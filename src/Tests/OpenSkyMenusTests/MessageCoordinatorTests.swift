@@ -26,6 +26,7 @@ final class FakeMessageWorld: MessageWorld, MenuInputConsumer {
     var hudLines: [String] = []
     var hudHelp: [String?] = []
     var events: [MenuInputEvent] = []
+    var usesGamepad = false
 
     func buildMessage(_ key: ReferenceKey, arguments: [Float]) -> BuiltMessage? {
         messages[key]
@@ -100,6 +101,7 @@ struct MessageCoordinatorTests {
     @Test func boxPausesTheWorldAndAnswersItsCaller() {
         let menuMode = MenuModeController()
         let world = Self.world()
+        world.usesGamepad = true
         let messages = MessageCoordinator(menuMode: menuMode, world: world)
 
         let result = messages.showMessage(Self.question, arguments: [])
@@ -110,6 +112,7 @@ struct MessageCoordinatorTests {
         messages.route(.button(.cancel))
         #expect(messages.boxes.isOpen)
         messages.route(.move(.down))
+        messages.route(.move(.right))
         messages.route(.button(.accept))
         #expect(world.answers.map(\.0) == [1])
         #expect(world.answers.map(\.1) == [2])
@@ -121,7 +124,7 @@ struct MessageCoordinatorTests {
         let messages = MessageCoordinator(menuMode: MenuModeController(), world: world)
         var answer: Int?
         messages.presentChoices(
-            title: nil, text: "Do you want to steal this horse?", buttons: ["Yes", "No"]
+            text: "Do you want to steal this horse?", buttons: ["Yes", "No"]
         ) { answer = $0 }
         #expect(messages.boxes.isOpen)
         messages.choose(row: 0)
@@ -130,12 +133,20 @@ struct MessageCoordinatorTests {
         #expect(!messages.boxes.isOpen)
     }
 
+    /// A CR LF pair is one line break in the text of a box. A label keeps both.
+    @Test func aBoxShowsACarriageReturnAsASpace() {
+        let messages = MessageCoordinator(menuMode: MenuModeController(), world: Self.world())
+        messages.presentChoices(text: "One.\r\n\r\nTwo.", buttons: ["A\r\nB"]) { _ in }
+        #expect(messages.boxes.current?.text == "One. \n \nTwo.")
+        #expect(messages.boxes.current?.labels == ["A\r\nB"])
+    }
+
     @Test func closingAllDropsEveryBoxUnanswered() {
         let menuMode = MenuModeController()
         let world = Self.world()
         let messages = MessageCoordinator(menuMode: menuMode, world: world)
         var answer: Int?
-        messages.presentChoices(title: nil, text: "Reload?", buttons: ["Reload", "Main Menu"]) {
+        messages.presentChoices(text: "Reload?", buttons: ["Reload", "Main Menu"]) {
             answer = $0
         }
         _ = messages.showMessage(Self.question, arguments: [])
@@ -190,7 +201,7 @@ struct MessageCoordinatorTests {
         messages.tick(time: 0)
         let text = MessageReadout.text(for: messages.snapshot(lastOutcome: nil))
         #expect(text.contains("Notifications: 1 shown, 0 waiting"))
-        #expect(text.contains("Box: Wait"))
+        #expect(text.contains("Box: Sleep here?"))
         messages.choose(row: 1)
         #expect(world.answers.isEmpty)
         #expect(messages.lastAnswer?.buttonIndex == 2)

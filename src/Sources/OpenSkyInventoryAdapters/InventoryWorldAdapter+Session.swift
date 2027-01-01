@@ -149,7 +149,7 @@ final class InventoryInteractions {
     func askToServeSentence() {
         let words = game.mapWorld.settingTexts(MessageBoxText.self)
         game.messages.presentChoices(
-            title: nil, text: game.crime.crimeTexts.serveSentenceQuestion,
+            text: game.crime.crimeTexts.serveSentenceQuestion,
             buttons: [words[.yes], words[.no]]
         ) { [weak self] answer in
             guard answer == 0, let self else { return }

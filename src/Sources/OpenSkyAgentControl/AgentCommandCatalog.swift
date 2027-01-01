@@ -183,7 +183,7 @@ nonisolated public enum AgentCommandCatalog {
         ),
         command(
             "input.select",
-            "Move the open menu's selection to the row with this label.",
+            "Select the open menu's row with this label, or pick a message box button.",
             positionals: [requiredText("label", "The row label, such as a message box button.")]
         ),
         command(

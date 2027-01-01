@@ -15,19 +15,20 @@ struct MessageBoxMovieBridgeTests {
             "setMessageText", "setIsVertical", "setIsCancellable", "setButtons"
         ])
         let request = MessageBoxRequest(
-            title: "Stone",
             text: "Take the blessing?",
             buttons: [
                 MessageBoxButton(index: 0, text: "Yes"), MessageBoxButton(index: 2, text: "No")
             ],
             token: 7
         )
-        MessageBoxMovieBridge.publish(request, runtime: runtime)
+        MessageBoxMovieBridge.publish(request, focuses: false, runtime: runtime)
         #expect(log.names == ["setMessageText", "setIsVertical", "setIsCancellable", "setButtons"])
         let text = log.arguments(of: "setMessageText")?.first
-        #expect(text == .string("Stone\n\nTake the blessing?"))
-        #expect(log.arguments(of: "setIsCancellable")?.first == .boolean(false))
-        #expect(log.arguments(of: "setButtons") == [.boolean(true), .string("Yes"), .string("No")])
+        #expect(text == .string("Take the blessing?"))
+        #expect(log.arguments(of: "setIsVertical") == [.boolean(false)])
+        #expect(log.arguments(of: "setIsCancellable") == [.boolean(false), .integer(-1)])
+        #expect(log.arguments(of: "setButtons")
+            == [.boolean(false), .string("Yes"), .string(" "), .string("No")])
     }
 
     @Test func aClickedButtonReportsItsRow() throws {

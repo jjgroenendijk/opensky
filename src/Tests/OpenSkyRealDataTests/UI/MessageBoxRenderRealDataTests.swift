@@ -36,7 +36,7 @@ struct MessageBoxRenderRealDataTests {
             .filter { !$0.built.text.isEmpty && $0.built.buttons.allSatisfy { !$0.text.isEmpty } }
             .min { $0.editorID < $1.editorID })
         let request = MessageBoxRequest(
-            title: question.built.title, text: question.built.text, buttons: question.built.buttons,
+            text: question.built.text, buttons: question.built.buttons,
             token: 1
         )
         let gameSession = try RenderedPixels.offscreenSession(
@@ -63,9 +63,9 @@ struct MessageBoxRenderRealDataTests {
             frames.append(frame.pixels)
         }
         var model = MessageBoxMenuModel()
-        model.enqueue(request)
+        model.enqueue(request, focuses: true)
         model.moveSelection(by: 1)
-        let answer = model.accept()
+        let answer = model.accept(focusesNext: false)
         let lines = [
             "[INFO] \(question.editorID): \(question.built.buttons.map(\.text))",
             "[INFO] text: \(question.built.text.prefix(120))",
