@@ -65,8 +65,16 @@ public final class PapyrusWorldRuntime {
     /// Which instances each attached cell owns, so detach retires the right
     /// ones.
     public var attachedByCell: [CellSceneLocation: Set<PapyrusInstanceKey>] = [:]
+    var attached = PapyrusAttachedReferences()
     /// The references of each cell that already sent `OnCellLoad`.
     public var cellLoadedReferences: [CellSceneLocation: Set<ReferenceKey>] = [:]
+    /// Whether an attached reference is enabled, so its 3D is set at the attach.
+    var isEnabled: (ReferenceKey) -> Bool = { _ in true }
+    /// The references of each attached cell, and whether their items got scripts since the
+    /// 3D joined the world.
+    var itemHolders: [CellSceneLocation: [ReferenceKey: Bool]] = [:]
+    /// Gives scripts to the items of a holder. False for a reference that holds none.
+    var addScriptsToItems: (ReferenceKey) -> Bool = { _ in false }
     /// Instances created from an `isPersistent` reference entry; these
     /// survive `detach`.
     public var persistentKeys: Set<PapyrusInstanceKey> = []

@@ -1,6 +1,5 @@
 // `OnOpen`, `OnClose`, `OnLockStateChanged`, and `OnContainerChanged` for a picked-up
-// reference, from the world-state journal (<https://ck.uesp.net/wiki/OnOpen_-_ObjectReference>,
-// <https://ck.uesp.net/wiki/OnContainerChanged_-_ObjectReference>). See
+// reference, from the world-state journal. See
 // docs/skyrim/scripting/papyrus-world.md.
 
 import Foundation
@@ -41,7 +40,11 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
         guard
             let cursor = bridge.runState.referenceJournalCursor, cursor < next,
             let world = bridge.world else { return 0 }
-        let entries = bridge.worldState.journalEntries(since: cursor)
+        let written = bridge.worldState.journalEntries(since: cursor)
+        if written.contains(where: { $0.kind == .enableState }) {
+            world.lifecycle.updateShownAfterEnableChange()
+        }
+        let entries = written
             .filter { [.activation, .lock, .deletion, .inventory].contains($0.kind) }
         var queued = 0
         for (index, entry) in entries.enumerated()
