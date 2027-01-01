@@ -89,9 +89,9 @@ struct CrimeCoordinatorTests {
         let coordinator = try Self.coordinator(world, texts: texts)
         coordinator.reportAssault(on: Self.victim, wasHostile: false)
         let gold = coordinator.crimeGold(of: Self.hold)
-        let name = coordinator.factionName(Self.hold)
 
-        #expect(coordinator.takeCommands().contains(.showNotice("\(gold) bounty for \(name)")))
+        // The faction of the fixture has an editor ID and no name.
+        #expect(coordinator.takeCommands().contains(.showNotice("\(gold) bounty for ")))
     }
 
     @Test func selfDefenseAndAnotherAggressorAreNoCrime() throws {

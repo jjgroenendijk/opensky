@@ -23,19 +23,28 @@ struct RecordNameLookupTests {
                 + ESMFixture.field("FULL", ESMFixture.words([0x42]))
                 + ESMFixture.field("SPIT", SpellFixture.spit(baseCost: 0))
         )
+        let faction = ESMFixture.record(
+            "FACT", formID: 0x44,
+            data: ESMFixture.field("EDID", ESMFixture.zstring("CrimeFactionTown"))
+                + ESMFixture.field("FULL", ESMFixture.words([0x44]))
+        )
         let file = try ESMFile(
             data: ESMFixture.tes4(flags: 0x81)
                 + ESMFixture.topGroup("MGEF", contents: effect)
                 + ESMFixture.topGroup("SPEL", contents: spell)
+                + ESMFixture.topGroup("FACT", contents: faction)
         )
-        return RecordIndex(plugins: [("Test.esm", file)], recordTypes: ["MGEF", "SPEL"])
+        return RecordIndex(plugins: [("Test.esm", file)], recordTypes: ["MGEF", "SPEL", "FACT"])
     }
 
     private static let names = RecordNameLookup(strings: LocalizedStrings(
         vfs: InMemoryFileSource(files: [
             "Strings/Test_English.strings": StringTableFixture.table(
                 kind: .strings,
-                entries: [(id: 0x42, text: "Sanguinare Vampiris"), (id: 0x43, text: "Vampirism")]
+                entries: [
+                    (id: 0x42, text: "Sanguinare Vampiris"), (id: 0x43, text: "Vampirism"),
+                    (id: 0x44, text: "Town")
+                ]
             )
         ]),
         pluginName: "Test.esm"
@@ -49,6 +58,17 @@ struct RecordNameLookupTests {
         let spell = try #require(spells.spell(editorID: "DiseaseSanguinareVampiris"))
         #expect(spell.displayName == "Sanguinare Vampiris")
         #expect(effects.effects.values.first?.displayName == "Vampirism")
+    }
+
+    /// The bounty notice shows this name.
+    @Test
+    func aFactionNameComesFromTheStringTable() throws {
+        let named = try FactionStore(index: Self.index(), names: Self.names)
+        #expect(named.faction(editorID: "CrimeFactionTown")?.displayName == "Town")
+        #expect(named.faction(editorID: "CrimeFactionTown")?.gameName == "Town")
+        let bare = try FactionStore(index: Self.index())
+        #expect(bare.faction(editorID: "CrimeFactionTown")?.displayName == "CrimeFactionTown")
+        #expect(bare.faction(editorID: "CrimeFactionTown")?.gameName.isEmpty == true)
     }
 
     @Test

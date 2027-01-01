@@ -383,8 +383,9 @@ public final class CrimeCoordinator {
     func showBountyNotice(gold: Int32, added: Bool, faction: ReferenceKey) {
         guard gold > 0 else { return }
         pendingCommands.append(.showNotice(
-            crimeTexts.bountyNotice(gold: gold, added: added, faction: factionName(faction))
+            crimeTexts.bountyNotice(gold: gold, added: added, faction: name)
         ))
+        let name = reporter?.runtime.factions.faction(key: faction)?.gameName ?? ""
     }
 }
 

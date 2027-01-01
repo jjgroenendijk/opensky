@@ -28,6 +28,8 @@ nonisolated extension CellProviderIndexes {
         let tuning: SettingIndexes
         let progress: WorldLoadProgress
         let fileSystem: any GameFileSource
+        /// The string tables that name the records of a localized plugin.
+        let names: RecordNameLookup
         /// Built first, because a leveled list's `LVLG` chance reads it.
         let globals: GlobalStore
         /// The one roller every actor, inventory, and package resolver shares.
@@ -42,15 +44,24 @@ nonisolated extension CellProviderIndexes {
         )
     }
 
-    /// The magic indexes, named from the base master's string tables.
-    private static func magicIndexes(
-        _ plugins: [(name: String, file: ESMFile)], _ fileSystem: any GameFileSource,
-        _ language: String, _ progress: WorldLoadProgress
-    ) throws -> MagicIndexes {
-        let names = RecordNameLookup(strings: LocalizedStrings(
-            vfs: fileSystem, pluginName: ActiveLoadOrder.baseFileName, language: language
-        ))
-        return try progress.measure(.magic) { MagicIndexes(plugins: plugins, names: names) }
+    private static func loadContext(
+        _ active: (loadOrder: ActiveLoadOrder, file: ESMFile), tuning: SettingIndexes,
+        names: RecordNameLookup,
+        session: (progress: WorldLoadProgress, fileSystem: any GameFileSource)
+    ) -> LoadContext {
+        let globals = GlobalStore(loadOrder: active.loadOrder.plugins)
+        return LoadContext(
+            file: active.file,
+            pluginName: ActiveLoadOrder.baseFileName,
+            plugins: active.loadOrder.files,
+            loadOrder: active.loadOrder.plugins,
+            tuning: tuning,
+            progress: session.progress,
+            fileSystem: session.fileSystem,
+            names: names,
+            globals: globals,
+            leveling: roller(tuning: tuning, globals: globals)
+        )
     }
 
     /// Builds the whole set and returns the session over it. Throws
@@ -78,18 +89,14 @@ nonisolated extension CellProviderIndexes {
         let plugins = activeLoadOrder.files
         let tuning = try progress.measure(.settings) { SettingIndexes(plugins: plugins) }
         // The item index resolves enchantments, so magic comes before the fan-out.
-        let magic = try magicIndexes(plugins, fileSystem, localizationLanguage, progress)
-        let globals = GlobalStore(loadOrder: activeLoadOrder.plugins)
-        let context = LoadContext(
-            file: file,
-            pluginName: ActiveLoadOrder.baseFileName,
-            plugins: plugins,
-            loadOrder: activeLoadOrder.plugins,
-            tuning: tuning,
-            progress: progress,
-            fileSystem: fileSystem,
-            globals: globals,
-            leveling: roller(tuning: tuning, globals: globals)
+        let names = RecordNameLookup(strings: LocalizedStrings(
+            vfs: fileSystem, pluginName: ActiveLoadOrder.baseFileName,
+            language: localizationLanguage
+        ))
+        let magic = try progress.measure(.magic) { MagicIndexes(plugins: plugins, names: names) }
+        let context = loadContext(
+            (activeLoadOrder, file), tuning: tuning, names: names,
+            session: (progress, fileSystem)
         )
         async let records = RecordStores.load(context)
         let built = try progress.measure(.assetLibraries) {
@@ -288,7 +295,7 @@ nonisolated extension CellProviderIndexes.WorldRecords {
     init(_ context: CellProviderIndexes.LoadContext) {
         globals = context.globals
         locations = LocationStore(plugins: context.plugins)
-        factions = FactionStore(plugins: context.plugins)
+        factions = FactionStore(plugins: context.plugins, names: context.names)
         relationships = RelationshipStore(plugins: context.plugins)
         formLists = FormListStore(plugins: context.plugins)
         encounterZones = EncounterZoneStore(plugins: context.plugins)
