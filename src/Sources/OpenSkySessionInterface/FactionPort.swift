@@ -25,6 +25,8 @@ public protocol FactionPort: AnyObject {
     var runtime: FactionRuntime? { get }
     /// The word for what the actor base `base` is to `other`, such as "Daughter".
     func associationWord(of base: FormID, to other: FormID, female: Bool) -> String?
+    /// Whether a warning of `key` may start now.
+    func aggroRadiusIsOn(of key: ReferenceKey) -> Bool
     func disguisePlayer(as actor: ReferenceKey?)
     func dropAbsentObservers()
     /// `key` is no longer angry with the player for a blow.

@@ -32,6 +32,8 @@ nonisolated public final class FakeFactionPort: FactionPort {
     public var runtime: FactionRuntime?
     public var associationWordCalls: [AssociationWordCall] = []
     public var associationWordResult: String?
+    public var aggroRadiusIsOnCalls: [ReferenceKey] = []
+    public var aggroRadiusIsOnResult = false
     public var disguisePlayerCalls: [ReferenceKey?] = []
     public var dropAbsentObserversCallCount = 0
     public var forgetAngerCalls: [ReferenceKey] = []
@@ -133,6 +135,11 @@ nonisolated extension FakeFactionPort {
     public func associationWord(of base: FormID, to other: FormID, female: Bool) -> String? {
         associationWordCalls.append(AssociationWordCall(base: base, other: other, female: female))
         return associationWordResult
+    }
+
+    public func aggroRadiusIsOn(of key: ReferenceKey) -> Bool {
+        aggroRadiusIsOnCalls.append(key)
+        return aggroRadiusIsOnResult
     }
 
     public func disguisePlayer(as actor: ReferenceKey?) {

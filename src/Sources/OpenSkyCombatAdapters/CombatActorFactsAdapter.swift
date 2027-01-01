@@ -327,7 +327,8 @@ extension CombatActorFactsAdapter {
             return AggroRadius(
                 warn: Float(data.warnDistance ?? 0),
                 warnOrAttack: Float(data.warnOrAttackDistance ?? 0),
-                attack: Float(data.attackDistance ?? 0)
+                attack: Float(data.attackDistance ?? 0),
+                isOn: game.factions.aggroRadiusIsOn(of: key)
             )
         }
 

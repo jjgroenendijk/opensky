@@ -11,11 +11,14 @@ nonisolated public struct AggroRadius: Equatable, Sendable {
     public var warn: Float
     public var warnOrAttack: Float
     public var attack: Float
+    /// Whether a new warning may start. One that runs goes on without it.
+    public var isOn: Bool
 
-    public init(warn: Float, warnOrAttack: Float, attack: Float) {
+    public init(warn: Float, warnOrAttack: Float, attack: Float, isOn: Bool = true) {
         self.warn = warn
         self.warnOrAttack = warnOrAttack
         self.attack = attack
+        self.isOn = isOn
     }
 }
 
