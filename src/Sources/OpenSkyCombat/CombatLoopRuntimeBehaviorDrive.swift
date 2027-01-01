@@ -547,4 +547,10 @@ nonisolated extension MeleeWeaponProfile {
     var holdsWeapon: Bool {
         handType != .handToHand && !handType.drawsAsMagic
     }
+
+    /// What `iMagicEquipped` counts: a spell, or a weapon whose enchantment is cast or strikes
+    /// (docs/skyrim/animation/actor-state-graph.md#drawn-hands).
+    var isReadyToCast: Bool {
+        handType == .spell || enchantment.map { $0.castingType != .constantEffect } == true
+    }
 }
