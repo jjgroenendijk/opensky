@@ -20,6 +20,7 @@ import OpenSkyGameData
 import OpenSkyInventory
 import OpenSkyInventoryAdapters
 import OpenSkyInventoryInterface
+import OpenSkyMagic
 import OpenSkyMagicAdapters
 import OpenSkyMenuAdapters
 import OpenSkyMenus
@@ -208,6 +209,7 @@ struct GameSessionScopeBuild {
             scope.updateQuestNotices()
             scope.hud.updatePlayerModes(hudModeInputs(gameSession))
             scope.hud.updateSneakEye(scope.perception.runtime?.sneakEye.shown)
+            scope.hud.updateAlert(scope.magic.castsAtBadPlace)
             scope.hud.setActivateLocked(scope.playerControlLocks.disabled.contains(.activate))
             if
                 let crosshair = scope.followerCommandWorld.crosshair(

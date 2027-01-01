@@ -222,6 +222,8 @@ public final class HUDCoordinator {
 
     /// How open the sneak eye is, 0 to 100; nil while it does not show.
     public internal(set) var shownSneakEye: Int?
+    /// The red look of the HUD, which a cast at a bad place gives.
+    public internal(set) var shownAlert = false
 
     /// The help message text last sent to the movie; nil once it is hidden.
     public private(set) var shownHelpMessage: String?
@@ -293,6 +295,9 @@ public final class HUDCoordinator {
                 publishPrompt(runtime: runtime)
                 if let shownSneakEye {
                     HUDMovieBridge.setSneakEye(shownSneakEye, after: nil, runtime: runtime)
+                }
+                if shownAlert {
+                    HUDMovieBridge.setAlert(true, runtime: runtime)
                 }
             } else {
                 HUDMovieBridge.setCompassMarkers(markers, runtime: runtime)

@@ -54,6 +54,8 @@ nonisolated public struct ProjectileImpact: Equatable, Sendable {
     public var material: FormID?
     /// The struck surface's normal, for a decal. Nil for an actor.
     public var normal: SIMD3<Float>?
+    /// The Havok layer of the static shape struck; nil for an actor and for the land.
+    public var layer: UInt8?
     /// The struck actor's shield, when the arrow met it first.
     public var shield: ShieldStrike?
     /// The node of the struck actor's body.
@@ -142,7 +144,7 @@ nonisolated public enum ProjectileImpactQuery: Sendable {
             )
         )
         guard let staticHit else { return actorHit }
-        let asImpact = ProjectileImpact(
+        var asImpact = ProjectileImpact(
             distance: staticHit.distance,
             position: staticHit.position,
             target: nil,
@@ -150,6 +152,7 @@ nonisolated public enum ProjectileImpactQuery: Sendable {
             material: staticHit.material,
             normal: staticHit.normal
         )
+        asImpact.layer = staticHit.layer
         guard let actorHit else { return asImpact }
         return actorHit.distance <= staticHit.distance ? actorHit : asImpact
     }

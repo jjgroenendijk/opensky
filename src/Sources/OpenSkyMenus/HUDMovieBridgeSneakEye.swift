@@ -28,6 +28,14 @@ nonisolated extension HUDMovieBridge {
         }
     }
 
+    /// The HUD clip has one frame for each look. The movie then shows the crosshair of that
+    /// frame (docs/skyrim/ui/hud.md#the-alert-look).
+    static func setAlert(_ isAlert: Bool, runtime: SWFMovieRuntime) {
+        guard let hud = runtime.node(atPath: targetPath, from: runtime.root) else { return }
+        runtime.gotoLabel(isAlert ? "Alert" : "Normal", of: hud, play: false)
+        runtime.callMovie("ValidateCrosshair", atPath: targetPath)
+    }
+
     /// The frame counted from 0; the movie counts from 1.
     static func sneakEyeFrame(_ eye: Int) -> Int {
         max(eye * 101 / 100 - 1, 0)

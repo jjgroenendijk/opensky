@@ -143,6 +143,10 @@ nonisolated public struct SpellAim: Equatable, Sendable {
     public var hitSomething = false
     /// Where the ray struck, which for an actor is not its feet; nil on a miss.
     public var impactPoint: SIMD3<Float>?
+    /// The ray struck a static object, the terrain, or the ground.
+    public var hitFixedSurface = false
+    /// The Havok layers of statics, the terrain, and the ground. The land names no layer.
+    public static let fixedLayers: Set<UInt8> = [1, 13, 17]
 
     public init(
         target: ReferenceKey? = nil,

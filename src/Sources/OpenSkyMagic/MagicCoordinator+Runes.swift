@@ -249,7 +249,7 @@ extension MagicCoordinator.RunePlacement {
     }
 
     /// `SPIT` range through entry point 88, as Rune Master's "five times farther".
-    private func targetLocationReach(of spell: ResolvedSpell, caster: ReferenceKey) -> Float {
+    func targetLocationReach(of spell: ResolvedSpell, caster: ReferenceKey) -> Float {
         let range = spell.data?.range ?? 0
         guard let spells = coordinator.caster?.spellbook.spells
         else { return RuneCore.reach(range: range) }

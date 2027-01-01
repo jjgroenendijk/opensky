@@ -80,6 +80,8 @@ nonisolated public struct ShapeSweepHit: Equatable, Sendable {
     public let startsOverlapping: Bool
     /// The MATT type of the surface touched, or nil where the shape names none.
     public var material: FormID?
+    /// The Havok layer of the shape touched, or nil where it names none, as the land does.
+    public var layer: UInt8?
 }
 
 /// One overlap of the swept shape at a sampled travel distance.
@@ -88,6 +90,7 @@ nonisolated private struct SweepOverlap {
     let position: SIMD3<Float>
     let normal: SIMD3<Float>
     let material: FormID?
+    let layer: UInt8?
 }
 
 nonisolated public enum ShapeSweeper: Sendable {
@@ -115,7 +118,8 @@ nonisolated public enum ShapeSweeper: Sendable {
                 position: overlap.position,
                 normal: overlap.normal,
                 startsOverlapping: true,
-                material: overlap.material
+                material: overlap.material,
+                layer: overlap.layer
             )
         }
         let step = query.maximumDistance / Float(sampleCount)
@@ -132,7 +136,8 @@ nonisolated public enum ShapeSweeper: Sendable {
                 position: touch.position,
                 normal: touch.normal,
                 startsOverlapping: false,
-                material: touch.material
+                material: touch.material,
+                layer: touch.layer
             )
         }
         return nil
@@ -189,7 +194,8 @@ nonisolated public enum ShapeSweeper: Sendable {
                     reference: shape.reference,
                     position: sample - hit.normal * (query.radius - hit.depth),
                     normal: hit.normal,
-                    material: shape.material
+                    material: shape.material,
+                    layer: shape.layer
                 )
             }
         }

@@ -436,6 +436,9 @@ extension MagicSpellDeliveryAdapter.Aiming {
         )
         aim.hitSomething = impact != nil
         aim.impactPoint = impact?.position
+        aim.hitFixedSurface = impact.map { hit in
+            hit.target == nil && hit.layer.map(SpellAim.fixedLayers.contains) ?? true
+        } ?? false
         return aim
     }
 
