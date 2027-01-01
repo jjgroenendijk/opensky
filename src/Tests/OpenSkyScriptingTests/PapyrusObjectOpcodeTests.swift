@@ -186,15 +186,15 @@ struct PapyrusObjectOpcodeTests {
             ),
             op(
                 .arrayFindElement,
-                .identifier("first"),
                 .identifier("values"),
+                .identifier("first"),
                 .integer(7),
                 .integer(0)
             ),
             op(
                 .arrayReverseFindElement,
-                .identifier("last"),
                 .identifier("values"),
+                .identifier("last"),
                 .integer(7),
                 .integer(-1)
             )
