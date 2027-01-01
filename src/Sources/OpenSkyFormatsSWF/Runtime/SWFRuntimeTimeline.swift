@@ -181,10 +181,10 @@ extension SWFMovieRuntime {
 
         func apply(_ placement: SWFPlacement, to node: SWFDisplayObject) {
             let globalMouseHandlers = owner.globalMouseHandlers
-            if let matrix = placement.matrix, !node.scriptOwnsMatrix {
+            if let matrix = placement.matrix, !node.scriptOwnsDisplay {
                 node.matrix = matrix
             }
-            if let colorTransform = placement.colorTransform, !node.scriptOwnsColor {
+            if let colorTransform = placement.colorTransform, !node.scriptOwnsDisplay {
                 node.colorTransform = colorTransform
             }
             if let name = placement.name {

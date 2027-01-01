@@ -22,6 +22,7 @@ nonisolated extension SWFMovieRuntime {
             }
             let existing = node.child(atDepth: depth)
             if let existing, existing.characterId == placement.characterId {
+                existing.resetLook(absentFrom: placement)
                 apply(placement, to: existing)
                 continue
             }
@@ -37,6 +38,20 @@ nonisolated extension SWFMovieRuntime {
             apply(placement, to: fresh)
             node.addChild(fresh, atDepth: depth)
             placeSubtree(fresh)
+        }
+    }
+}
+
+nonisolated extension SWFDisplayObject {
+    /// A kept object loses the colour transform and the blend mode that the destination does
+    /// not place (docs/skyrim/formats/swf-display-list.md#place-rules).
+    func resetLook(absentFrom placement: SWFPlacement) {
+        guard !scriptOwnsDisplay else { return }
+        if placement.colorTransform == nil {
+            colorTransform = .identity
+        }
+        if placement.blendMode == nil {
+            effects.blendMode = nil
         }
     }
 }
