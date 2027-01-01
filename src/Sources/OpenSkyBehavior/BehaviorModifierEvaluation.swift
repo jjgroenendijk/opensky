@@ -27,6 +27,7 @@ nonisolated extension BehaviorGraphInstance.Modifiers {
         graph.tally.noteModifier()
         let bound = graph.boundValues(of: node)
         guard bound.bool("enable", or: isEnabled(node.object)), !graph.isDisabled(node) else {
+            switchOff(node.object, at: target)
             return pose
         }
         let step = BehaviorModifierStep(
@@ -42,6 +43,22 @@ nonisolated extension BehaviorGraphInstance.Modifiers {
     /// `hkbModifier::m_enable`. A class that is not a modifier at all counts as enabled.
     private func isEnabled(_ object: any HKBClass) -> Bool {
         (object as? any HKBModifierClass)?.modifier.enable ?? true
+    }
+
+    /// A modifier that is switched off deactivates once, and keeps its memory.
+    private func switchOff(_ object: any HKBClass, at target: HKXPointerTarget) {
+        guard graph.nodeStates[target]?.isSwitchedOn == true else { return }
+        noteDeactivation(of: object, at: target)
+        graph.nodeStates[target]?.isSwitchedOn = false
+    }
+
+    /// Notes that the modifier runs. True when it did not run before.
+    func switchOn(_ target: HKXPointerTarget) -> Bool {
+        var state = graph.markReached(target)
+        guard !state.isSwitchedOn else { return false }
+        state.isSwitchedOn = true
+        graph.nodeStates[target] = state
+        return true
     }
 
     private func run(
@@ -61,15 +78,15 @@ nonisolated extension BehaviorGraphInstance.Modifiers {
             return result
         case let driven as HKBEventDrivenModifier:
             return applyEventDriven(driven, step, to: pose)
-        case let timer as HKBTimerModifier:
+        case let timer as HKBTimerModifier where !graph.nodeMemory.isSettling:
             graph.applyTimer(
                 step, alarm: step.bound.float("alarmTimeSeconds", or: timer.alarmTimeSeconds),
                 event: timer.alarmEvent, repeating: false
             )
             return pose
         case is BSEventOnDeactivateModifier:
-            // The event fires on deactivation, which `noteDeactivation` below
-            // handles; while running there is nothing to do.
+            // `noteDeactivation` raises the event.
+            _ = switchOn(target)
             return pose
         case let counter as BSEventEveryNEventsModifier:
             applyEventCounter(counter, at: target)
@@ -194,7 +211,7 @@ nonisolated extension BehaviorGraphInstance.Modifiers {
         }
         guard
             let modifier = object as? BSEventOnDeactivateModifier,
-            modifier.modifier.enable
+            graph.nodeStates[target]?.isSwitchedOn == true
         else {
             return
         }

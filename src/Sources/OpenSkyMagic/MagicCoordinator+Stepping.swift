@@ -131,6 +131,27 @@ extension MagicCoordinator.FrameStep {
         return coordinator.pendingCommands
     }
 
+    /// The answers leave here and not with the frame's commands: the graph's next update would
+    /// already end a cast that got no start event.
+    public func hearPlayerGraph(_ events: [String]) -> [String] {
+        guard let caster = coordinator.caster, !events.isEmpty else { return [] }
+        coordinator.castingCues.hearCastEvents(events, from: .player)
+        let waiting = coordinator.pendingCommands
+        coordinator.pendingCommands = []
+        for hand in SpellHand.allCases {
+            coordinator.castingCues.advanceGraphEvents(
+                of: CastSlot(caster: .player, hand: hand),
+                state: caster.state(of: hand, on: .player), cast: false
+            )
+        }
+        let answers = coordinator.pendingCommands
+        coordinator.pendingCommands = waiting
+        return answers.compactMap { command in
+            guard case let .playerGraphEvent(name) = command else { return nil }
+            return name
+        }
+    }
+
     /// One frame of casting. A frame in a menu or in free-fly charges nothing
     /// for the player, but NPC casts still advance. `events` are the player graph's.
     public func advanceCasting(
@@ -142,7 +163,9 @@ extension MagicCoordinator.FrameStep {
         guard let caster = coordinator.caster else { return takeCommands() }
         let playerIntent = isPlayerControlled
             ? refusingCastsDuringShout(coordinator.castingCues.latched(
-                holdingSheathedPresses(intent, weaponsDrawn: weaponsDrawn), events: events
+                coordinator.castingCues.castingWithLeftHand(
+                    holdingSheathedPresses(intent, weaponsDrawn: weaponsDrawn)
+                ), events: events
             )) : .still
         caster.acceptFrame(playerIntent, on: .player)
         for failure in caster.takePlayerFailures() {

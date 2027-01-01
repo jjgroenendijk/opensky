@@ -78,22 +78,6 @@ nonisolated public final class FakeMagicPort: MagicPort {
     public init() {}
 }
 
-extension FakeMagicPort {
-    nonisolated public struct ReleaseNPCSpellCall: CustomStringConvertible {
-        public let hand: SpellHand
-        public let key: ReferenceKey
-        public let hasGraph: Bool
-
-        public var description: String {
-            [
-                "hand: " + String(describing: hand),
-                "key: " + String(describing: key),
-                "hasGraph: " + String(describing: hasGraph)
-            ].joined(separator: ", ")
-        }
-    }
-}
-
 nonisolated extension FakeMagicPort {
     @discardableResult
     public func applySpellHit(_ hit: SpellHit) -> SpellHitReport {

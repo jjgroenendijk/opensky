@@ -309,6 +309,9 @@ final class MagicFrameSteps {
 
     /// A frame step, beside melee: a cast is timed against the rendered frame.
     func registerCasting(gameSession: GameSession) {
+        gameSession.locomotion.answerGraphEvents = { [weak self] events in
+            self?.game.magic.frameStep.hearPlayerGraph(events) ?? []
+        }
         let frameSteps = gameSession.frameSteps
         frameSteps.register(.spellCasting) { [weak self, weak gameSession] _ in
             guard let coordinator = self?.game.magic, coordinator.caster != nil, let gameSession

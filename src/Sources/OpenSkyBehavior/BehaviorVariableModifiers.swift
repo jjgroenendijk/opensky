@@ -37,6 +37,31 @@ nonisolated extension BehaviorGraphInstance.VariableModifiers {
         switch object {
         case let modifier as BSIsActiveModifier:
             applyIsActive(modifier, step)
+        case let modifier as BSModifyOnceModifier:
+            return applyModifyOnce(modifier, step, to: pose)
+        // An event pass updates no node, but the new pose still goes through the bone modifiers.
+        case _ where graph.nodeMemory.isSettling && Self.onlyComputes(object):
+            break
+        default:
+            return runUpdate(object, step, to: pose)
+        }
+        return pose
+    }
+
+    /// Whether the modifier writes variables and events alone, and never a bone.
+    private static func onlyComputes(_ object: any HKBClass) -> Bool {
+        object is HKBEvaluateExpressionModifier || object is HKBEventsFromRangeModifier
+            || object is BSInterpValueModifier || object is HKBDampingModifier
+            || object is BSSpeedSamplerModifier || object is BSEventOnFalseToTrueModifier
+            || object is BSTimerModifier || object is BSDecomposeVectorModifier
+            || object is BSGetTimeStepModifier || object is HKBTransformVectorModifier
+            || object is BSIStateManagerModifier
+    }
+
+    private func runUpdate(
+        _ object: any HKBClass, _ step: BehaviorModifierStep, to pose: BehaviorPose
+    ) -> BehaviorPose {
+        switch object {
         case let modifier as HKBEvaluateExpressionModifier:
             applyExpressions(modifier, step)
         case let modifier as HKBEventsFromRangeModifier:
@@ -62,8 +87,6 @@ nonisolated extension BehaviorGraphInstance.VariableModifiers {
                 event: modifier.alarmEvent,
                 repeating: step.bound.bool("resetAlarm", or: modifier.resetAlarm)
             )
-        case let modifier as BSModifyOnceModifier:
-            return applyModifyOnce(modifier, step, to: pose)
         default:
             return runVectorModifier(object, step, to: pose)
         }
@@ -102,9 +125,8 @@ nonisolated extension BehaviorGraphInstance.VariableModifiers {
     /// `BSIsActiveModifier`: while it runs, each `bIsActiveN` reads true, or false
     /// when `bInvertActiveN` is set. Deactivation writes the opposite.
     private func applyIsActive(_ modifier: BSIsActiveModifier, _ step: BehaviorModifierStep) {
-        var state = graph.markReached(step.target)
-        state.isModifierRunning = true
-        graph.nodeStates[step.target] = state
+        let activates = graph.modifiers.switchOn(step.target)
+        guard activates || !graph.nodeMemory.isSettling else { return }
         graph.writeOutputs(isActiveOutputs(modifier, step.bound, running: true), of: step.node)
     }
 
@@ -126,12 +148,13 @@ nonisolated extension BehaviorGraphInstance.VariableModifiers {
         switch object {
         case let modifier as BSIsActiveModifier:
             guard
-                graph.nodeStates[target]?.isModifierRunning == true,
+                graph.nodeStates[target]?.isSwitchedOn == true,
                 let node = graph.compiledNode(at: target)
             else { return true }
             let outputs = isActiveOutputs(modifier, graph.boundValues(of: node), running: false)
-            // A node that just became active wrote these this update; it wins.
-            let fresh = outputs.filter { path, _ in
+            // In an event pass the nodes that leave write last. In an update, a node that
+            // stays active writes again after it.
+            let fresh = graph.nodeMemory.isSettling ? outputs : outputs.filter { path, _ in
                 graph.outputIndexes(of: node, path: path).allSatisfy {
                     !graph.variablesWrittenThisUpdate.contains($0)
                 }
@@ -139,8 +162,8 @@ nonisolated extension BehaviorGraphInstance.VariableModifiers {
             graph.writeOutputs(fresh, of: node)
             return true
         case let modifier as BSModifyOnceModifier:
-            if let onDeactivate = modifier.onDeactivateModifier {
-                _ = graph.applyModifier(at: onDeactivate, to: graph.skeleton.restPose, deltaTime: 0)
+            if graph.nodeStates[target]?.isSwitchedOn == true {
+                _ = runOnce(modifier.onDeactivateModifier, over: graph.skeleton.restPose)
             }
             return true
         default:
@@ -148,18 +171,23 @@ nonisolated extension BehaviorGraphInstance.VariableModifiers {
         }
     }
 
-    /// `BSModifyOnceModifier`: the activate modifier runs on the first update only.
+    /// `BSModifyOnceModifier`: the activate modifier runs when this one activates, which
+    /// can be in an event pass.
     private func applyModifyOnce(
         _ modifier: BSModifyOnceModifier, _ step: BehaviorModifierStep, to pose: BehaviorPose
     ) -> BehaviorPose {
-        var state = graph.markReached(step.target)
-        guard !state.hasSeeded else { return pose }
-        state.hasSeeded = true
-        graph.nodeStates[step.target] = state
-        return graph.applyModifier(
-            at: modifier.onActivateModifier, to: pose, deltaTime: step.deltaTime,
-            depth: step.depth + 1
-        )
+        guard graph.modifiers.switchOn(step.target) else { return pose }
+        return runOnce(modifier.onActivateModifier, over: pose, depth: step.depth + 1)
+    }
+
+    /// One update of `modifier` with no time.
+    private func runOnce(
+        _ modifier: HKXPointerTarget?, over pose: BehaviorPose, depth: Int = 0
+    ) -> BehaviorPose {
+        let wasSettling = graph.nodeMemory.isSettling
+        graph.nodeMemory.isSettling = false
+        defer { graph.nodeMemory.isSettling = wasSettling }
+        return graph.applyModifier(at: modifier, to: pose, deltaTime: 0, depth: depth)
     }
 
     // MARK: - Smoothing
@@ -216,20 +244,21 @@ nonisolated extension BehaviorGraphInstance.VariableModifiers {
     // MARK: - Events
 
     /// `BSEventOnFalseToTrueModifier`: each enabled slot raises its event when its
-    /// bound bool goes from false to true. Slots start at their authored value.
+    /// bound bool goes from false to true. The memory starts as false, so a bool that is
+    /// already true at the first update raises it, and a slot that is off counts as false.
     private func applyFalseToTrue(
         _ modifier: BSEventOnFalseToTrueModifier, _ step: BehaviorModifierStep
     ) {
         var state = graph.markReached(step.target)
         if !state.hasSeeded {
             state.hasSeeded = true
-            state.flags = modifier.slots.map(\.variableToTest)
+            state.flags = modifier.slots.map { _ in false }
         }
         for (index, slot) in modifier.slots.enumerated() where state.flags.indices.contains(index) {
             let label = index + 1
-            let value = step.bound.bool("bVariableToTest\(label)", or: slot.variableToTest)
-            let enabled = step.bound.bool("bEnableEvent\(label)", or: slot.enableEvent)
-            if enabled, value, !state.flags[index] {
+            let value = step.bound.bool("bEnableEvent\(label)", or: slot.enableEvent)
+                && step.bound.bool("bVariableToTest\(label)", or: slot.variableToTest)
+            if value, !state.flags[index] {
                 graph.raise(slot.eventToSend)
             }
             state.flags[index] = value

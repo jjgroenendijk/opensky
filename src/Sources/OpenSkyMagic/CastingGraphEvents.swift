@@ -123,12 +123,6 @@ nonisolated enum CastingGraphEventRule {
         return events
     }
 
-    /// Whether a start queued a step ago still goes out: the hand still casts, and a hand
-    /// that joined a dual cast since then raises only the dual start.
-    static func startStillHolds(_ event: String, phase: SpellCastPhase, dual: Bool) -> Bool {
-        phase.isCasting && (!dual || event.hasPrefix(CastingGraphNames.dualPrefix))
-    }
-
     /// The hand leaves its casting clips with no spell thrown: a broken cast, or the end of a
     /// concentration. The release clip of a thrown spell raises the event itself.
     private static func breaksOff(

@@ -92,6 +92,10 @@ nonisolated public final class LocomotionBridge {
     public let magicEventConsumer: LocomotionGraphEventQueue.Consumer
     /// The mount coordinator's cursor: the paired clips' end events.
     public let mountEventConsumer: LocomotionGraphEventQueue.Consumer
+    private let castEventConsumer: LocomotionGraphEventQueue.Consumer
+    /// Hears the events of each graph update, and gives the events the graph takes before its
+    /// next update (docs/skyrim/magic/casting-graph.md).
+    public var answerGraphEvents: (@MainActor ([String]) -> [String])?
     /// The camera's events from either graph, such as `ZeroOutCameraPitch` and `weaponDraw`,
     /// until the camera reads them.
     var cameraEvents: [String] = []
@@ -141,6 +145,7 @@ nonisolated public final class LocomotionBridge {
         animationEventConsumer = events.addConsumer()
         magicEventConsumer = events.addConsumer()
         mountEventConsumer = events.addConsumer()
+        castEventConsumer = events.addConsumer()
         self.configuration = configuration
         self.graph = graph
         self.sampleWater = sampleWater
@@ -416,6 +421,13 @@ nonisolated extension LocomotionBridge {
 }
 
 nonisolated extension LocomotionBridge {
+    /// A frame can hold several graph updates, so the answers cannot wait for a frame step.
+    private func raiseAnswers() {
+        let heard = graphEvents.drain(castEventConsumer)
+        guard !heard.isEmpty, let answerGraphEvents else { return }
+        MainActor.assumeIsolated { answerGraphEvents(heard) }.forEach(raise)
+    }
+
     /// The paired clips' end events since the mount coordinator last asked.
     @discardableResult public func drainMountEvents() -> [String] {
         graphEvents.drain(mountEventConsumer)
@@ -439,6 +451,7 @@ nonisolated extension LocomotionBridge {
         if !result.bones.isEmpty {
             pose.publish(result.bones)
         }
+        raiseAnswers()
         return result.rootMotion
     }
 }

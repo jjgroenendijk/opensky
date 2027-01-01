@@ -75,6 +75,8 @@ nonisolated public struct BehaviorNodeState: Equatable, Sendable {
     var eventCount = 0
     /// Whether an event-driven modifier is currently running its wrapped one.
     var isModifierRunning = false
+    /// The modifier is enabled and active, so it has a deactivation to run.
+    var isSwitchedOn = false
     /// True once the node ran its one-time setup; `isActivated` only marks it reachable.
     var hasSeeded = false
     /// True while a clip waits on its start pose; its time-0 events fire once it runs.

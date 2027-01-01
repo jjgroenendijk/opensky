@@ -82,20 +82,6 @@ extension CasterRuntime {
         return true
     }
 
-    /// Whether the other hand may still join `hand`'s young single cast: it holds the same
-    /// spell, casts nothing, and a perk allows the dual cast.
-    func awaitsDualPartner(_ hand: SpellHand, on caster: ActorValueHolder) -> Bool {
-        let lead = state(of: hand, on: caster.key)
-        guard
-            lead.phase.isCasting, !lead.isDualCast,
-            lead.age <= Self.dualCastWindowSeconds,
-            !state(of: hand.other, on: caster.key).phase.isCasting,
-            let key = lead.spell, spellbook.state(of: caster).spell(in: hand.other) == key,
-            let spell = castable(key), !spell.isStaff
-        else { return false }
-        return canDualCast(spell, caster: caster)
-    }
-
     /// Whether a press of `hand` could become a dual cast: no cast runs, both hands hold one
     /// spell and no staff, and a perk allows it.
     func mayBecomeDualCast(_ hand: SpellHand, on caster: ActorValueHolder) -> Bool {

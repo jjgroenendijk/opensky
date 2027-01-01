@@ -258,4 +258,28 @@ public enum BehaviorStateMachineFixture {
             clips: BehaviorFixture.staticClipPair(left: 0, right: 10)
         )
     }
+
+    /// Two states: it moves to `Answered` on `poke` and raises `pong` as it enters.
+    public static func answering(
+        _ name: String, variables: [BehaviorVariableSpec] = []
+    ) -> BehaviorGraphInstance {
+        var table = BehaviorObjectTable()
+        let leave = table.add(
+            transitions([BehaviorTransitionSpec(eventId: 0, toStateId: 1)]), at: 0x200
+        )
+        let notify = table.add(notifyEvents([1]), at: 0x210)
+        let waiting = table.add(
+            stateInfo(BehaviorStateSpec(stateId: 0, name: "Waiting", transitions: leave)),
+            at: 0x220
+        )
+        let answered = table.add(
+            stateInfo(BehaviorStateSpec(stateId: 1, name: "Answered", enterNotifyEvents: notify)),
+            at: 0x230
+        )
+        let root = table.add(machine(name, states: [waiting, answered]), at: 0x240)
+        return BehaviorFixture.instance(
+            root: root, table: table,
+            data: BehaviorFixture.graphData(variables: variables, events: ["poke", "pong"])
+        )
+    }
 }

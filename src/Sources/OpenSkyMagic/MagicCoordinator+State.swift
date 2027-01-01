@@ -17,8 +17,6 @@ extension MagicCoordinator {
         var castingViews: [CastSlot: CastingHandView] = [:]
         /// Each casting hand as the graph event rule saw it last frame.
         var graphHands: [CastSlot: CastingGraphHand] = [:]
-        /// Start events raised a step after their cast began, once the graph is casting.
-        var pendingStarts: [(slot: CastSlot, event: String)] = []
         /// The last graph event a cast raised, for the readout.
         var lastGraphEvent: String?
         var releaseLatch = SpellReleaseLatch()

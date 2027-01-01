@@ -112,8 +112,8 @@ struct BehaviorStateMachineOutputTests {
         #expect(parent.variable(named: "bActive") == .bool(false))
     }
 
-    /// `bIsSynced` is declared only in `1hm_behavior.hkx`; a read by name still finds it
-    /// while that graph runs.
+    /// `bIsSynced` is declared only in `1hm_behavior.hkx`. A read by name finds it, and finds
+    /// it clear once that graph stops, as when the parent declares it too.
     @Test func aNameOnlyARunningReferencedGraphDeclaresCanBeRead() {
         let parent = Self.referencingParent(variables: [BehaviorVariableSpec("iSelect", .int32, 0)])
         #expect(parent.variable(named: "bActive") == nil)
@@ -121,7 +121,8 @@ struct BehaviorStateMachineOutputTests {
         #expect(parent.variable(named: "bActive") == .bool(true))
         parent.setVariable(.int(1), named: "iSelect")
         parent.update(deltaTime: Self.step)
-        #expect(parent.variable(named: "bActive") == nil)
+        parent.update(deltaTime: Self.step)
+        #expect(parent.variable(named: "bActive") == .bool(false))
     }
 
     /// A selector over a reference to `graph()` and a plain clip.

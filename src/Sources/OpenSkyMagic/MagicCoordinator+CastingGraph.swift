@@ -8,31 +8,6 @@ import OpenSkyGameData
 import OpenSkyMagicInterface
 
 extension MagicCoordinator.CastingCueTracker {
-    /// Raises the start events of the casts that began last step. The player's single
-    /// start waits while the other hand may still join it, as the game holds the first
-    /// press (docs/skyrim/magic/casting-graph.md, A dual cast).
-    func raisePendingStarts() {
-        let pending = coordinator.castingState.pendingStarts
-        coordinator.castingState.pendingStarts = []
-        for (slot, event) in pending {
-            guard
-                let state = coordinator.caster?.state(of: slot.hand, on: slot.caster),
-                CastingGraphEventRule.startStillHolds(
-                    event, phase: state.phase, dual: state.isDualCast
-                )
-            else { continue }
-            if slot.caster == .player, !state.isDualCast, awaitsPartner(slot) {
-                coordinator.castingState.pendingStarts.append((slot, event))
-                continue
-            }
-            raise(event, by: slot.caster)
-            guard let hand = coordinator.castingState.graphHands[slot] else { continue }
-            for next in CastingGraphEventRule.afterStart(slot.hand, state: hand) {
-                raise(next, by: slot.caster)
-            }
-        }
-    }
-
     /// Compares one hand with the last frame and raises what changed.
     func advanceGraphEvents(of slot: CastSlot, state: SpellCastState, cast: Bool) {
         let old = coordinator.castingState.graphHands[slot] ?? CastingGraphHand()
@@ -45,20 +20,13 @@ extension MagicCoordinator.CastingCueTracker {
             ))
         }
         if let start = CastingGraphEventRule.start(of: slot.hand, from: old, to: new) {
-            coordinator.castingState.pendingStarts.append((slot, start))
+            raise(start, by: slot.caster)
         }
+        // The start goes out first: the graph's next update must find the casting clips.
         for event in CastingGraphEventRule.events(slot.hand, from: old, to: new, cast: cast) {
             raise(event, by: slot.caster)
         }
         coordinator.castingState.graphHands[slot] = new.phase == .idle ? nil : new
-    }
-
-    private func awaitsPartner(_ slot: CastSlot) -> Bool {
-        guard
-            let caster = coordinator.caster,
-            let holder = coordinator.world.actorValueHolder(for: slot.caster)
-        else { return false }
-        return caster.awaitsDualPartner(slot.hand, on: holder)
     }
 
     private func raise(_ event: String, by caster: ReferenceKey) {
