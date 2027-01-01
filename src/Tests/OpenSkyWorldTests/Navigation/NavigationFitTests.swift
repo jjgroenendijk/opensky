@@ -198,4 +198,15 @@ struct NavigationFitTests {
         graph.retainCells([])
         #expect(graph.stuckSpots.isEmpty)
     }
+
+    /// Rounding may turn the two ends of an edge that points at the place a hair clockwise.
+    @Test func anEdgeThatPointsAtThePlaceHasAThinAngle() throws {
+        for step in 0 ..< 2000 {
+            let heading = Float(step) * 0.0031
+            let way = SIMD3(cos(heading), sin(heading), 0)
+            let edge = NavigationOpenEdge(first: 0, last: 1, start: way * 20, end: way * 27.4)
+            let angles = try #require(FitWall.angles(of: edge, from: .zero, reach: 64))
+            #expect(angles.upperBound - angles.lowerBound < 0.001)
+        }
+    }
 }

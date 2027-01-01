@@ -187,7 +187,7 @@ nonisolated struct FitWall {
     }
 
     /// The angles at which the part of the edge within `reach` lies.
-    private static func angles(
+    static func angles(
         of edge: NavigationOpenEdge, from place: SIMD3<Float>, reach: Float
     ) -> ClosedRange<Float>? {
         let origin = SIMD2(place.x, place.y)
@@ -201,12 +201,13 @@ nonisolated struct FitWall {
         let half = ((reach * reach - miss) / square).squareRoot()
         let first = from + line * simd_clamp(middle - half, 0, 1)
         let last = from + line * simd_clamp(middle + half, 0, 1)
-        // The walkable side is on the left, so the edge runs anticlockwise round the place.
         let start = atan2(first.y, first.x)
-        var width = atan2(last.y, last.x) - start
-        if width < 0 {
-            width += 2 * .pi
+        var turn = atan2(last.y, last.x) - start
+        if turn < -.pi {
+            turn += 2 * .pi
+        } else if turn >= .pi {
+            turn -= 2 * .pi
         }
-        return width < .pi ? start ... start + width : start + width - 2 * .pi ... start
+        return min(start, start + turn) ... max(start, start + turn)
     }
 }
