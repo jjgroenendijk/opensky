@@ -195,6 +195,8 @@ public protocol InventoryItemConditionsPort {
     func conditionEquipment(of key: ReferenceKey) -> ActorEquipmentFacts?
     /// The carried light in a hand, such as a torch; nil without one.
     func heldLight(of key: ReferenceKey) -> FormID?
+    /// What `GetEquipped` answers; `IsEquipped` of a script also counts the left hand.
+    func conditionIsEquipped(_ item: FormID, on key: ReferenceKey) -> Bool?
     func conditionKeywordCounts(of key: ReferenceKey) -> [FormID: Int32]?
 }
 

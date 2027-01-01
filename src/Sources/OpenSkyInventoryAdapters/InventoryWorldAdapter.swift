@@ -144,6 +144,11 @@ extension InventoryWorldAdapter: InventoryWorld {
         pickpocket.isPlayerTeammate(key)
     }
 
+    public func hadBody(_ key: ReferenceKey) -> Bool {
+        pickpocket.game.scripts.bridge?.scriptedState(of: key)
+            .flag(ScriptedStateName.hadBody) == true
+    }
+
     public func isDead(_ key: ReferenceKey) -> Bool {
         pickpocket.isDead(key)
     }

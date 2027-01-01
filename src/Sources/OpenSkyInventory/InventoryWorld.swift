@@ -51,6 +51,8 @@ public protocol InventoryWorld: AnyObject {
     func actorValue(_ index: Int32, of key: ReferenceKey) -> Float?
     /// Whether `key` carries the teammate mark of `SetPlayerTeammate`.
     func isPlayerTeammate(_ key: ReferenceKey) -> Bool
+    /// Whether the actor `key` had its 3D in the world before its cell unloaded.
+    func hadBody(_ key: ReferenceKey) -> Bool
     /// Whether the actor `key` has died.
     func isDead(_ key: ReferenceKey) -> Bool
     /// Whether the actor `key` is in combat.
@@ -114,6 +116,10 @@ extension InventoryWorld {
 
     public func isPlayerTeammate(_: ReferenceKey) -> Bool {
         false
+    }
+
+    public func hadBody(_: ReferenceKey) -> Bool {
+        true
     }
 
     public func isDead(_: ReferenceKey) -> Bool {

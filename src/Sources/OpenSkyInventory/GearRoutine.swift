@@ -176,7 +176,11 @@ extension InventoryCoordinator.GearRoutine {
             source.key != .player, case .actor = source.owner,
             !coordinator.world.isDead(source.key)
         else { return nil }
-        if removedByScript, lostWornGear(items, from: source, wornBefore: wornBefore) {
+        // The routine needs the 3D of an actor in an attached cell.
+        if
+            removedByScript, coordinator.scriptItems.scriptHolder(source.key) != nil,
+            lostWornGear(items, from: source, wornBefore: wornBefore)
+        {
             coordinator.waitingToDress.insert(source.key)
         }
         return rearm(source, after: items) ? source : nil

@@ -175,6 +175,17 @@ nonisolated public struct InventoryBaselineResolver {
         return stacks
     }
 
+    /// The `CNTO` items of an actor whose record holds no leveled list, as it has them before
+    /// its 3D is first built. Nil when the record holds one: then the outfits are there too.
+    public func plainItems(ofActor base: FormID, roll: LeveledRoll) -> [InventoryStack]? {
+        let templates = actors.rolling(roll)
+        let entries = attempt { try templates.resolveCarriedItems(base: base).value } ?? []
+        guard !entries.contains(where: { isLeveled($0.item) }) else { return nil }
+        return ReferenceInventoryState(
+            stacks: entries.map { InventoryStack(item: $0.item, count: $0.count) }
+        ).stacks
+    }
+
     /// An actor's carried `CNTO` items plus its default and sleep outfits. The baseline
     /// equipped set is the default outfit plus the best carried weapon, so an NPC does not start
     /// empty-handed; only a teammate wears carried armour. A broken template chain yields an empty

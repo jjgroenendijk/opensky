@@ -13,7 +13,7 @@ extension InventoryCoordinator.ScriptItems {
     public func scriptAdd(
         _ source: ScriptItemSource, count: Int32, to key: ReferenceKey
     ) -> [InventoryStack]? {
-        guard let runtime = coordinator.runtime, let holder = scriptHolder(key) else { return nil }
+        guard let runtime = coordinator.runtime, let holder = storedHolder(key) else { return nil }
         switch source {
         case let .reference(reference):
             guard let added = attempt({ try runtime.addReference(reference, to: holder) })
@@ -40,12 +40,12 @@ extension InventoryCoordinator.ScriptItems {
         _ source: ScriptItemSource, count: Int32, from key: ReferenceKey, to other: ReferenceKey?
     ) -> InventoryResult<[InventoryStack]?> {
         guard
-            let runtime = coordinator.runtime, let holder = scriptHolder(key)
+            let runtime = coordinator.runtime, let holder = storedHolder(key)
         else { return InventoryResult(nil) }
         let wanted: [InventoryStack]
         switch source {
         case let .reference(reference):
-            let destination = other.flatMap(scriptHolder)
+            let destination = other.flatMap(storedHolder)
             let worn = runtime.inventory.inventory(of: holder).equipped
             let moved = attempt {
                 try runtime.moveReference(reference, from: holder, to: destination)

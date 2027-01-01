@@ -73,10 +73,8 @@ extension RuntimeStateInventoryFactsAdapter {
         runtime: any WorldItemRuntimePort
     ) -> InventoryConditionResolution {
         let stacks = runtime.inventory.inventory(of: runtime.player).stacks
-        let equipped = game.inventory.equipment?.equipped(on: runtime.player) ?? []
         return InventoryConditionResolution(
             counts: [.player: stacks.reduce(into: [:]) { $0[$1.item, default: 0] += $1.count }],
-            equipped: [.player: Set(equipped)],
             keywordCounts: [
                 .player: game.inventory.itemConditions
                     .conditionKeywordCounts(of: .player) ?? [:]
@@ -95,7 +93,9 @@ extension RuntimeStateInventoryFactsAdapter {
             },
             isEquipped: { [weak inventory] item, holder in
                 MainActor
-                    .assumeIsolated { inventory?.scriptItems.scriptIsEquipped(item, on: holder) }
+                    .assumeIsolated {
+                        inventory?.itemConditions.conditionIsEquipped(item, on: holder)
+                    }
             },
             keywordCounts: { [weak inventory] holder in
                 MainActor
