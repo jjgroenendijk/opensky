@@ -149,7 +149,8 @@ openskycli game screenshot
 agent both go through one dispatcher: in the world an action reaches the camera input; while a
 menu owns input, movement becomes menu navigation and other actions are swallowed. So an
 injected press does exactly what the key does. `input select <label>` moves the open menu's
-selection with the same up and down events, one row at a time. `input text <text>` sends
+selection with the same up and down events, one row at a time. In a message box it picks the
+button, as a click does. `input text <text>` sends
 characters the way typed keys do, to the menu that takes text now, such as the race menu's
 name row. `input key <key>` sends one keyboard key, not an action: the Controls page's
 key wait takes it first, so an agent can rebind a key, and otherwise it fires the action the

@@ -28,12 +28,14 @@ All of these must be true:
 - It does not Start Dead.
 
 Unique actors and actors that hold a quest item are not left out. The player's distance and sight do
-not count.
+not count. A quest alias uses
+[a wider rule](../quests/alias-search.md#an-actor-that-is-due-to-respawn).
 
 ## The time
 
 The game stores the game hour at which the actor left the High [process
-level](../ai/ai-process-levels.md) or its cell unloaded. This is not the hour of its death. While
+level](../ai/ai-process-levels.md) or its cell unloaded. The unload writes it for an actor at any
+level. This is not the hour of its death. While
 the actor is High, the stored hour is 0. The save keeps it.
 
 Each update below High compares the whole game hours since then with a setting. The actor comes back

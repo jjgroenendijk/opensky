@@ -31,10 +31,12 @@ fight.
 - `IsPowerAttacking` is 1 during a power attack. The values of `GetKnockedStateEnum`, `IsRecoiling`,
   and `IsStaggered` are on [actor
   states](condition-functions-states.md#knock-state-recoil-stagger-and-bleedout).
-- `IsWeaponMagicOut` is 1 when a weapon or a spell is drawn.
+- `IsWeaponMagicOut` is 1 when a weapon or a spell is drawn. It and `GetAttackState` are 0 once the
+  actor's 3D is gone. `IsFleeing` also works for an actor that is [not
+  loaded](condition-functions-unloaded.md).
 - `IsCombatTarget` (513) is 1 when the run-on fights the parameter actor.
-  `GetCombatTargetHasKeyword` (707) tests the keywords of the actor the run-on fights: its base
-  record's and its race's, as `HasKeyword` does on an actor. With no target it is 0.
+  `GetCombatTargetHasKeyword` (707) is 1 when any target of the run-on's combat group has the
+  keyword, tested as `HasKeyword` does on an actor. With no target it is 0.
 
 ## Reference state
 
@@ -45,6 +47,7 @@ fight.
   while the "Close" animation plays. Only activators, containers, and doors answer, load doors
   included. Everything else answers 0. 2 and 4 need loaded 3D with both an "Open" and a "Close"
   sequence. Without them, or without 3D, the answer is 1 or 3 only.
+- `GetLocked` on a load door without a lock of its own reads the lock of the door on the other side.
 - `GetInContainer` is 1 when the game still keeps the reference and its item now lies in exactly the
   container or actor of the parameter. Kept means that it is persistent, held by an alias, or used
   by a script. Otherwise it is 0.
@@ -65,6 +68,8 @@ its `UNAM` index. An actor that runs no package has no data, so each data functi
   Near the package start or the editor location it is the radius of the input, with no minimum. The
   height limit is the larger of 100 and the radius. Example: 70 units from an X marker with radius
   50 counts as within.
+- `GetCurrentAIPackage` (110) is the number of an old package type, or 0 with no package. It is -1 for
+  a normal package of a plugin.
 - `GetSleeping` (49) follows the [phases of a
   rest](condition-functions-states.md#rest-and-furniture), not the procedure.
 - `GetOffersServicesNow` (255) does not read the package. It is 1 while the actor has a vendor
@@ -88,7 +93,8 @@ These read what a native or the dialogue stored on the actor:
 - `GetVampireFeed` (226) and `GetCannibal` (227) are for the player only
   ([feeding](condition-functions-states.md#feeding)). `GetCurrentShoutVariation` (676) answers -1,
   0, 1, or 2 ([shouts](condition-functions-states.md#shouts-and-hand-items)).
-- `IsUndead` (715) is 1 when the actor's race carries the keyword `ActorTypeUndead`.
+- `IsUndead` (715) is 1 when the actor has the keyword `ActorTypeUndead`, tested as `HasKeyword`
+  does, or while a spell reanimates it, whatever its race.
 
 ## Mounts and flight
 
@@ -127,17 +133,25 @@ These read what a native or the dialogue stored on the actor:
 
 ## Relationships
 
-- `GetShouldAttack` (66) uses the hostility rule of the combat loop.
-- `ShouldAttackKill` (678) is 1 when the attack now starting would kill its target
-  (<https://ck.uesp.net/wiki/ShouldAttackKill>).
-- `IsInFriendStateWithPlayer` (638) is 1 when the relationship rank toward the player is
-  at least 1 (Friend).
-- `HasAssociationType` (258) takes an `ASTP` in parameter 2. `HasFamilyRelationship` (259)
-  is true for any family association. `HasParentRelationship` (261) needs the association
-  with the editor ID `ParentChild`, with the parameter as the parent.
-- `GetLowestRelationshipRank` (616) is the lowest rank in any `RELA` that names the actor,
-  and 0 with none.
-- `GetPCInFaction` (132) and `GetInSharedCrimeFaction` (652) read faction membership.
+- `GetShouldAttack` (66) answers 100 or 0. It is 100 when the run-on is hostile to the parameter
+  actor ([hostility](../ai/hostility.md)). It is 0 for the same actor twice. It is also 0 when the
+  parameter actor fights and the run-on would join one of its foes: the run-on helps that foe, helps
+  nobody that the foe fights, and attacks nobody in the foe's group.
+- `ShouldAttackKill` (678) is 1 when the attack now starting would kill its target.
+- `IsInFriendStateWithPlayer` (638) is 1 while the actor holds the [bribed or intimidated
+  mark](../dialogue/speech-checks.md#the-mark), and for an actor with a Unique base whose
+  relationship rank toward the player is at least 1 (Friend).
+- `HasAssociationType` (258) takes an `ASTP` in parameter 2 and needs exactly that one. The order of
+  the two actors does not matter. `HasFamilyRelationship` (259) reads the family flag of the `ASTP`.
+- `HasParentRelationship` (261) is 1 when a `RELA` record has the run-on as its parent side and the
+  parameter actor as its child side. It does not read the association type. Example: a boss is the
+  "parent" of an employee. The script function of the same name does the same.
+- `GetLowestRelationshipRank` (616) is the lowest rank in the `RELA` records that name the actor's
+  base, and 0 with none. A rank from a script replaces that of the record. A pair that has only a
+  rank from a script does not count.
+- `GetInSharedCrimeFaction` (652) is 1 when both actors have the same crime faction, or when the
+  parameter actor's one is in the shared crime list (`CRGR`) of the run-on's one. It is 0 when either
+  is commanded or has no crime faction.
 
 ## Equipment
 

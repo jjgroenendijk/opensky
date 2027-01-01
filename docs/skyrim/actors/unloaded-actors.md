@@ -41,6 +41,24 @@ and (0.5 + 5) × fps / 40 ms between. Low actors are also spread over worker thr
 One update covers (now − last update hour) × 3600 / timescale real seconds. An actor's first
 update only notes the time; it does not catch up.
 
+## What an unload takes
+
+A persistent actor stays in memory when its cell unloads, and it loses these things:
+
+- **When the 3D goes:** all casts stop, the attack state becomes "none", the weapon counts as not
+  drawn, and the chosen spells of all casting sources are cleared.
+- **When the actor drops to Middle-low or Low:** all its effects end, abilities included, and an
+  essential actor that is down stands up. The abilities start again when the 3D loads. What the
+  actor sees and detects goes too, and so do its perks while it stays there.
+- **At Low only:** sneaking is switched off.
+
+The fight is kept. The usual rules of the combat group end it. When the player rests, waits, or
+travels, the fight of an actor at Middle-low or Low ends at its next update. When a save loads, the
+fight ends if the actor left the High level too many game hours ago. That limit is `[unknown]`.
+
+What conditions answer for such an actor is on [condition functions on an actor that is not
+loaded](../scripting/condition-functions-unloaded.md).
+
 ## Actors that are not persistent
 
 An actor that is not persistent takes no part in this. When its cell unloads, its combat and its
@@ -51,8 +69,9 @@ actors are the exception. They stay.
 
 ## Where an unloaded actor stands
 
-An unloaded actor keeps its own stored position, rotation, and cell, and its package moves that
-position. When a place is known only as a cell, the game takes the first of these in the cell:
+An unloaded actor keeps its own stored position and rotation, and its package moves that position.
+Inside it also keeps its cell. Outdoors it keeps the worldspace and has no cell. When a place is
+known only as a cell, the game takes the first of these in the cell:
 
 1. the marker for travel by console;
 2. a heading marker;
@@ -255,7 +274,7 @@ rise decides:
 
 | Before the rise | What happens |
 | --- | --- |
-| Middle-high, seated or in bed | It stays where it is and keeps its seat. An actor in any sit state is not placed, also when it has no valid place |
+| Middle-high, seated or in bed | It stays where it is and keeps its seat. An actor in any sit state is not placed, also when it has no valid place. After a [rest](../world/furniture.md#stuck-on-the-way-on-or-off) the same holds |
 | Middle-low or Low | It [lost its seat](../ai/ai-process-levels.md#choosing-the-level) on the way down, so it is placed like any other actor |
 
 The random point needs a location that spreads its actors: a Travel with a radius over 200 units, an

@@ -41,15 +41,15 @@ A machine writes three values back into graph variables. The game reads some of 
 
 | Member | Written |
 | --- | --- |
-| `isActive` (output binding) | True on each update that reaches the machine. False on the update that first misses it |
+| `isActive` (output binding) | True when the machine activates and after each update. False at the moment it deactivates, which can be in an event pass |
 | `currentStateId` (output binding) | The current state ID, on each update that reaches the machine |
 | `m_syncVariableIndex` | The current state ID, when the index names a variable |
 
 The sync variable is the same one that `m_startStateMode` 1 reads on entry. So two machines that
 share it enter the state that the other one last published.
 
-A deactivated machine does not overwrite `isActive` when another node wrote that variable in the
-same update. This keeps a machine that stopped from hiding the value of one that started.
+The old machine deactivates after the new one activates. When both have the same `isActive` variable,
+it reads false for that moment. The new machine writes true again after its next update.
 
 ## Transitions
 

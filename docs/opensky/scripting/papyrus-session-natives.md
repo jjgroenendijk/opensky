@@ -116,9 +116,10 @@ writes `~/Pictures/OpenSky/inn.bmp`.
   with the node's world rotation, or with its rotation inside its parent node when
   `abUseNodeLocalRotation` is set. The impact plays where the line first meets a static or the
   ground, with that surface's material. A line that meets nothing plays no impact.
-- `PathToReference` walks the actor to the target over the navmesh and waits until it stops, at
-  [the game's speed](../../skyrim/scripting/papyrus-actor-natives.md#pathtoreference). It answers
-  true when the actor arrived, and false when no path starts, or the walk gives up or is stopped.
+- `PathToReference` walks the actor to the target over the navmesh by
+  [the game's rules](../../skyrim/scripting/papyrus-actor-natives.md#pathtoreference). Each call
+  remembers the walk orders of its actor at its start, so a later walk never answers it. While the
+  actor is unloaded, the call waits.
 - `Game.PlayBink` plays a movie from `Data\Video` and waits until it ends or is skipped
   ([movies](../ui/movies.md)).
 - `Faction.GetStolenItemValueCrime` and `GetStolenItemValueNoCrime` sum what the player stole
@@ -187,13 +188,12 @@ The sub-graph natives are in [effect graphs](../animation/effect-graphs.md).
 
 - `OnWardHit(akCaster, akSpell, aiStatus)` goes to the ward holder's scripts when a spell meets
   the ward.
-- `OnRead()` goes to a placed book's scripts, or to the book's own base scripts when it is read
-  from an inventory.
+- `OnRead()` goes to a placed book's scripts, or to the scripts of the read copy in an inventory.
 - `OnGrab()` and `OnRelease()` go to a body the player takes or lets go with telekinesis.
-- `OnEquipped(akActor)` and `OnUnequipped(akActor)` go to the item's own base scripts. An item in
-  an inventory has no reference, so OpenSky keeps one persistent instance per base form. An
-  equip and an unequip by a script send them too, also for an item pushed out of its slot
-  ([the order](../../skyrim/scripting/papyrus-session-natives.md#events-of-a-scripted-equip)).
+- `OnEquipped(akActor)` and `OnUnequipped(akActor)` go to the scripts of the worn
+  [copy](../items/item-copies.md#scripts), and a plain copy has none. An equip and an unequip by a
+  script send them too, also for an item pushed out of its slot ([the
+  order](../../skyrim/scripting/papyrus-session-natives.md#events-of-a-scripted-equip)).
 - `OnPlayerBowShot(akWeapon, akAmmo, afPower, abSunGazing)` goes to the player's scripts when an
   arrow leaves the bow.
 - `OnEnterBleedout()` and the trap contact events are on the

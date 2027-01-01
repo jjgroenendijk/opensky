@@ -124,8 +124,9 @@ who comes first in the list charges 1000.
 The character graph variable `IsBeastRace` follows the `IsBeastRace` keyword. On the install,
 only `ArgonianRace`, `KhajiitRace`, and their vampire races carry it. It selects the claw
 attacks of those races. The werewolf and vampire lord races do not carry it, so it is false in a
-beast form. `GetIsRace` and `GetPCIsRace` read the player's current race, so they answer the
-beast race during a form.
+beast form. `GetIsRace` and `GetPCIsRace` read the race of the base record, which `SetRace` changes
+too, so they answer the beast race during a form. The same holds for an NPC that a script turned
+into a werewolf.
 
 ## The perk tree
 

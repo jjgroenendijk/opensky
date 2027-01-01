@@ -45,8 +45,8 @@ It also comes at once when the body unloads, is disabled, or is deleted during t
 Example: a bandit dies from an arrow. `OnDying` comes at the hit, and the player can loot at once.
 `OnDeath` comes 2.0 seconds later.
 
-From the start of the fall, the position natives give the place of the ragdoll's root body, not of the
-feet ([where a ragdoll is](../physics/ragdoll.md#where-a-ragdoll-is)).
+From the start of the fall, the position natives give the place of the ragdoll's root body, not of
+the feet ([where a ragdoll is](../physics/ragdoll.md#where-a-ragdoll-is)).
 
 ### What happens at each moment
 
@@ -146,9 +146,10 @@ when it makes the two friends or allies.
   [target list](../combat/loop.md#who-is-on-the-target-list).
 - A loaded caller checks its detection of the target.
 - `OnCombatStateChanged` is sent to the caller.
-- The caller can get the ["started the fight" mark](../combat/loop.md#started-the-fight), by the same
-  tests as at any other start. Against an NPC, that target must not be hostile to the caller and must
-  have no mark itself. Against the player, the caller must be hostile without crimes as the reason.
+- The caller can get the ["started the fight" mark](../combat/loop.md#started-the-fight), by the
+  same tests as at any other start. Against an NPC, that target must not be hostile to the caller
+  and must have no mark itself. Against the player, the caller must be hostile without crimes as the
+  reason.
 - A guard that is sent against the player makes its crime faction an enemy of the player for 24 game
   hours.
 - There is no bounty, no assault alarm, and no change of faction, Aggression, or relationship.
@@ -202,11 +203,10 @@ detects the wolf again.
 - The game forgets which reported assault or murder of the player is the latest. That is the crime
   guards take up at a [surrender](../crime/violent-crimes.md#the-surrender), so a later surrender
   brings no guard by itself. The crime stays and still waits for its witnesses.
-- The surrender mark and the "escaped from jail" mark are cleared, and the count of guards that pursue
-  goes to 0.
-- The player gets the
-  ["being arrested" mark](../crime/violent-crimes.md#the-being-arrested-mark). It soon ends the enemy
-  state of the factions whose crimes a loaded actor knows.
+- The surrender mark and the "escaped from jail" mark are cleared, and the count of guards that
+  pursue goes to 0.
+- The player gets the ["being arrested" mark](../crime/violent-crimes.md#the-being-arrested-mark).
+  It soon ends the enemy state of the factions whose crimes a loaded actor knows.
 - No bounty changes.
 
 ## PathToReference
@@ -215,14 +215,21 @@ detects the wolf again.
 `afWalkRunPercent` times the **walk** speed of the actor's present
 [movement type](../formats/movement-types.md). 1.0 is a full walk, and 0.5 is half of a walk. The
 actor never runs, and the value is no blend of walk and run. With a walk speed of 0, as in
-`WerewolfBeastSprint_MT`, the actor does not move at any value. Speeding up, slowing down, and
-turning use the rates of the race. Example: with a walk speed of 80, 0.5 gives 40 units a second.
+`WerewolfBeastSprint_MT`, the actor does not move at any value. The turning speed is the same value
+times the walk turning speed of the movement type. Speeding up and slowing down use the rates of the
+race. Example: with a walk speed of 80, 0.5 gives 40 units a second.
 
 | Case | Result |
 | --- | --- |
 | Below 0 or above 1 | Returns false. The script log says "Could not build path" |
-| Exactly 0 | Accepted, but the speed is 0. The actor does not move, and the call keeps waiting [likely] |
+| Exactly 0 | Accepted, but both speeds are 0. The actor does not move or turn. The check for a stuck actor never acts, because the actor misses nothing of a wanted distance of 0. An actor that already stands at the target completes at once, and the call returns `true` |
 | `None` as the target | Returns false. The script log says "Destination is none, cannot path to none" |
+
+**The end of the call.** Only two things end it, at any speed: a complete path returns `true`, and a
+path that cannot be built, or built again, returns `false`. When the path is cleared or replaced,
+the call never returns, and the script waits for ever. A new package, combat, another path of a
+script, a rest, or a death does this. After a `MoveTo` the path is built again from the new place.
+What a waiting call does after a load, or when the actor only unloads, is [unknown].
 
 **The feet.** The game sends the speed to the animation graph. The
 [speed data](../formats/speed-data.md) of the install lists the real speed of each blend value, for

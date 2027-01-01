@@ -29,6 +29,7 @@ interface from inside instead. A field list is split by `|`, because menu names 
 | `menuopen <menu>`, `menuclose <menu>` | Shows or hides a menu, such as `TweenMenu` or `Journal Menu`, as the game's own key for it does |
 | `menucall <menu>\|<path>\|<argument>...` | Calls one ActionScript function of the menu's movie. A number, `true`, or `false` passes as that type, anything else as text |
 | `automove on`, `automove off` | Holds or ends Auto-Move, so the player walks forward with no key pressed |
+| `press <control>` | Presses and releases the key bound to that control once, such as `Sneak` or `Ready Weapon`, through the game's own input queue |
 
 A click is three batches, one line each: move, then down, then up. Sent in one batch, the press
 reaches nothing, because the movie finds the target under the cursor once per frame
@@ -36,7 +37,8 @@ reaches nothing, because the movie finds the target under the cursor once per fr
 goes through the movie's own hit test, as a real click does. `state.json` lists each value a
 `menuvar` line read under `menuValues`, keyed by `<menu>|<path>`, the last mouse line under
 `menuClick`, with its window point and the two hit tests, and the last `menucall` under
-`menuCall`, with its `result`. `openMenus` names every open menu, and `autoMove` says whether
+`menuCall`, with its `result`. `sneak` says whether the player sneaks, with the level and the
+experience of the Sneak skill. `openMenus` names every open menu, and `autoMove` says whether
 Auto-Move is held. A stage point is in the movie's own pixels
 ([the Skyrim page](../../skyrim/ui/reference-bridge-probes.md#menu-movies)). For example, to
 click the race menu's right category arrow:

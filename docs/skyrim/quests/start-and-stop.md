@@ -38,7 +38,7 @@ start does not check for an `ENAM`: such a quest can start this way, without eve
 
 The queue has two lines:
 
-- Script starts and `AFAV` events have priority, oldest first.
+- Script starts and `AFAV` events have priority. Both share one line, oldest first.
 - All other events wait in the second line. One is taken at a time, and only when no priority
   entry waits.
 
@@ -60,11 +60,18 @@ entries of the frame share it. It is checked:
 When the budget is used up, the fill goes on from the same alias in a later frame. Only one quest at
 a time waits like this, and the other entries wait behind it.
 
-- A waiting fill of a story event is thrown away when a script start arrives. Its aliases are
-  cleared, and its event goes to the back and is walked again later.
-- A waiting fill of a script start keeps its place.
-- During a cell change or a loading move the queue runs with no budget. A fill that waits at that
-  moment is thrown away, and its search starts again.
+- A waiting fill of a script start or of an `AFAV` event keeps its place.
+- A waiting fill of any other story event is thrown away when a script start or an `AFAV` event waits
+  in the priority line. The game tests this once, at the start of the queue's work in a frame. The
+  aliases are cleared, and the event goes to the back of the priority line. So it is walked again
+  before the other events of the second line.
+- Each queued move of the player runs the queue once with no budget, until it is empty. This is right
+  after the player is placed and before the game waits for the actors to load. A fill that waits at
+  that moment is thrown away, and its search starts again.
+  - These moves count: a load door, also an automatic one, fast travel, a move by console, a move to
+    jail, a script's `MoveTo`, and the first placement in a new game. A move inside one cell counts.
+  - These do not: walking over the border of an exterior cell, fast travel on a flying dragon inside
+    one worldspace, and the placement of the player by a load.
 - A save does not keep how far a waiting fill got. After the load it starts again from the first
   alias, because its request is still first in the queue.
 

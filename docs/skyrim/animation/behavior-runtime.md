@@ -46,12 +46,20 @@ One update of the graph does this:
 2. The queue is handled in passes. A pass takes the events that are in the queue at its start. The
    same event with the same payload counts once. Each event goes to the active nodes, and the set of
    active nodes is worked out again after an event that changed a state.
+   A pass takes transitions, and it activates and deactivates nodes, but it updates no node. So the
+   clips, modifiers, and nested machines of a state that a pass enters get their first update in
+   the next update of the graph.
 3. Events raised during a pass, such as the enter events of a new state, are handled in the next
    pass of the same update. There are at most 5 passes. Events left after the fifth are lost, and
    nobody hears them.
 4. The sounds, the scripts, and the game hear the events when all graphs of the actor are done.
 
 So an event is handled in the update that raised it, before any later request of the game.
+
+When a state changes, the new nodes activate first, and then the old nodes deactivate. When two of
+them write the same variable, the old node wins for that moment. A node that stays active writes its
+outputs again after its next update. A node that leaves the active list loses its memory, such as
+the time of a timer.
 
 Example: `WeapEquip_Out` ends the bow's equip state. The ready state that follows raises
 `attackStop` when it is entered, and `attackStop` ends a bow draw. Both are handled in the same
@@ -100,8 +108,9 @@ a property in the graph's own list, and the value comes from the character file 
 Most vanilla ones bind a blender child's or a bone switch's bone weights. A referenced graph
 reads the same character's properties.
 
-The enable binding applies only to modifiers. A disabled modifier leaves the pose as it is
-and writes no bound outputs.
+The enable binding applies only to modifiers. A modifier that is switched off deactivates once,
+which can write its outputs a last time. After that it leaves the pose as it is and writes nothing.
+Outputs are also copied out when a node deactivates because its state was left.
 
 ## Generators
 
@@ -202,32 +211,36 @@ Event and timer modifiers:
 
 - `hkbModifierList`: its children, in order.
 - `hkbEventDrivenModifier`: `m_activateEventId`, `m_deactivateEventId`, and `m_activeByDefault`
-  turn the wrapped modifier on and off.
-- `hkbTimerModifier` raises `m_alarmEvent` once after `m_alarmTimeSeconds`. `BSTimerModifier`
+  turn the wrapped modifier on and off. The event does so at once, also in a pass.
+- `hkbTimerModifier` raises `m_alarmEvent` once for each activation, after `m_alarmTimeSeconds`. `BSTimerModifier`
   does the same, and again every alarm period when `resetAlarm` is set.
 - `BSEventOnDeactivateModifier`: raises its event on deactivation.
 - `BSEventEveryNEventsModifier`: counts `m_eventToCheckFor` and raises `m_eventToSend` every N.
-- `BSEventOnFalseToTrueModifier`: each enabled slot raises its event when its bool rises.
+- `BSEventOnFalseToTrueModifier`: each enabled slot raises its event when its bool rises. Its memory
+  starts as false at each activation, so a bool that is already true raises the event at the first
+  update. A slot that is off counts as false.
 - `hkbEventsFromRangeModifier`: the bands run from `m_lowerBound` through each `m_upperBound`.
-  Mode 0 raises the band's event on entry, mode 1 on every update inside it.
+  Mode 0 raises the band's event on entry, also when the value is in the band at the first update.
+  Mode 1 raises it on every update inside the band.
 
 Variable modifiers, which write their outputs back through the bindings:
 
 - `hkbEvaluateExpressionModifier` runs each statement in order. `var = expr` assigns a variable.
-  `event if cond` raises an event by event mode: 0 once, 1 every update the condition holds,
-  2 when it turns true, 3 every update after it first held. The grammar has numbers, variables,
-
-- `hkbEvaluateExpressionModifier` runs each statement in order. `var = expr` assigns a variable.
-  `event if cond` raises an event by event mode: 0 once, 1 every update the condition holds,
-  2 when it turns true, 3 every update after it first held. The grammar has numbers, variables,
+  `event if cond` raises an event by event mode: 0 once for each activation, 1 every update the
+  condition holds, 2 when it turns true, 3 every update after it first held. A condition holds
+  above 0. One that holds at the first update counts as turning true. The grammar has numbers, variables,
   `+ - * / %`, comparisons, `&& || !`, and a set of built-in functions.
   A statement whose text does not parse, or that names an undeclared variable, does nothing that
   update, and the other statements still run. The game compiles each statement
   once, and a statement that fails gives no result. One vanilla statement assigns the undeclared
   `State`, so it never writes anything in the game either.
-- `BSIsActiveModifier`, `BSInterpValueModifier`, `hkbDampingModifier`, `BSSpeedSamplerModifier`,
+- `BSIsActiveModifier`: a slot writes true when the modifier activates and after each update, and
+  false when it deactivates. An inverted slot writes the opposite.
+- `BSModifyOnceModifier` runs one modifier when it activates and another when it deactivates, each
+  for one update with no time. This can happen in a pass.
+- `BSInterpValueModifier`, `hkbDampingModifier`, `BSSpeedSamplerModifier`,
   `BSDecomposeVectorModifier`, `BSGetTimeStepModifier`, `hkbTransformVectorModifier`,
-  `BSIStateManagerModifier`, and `BSModifyOnceModifier`.
+  and `BSIStateManagerModifier`.
 
 Bone modifiers work in model space: Havok's +Y forward, +X right, +Z up.
 

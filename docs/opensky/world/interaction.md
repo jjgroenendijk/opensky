@@ -215,8 +215,8 @@ page.
 ### In OpenSky
 
 The vanilla `hudmenu.swf` bridge listens for target changes. It only stores the new target. The
-renderer applies the prompt, compass marker, and heading together between frames. The prompt is
-built when the target changes, and each frame of follower command mode. "Activate" perk entries
+renderer applies the prompt, the compass markers, and the heading together between frames. The
+prompt is built when the target changes, and each frame of follower command mode. "Activate" perk entries
 do not change it; "Set Activate Label" does.
 
 The prompt is the action word and the name, for example `Open <door name>`. The action word is a
@@ -235,6 +235,4 @@ string setting, chosen at run time:
 The steal texts carry their own red `<font>` markup, which the HUD movie's crosshair text field
 shows. An `ACTI` with its own `RNAM` verb keeps it. Lock and harvest labels apply on top.
 
-The compass marker is at the reference's position, not the hit point, so it stays steady while
-the ray moves over the object. No target hides the prompt and removes the marker. The HUD only
-listens. It is not a second interaction system.
+Without a target the prompt is hidden. The HUD only listens. It is not a second interaction system.

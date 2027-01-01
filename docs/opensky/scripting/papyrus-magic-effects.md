@@ -11,12 +11,7 @@ tags: [engine, papyrus, magic]
 A magic effect record (`MGEF`) can carry scripts in its `VMAD` field. Each script extends
 `ActiveMagicEffect`. The game makes an instance of each script when the effect starts to act on an
 actor, and drops it when the effect ends or falls asleep
-([rules](../../skyrim/magic/active-effects.md#script-events-around-sleep)). Sources: the Creation
-Kit wiki pages
-[ActiveMagicEffect Script](https://ck.uesp.net/wiki/ActiveMagicEffect_Script),
-[OnEffectStart](https://ck.uesp.net/wiki/OnEffectStart_-_ActiveMagicEffect),
-[OnEffectFinish](https://ck.uesp.net/wiki/OnEffectFinish_-_ActiveMagicEffect), and
-[OnMagicEffectApply](https://ck.uesp.net/wiki/OnMagicEffectApply_-_ObjectReference).
+([rules](../../skyrim/magic/active-effects.md#script-events-around-sleep)).
 
 ## Where the start and the end come from
 
@@ -48,7 +43,8 @@ Each run has its own instances, so two runs of one effect on one actor get two i
 instance retires once its queued events have run.
 
 After a load, an effect that still runs gets its instances back with their saved variables and
-state, and with no second `OnInit` or `OnEffectStart`. An effect that is asleep in the save gets none.
+state, and with no second `OnInit` or `OnEffectStart`. An effect that is asleep in the save
+gets none.
 
 Two kinds of effect exist only for their scripts:
 

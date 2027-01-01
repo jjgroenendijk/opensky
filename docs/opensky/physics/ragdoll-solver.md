@@ -141,9 +141,12 @@ OpenSky solves each one as a point joint, with the same solver as the joints
 inside a ragdoll, once each physics step after the bodies move.
 
 - A link joins two bone bodies of two ragdolls, or of one.
-- A pin holds a ragdoll bone, or a loose body such as a hanging key, at a fixed world point.
-  In the solve, the point is a body too heavy to
-  move.
+- A pin holds a ragdoll bone, or a loose body such as a hanging key, at a world point. In the
+  solve, the point is a body too heavy to push. The ragdoll's own joints are solved with it, so
+  the whole body follows the pinned bone.
+- A carrier moves a pin by adding it again each frame, as a dragon does with its prey. The heavy
+  body then has the speed of the point. Without that speed the pin would stop the bone in each
+  step, and a dragon would leave its prey on the ground.
 - A link joins two loose bodies, such as a key and a chain a mod hangs from it. Both wake.
 - A link joins a loose body to a ragdoll bone, such as a lantern a mod hangs from a corpse's
   hand. The loose bodies and the ragdolls step in two worlds, so this link is solved after both

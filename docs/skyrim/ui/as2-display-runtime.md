@@ -29,9 +29,11 @@ so a tall picture makes a tall line.
 Reading `htmlText` back gives the HTML as it was assigned,
 or the field's authored HTML, so a script that adds to it keeps its styles and pictures.
 
-Each carriage return (CR) and each line feed (LF) in `htmlText` ends a line and counts as one
-character. GFx never joins them, so a CR LF pair gives two breaks with an empty line between
-them. A line break inside `<p align>` starts a line with that alignment.
+Each carriage return (CR) and each line feed (LF) ends a line and counts as one character. GFx
+never joins them, so a CR LF pair gives two breaks with an empty line between them. It is the same
+in `text`, in `htmlText`, and in a string the game sets. A line break inside `<p align>` starts a
+line with that alignment. With `condenseWhite` on, each run of white space in `htmlText`, line ends
+too, becomes one space. Some menus [change the CR first](messages.md#line-ends).
 
 Line spacing, in twips (1/20 pixel):
 
@@ -43,6 +45,39 @@ Line spacing, in twips (1/20 pixel):
   largest font leading of its glyphs. The two are never added.
 - The next line starts `round(height + leading)` below this line's top.
 - The text sits 2 pixels in from each edge. Auto-size adds 4 pixels to the size.
+
+### Text colour and text format
+
+A field keeps two formats: one for the text that is there, and a default for later text. Both start
+as the field's definition.
+
+| A script does | The text that is there | The default for later text |
+| --- | --- | --- |
+| `setTextFormat(format)` | Changes | Stays |
+| `setNewTextFormat(format)` | Stays | Changes |
+| `textColor = 0xRRGGBB` | Takes the colour, with alpha 255 | Takes the colour, keeps its alpha |
+| `text = …` | Takes the default | Stays |
+| `htmlText = …` | Takes the definition, then the tags | Goes back to the definition |
+
+Example: a field with alpha 204 gets `textColor = X` and then a new `text`. The text shows colour X
+with alpha 204.
+
+`getTextFormat` gives the format of the text. On an empty field nothing in it is set, and a format
+with nothing set changes nothing. Reading `textColor` gives only `0xRRGGBB`.
+
+The alpha of a format:
+
+- A format from `getTextFormat` carries the alpha of the text. Writing its `color` changes only red,
+  green, and blue. So reading the format, writing `text`, and setting the format again keeps the
+  alpha. The vanilla movies do this in their shared `SetText`.
+- A format made with `new TextFormat()` has alpha 255 once its `color` is set. So has a format whose
+  `color` was cleared and set again.
+- Without a `color`, neither colour nor alpha of the text change, unless `alpha` is set.
+- `alpha` is a percent from 0 to 100, and exists only when the movie has set `_global.gfxExtensions`.
+  A value outside is clamped and a fraction is cut off. The stored alpha is the percent × 255 / 100,
+  cut down. Reading gives alpha × 100 / 255. It is missing when the format has no `color`.
+
+### Measuring
 
 The text layout scales DefineFont3 values by 1024.
 Three GFx text methods read the field's layout, in pixels from the field's top-left corner:

@@ -60,8 +60,9 @@ how to order/iterate through perk sections".
 
 An entry-point effect has one to three `PRKC` condition tabs. The `PRKC` byte is an index into the
 entry point's own list of condition subjects, not a run-on type. For `Mod Attack Damage` the list is
-(Perk Owner, Weapon, Target), so tab 1 asks about the weapon. UESP's "Perk Effect Types" table has
-that column for all 92 entry points.
+(Perk Owner, Weapon, Target), so tab 1 asks about the weapon. For `Allow Mount Actor` it is
+(Perk Owner, Target): `DLC2TameDragonActivatePerk` asks on tab 1 whether the dragon has the keyword
+`DLC2DragonMountKeyword`, which the quest `DLC2TameDragon` gives to the dragon the player tamed.
 
 A subject is one of two kinds:
 

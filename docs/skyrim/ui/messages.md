@@ -15,20 +15,33 @@ is on the [message records](../formats/messages.md) page.
 
 ## Building the text
 
-1. The `DESC` text is looked up in the `.dlstrings` table, and the `FULL` title in the
-   `.strings` table.
+1. The `DESC` text is looked up in the `.dlstrings` table. Boxes, notifications, and help messages
+   show only this text. The `FULL` title, from the `.strings` table, shows only on the help pages.
 2. `Message.Show` passes up to nine floats. Each `%[flags][width][.precision]f` token takes
    the next one, in order. A missing argument is 0, as the defaults of `Show` are. `%%` is a
    percent sign. A `%` that starts no token stays as it is.
 3. A message whose `QNAM` names a quest gets its alias tags filled, such as
    `<Alias=Target>`, with the same rules as [journal](journal.md) text.
-4. A message box keeps only the buttons whose conditions pass, each with its `MESG` button
-   index. A box with no visible button gets one OK button at index 0.
-5. Text is cut at 1,023 characters, the Creation Kit limit for a message box.
+4. A message box shows only the buttons whose conditions pass. Each keeps its `MESG` index. When
+   none passes, an OK button follows the hidden ones, so its index is their number. A record with no
+   buttons gets OK at index 0.
+5. Text is cut at 1,023 characters [likely].
 
-Source: the Creation Kit wiki pages "Message" and "Show - Message", read through the
-Wayback Machine. The wiki gives the token format
-and the limit. The nine-argument limit is the Papyrus signature of `Show`.
+### Line ends
+
+The strings of the game end a line with a carriage return and a line feed, and a movie makes a line
+break of [each of the two](as2-display-runtime.md#text). So some menus first change each carriage
+return to one space, and the line feed stays:
+
+- the text of every message box, also from `Debug.MessageBox`,
+- the text of a help topic, in the help window and in the journal's Help and Creation Club lists,
+- [books and notes](books.md).
+
+Example: the Warrior Stone's text has two line ends between its sentences. The box shows one empty
+line there.
+
+Button labels, titles, notifications, help messages, and loading screens keep their carriage
+returns, so a pair gives two breaks there.
 
 ## Notifications
 
@@ -37,8 +50,7 @@ A notification shows for its `TNAM` seconds.
 ## Help messages
 
 `Message.ShowAsHelpMessage(event, duration, interval, maxTimes)` shows a message until the
-player does the input event, such as `Jump`. Per the Creation Kit wiki, the event "both
-identifies and ends the help message". Rules:
+player does the input event, such as `Jump`. Rules:
 
 - One help message shows at a time. A new one replaces the old one.
 - It shows for `duration` seconds, waits `interval` seconds, and shows again. A duration of 0
@@ -65,30 +77,54 @@ calls `ShowAsHelpMessage` with it), so it stays until the player looks around.
 
 ## Message boxes
 
-A box pauses the world and takes the keyboard, like the other menus. One box shows at a time.
-Later ones wait in order.
+A box pauses the world. The HUD stays as it is behind the box, with the crosshair and the
+activate prompt. One box shows at a time. Later ones wait in order, and the world resumes when
+the last one closes.
 
-- Up and down move the highlight, and the list wraps around. Enter picks the highlighted
-  button. A click on a row picks it.
-- Escape closes a box that has one button, as if OK was picked. A box with several buttons is
-  a question, so Escape does nothing.
-- `Message.Show` on a box suspends the calling script. When the box closes, the call returns
-  the `MESG` index of the picked button. A hidden button keeps its index, so a script sees the
-  same number as in the game.
+- `Message.Show` on a box suspends the calling script. When the box closes, the call returns the
+  `MESG` index of the picked button.
 - `Debug.MessageBox` gets one OK button and returns at once; no script waits.
+- No key cancels a box, also not one with only an OK button. Escape and Tab do nothing.
+- The buttons stand in one row, whatever their number. There is no limit, so a long row makes the
+  box wider. Only the list of reasons to report a mod is a column.
 
-The world resumes when the last waiting box closes.
+What answers a box depends on whether a gamepad is connected when the box opens:
 
-`Interface\messagebox.swf` draws the box. The movie registers four callbacks, which the game calls
-in this order: `setMessageText(text, false)`, `setIsVertical(more than two buttons)`,
-`setIsCancellable(one button, 0)`, and `setButtons(true, label, ...)`. A click calls
-`buttonPress(index)`, where `index` counts the buttons that were sent.
+| | No gamepad | Gamepad |
+| --- | --- | --- |
+| Focus at first | No button | The first button |
+| Arrows, WASD, the stick | Nothing | Move the focus to the nearest button that way, without wrapping |
+| Enter, Space, Activate, the gamepad's Accept | Nothing | Pick the button with the focus, on the press |
+| Mouse | Picks the button under it, on the press | The same |
+| Y, N, A | Pick the first button if it reads "Yes", the second if it reads "No", the third if it reads "Yes to All" | The same |
+
+With the default keys A moves, so it never reaches the box. When the gamepad is lost while a box is
+open, the focus stays and the keyboard works. The PC game shows no message for a lost gamepad.
+
+`Interface\messagebox.swf` draws the box. The game calls `InitExtensions` once, and for each box:
+
+1. `setMessageText(text, isHTML)`; only a crafting box sends true.
+2. `setIsVertical(false)`; true only for the mod report list.
+3. `setIsCancellable(false, -1)`.
+4. `setButtons(gamepad, label, ...)`. The first value says whether a gamepad is connected. A hidden
+   button is sent as one space, which the movie skips.
+
+A picked button calls `buttonPress(index)`, where `index` counts every label that was sent.
+
+The movie sizes the box from its text and labels
+([fitting text and field](../formats/swf-text.md#fitting-text-and-field)):
+
+- The width is the larger of the button row plus 40, and the widest line of the message plus 60.
+- The height is the message, the buttons, and 70.
+- Buttons stand 25 apart.
+- When the box would reach below 85 % of the stage, the movie shrinks the message text to make it
+  shorter.
 
 ## Help topics
 
 The help menu (`Interface\tutorialmenu.swf`) shows one long help text. The topics are the
 `MESG` records whose editor ID starts with `Help` and ends with `Long`, such as
-`HelpAlchemyLong` (Creation Kit wiki "Message", <https://ck.uesp.net/wiki/Message>). The
+`HelpAlchemyLong`. The
 title is the record's `FULL` name and the text its `DESC`.
 
 The game calls `InitExtensions` and `SetPlatform`, sets `/Menu_mc/TitleText`, assigns the text to

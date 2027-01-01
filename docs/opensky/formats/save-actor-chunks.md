@@ -235,7 +235,7 @@ total. Sizes: 11 bytes minimum per entry, 8 per row.
 ## TMPR: tempered copies
 
 Key, cell, uint32 item count, then per item: uint32 FormID, uint32 level count, and one
-int32 quality level per improved copy. Items ascend and levels descend. A level of 0 or
+int32 quality level per improved copy, in the order the copies came. Items ascend. A level of 0 or
 less is dropped. More levels than the owner holds copies is kept; a reader uses only as
 many levels as there are copies ([crafting](../items/crafting.md)). An older build skips the
 chunk and every copy reads plain. Sizes: 12 bytes minimum per entry, 8 per item, 4 per level.
@@ -259,10 +259,14 @@ mark four uint32 values. They are the place of the owner in this chunk, the item
 of the copy in that item's list, and the `OTFT` FormID. An older build does not read this part, and
 a save without it has no marks. A mark that names a missing copy is skipped.
 
+Then comes the script part, only when a copy has a [script key](../items/item-copies.md#scripts): a
+uint32 count, then per mark the same three places and the key. The outfit count is written before it,
+even when it is 0.
+
 The same owner also gets a `TMPR` entry with its levels, so an older build keeps the quality. On
 load `ICPY` is merged after `TMPR` and replaces that owner's state. An entry with no item is kept on
 load: it says that every copy of the owner is plain. Sizes: 12 bytes minimum per entry, 8 per item,
-6 per copy, 16 per outfit mark.
+6 per copy, 16 per outfit or script mark.
 
 ## CRVG: violent crime gold
 

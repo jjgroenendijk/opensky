@@ -9,16 +9,9 @@ tags: [engine, magic, casting, spells, papyrus, conditions]
 
 The caster knows spells, readies one to a hand, and casts it.
 
-The rules come from reading the install and from UESP: Magic Overview
-(<https://en.uesp.net/wiki/Skyrim:Magic_Overview>), Magicka
-(<https://en.uesp.net/wiki/Skyrim:Magicka>), Powers (<https://en.uesp.net/wiki/Skyrim:Powers>),
-Books (<https://en.uesp.net/wiki/Skyrim:Books>), and Mod File Format/BOOK
-(<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/BOOK>).
-
 ## Where spells come from
 
-1. The two start spells. UESP: "You will always know the spells Flames and Healing by the time you
-   start Unbound, regardless of your race." The `SPIT` "PC Start Spell" flag is not how this works:
+1. The two start spells, Flames and Healing. The `SPIT` "PC Start Spell" flag is not how this works:
    in the whole vanilla load order it is set on exactly one record, `PCHealRateCombat`. The
    `SPLO` list of the player's own `NPC_` record names Flames, Healing, and `PCHealRateCombat`. So
    the player knows them from the first moment, with no script.
@@ -82,20 +75,17 @@ bit 24 does not count, and a spell with no effect that counts charges in 0 s. On
 the manual-cost flag uses its `SPIT` charge time. Example: a spell with two effects of casting
 time 0.5 and 1.2 charges for 1.2 s, whatever its `SPIT` says. The release follows the behaviour
 graph, as a
-shout does ([casting cues](#casting-cues)). UESP states both shapes:
-
-> Some spells will trigger immediately upon being cast and can be maintained as long as held.
-> Others require holding to charge the spell and releasing to cast it. Casting a spell of either
-> form depletes the caster's magicka based on the cost of the spell and will continue to do so if
-> the spell is maintained. Attempting to cast a spell with a cost higher than your available magicka
-> will result in the failure of the attempted casting.
+shout does ([casting cues](#casting-cues)).
 
 Fire and forget:
 
-1. Begin resolves the readied spell, checks every refusal, and starts charging. A spell with no
-   charge time is ready at once.
-2. The charge builds up to the charge time. The cost is taken evenly during it, so the player's bar
-   falls smoothly.
+1. Begin resolves the readied spell and checks every refusal. A hand's charge starts when the caster
+   hears the [begin-cast event](casting-graph.md#a-fire-and-forget-cast) of its graph. A spell with
+   no charge time is ready at once then.
+2. The charge builds up to the charge time $`T`$. The cost $`C`$ is taken evenly during it, so the
+   player's bar falls smoothly. An update of $`\Delta t`$ takes $`C \cdot \Delta t / T`$, and the
+   last one takes only what is left. Before each payment the part that is still to pay must be
+   there.
 3. The release of a full charge applies the effects at the spell-fire event. Nothing more is tested
    or taken.
 
@@ -106,34 +96,39 @@ The same rules hold for the player and for NPCs:
 | Begin | The whole cost must be there |
 | Fully charged and held | All is paid. Holding costs nothing more |
 | Button let go too early | The cast breaks off. The paid part comes back at once |
-| Interrupt, stagger, or equipping | The paid part comes back, also after a full charge |
+| The graph event `InterruptCast` on an actor that is not staggered, such as at the start of a swim | The paid part comes back, also after a full charge, until the spell has left |
+| Equipping another spell, the graph event `weaponSheathe` when the magic is put away, a refused release, or the player starting a dialogue | The same |
+| A stagger. The graph sends `InterruptCast`, but `IsStaggered` is 1 then | The paid part is lost |
 | Less magicka than is left to pay | The cast breaks off. The paid part is lost, and no message shows |
+| A script's `InterruptCast`, the start of a wait or a sleep, a death, or a reset of the actor | The paid part is lost |
+| The actor leaves the High level or is made unconscious, or the player is stopped for an arrest or a caught pickpocket | The paid part is lost [likely] |
 | A charge time of 0 | The cost is tested and taken when the spell leaves |
 | God mode, or a free cast | Nothing is paid |
+
+The paid part comes back only for a fire-and-forget spell with a charge time. Concentration spells
+give nothing back. The player's sheathe button does not stop a cast. `weaponSheathe` comes one graph
+update later, and until then the charge goes on and is paid.
 
 Magicka does not regenerate while a hand or the voice charges, holds, or casts. A staff pays the
 same way from its charge. A scroll pays nothing: it is used up at the spell-fire event.
 It gives no skill experience, and it cannot be dual cast. The perk entry points for magnitude,
 duration, and area count for it as for a spell. Its casting noise is that of a spell.
 
-Concentration: begin starts the held cast. The cost is taken continuously (`cost x delta`) from the
-spell-fire event on, so the bar moves smoothly. One effect is kept alive on the target: every 0.25
-seconds the game finds it again and sets its elapsed time back to 0, and no second effect is added.
-An aimed spell uses its projectile's own relaunch interval when it has one. The magnitude counts
-per second, as magnitude × frame time in each frame. So a flame of 8 takes 8 health in one second
-of steady contact, not 32. The effect of a self spell ends with the cast. That of an aimed or touch
-spell goes on for its duration and its taper ([held spells](held-spells.md)). A held heal starts
-healing when it starts costing. UESP: "Concentration spells do not have a set duration. Rather, the
-duration is determined by how long you hold the casting trigger." The `SPIT` cast duration is a
-minimum: a release inside it keeps the cast going until it ends. When magicka runs out, the cast
-ends with the insufficient magicka refusal and takes what was left.
+Concentration: begin starts the held cast. The cost is taken continuously ($`C \cdot \Delta t`$)
+from the spell-fire event on, so the bar moves smoothly. One effect is kept alive on the target:
+every 0.25 seconds the game finds it again and sets its elapsed time back to 0, and no second effect
+is added. An aimed spell uses its projectile's own relaunch interval when it has one. The magnitude
+counts per second, as $`\mathrm{magnitude} \cdot \Delta t`$ in each frame. So a flame of 8 takes 8
+health in one second of steady contact, not 32. The effect of a self spell ends with the cast. That
+of an aimed or touch spell goes on for its duration and its taper ([held spells](held-spells.md)). A
+held heal starts healing when it starts costing. The `SPIT` cast duration is a minimum: a release
+inside it keeps the cast going until it ends. When magicka runs out, the cast ends with the
+insufficient magicka refusal and takes what was left.
 
 ## Dual casting
 
-UESP "Skyrim:Magic Overview" (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>): "once a
-dual-casting perk has been taken, relevant spells can be 'overcharged' by casting with both the
-right and left hands at the same time, resulting in a single, more powerful effect. The formula
-seems to be: 2.2x spell effectiveness for 2.8x spell cost".
+With a dual casting perk, one spell in both hands can be cast as a single stronger effect. With the
+vanilla values it has 2.2 times the effect for 2.8 times the cost.
 
 - The same spell must be readied in both hands, and the second hand must begin within 0.05 s of the
   first ([casting graph](casting-graph.md#a-dual-cast)).
@@ -153,8 +148,7 @@ seems to be: 2.2x spell effectiveness for 2.8x spell cost".
 - Each entry's magnitude is multiplied by `fMagicDualCastingEffectivenessBase` (2.2) when its MGEF
   has Power Affects Magnitude, and its duration when it has Power Affects Duration. A spell with
   the `SPIT` flag No Dual Cast Modifications keeps its entries as authored.
-- The skill use is that of one cast: "Dual-casting a spell gives the same experience per cast as
-  one-handed cast."
+- The skill use is that of one cast.
 - The effectiveness is 0 times the spell's cost plus `fMagicDualCastingEffectivenessBase`, so it is
   always 2.2 with the vanilla values.
 - The MGEF dual-cast scale (`DATA` `0x70`) is the size of the projectile and of the explosion of a
@@ -169,9 +163,8 @@ a projectile half again as large, and its blast reaches 300 units.
 
 ## Staffs
 
-A staff casts its enchantment like a spell. UESP [Staves](https://en.uesp.net/wiki/Skyrim:Staves):
-"using a staff does not use any of the caster's own Magicka; instead, it depletes the staff's
-charge". So a staff cast:
+A staff casts its enchantment like a spell. It uses the staff's charge and not the caster's magicka.
+So a staff cast:
 
 - casts the staff's `ENCH` as a spell, with the enchantment's casting type, delivery, charge time,
   and cost. As for a spell, the charge time is the largest MGEF casting time of its effects, and
@@ -181,8 +174,8 @@ charge". So a staff cast:
 - pays from the staff's charge, not magicka. A staff with too little charge fails with
   `sMagicCastInsufficientItemCharge`, as an enchanted weapon does. An unmetered staff never runs
   dry.
-- costs less with a higher skill in the enchantment's school. UESP says a higher skill lowers the
-  charge cost, to about 1.7 times the uses at 100. That number is the player's, from the
+- costs less with a higher skill in the enchantment's school. At skill 100 the player gets about 1.7
+  times the uses, from the
   [skill multiplier](#skill-and-cost) below; an NPC that holds the staff uses the NPC formula. Each
   effect's base cost is lowered by the caster's skill in that effect's school, and the costs are
   added. A manual-cost enchantment costs its authored cost, which skill does not change. Then the
@@ -203,14 +196,15 @@ hand.
 ## What refuses a cast
 
 A player refusal also shows a HUD notice from a string setting: `sMagicCastInsufficientMagicka`
-or `sMagicCastPowerUsed`. While a shout runs, a new press of a hand with a readied spell is
-refused with `sMagicCastCastWhileShouting`. A shout begun during a cast shows
+or `sMagicCastPowerUsed`, or `sMagicCastInsufficientItemCharge` for a staff. While a shout runs, a
+new press of a hand with a spell or scroll is refused with `sMagicCastCastWhileShouting`; one with a
+staff is not. A shout begun during a cast shows
 `sMagicCastShoutWhileCasting`. A self Invisibility spell begun while the other hand casts is
 refused with `sMagicCastMultiCast`. A refusal without a notice shows
 `sMagicCastOKText`, which is empty in the install, so nothing appears. The notice shows once per
 press, not each frame of a held cast. `sMagicCastRangedUnderwater` is never shown.
 
-UESP: "Magicka will not regenerate while you are casting a spell." So a casting player stops only
+A casting player stops the regeneration of only
 magicka; health and stamina keep going. An NPC follows `bRegenNPCMagickaDuringCast`, which is false
 in `Skyrim.esm`, so it stops too ([regeneration](../progression/actor-value-store.md#regeneration)).
 
@@ -220,8 +214,7 @@ An ability (`SPIT` type ability) is not cast. The actor has it. Vanilla gives mo
 zero duration, meaning "as long as the actor has it".
 
 A greater power works once per game day, and a second cast that day is refused. Lesser powers have
-no limit: "Unlike Greater Powers, each Lesser Power can be used an unlimited number of times per
-day."
+no limit.
 
 ## The voice slot
 
@@ -271,31 +264,45 @@ the press. `BeginCastLeft` and `BeginCastRight` only start the charge. NPCs use 
 There is no time-out and no fallback: when the release event never comes, the spell does not leave,
 and a refused release action interrupts the cast.
 
-The spell's main effect, defined under hand art below, gives the hand its sounds. CK wiki "Magic
-Effect":
+The main effect, defined under hand art below, gives the hand its sounds. A spell, a scroll, and the
+enchantment of a staff all go into the same place, "the spell of this hand", and every cue reads
+that place. So a staff and a scroll sound and look as a spell does. A weapon whose enchantment does
+not work all the time fills the place too.
 
-| `SNDD` kind | Plays |
-| --- | --- |
-| 0 Draw/Sheathe | "when the player draws or sheathes their weapons with this spell in either hand" |
-| 1 Charge | for a fire-and-forget spell, from the press until the charge is full |
-| 2 Ready | for a fire-and-forget spell, while it "reaches its 'Ready' state" until the release |
-| 3 Release | "when the player releases the button and successfully casts the spell" |
-| 4 Cast Loop | for a concentration spell, "loops while the button is pressed" |
-| 5 On Hit | "when this effect is applied to its target", at each struck actor |
+| `SNDD` kind | Starts | Stops |
+| --- | --- | --- |
+| 0 Draw/Sheathe | When the draw ends, or when a spell, scroll, or staff comes into a hand that is out | At the sheathe. Nothing starts it there |
+| 1 Charge | When the charge starts, not at the press. A concentration cast and a cast with a charge time of 0 get it too | When the cast breaks off. Nothing was found that stops it when the charge is full [likely] |
+| 2 Ready | When the charge is full, for a fire-and-forget spell only | At the spell-fire event, or when the cast breaks off |
+| 3 Release | At the spell-fire event, when the cast succeeds. Of a concentration cast, only the player gets it, together with the Cast Loop | It plays to its end, also when the cast breaks off |
+| 4 Cast Loop | At the spell-fire event of a concentration cast | When the cast ends |
+| 5 On Hit | When the effect is applied, at each struck actor | It plays once |
 
-A looping descriptor plays until the step ends; a one-shot plays once. NPC casters get the same
-cues.
+A kind that the main effect does not have gives no sound. Apart from the Release sound of a
+concentration cast, an NPC gets the same sounds as the player.
+
+The sounds of the staff as a weapon are separate. The game plays the record's draw sound on the
+graph event `BeginWeaponDraw` and its sheathe sound on `BeginWeaponSheathe`, so a staff can have
+both kinds. The staff draw clips that were checked do not carry `BeginWeaponDraw`, so whether its
+own draw sound is heard at each draw is [unknown].
 
 ### Hand art and casting light
 
-The hand art does not wait for a cast. It shows the whole time a hand
-holds a spell and the actor's weapons are drawn, also while the actor stands still.
+The hand art does not wait for a cast. It is there the whole time a hand
+holds a spell, a scroll, or a staff and the actor's weapons are drawn, also while the actor stands
+still. The art of a staff rests in another sequence, `mIdleStaff`
+([effect graphs](../animation/effect-graphs.md)). In `fireball01handeffects.nif` that sequence
+turns all particles off, so the fire shows only during the cast. Of the 93 staff records, about 72
+have a main effect with hand art.
 
 - When the draw ends, each hand that holds a spell turns its art on.
 - When the sheathe ends, each hand turns its art off, and a cast in that hand stops.
 - When the spell in a hand changes, the art follows the new spell while the weapons are drawn or
   being sheathed. Otherwise it goes.
-- When a hand becomes empty, its art goes at the next update.
+- When a spell is taken out of a hand that is out, its art is turned off at once. The next update
+  checks again, for art that was still loading.
+- When the player's view changes between first and third person, the art moves to the magic node of
+  the other body. The Draw/Sheathe sound does not start again.
 
 The art and the light come from the spell's main effect. That is the effect with the highest cost,
 as a whole number; on a tie the earlier effect wins. An effect with flag bit 24 is skipped. For a
@@ -306,7 +313,8 @@ The art model loads in the background. When it is ready, it hangs under the hand
 `NPC Head MagicNode [Hmag]` serves the voice. For the player in first person, the node is in the
 first-person arms, with the same names. The casting light is the effect's casting light `LIGH`. It
 is made only once the art has attached, and it hangs under the same node. Turning the art off
-removes both.
+removes both. An actor below the High [process level](../ai/ai-process-levels.md) gets the art without
+the light.
 
 Example: Flames (`FireDamageConcAimed`) names the art `Fireball01HandEffects` and the light
 `MagicLightFireInHand` (`000140EC`): radius 36, colour (0.976, 0.847, 0.600), fade 3.0, and
@@ -357,18 +365,17 @@ A spell's type, casting, and delivery are named with the magic menu's own words:
 
 The school carries the spell's level, such as "Novice Destruction". The level comes from the
 costliest effect's minimum skill: Novice below 25, Apprentice below 50, Adept below 75, Expert below
-100, and Master from 100, as UESP's "Skyrim:Magic" page lists the five levels. The names are the
+100, and Master from 100. The names are the
 `sNoviceDisplayName`, `sApprenticeDisplayName`, `sJourneymanDisplayName` ("Adept"),
 `sExpertDisplayName`, and `sMasterDisplayName` settings.
 
 ## Skill and cost
 
-A caster's skill in the spell's school lowers the cost before any perk acts. UESP's
-"Skyrim:Magic Overview" (Spell Cost) gives the player's multiplier as `1 − (skill / 400)^0.65`,
-about 0.5939 at skill 100. The two numbers are `fMagicCasterPCSkillCostBase` (0.0025, so 1/400)
-and `fMagicPCSkillCostScale` (0.65).
+A caster's skill $`S`$ in the spell's school lowers the cost before any perk acts. The player's
+multiplier is $`1 - (S / 400)^{0.65}`$, about 0.5939 at skill 100. The two numbers are
+`fMagicCasterPCSkillCostBase` (0.0025, so 1/400) and `fMagicPCSkillCostScale` (0.65).
 
-An NPC has its own multiplier: `0.5 × (1 − (0.005 × skill)^0.5)`. The first 0.5 is
+An NPC has its own multiplier: $`0.5 \cdot (1 - (0.005 \cdot S)^{0.5})`$. The first 0.5 is
 `fMagicCasterSkillCostMult` and multiplies the whole bracket. The power 0.5 is
 `fMagicSkillCostScale`. The 0.005 is built into the program.
 
@@ -386,5 +393,5 @@ cost, also for an NPC.
 
 Two more settings change the base cost before the skill term. `fMagicAreaBaseCostMult` (0 in
 `Skyrim.esm`) adds cost per foot of area, with the area clamped between `fMagicAreaScaleMin` (2.5)
-and `fMagicAreaScaleMax` (100): each effect's cost is multiplied by `1 + mult × area`.
+and `fMagicAreaScaleMax` (100): each effect's cost is multiplied by $`1 + m \cdot \mathrm{area}`$.
 `fMagicRangeTargetCostMult` (1) multiplies the cost of an aimed or target spell.

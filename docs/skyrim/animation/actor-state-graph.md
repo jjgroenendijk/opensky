@@ -12,15 +12,12 @@ an attack, a guard, a cast, where the camera looks. The graphs report back what 
 allows: whether the actor may turn, equip, or is in a recoil. The movement variables are on the
 [locomotion graph](locomotion-graph.md) page. Every name and direction comes from the install's
 character graphs, read with the census of [HKX behavior graph objects](../formats/hkx-behavior.md).
-The Creation Kit list of animation variables
-(<https://ck.uesp.net/wiki/List_of_Animation_Variables>) names many of them but gives no types.
 
 ## Hand selectors and the get-up type
 
 The hand selectors list their children in the `iRightHandType` order: 0 unarmed, 1 to 4 one-handed,
 5 two-handed sword, 6 two-handed axe, 7 bow, 8 staff, 12 crossbow. A sheathed weapon picks the
-unarmed child. The `IsBeastRace` keyword is the default object `KWBR`
-(<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DOBJ>). The pose matcher under
+unarmed child. The `IsBeastRace` keyword is the default object `KWBR`. The pose matcher under
 `iGetUpType` has three children: 0 reanimate, 1 get up, 2 swimming.
 
 `iGetUpType` starts at 0, the graph's start value. The game writes the value when a get-up starts.
@@ -47,7 +44,7 @@ The game turns what a hand holds into one number, and all four hand variables us
 | Nothing | 0 |
 | A weapon with `DNAM` animation type 0 to 8 | That type: 1 sword, 2 dagger, 3 war axe, 4 mace, 5 greatsword, 6 battleaxe or warhammer, 7 bow, 8 staff |
 | A crossbow (animation type 9) | 12 |
-| A spell or another magic item | 9 |
+| A spell or a scroll | 9 |
 | Any `ARMO`, such as a shield | 10 |
 | Any `LIGH`, such as a torch | 11 |
 
@@ -64,10 +61,9 @@ Nothing writes them each frame.
 | `iRightHandType`, `iLeftHandType` | The graph is created, the actor's 3D finishes loading, and at every equipment change, before an equip clip is chosen | The hand's number, sheathed or drawn. A sheathed NPC with a bow reads 7 and 7 |
 | `iRightHandEquipped`, `iLeftHandEquipped` | A draw completes: the graph reports the moment the weapon reaches the hand | Each hand's own number |
 | The same two | A sheathe completes, an instant forced sheathe, and when the actor is disabled or killed | 0 |
-| `iMagicEquipped` | With the two above | 1 when a draw completes and either hand holds magic, else 0 |
+| `iMagicEquipped` | With the two above | 1 when a draw completes and either hand is [ready to cast](#the-magic-hand), else 0 |
 
-The draw request itself writes no variable. It plays the idle of the Action Draw default object.
-In the vanilla data that is `DefaultDrawWeapon`, which sends `WeapEquip`.
+The draw request itself writes no variable. It plays the [draw idle](#the-draw-idle).
 
 An equipment change while the weapon is out rewrites both type variables at once. The two `Equipped`
 variables keep their old values until the next completed draw or sheathe. There is one exception,
@@ -75,6 +71,54 @@ only while the actor rides. When the right hand held a physical weapon (1 to 7, 
 reads 0, 8, 9, or 11, the game then sheathes at once: it plays the Action Sheath idle, puts the
 weapons away, and writes 0 to both `Equipped` variables and to `iMagicEquipped`. A left hand that
 changes to or from 10 or 11 plays an equip idle.
+
+### The magic hand
+
+`iMagicEquipped` does not follow the hand's number. A hand counts when it holds something the game
+can cast:
+
+| The hand holds | Counts |
+| --- | --- |
+| A spell or a scroll | Yes |
+| A staff with an enchantment | Yes |
+| Any other weapon whose enchantment is not "constant effect", such as a sword of fire | Yes |
+| A weapon or a staff without an enchantment | No |
+| A torch, a shield, or nothing | No |
+
+The enchantment is the one of the `WEAP` record (`EITM`), else the one of that single item. Its
+charge has no part in this. Example: a sword with fire damage gives 1, and its
+`iRightHandEquipped` is still 1, the number of a sword.
+
+### The draw idle
+
+The player and an NPC draw in the same way: the game plays the idle that the tree of the default
+object Action Draw picks for the actor. No event name is fixed. An NPC does this when it starts a
+fight, follows a package that needs a drawn weapon, or gets a bound weapon. The tree has one branch
+for each behaviour file, and the install's `IDLE` records give these events:
+
+| Actor | Event |
+| --- | --- |
+| Humanoid on foot, and hagraven | `Magic_Equip` when `GetEquippedItemType` of the right hand is 8 or 9 (`DrawMagic`), else `WeapEquip` (`DefaultDrawWeapon`) |
+| Humanoid on a mount | `MountedMagicDraw` sends `Magic_Equip`, `MountedDrawWeapon` sends `WeapEquip`, and `Mounted_NoDraw` sends `WeapSoloEquip` |
+| Dragon priest | `Magic_Equip` |
+| Many animals, such as a wolf, a bear, and a sabre cat | `combatStanceStart` |
+| Dragon | `equip` |
+| Draugr, giant, troll, and others | `weapEquip` |
+
+Only the right hand decides for a humanoid. A sword with a spell in the left hand sends `WeapEquip`.
+The event matters: after `WeapEquip` with a staff and an empty left hand, the graph stands in the
+bare-fist state, and that state has no cast.
+
+The Action Sheath default object does the same for the sheathe, with events such as `Unequip`,
+`weapUnequip`, and `combatStanceStop`.
+
+The game asks once for each draw. An attack, a stagger, or a walk does not make it ask again. It asks
+again after a sheathe, after `weaponSheathe` from the graph, after the 3D was removed, and in a new
+fight. There is no time limit on a draw that has begun. An animal counts as drawn almost at once:
+its graph answers `combatStanceStart` with `weaponDraw` in the same or the next update.
+
+When no idle plays, an NPC keeps the wish to draw and asks again on later updates. The player must
+ask again. Swimming and sitting refuse the draw, except on a mount.
 
 ## Attack timing
 
@@ -211,9 +255,27 @@ still drunk after a load. It is no longer drunk when it unloads or falls below t
 
 ## How `iCombatStance` is encoded
 
-Only the horse graphs read `iCombatStance`. It picks the start state of `StandingIdleBehavior`:
-0 starts `NonCombat`, 1 starts `Combat`. The transitions between them fire on `combatStanceStart`
-and `combatStanceStop`.
+`iCombatStance` is 1 while an animal stands ready to fight. The game never writes it. The graph sets
+it itself, with two rules:
+
+| Starts on | Ends on | While it runs |
+| --- | --- | --- |
+| `combatStanceStart` | `combatStanceStop` | Sets `iCombatStance` to 1, and sends `weaponDraw` once |
+| `combatStanceStop`, and at the start of the graph | `combatStanceStart` | Sets `iCombatStance` to 0, and sends `weaponSheathe` once |
+
+The value picks the start state of the standing, walking, and backward parts. So a wolf goes back to
+its combat stance after an attack or a stagger, with no new event. In a horse graph, 0 starts
+`NonCombat` and 1 starts `Combat`.
+
+- These graphs have both rules: wolf and dog, bear, cow, deer, goat, horker, horse, mammoth, sabre
+  cat, skeever, mudcrab, scrib, and the riekling's boar. It does not matter whether the animal is
+  ridden.
+- The graph file `hmdaedra` of `Dragonborn.esm` uses `weapEquip` and `weapUnequip` in place of the
+  two events.
+- The graphs of the chicken, hare, chaurus, dwarven spider, and slaughterfish only test the value.
+- The graph of a humanoid only declares it.
+- In a new graph the value is 0, and the first update sends `weaponSheathe`. The game then counts the
+  weapon as not drawn, so an animal that is still in a fight gets a new draw request.
 
 ## Outputs the graph publishes
 

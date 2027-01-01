@@ -16,10 +16,8 @@ from lover to archnemesis, a secret flag, and an optional link to an `ASTP` reco
 Hostility and the dialogue conditions `GetRelationshipRank` and `HasAssociationType` read
 these records. See [factions](factions.md) for the related faction records.
 
-References: UESP [RELA](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/RELA) and
-[ASTP](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/ASTP); xEdit `dev-4.1.6`,
-`Core/wbDefinitionsTES5.pas`, `wbRecord(RELA, 'Relationship', ...)` and
-`wbRecord(ASTP, 'Association Type', ...)`.
+Reference: xEdit `dev-4.1.6`, `Core/wbDefinitionsTES5.pas`, `wbRecord(RELA, 'Relationship', ...)`
+and `wbRecord(ASTP, 'Association Type', ...)`.
 
 ## Fields
 
@@ -51,9 +49,9 @@ same in every language.
 | 0 | FormID | Parent: an `NPC_` or null |
 | 4 | FormID | Child: an `NPC_` or null |
 | 8 | uint16 | Rank |
-| 12 | uint8 | Unknown. Always 0 in vanilla |
-| 13 | uint8 | Flags |
-| 14 | FormID | Association type: an `ASTP` or null |
+| 10 | uint8 | Unknown. Always 0 in vanilla |
+| 11 | uint8 | Flags. `0x80` is secret |
+| 12 | FormID | Association type: an `ASTP` or null |
 
 "Parent" and "child" are only the names of the two ends. The association type says what the
 link is: family, courtship, work, or rivalry. A `Spouse` link also has a parent and a child.
@@ -77,20 +75,21 @@ from +4.
 | 7 | Enemy | -3 |
 | 8 | Archnemesis | -4 |
 
-"No record for this pair" is not the same as acquaintance. Acquaintance is a rank an author
-chose on purpose.
+A pair without a record has the rank 0 too, so no condition can tell it from Acquaintance.
+[`GetLowestRelationshipRank`](../scripting/condition-functions-world.md#relationships) can: it
+reads only records.
 
-## Two secret flags
+There is one rank for a pair of bases. It holds in both directions, so it does not matter which side
+is the parent.
 
-The sources disagree on where the secret bit is.
+## The secret flag
 
-- xEdit reads offset 12 as one unnamed byte and offset 13 as flags, with `0x80` named
-  Secret. UESP reads offsets 12 and 13 as one uint16 with bit `0x8000`. In little-endian
-  these are the same bit.
-- xEdit also names bit 6 of the `RELA` record header flags Secret. UESP does not mention it.
+The game reads bytes 8 to 11 as one number, with the secret flag as its highest bit. That is `0x80`
+of the byte at offset 11. xEdit also names bit 6 of the `RELA` record header Secret. Vanilla data
+does not agree: 7 records set the `DATA` bit, 6 set the header bit, and `JulienneTasius` sets only
+the `DATA` bit.
 
-No source says which one the game reads, and vanilla data does not agree: 7 records set the
-`DATA` bit, 6 set the header bit, and `JulienneTasius` sets only the `DATA` bit.
+A new rank from a script keeps the secret bit. Rank 0 clears it.
 
 ## ASTP titles
 
@@ -108,7 +107,7 @@ it reads the same from either end.
 On the five masters plus the Creation Club plugins of a stock install: 673 `RELA` records
 and 20 `ASTP` records, all decode. Every `RELA` names both sides, and no pair appears twice.
 430 `RELA` records link an `ASTP`, and every link resolves. 10 `ASTP` records are family
-links. No record sets a flag bit that neither source names.
+links.
 
 Ranks: ally 257, friend 152, confidant 89, acquaintance 68, lover 50, rival 48, foe 8, enemy
 1, archnemesis 0.

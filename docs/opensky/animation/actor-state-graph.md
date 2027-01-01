@@ -100,9 +100,9 @@ on|off` raises the event on a running actor. `state player` and `state actors` g
 
 ## How `iCombatStance` is encoded
 
-The engine writes `iCombatStance` 1 while the rider's (or the horse's own) weapon is drawn,
-and raises the event on the edge. Every actor graph gets the same write, so an NPC horse follows
-its rider too.
+OpenSky sends the stance events and leaves `iCombatStance` to the graph. The mount of a rider gets
+`combatStanceStart` when the rider's weapon is drawn and `combatStanceStop` when it is put away. An
+NPC animal gets them from its own draw and sheathe.
 
 ## Variables left unwritten
 

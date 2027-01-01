@@ -15,7 +15,7 @@ input and pause rules around the menu.
 ## Talk targeting
 
 An actor under the crosshair becomes a normal crosshair target with the action "Talk". So the HUD
-prompt and the compass marker reach it with no extra work. Pressing the use
+prompt reaches it with no extra work. Pressing the use
 key sends a talk event with the speaker's session-stable `ReferenceKey`. Dialogue selection,
 "said" state, and saves all name a speaker that way.
 

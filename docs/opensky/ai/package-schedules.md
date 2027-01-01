@@ -82,7 +82,7 @@ unloaded leaves the place where it was last.
 | Wait | Stay in place; with a time input, finish after it |
 | HoldPosition | Nothing by itself. In a fight the actor keeps to the area of the place ([hold and watch](../../skyrim/ai/hold-and-watch-procedures.md)) |
 | KeepAnEyeOn | Watch the targets, follow one that goes out of sight. It does not end by itself ([hold and watch](../../skyrim/ai/hold-and-watch-procedures.md)) |
-| FlightGrab | Move to the target |
+| FlightGrab | Catch the target in flight ([dragon grab](../../skyrim/world/dragon-grab.md)); an actor that does not fly only waits |
 | Guard | Hold the place; warn an intruder, then attack ([aggro radius](aggro-radius.md#the-guard-procedure)) |
 | LockDoors, UnlockDoors | Lock or unlock the load doors in the place that the actor owns |
 | Find | List what matches in the loaded cells of the place, in containers, on actors, and in its own inventory; look again after 3 to 5 seconds ([Find](../../skyrim/ai/find-procedure.md)) |

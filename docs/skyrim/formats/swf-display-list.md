@@ -189,6 +189,12 @@ From spec p. 34:
   replace old values; the others stay.
 - `Move` set and a character ID: replace the character at the depth. The spec does not say
   what happens to fields that are absent. Flash and GFx keep the old values.
+- A jump to an earlier frame keeps an object that has the character, name, and first frame of the
+  earlier placement, and runs that placement on it. A colour transform or a blend mode that the
+  placement leaves out goes back to none. Example: frame 2 of the [HUD](../ui/hud.md#the-alert-look)
+  makes a clip red, and a jump back to frame 1 takes the red away.
+- After a script or the game sets the alpha or another display value of a clip, later placements and
+  moves no longer change that clip. Its parent and its children still follow theirs.
 - RemoveObject and RemoveObject2 clear the depth. The character ID in tag 5 is not used.
 
 ## MATRIX and CXFORM

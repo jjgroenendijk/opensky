@@ -111,6 +111,9 @@ because no such stage can exist. `GetQuestCompleted` follows the fixed behavior.
   ([rules](../../skyrim/scripting/condition-functions-states.md#sneaking-sprinting-and-water)).
 - `GetIsRace` compares the race the actor's values were derived from. An actor whose race
   is not known fails as unavailable.
+- An actor outside the loaded cells is looked up when a condition asks for it. Its answer comes from
+  its records, its stored changes, and the fixed values of [an actor that is not
+  loaded](../../skyrim/scripting/condition-functions-unloaded.md).
 - `GetPairedAnimation` is 1 for both actors of a paired animation until it ends
   ([paired animations](../animation/paired-animations.md#ending-a-pair)).
 - An actor-value index that

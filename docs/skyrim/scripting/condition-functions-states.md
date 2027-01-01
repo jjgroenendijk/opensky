@@ -152,7 +152,8 @@ answers -1.
 | 6 | The get-up animation plays, from `GetUpStart` |
 
 - It goes from 6 to 0 when the clip sends `GetUpEnd`, in the same or the next frame. It also becomes
-  0 when the actor is reset or resurrected, and when it unloads or changes its AI level.
+  0 when the actor is reset or resurrected, and when it drops to the Middle-high level. Whether a
+  direct drop to the two lowest levels clears it is `[unknown]`.
 - Paralysis starts only from 0 or 6.
 - Death writes no number. An actor that died standing stays 0, also while its corpse is a ragdoll.
   One that died while down keeps its last value: 1 after a knockdown, 3 from paralysis. A 2 still
@@ -168,7 +169,8 @@ bounces, until `recoilStop`. `IsStaggered` (701) is 1 from the moment the stagge
 `IsBleedingOut` (580) is 1 while an essential actor is down, and while an actor is in
 [bleedout](../physics/ragdoll.md#bleedout), for the player and NPCs alike. It stays 1 when an actor
 in bleedout starts to die, until the kill is finished. The script function of that name does not
-have this last case. An actor that dies directly answers 0, and so does a corpse.
+have this last case. An actor that dies directly answers 0, and so does a corpse. An essential actor
+that is down stands up when it drops below the High level.
 
 ## Sneaking, sprinting, and water
 
@@ -180,7 +182,8 @@ Outside combat, an NPC sneaks when one of these holds:
   does not: its sneak ends at the next update;
 - it is a teammate, the player sneaks, and the follower is free to copy the player.
 
-In combat, the combat behaviour decides. Death clears the state.
+In combat, the combat behaviour decides. Death clears the state, and so does a drop to the Low
+level. A drop to Middle-low does not.
 
 `IsSprinting` (568) is 1 when the actor's animation graph says that it sprints. The state is copied
 from the graph in each update of the actor. Two decisions make an NPC sprint: [following the
@@ -199,8 +202,10 @@ enemy](../combat/approach.md#sprint).
 The water height is that of the water the actor is in, placed water included, else the cell's water
 height, else the worldspace's. So a placed water object can make the actor wet, but the damage flag
 still comes from the water type of the cell. The mark for "in water" is updated only for living
-actors with a loaded body, and others keep the last one. The water type is read at the call. An
-actor with no cell answers 0.
+actors with a loaded body in an attached cell, in an update shorter than 900 seconds. All others keep
+the last one with no time limit: after an unload, a detach, or a death. The save holds the mark, and
+only a reset of the actor clears it. The water type is read at the call. An actor with no cell
+answers 0.
 
 `IsSneaking` and `IsSprinting` are not meant for a reference that is not an actor.
 
@@ -209,6 +214,12 @@ actor with no cell answers 0.
 `IsCurrentSpell` compares its spell with the chosen spell of one casting source: 0 the left hand, 1
 the right hand, 2 the voice, 3 the instant source. An equipped shout or power is kept somewhere
 else, so it answers 0. Any other source, and a run-on that is no actor, answers 0 too.
+
+Nothing in normal play fills source 2 or 3: no shout, power, script, potion, or enchantment does.
+`EquipSpell` takes the sources 0 to 2, and 2 writes only the other place. A console command can fill
+both. So the answer for them is always 0 without the console. The save holds all four. They are
+cleared at a death, when the actor's body unloads, and at a reset; for the player only at a full
+reset.
 
 ## Weight, player actions, and bumps
 

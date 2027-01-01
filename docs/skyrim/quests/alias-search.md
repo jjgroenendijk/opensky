@@ -12,7 +12,7 @@ This page belongs to [quest state](state.md), which says when aliases fill.
 ## Find Matching Reference
 
 An alias with no fill subrecord but with match conditions, or with a near alias (`ALNA`), is a
-Find Matching Reference fill ([Quest Alias Tab](https://ck.uesp.net/wiki/Quest_Alias_Tab)). Each
+Find Matching Reference fill. Each
 candidate runs the alias's match conditions with the candidate as subject, the quest as the
 alias quest, and the aliases filled so far. A dead candidate needs "Allow Dead" (`FNAM` bit 4),
 and a disabled one "Allow Disabled" (bit 7). A destroyed candidate needs "Allow Destroyed". Most
@@ -23,8 +23,8 @@ the quest holds needs "Allow Reuse in Quest". "Closest" (bit 13) takes the candi
 player; otherwise a random match fills the alias. The conditions run first, then these flag
 checks. A deleted reference and the player are never candidates.
 
-A dead actor whose base has "Respawn" set and whose cell is due to reset still passes without
-"Allow Dead".
+A dead actor that is [due to respawn](#an-actor-that-is-due-to-respawn) still passes without
+"Allow Dead", when it is in memory.
 
 The game searches in three steps. Every step that applies runs, and the candidates of all
 steps go into one list:
@@ -39,17 +39,17 @@ steps go into one list:
    without the entries that are taken out. The other lists are not used, so this step finds only
    unique actors.
 
-A pick from step 3 is a stand-in actor with the right base and form ID, at the map marker of the
-location. Then the data of its cell loads, and the real reference takes its place. When it cannot be
-found, the alias becomes empty.
+A pick from step 3 is a new stand-in actor with the right base, form ID, and location. It stands at
+the map marker of the location, or at 0, 0, 0 when the location has none. It has no cell and no
+worldspace. Then the data of its cell loads, and the real reference takes its place. When it cannot
+be found, the alias becomes empty.
 
 Inside a cell, references come in storage order. The list has no duplicate check, so a
 reference that two steps see, such as a persistent reference in the loaded exterior, is in the
 list twice and has twice the chance in a random pick.
 
-Each candidate is tested in this order: the player, a deleted reference, and an empty entry are
-skipped; the conditions run; then the reserved, dead, disabled, and destroyed rules refuse it
-unless the alias allows it.
+The tests of each candidate have [an order](#order-of-the-tests). The player, a deleted reference, and
+an empty entry are skipped first.
 
 "Closest" (bit 13) takes the candidate with the smallest distance to the player among the step 1 and
 step 2 candidates. A step 3 candidate has no place to measure, so it is never the closest. When only
@@ -99,11 +99,57 @@ memory. The game checks it from saved data before the conditions, without loadin
   2. The state that the save has for that reference.
   3. The start-disabled lists (`LCID`, `ACID`).
 
-The order is: dead, disabled, reserved, then the conditions.
+Its conditions then run on a blank stand-in actor. The game uses one for all candidates, and gives
+it the base, the form ID, and the editor location of each. Its current location is the location that
+is searched. It has no cell and no worldspace, and its position is 0, 0, 0.
 
-Its conditions then run on a blank stand-in actor with the candidate's base, form ID, and cell,
-and nothing else. `GetDead` and `GetDisabled` answer false on it, `GetIsID` answers correctly,
-and `GetDistance` is not reliable, because the stand-in has no position.
+| Condition | Answer on the stand-in |
+| --- | --- |
+| `GetIsID` | Correct, by the base |
+| `GetInCurrentLoc` | 1 for the searched location and each of its parents, else 0 |
+| `GetInWorldspace` | 0 |
+| `GetDead`, `GetDisabled` | 0 |
+| `GetDistance` | The distance from the target to 0, 0, 0. There is no test for the same space, so the number has no meaning |
+
+## Order of the tests
+
+| Fill | Order |
+| --- | --- |
+| Find Matching Reference, steps 1 and 2, and near alias | Conditions, reserved, dead, disabled, destroyed |
+| Find Matching Reference, step 3 | Dead by the death count, disabled, reserved, conditions. No destroyed test, and no respawn rule |
+| Location Alias Reference | Conditions once. Then each entry: reserved, dead by the saved state, disabled, destroyed. Then the random pick |
+| Unique Actor in memory | Conditions, deleted, dead, disabled, reserved |
+| Unique Actor not in memory | Conditions, dead by the death count, disabled, reserved |
+| Specific Reference | Conditions. With "Allow Reserved" it then passes. Else reserved, then deleted |
+
+The tests change nothing, so the order does not change the pick. It only decides whether the
+conditions run for a candidate that is refused. The reserved rule never refuses the player.
+
+## An actor that is due to respawn
+
+A dead candidate of a Find Matching Reference in memory passes without "Allow Dead", and a deleted
+Specific Reference passes, when all of these hold:
+
+- The reference was not made during play, and its winning record does not have the "deleted" flag.
+- Its base has the "Respawn" flag.
+- It is not at the High [process level](../ai/ai-process-levels.md). Its cell can be loaded.
+- Its encounter zone does not have "never resets". The zone is its own, else that of the cell, else
+  that of the worldspace.
+- More than `iHoursToRespawnCell` (240) game hours have passed since its stored hour. When its
+  editor location is cleared, the limit is `iHoursToRespawnCellCleared` (720). The stored hour is the
+  last time it left the High level or its cell unloaded. An actor for which neither happened, or that
+  had a full reset, passes this test at once.
+
+Essential, protected, and Start Dead are not tested. So an alias can take a dead actor that the
+[timed respawn](../actors/timed-respawn.md) does not bring back.
+
+A Location Alias Reference has its own form of the rule for an entry with a saved dead mark. It never
+tests the "Respawn" flag. For an actor in memory the zone and time tests are the same. For one that
+is not in memory, the hour comes from the saved dead mark and the limit is always 720 hours. Such an
+actor never passes when its zone had "never resets" at the time the hour was stored.
+
+Example: a bandit dies and the player leaves. 200 hours later the alias refuses it. After 250 hours
+it takes the bandit, unless the camp is cleared; then it takes it after 720 hours.
 
 ## Flags by fill type
 
@@ -118,8 +164,7 @@ and `GetDistance` is not reliable, because the stand-in has no position.
 | External Alias | Do not apply | Does not apply | Does not apply | No | The reference |
 | Create Reference | Do not apply | Does not apply | Does not apply | No | The player |
 
-A deleted reference fails for a Specific Reference. The rest of each fill type is on [alias
-fills](alias-fills.md).
+The rest of each fill type is on [alias fills](alias-fills.md).
 
 ## Near alias
 

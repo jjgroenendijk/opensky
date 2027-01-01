@@ -15,9 +15,7 @@ much. An NPC's Sleep package lies down in a bed
 ## Refusals
 
 The menu does not open in some states. The HUD then shows the refusal text from a game
-setting. The settings are listed on the Creation Kit wiki page "Category:Settings"
-(<https://ck.uesp.net/wiki/Category:Settings>). The rest menu uses `sNoSleep...` and the wait
-menu `sNoWait...`.
+setting. The rest menu uses `sNoSleep...` and the wait menu `sNoWait...`.
 
 | Reason | Setting suffix |
 | --- | --- |
@@ -34,16 +32,16 @@ menu `sNoWait...`.
 
 ## Passing time
 
-When the player accepts the hours, the game does this before any time passes: the save of the Save on
-Rest option, the bed's own spell, then `OnSleepStart`. A rest of 0 hours sends no event.
+When the player accepts the hours, the game does this before any time passes: the save of the Save
+on Rest option, the bed's own spell, then `OnSleepStart`. A rest of 0 hours sends no event.
 
 One hour takes about 1 real second. When the player accepts, a counter of frame time starts at 0. At
-1.0 s the game runs one step of time in that frame, and one more in each of the next 3 frames. The four
-steps make one hour. Then the counter goes back to 0 for the next hour. So 8 hours take 8 s and 24
-frames, about 8.4 s at 60 frames a second.
+1.0 s the game runs one step of time in that frame, and one more in each of the next 3 frames. The
+four steps make one hour. Then the counter goes back to 0 for the next hour. So 8 hours take 8 s and
+24 frames, about 8.4 s at 60 frames a second.
 
-After each hour the game moves the slider down by 1 and writes the date line again. When no hours are
-left, the menu closes; the slider never shows 0. The counter does not wait for the
+After each hour the game moves the slider down by 1 and writes the date line again. When no hours
+are left, the menu closes; the slider never shows 0. The counter does not wait for the
 [fade](../ui/fade-overlay.md) of a sleep: both start together.
 
 | | Sleep | Wait |
@@ -63,21 +61,24 @@ One step is 900 game seconds, 15 minutes. All of it happens in one frame, in thi
    update of 900. Low actors get one of 3600 for each full game hour ([time
    skips](../actors/unloaded-actors.md#time-skips)).
 4. The weather gets an update.
-5. The player gets one update of 45 s: magic effects run down by 45 s, and health, magicka, and stamina
-   regenerate for 45 s.
+5. The player gets one update of 45 s: magic effects run down by 45 s, and health, magicka, and
+   stamina regenerate for 45 s.
 6. Projectiles, explosions, and similar things get one update of 45 s.
 
 The menu pauses the game, so scripts get no real-time updates. Game-time updates wait until no hours
 are left. Then a due one fires once, not once for each interval that passed.
 
 When the rest ends, every actor picks its package again and is placed on the navmesh, clear of the
-player ([arriving](../actors/unloaded-actors.md#arriving-in-the-loaded-area)).
+player ([arriving](../actors/unloaded-actors.md#arriving-in-the-loaded-area)). An actor on a seat or
+in a bed is not placed. It is [seen there first](furniture.md#stuck-on-the-way-on-or-off) and then
+gets up.
 
 ## What stops it early
 
 Only these are known to stop a sleep or a wait:
 
-1. A script's `StartCombat` by an actor against the player, or the console command that does the same.
+1. A script's `StartCombat` by an actor against the player, or the console command that does the
+   same.
 2. An NPC below the High level whose package step uses or activates the player, once the NPC is in
    reach ([the steps](#package-steps-with-the-player-as-target)).
 3. A guard on the alarm package at the Middle-high level, at most 500 units from the player, when
@@ -96,14 +97,15 @@ whether it is attached or not. In different spaces the distance is endless. The 
 until the rest ends, so an actor that walks into the player's cell during the rest keeps the level
 it had.
 
-The steps that are done stay done. "Interrupted" is true after a stop, and false when all hours passed.
-After a stop inside a step the end step runs twice, so `OnSleepStop` comes with true and then again
-with false. A wait that stops this way also sends an `OnSleepStop` with false and restores health.
+The steps that are done stay done. "Interrupted" is true after a stop, and false when all hours
+passed. After a stop inside a step the end step runs twice, so `OnSleepStop` comes with true and
+then again with false. A wait that stops this way also sends an `OnSleepStop` with false and
+restores health.
 
 The other actors, and the player, still get their part of that step.
 
-Stops 1, 2, 3, and 5 set the hours left to 0. The menu sees that at its next check and closes itself.
-A stop between two steps can let one more 15-minute step run, up to 1 s later.
+Stops 1, 2, 3, and 5 set the hours left to 0. The menu sees that at its next check and closes
+itself. A stop between two steps can let one more 15-minute step run, up to 1 s later.
 
 "Hours Slept" and "Hours Waiting" rise by 1 each time the slider goes down by an hour, and by 1 when
 the menu closes itself after the last hour. So 8 full hours count 8. After stops 1, 2, 3, and 5 the
@@ -111,8 +113,8 @@ menu also closes itself, so the hour that only partly passed counts as a full on
 third hour gives 3. After stop 4 the hour that had started does not count. Jail and fast travel
 count nothing.
 
-With a level-up pending, the level-up menu opens first. The end step, with its events and health, comes
-when that menu closes.
+With a level-up pending, the level-up menu opens first. The end step, with its events and health,
+comes when that menu closes.
 
 ### Package steps with the player as target
 
@@ -139,18 +141,15 @@ his package again, and must come near like any other actor.
 
 ## Effects, beds, and bonuses
 
-UESP says "any advanced passage
-of time (sleeping or waiting) will count against any timed magical effects"
-([Time](https://en.uesp.net/wiki/Skyrim:Time)). Effect durations are real seconds, so a step of
+Passed time counts against timed magic effects. Effect durations are real seconds, so a step of
 game time counts as that time over the timescale: one hour at timescale 20 is 180 seconds. So a
 60-second effect is gone after a one-hour wait.
 
 A bed's owner comes from the same ownership rule as theft ([crime](../crime/bounty.md)). A bed
 the player owns, or that the player's faction owns at a rank they hold, is allowed.
 
-The Can't Wait flag is record-header flag `0x80000` on CELL and on WRLD (UESP "Skyrim Mod:Mod File
-Format/CELL" and ".../WRLD"). Sleeping sends the Papyrus sleep events
-([registrations](../scripting/papyrus-registrations.md#sleep)).
+The Can't Wait flag is record-header flag `0x80000` on CELL and on WRLD. Sleeping sends the Papyrus
+sleep events ([registrations](../scripting/papyrus-registrations.md#sleep)).
 
 The rest bonuses come from the vanilla `PlayerSleepQuestScript`, which
 listens for `OnSleepStop`. Read from its compiled `OnSleepStop`: the marriage quest and a spouse
@@ -170,4 +169,4 @@ root `InitExtensions` and `SetPlatform`, then two functions on `/SleepWaitMenu_m
 | `SetCurrentTime` | the date line, such as "Sundas, 1:00 PM, 17th of Last Seed, 4E 201" |
 
 The movie calls `OK(hours)` or `Cancel`. The date line uses the weekday and month names
-from UESP "Lore:Calendar" (<https://en.uesp.net/wiki/Lore:Calendar>).
+of the [game clock](game-clock.md).

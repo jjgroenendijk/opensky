@@ -13,10 +13,6 @@ and how a combat group keeps a target. What an alerted actor then does is on the
 
 Sources:
 
-- UESP, "Skyrim:Sneak", section "Remaining Undetected"
-  (<https://en.uesp.net/wiki/Skyrim:Sneak>): the detection value, the attenuation, and the sound
-  factor with its settings.
-- UESP, "Skyrim:Skills" (<https://en.uesp.net/wiki/Skyrim:Skills>): the starting skill level.
 - CK wiki, "Category:Detection" (<https://ck.uesp.net/wiki/Category:Detection>): the visual factor,
   the modified noticer skill, and detection events.
 - CK wiki, "GetLightLevel" (<https://ck.uesp.net/wiki/GetLightLevel>) and "Perk Entry Point",
@@ -360,7 +356,10 @@ is true:
 - The player sneaks, does not swim, and does not ride. This is when the
   [sneak eye](../ui/hud.md#the-sneak-eye) shows.
 - **Not in combat:** the player moves at 5 units a second or more, the best detection value of the
-  counted actors is below 0 and above -1000, and at least one of them has the player in view.
+  counted actors is below 0 and above -1000, and at least one of them has the player in view. That
+  needs a clear line and a player inside its [range](#the-formula): 2,500 units indoors, 5,250
+  outdoors. More than 60 degrees off the observer's facing it gets smaller, down to 0.75 times indoors
+  and 0.5 times outdoors directly behind it. No other distance counts.
 - **In combat:** the target value of the sneak eye is from 1 to 99. Standing still counts too.
 
 The counted actors are the ones of the sneak eye.
@@ -372,9 +371,6 @@ Becoming hidden in combat gives 2.5 uses more:
 - There is no waiting time and no distance test. It can happen each time the eye closes fully.
 - Starting to sneak while already hidden gives nothing, because the shown number is then set at
   once.
-
-UESP "Skyrim:Leveling" gives the same two numbers. Its range of "within ~45 feet" does not exist:
-the game never reads its setting for a distance.
 
 ## Condition functions
 

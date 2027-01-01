@@ -11,7 +11,8 @@ How a list is evaluated is on [condition evaluation](conditions.md). The `CTDA` 
 [conditions](../formats/conditions.md). The functions that read fights, equipment, motion, crime,
 and locations are on [condition functions on world state](condition-functions-world.md). The
 functions that follow a state of an actor, such as rest or a knockdown, are on [condition functions
-on actor states](condition-functions-states.md).
+on actor states](condition-functions-states.md). What an actor far from the player answers is on
+[condition functions on an actor that is not loaded](condition-functions-unloaded.md).
 
 "Stored" is the index in the plugin. The Creation Kit number is 4096 higher. Sources are the
 Creation Kit wiki function pages under <https://ck.uesp.net/wiki/>, and xEdit's TES5 function
@@ -22,12 +23,12 @@ mirror through the Wayback Machine.
 
 | stored | name | parameters | returns |
 | --- | --- | --- | --- |
-| 1 | `GetDistance` | reference | world units to the parameter |
+| 1 | `GetDistance` | reference | world units to the parameter; a huge number [for another space](condition-functions-unloaded.md#where-the-actor-is) |
 | 14 | `GetActorValue` | actor-value index | current value |
 | 18 | `GetCurrentTime` | none | game hour, 0 to 24; 4:30 am is 4.5 |
 | 27 | `GetLineOfSight` | reference | 1 when the sight line is clear |
-| 32 | `GetInSameCell` | reference | 1 when both stand in the same loaded cell |
-| 35 | `GetDisabled` | none | 1 when the reference is disabled |
+| 32 | `GetInSameCell` | reference | 1 when both are in the same cell, loaded or not |
+| 35 | `GetDisabled` | none | 1 when the reference is disabled. A request that still waits counts at once |
 | 45 | `GetDetected` | actor | 1 when the run-on actor has detected the parameter |
 | 46 | `GetDead` | none | 1 when the actor is dead |
 | 47 | `GetItemCount` | item | how many the run-on holds |
@@ -35,15 +36,15 @@ mirror through the Wayback Machine.
 | 56 | `GetQuestRunning` | `QUST` | 1 when the quest runs |
 | 58 | `GetStage` | `QUST` | highest stage reached, 0 for none |
 | 59 | `GetStageDone` | `QUST`, stage | 1 when that stage was visited |
-| 60 | `GetFactionRankDifference` | `FACT`, actor | own rank minus the parameter actor's rank |
+| 60 | `GetFactionRankDifference` | `FACT`, actor | own rank minus the parameter actor's rank ([ranks](#factions-and-crime)) |
 | 62 | `IsRaining` | none | 1 when rain falls by the weather's flag and its fade values ([weather](#weather)) |
 | 65 | `GetLockLevel` | none | the reference's lock level ([locks](../world/locks.md)) |
 | 67 | `GetInCell` | `CELL` | 1 when the reference stands in that cell |
-| 69 | `GetIsRace` | `RACE` | 1 when the actor's race matches |
+| 69 | `GetIsRace` | `RACE` | 1 when the race of the base record matches. `SetRace` changes that race too |
 | 70 | `GetIsSex` | 0 male, 1 female | 1 when the actor has that sex |
-| 71 | `GetInFaction` | `FACT` | 1 when a member at rank 0 or above; rank -1 is a potential member |
+| 71 | `GetInFaction` | `FACT` | 1 when a member at rank 0 or above ([ranks](#factions-and-crime)) |
 | 72 | `GetIsID` | base object | 1 when the reference's base form matches |
-| 73 | `GetFactionRank` | `FACT` | rank, -1 when not a member |
+| 73 | `GetFactionRank` | `FACT` | rank, -2 when never a member ([ranks](#factions-and-crime)) |
 | 74 | `GetGlobalValue` | `GLOB` | the global's value |
 | 75 | `IsSnowing` | none | 1 when snow falls by the same rule ([weather](#weather)) |
 | 77 | `GetRandomPercent` | none | integer 0 to 99 |
@@ -52,7 +53,7 @@ mirror through the Wayback Machine.
 | 91 | `GetIsAlerted` | none | 1 after a script called `SetAlert` |
 | 102 | `IsTorchOut` | none | 1 when the actor holds a torch out |
 | 103 | `IsShieldOut` | none | 1 when the actor holds a shield out |
-| 130 | `GetPCIsRace` | `RACE` | 1 when the player's race matches |
+| 130 | `GetPCIsRace` | `RACE` | The same for the player, on any run-on |
 | 131 | `GetPCIsSex` | 0 male, 1 female | 1 when the player has that sex |
 | 136 | `GetIsReference` | reference | 1 when the run-on is that reference |
 | 149 | `GetIsCurrentWeather` | `WTHR` | 1 when that weather is current or coming in |
@@ -60,11 +61,11 @@ mirror through the Wayback Machine.
 | 162 | `IsCurrentFurnitureRef` | reference | 1 when the actor's recorded furniture is that reference, at any sit state |
 | 163 | `IsCurrentFurnitureObj` | base form | 1 when the actor's recorded furniture has that base, or a base in that list |
 | 170 | `GetDayOfWeek` | none | 0 Sundas to 6 Loredas |
-| 182 | `GetEquipped` | item | 1 when the actor has it equipped |
+| 182 | `GetEquipped` | item | 1 when the actor wears it; a weapon only in the left hand gives 0 |
 | 185 | `IsSwimming` | none | 1 while the actor swims |
 | 214 | `HasMagicEffect` | `MGEF` | 1 when a spell acting on the actor can apply that effect |
 | 223 | `IsSpellTarget` | `SPEL`, `ALCH`, `INGR`, or `ENCH` | 1 when an effect from it acts on the actor |
-| 237 | `GetIsGhost` | none | 1 after a script called `SetGhost` |
+| 237 | `GetIsGhost` | none | 1 when the base record has the "Is Ghost" flag, or after a script called `SetGhost` |
 | 244 | `GetRestrained` | none | 1 after a script called `SetRestrained` |
 | 248 | `IsScenePlaying` | `SCEN` | 1 while the scene plays |
 | 249 | `IsInDialogueWithPlayer` | none | 1 when the player talks to this actor |
@@ -81,23 +82,23 @@ mirror through the Wayback Machine.
 | 323 | `GetCombatState` | none | 0 not in combat, 1 in combat, 2 searching |
 | 332 | `IsInDangerousWater` | none | 1 while at least 1 % of the actor's height is under water and the water type of its own cell has flag 0x1 ([water](condition-functions-states.md#sneaking-sprinting-and-water)) |
 | 353 | `IsActor` | none | 1 when the run-on is an actor |
-| 354 | `IsEssential` | none | 1 when the base record has the essential flag |
+| 354 | `IsEssential` | none | 1 when the essential [mark](#actors) of the actor is on |
 | 362 | `HasLinkedRef` | `KYWD` or null | 1 when an `XLKR` link has that keyword |
 | 365 | `IsChild` | none | 1 when the actor's race has the child flag |
 | 375 | `GetCrimeGoldViolent` | `FACT` or null | violent part of the bounty |
 | 376 | `GetCrimeGoldNonviolent` | `FACT` or null | non-violent part of the bounty |
 | 391 | `IsPC1stPerson` | none | 1 when the player uses the first-person view, on any run-on; 0 during a kill camera |
-| 402 | `IsBribedbyPlayer` | none | 1 after a script called `SetBribed` |
-| 403 | `GetRelationshipRank` | reference | 4 Lover to -4 Archnemesis |
+| 402 | `IsBribedbyPlayer` | none | 1 while the actor holds the [bribed mark](../dialogue/speech-checks.md#the-mark); 116 `IsIntimidatedbyPlayer` asks about the other kind |
+| 403 | `GetRelationshipRank` | reference | 4 Lover to -4 Archnemesis; 0 without a record and for what is no actor |
 | 407 | `GetVATSValue` | member, value | member 4: units to the target; other members: 1 when equal to the value. The condition is false with no kill camera running |
 | 426 | `GetIsVoiceType` | `VTYP` or `FLST` | 1 when the actor's `VTCK` matches or is in the list |
 | 430 | `GetHealthPercentage` | none | health over its maximum, 0 to 1 |
 | 447 | `GetGraphVariableFloat` | variable name (`CIS1`) | the float variable of the run-on's graph ([graph variables](#graph-variables)) |
 | 448 | `HasPerk` | `PERK` | 1 when the actor has the perk |
-| 449 | `GetFactionRelation` | actor | 0 Neutral, 1 Enemy, 2 Ally, 3 Friend |
+| 449 | `GetFactionRelation` | actor | the whole [reaction](../ai/hostility.md): 0 Neutral, 1 Enemy, 2 Ally, 3 Friend |
 | 453 | `GetPlayerTeammate` | none | 1 after a script called `SetPlayerTeammate` |
 | 459 | `GetCrimeGold` | `FACT` or null | bounty owed to the faction |
-| 476 | `IsProtected` | none | 1 when the base record has the protected flag |
+| 476 | `IsProtected` | none | 1 when the protected [mark](#actors) of the actor is on |
 | 494 | `GetPermanentActorValue` | actor-value index | base plus permanent modifiers, without damage or temporary modifiers |
 | 515 to 518 | `GetVATSRightAreaFree`, `GetVATSLeftAreaFree`, `GetVATSBackAreaFree`, `GetVATSFrontAreaFree` | none | units of free room on that side of the run-on actor ([free room](#free-room-and-kill-cameras)) |
 | 522, 523 | `GetVATSRightTargetVisible`, `GetVATSLeftTargetVisible` | reference | a distance, 0 to 320 units ([free room](#free-room-and-kill-cameras)) |
@@ -137,7 +138,7 @@ mirror through the Wayback Machine.
 | 699 | `HasMagicEffectKeyword` | `KYWD` | 1 when such an effect has that keyword |
 | 700 | `IsCommandedActor` | none | 1 while a caster commands the actor |
 | 703 | `IsExitingInteractionQuick` | none | 1 in the moment a quick exit is picked ([exits](condition-functions-states.md#quick-and-instant-exits)) |
-| 719 | `IsHostileToActor` | actor | 1 when hostile to the parameter actor |
+| 719 | `IsHostileToActor` | actor | 1 when it fights, would fight, or warns the parameter actor ([rule](#factions-and-crime)) |
 
 Keyword, form-list, and location functions, with their use count in the active load order:
 
@@ -151,9 +152,18 @@ Keyword, form-list, and location functions, with their use count in the active l
 | 605 | `LocAliasIsLocation` | 232 | 603 | `IsInSameCurrentLocAsRef` | 0 |
 | 565 | `GetIsEditorLocation` | 165 | 181 | `HasSameEditorLocAsRefAlias` | 150 |
 
-`HasKeyword` and `IsInList` test the base object. On an actor, `HasKeyword` also tests the
-keywords of its race, which is where `ActorTypeNPC` sits for a human. Form lists expand nested
-lists.
+`HasKeyword` on a reference tests three lists: the keywords of its base record, the keywords of
+every quest alias that it fills, and for an actor the keywords of the race that it has now.
+`ActorTypeNPC` of a human sits on the race. A levelled actor uses the record that was picked for it.
+
+`IsInList` tests the record that the reference was placed with, also for a levelled actor. Only the
+entries of the list itself count, with the entries that a script added. A list inside the list is not
+opened. The base record of the player is `Player` (`00000007`) for both functions.
+
+The script function `HasKeyword` gives the same answer on a reference. On a base form it tests the
+form's own list. For a spell, scroll, enchantment, potion, or ingredient it also tests the lists of
+its effects. An `ActorBase` has only the record's own list, without the race. With `None` as the
+keyword the answer is false, and the log gets no line.
 
 ## Script variables
 
@@ -179,10 +189,9 @@ out of a second scene ([dialogue](../dialogue/runtime.md)).
 
 ## Places
 
-`GetInCell`, `GetInWorldspace`, and `GetInSameCell` read the loaded cell that holds the
-reference. The wiki notes that
-`GetInCell` needs an exact cell, not a name prefix as in older games. `GetInWorldspace` is 0
-in an interior.
+`GetInCell` and `GetInSameCell` read the cell the reference is in now, loaded or not. An unloaded
+reference outdoors [has no cell](condition-functions-unloaded.md#where-the-actor-is). `GetInCell`
+needs an exact cell. `GetInWorldspace` needs no cell and is 0 in an interior.
 
 ## Weather
 
@@ -230,8 +239,10 @@ Creation Kit wiki says `GetQuestCompleted` always returned 0 before patch 1.9.32
   gave up searching, 1 when fighting, 2 when searching. A dead actor is never in combat.
 - `IsInCombat` is 1 while fighting and while searching, the two non-zero `GetCombatState`
   values. The wiki only says "currently in combat".
-- `IsEssential`, `IsProtected`, and `IsUnique` read the `ACBS` flags 0x02, 0x800, and 0x20 of
-  the actor's own `NPC_` record (UESP "Skyrim Mod:Mod File Format/NPC_"), not a template's.
+- `IsUnique` reads the `ACBS` flag 0x20 of the actor's own `NPC_` record, not a template's.
+- `IsEssential` and `IsProtected` read two marks on the actor. A mark is on when that record has the
+  flag 0x02 or 0x800, or when an alias that holds the actor has it. The game renews the marks at the
+  High level and when something tries to kill the actor.
 - `IsChild` reads the race's `DATA` flag 0x04 (xEdit `dev-4.1.6`, `wbRACE_DATAFlags01`).
 - `GetDead` reads the death flag, not health. The Creation Kit says: "This is more accurate
   than checking the actor's health because there are circumstances when the actor can die
@@ -304,20 +315,26 @@ The source that casts is another thing:
   no time limit; which ones is not known. The other marks stay until they are cleared by the same
   means. A save keeps all four as faction changes. No function here asks about theft.
   `GetPCInFaction` (132) is the membership test.
-- `GetFactionRelation` returns the Creation Kit order: 0 Neutral, 1 Enemy, 2 Ally, 3 Friend.
-  The `XNAM` reaction word uses Ally 0, Friend 1, Neutral 2, Enemy 3.
-- For a non-member, the console `GetFactionRank` returns -1. The Papyrus
-  `Actor.GetFactionRank` returns -2 for an actor that was never a member. After a removal it returns
-  -1 for an actor that is not Unique ([faction ranks](papyrus-faction-natives.md#faction-ranks)).
-- `GetFactionRankDifference` counts a non-member as -1. The wiki gives neither this value
-  nor the order; the order follows its sentence ("the current actor and target actor").
-- Acquaintance (rank 0) is a real rank ([relationships](../formats/relationships.md)).
-- `IsHostileToActor` has no Creation Kit page. xEdit gives the name and parameter.
-  `Actor.pex` declares `bool IsHostileToActor(Actor akActor) native`.
+- `GetFactionRelation` (449) answers the whole reaction of the run-on to the parameter actor, not
+  only what the factions say: the relationship rank, the factions, and the marks against the player.
+  Its numbers are not those of the `XNAM` reaction word, which are Ally 0, Friend 1, Neutral 2,
+  Enemy 3.
+- `GetFactionRank` (73) gives -2 to an actor that was never a member, and to the player when the
+  faction expelled the player. A potential member gives -1, and so does an actor that is not Unique
+  after it left. A run-on that is no actor, or a faction that is missing, gives -1 too.
+- `GetFactionRankDifference` (60) is the rank of the run-on minus the rank of the actor in parameter
+  2. A non-member counts as -2. When either rank is exactly -1, the answer is 0. It reads the ranks
+  on the base records, so a rank that a script gave to an actor that is not Unique does not count.
+- `GetInFaction` (71) still counts a player that the faction expelled. A disguised player is judged
+  by the factions of the actor whose place the player took. `GetPCInFaction` (132) follows both rules.
+- `GetRelationshipRank` (403) is 0 for a pair without a record. A rank from a script wins over the
+  record, and the order of the two actors does not matter.
+- `IsHostileToActor` (719) is 1 in three cases: the parameter actor is a combat target of the run-on,
+  the [hostility rule](../ai/hostility.md) says so, or the run-on's [aggro radius](../ai/aggro-radius.md)
+  is on with a Warn/Attack or Attack distance and its reaction is Neutral or Enemy. The third case
+  tests no distance, so a skeever is hostile to a player in another town.
 - `GetCrimeGold` is always the player's bounty, whatever actor it runs on. A null faction asks about
-  the run-on actor's crime faction. The Creation Kit wiki: "Returns the player's current crime gold.
-  Uses the crime gold from the calling actor's crime faction unless the factionID is specified"
-  (<https://ck.uesp.net/wiki/GetCrimeGold>). The violent and non-violent parts add up to it
+  the run-on actor's crime faction. The violent and non-violent parts add up to it
   ([crime](../crime/bounty.md)).
 
 `GetIsInFactionList` is not in xEdit's table, and the game has no function of that name.
@@ -345,7 +362,9 @@ itself. Any reference with a graph works, not only actors.
 - A dead actor gives its graph's last value while it is loaded.
 - A rider gives the rider's graph, not the mount's.
 - The player gives the graph of the view in use, first or third person.
-- With no graph, an unknown name, or an actor that is not loaded, the answer is 0, with no error.
+- With no graph, an unknown name, or an actor that is [not
+  loaded](condition-functions-unloaded.md), the answer is 0, with no error. With no object at all
+  the condition is false.
 
 ## Free room and kill cameras
 

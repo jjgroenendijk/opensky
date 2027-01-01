@@ -198,8 +198,17 @@ flowchart LR
 
 `Keyword.SendStoryEventAndWait()` returns when the walk of its event is done. It gives `true` when
 at least one quest was picked, its aliases filled, and its start began. This is before the quest's
-`OnInit` and before `IsRunning()` is true. Before the start-game pass of a new game is done it gives
-`false` at once.
+`OnInit` and before `IsRunning()` is true.
+
+### Events before the start-game pass
+
+Before the [start-game pass](#start-game-pass) of a new game is done, both natives drop the event, and
+`SendStoryEventAndWait` gives `false` at once. Both write the same error with its stack lines. The
+text has no "AndWait" for the second one:
+
+```text
+error: Cannot SendStoryEvent before start up quests have been initialized.
+```
 
 ### Items the player gets and drops
 
@@ -225,12 +234,19 @@ ingredients or arrows, crafting, and `RemoveItem` from a script send nothing.
 
 **The owner.** The event needs an actor, but an owner is an actor base or a faction. The game
 searches the list of actors with full AI processing and takes the first match in the order of that
-list. It is not the closest one. Whether the player can be in that list is not known. For a
-container there is no test whether the player may take the item, so the search runs for any owner.
+list. It is not the closest one. For a container there is no test whether the player may take the
+item, so the search runs for any owner.
+
+An actor joins the end of the list when it rises to the High
+[process level](../ai/ai-process-levels.md). When one leaves, the last actor of the list takes its
+place, and the others do not move. So the list is in order of arrival only until the first one leaves.
+The player is not in the list.
+
+Example: A, B, C, and D rise in this order, and A leaves. The list is then D, B, C.
 
 - For an actor base, it is the first actor with that base. For a leveled actor, the base before the
-  roll counts too. A dead, disabled, or unconscious actor can match. An actor that is still being
-  set up is likely refused. Without a match the owner is `None`.
+  roll counts too. A dead, disabled, or unconscious actor can match. Only an actor that is still
+  being set up is refused. Without a match the owner is `None`.
 - For a faction, it is the first actor that is in the faction by its base record, with rank 0 or
   more, and that is not dead or unconscious. A disabled one can match, and faction changes by a
   script do not count. Without a match the game walks all `NPC_` records in data order. It takes the
@@ -280,8 +296,7 @@ as theft. `V1` is never 5, because an [escape](../crime/jail.md#escape) makes no
 ## Papyrus events for a started quest
 
 When an event node starts a quest, the quest's scripts attach first. Then each script hears
-the matching `OnStory` event, with the event data as its arguments. The order follows the
-Creation Kit wiki page for each event.
+the matching `OnStory` event, with the event data as its arguments.
 
 | Code | Papyrus event | Arguments |
 | --- | --- | --- |
@@ -294,8 +309,7 @@ Creation Kit wiki page for each event.
 | `SCPT` | `OnStoryScript` | `K1`, `L1`, `R1`, `R2`, `V1`, `V2` |
 
 The skill name drops spaces and hyphens, as in `OneHanded`. Archery is sent as `Marksman`
-and Speech as `Speechcraft`, the names `Actor.GetActorValue` uses. The wiki does not
-confirm this spelling.
+and Speech as `Speechcraft`, the names `Actor.GetActorValue` uses [likely].
 
 Every one of the 30 event codes has such an event. The names after `OnStory` are:
 

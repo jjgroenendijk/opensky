@@ -55,6 +55,8 @@ stateDiagram-v2
     Armed --> Idle: release / send Release, reset the timer
 ```
 
+In this list, a hand with a spell is a hand with a spell, a scroll, or an enchanted staff.
+
 - Right button: with a spell in the right hand and no block, it casts, charges while held, and
   releases. Else it sends Right Attack. While blocking, the same press is a bash, and a held bash
   is a power bash.
@@ -67,9 +69,12 @@ stateDiagram-v2
 With the weapon sheathed, a press of either button only draws, as Ready Weapon does: the same draw,
 with the same clip and sounds. It sends no attack and arms no power timer. A press while the draw
 runs is dropped too. For a melee weapon or a bow, the player presses again once the weapon is out.
-For a hand with a spell, keeping the button down is enough: when it has been down for 1.5 seconds
-and no cast has begun for that press, the cast starts by itself. The 1.5 is built into the game. A
-press that already started a cast does not start another; the button must be released first. Ready
+For a hand with a spell, a scroll, or an enchanted staff, keeping the button down is enough: when it
+has been down for 1.5 seconds and no cast has begun for that press, the cast starts by itself. The
+time counts from the press, not from the end of the draw. The 1.5 is built into the game. A press
+with a free hand tries the cast at once. That uses up the press, also when the try is refused: the
+button must be released first. A press while the hand still runs an earlier cast may start nothing.
+If the button is still down when the hand is free and 1.5 seconds have passed, the cast starts. Ready
 Weapon toggles between drawn and sheathed, but an attack button only ever draws. A draw that does
 not finish within 3 seconds is given up. A dead, dying, or bleeding-out player, a menu that pauses
 the game, and a script lock on the player's controls all stop the press before this check.

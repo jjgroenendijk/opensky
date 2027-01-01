@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Quest alias search
-description: How OpenSky searches for a Find Matching Reference alias, and where its search stops short of the game's.
+description: How OpenSky searches for a Find Matching Reference alias - where each step reads its references, what answers for a reference outside the loaded area, and the limits of the search.
 tags: [engine, quests, aliases, conditions]
 ---
 
@@ -9,27 +9,32 @@ tags: [engine, quests, aliases, conditions]
 
 The game's search is on [the Skyrim page](../../skyrim/quests/alias-search.md).
 
-[Quest state](state.md) says which fill types OpenSky does.
+[Quest state](state.md) says when the aliases fill.
 
-For step 2 OpenSky reads every persistent `REFR` and `ACHR` of the load
-order once, at load, because an alias can only hold a persistent reference. The searched part of
-that list is built once per session. The matches of both steps go into one list, as in the
-game. A persistent reference in the loaded area keeps the answer its live state gave in step 1,
-and is listed again in step 2 only when it matched. The references of step 3 are persistent too,
-so step 2 already holds them. A candidate outside the loaded area answers from the saved state:
-it is disabled as the location lists say, or by its saved enable state,
-and dead when the save marks it dead. One with a location ref type also counts as dead once an
-actor of its base has died. A miss fails a required alias once every step that applies has run.
+## The three steps
 
-A "find matching reference from event" fill also runs the match conditions on the event's
-reference, and a reference that fails them does not fill the alias.
+| Step | What OpenSky reads |
+| --- | --- |
+| The loaded area | The references of the loaded cells, with their live state |
+| Every cell in memory | Every persistent `REFR` and `ACHR` of the load order, read once at load. The part that lies in searched cells is built once per session |
+| The location lists | The unique actors that the lists name and that are not persistent, as stand-in records |
 
-Refusing a start because of a gap in OpenSky would present an engine gap as game behaviour.
-Only a fill that searched the place the game searches and found nothing fails a required
-alias.
+A persistent reference in the loaded area keeps the answer its live state gave in step 1, and is
+listed again in step 2 only when it matched.
 
-The reuse rule refuses the fill, not the start. The page says the rule "is not required for all fill
-types" and names one exception, so which types it covers is not documented. Failing the start would
-refuse thirteen quests `Skyrim.esm` ships that way.
+A reference counts as "in memory" when it is loaded or persistent. The stand-in of a step 3
+candidate answers the conditions as the blank actor of the game does.
 
-No quest is blocked from starting.
+## Rules that ask the rest of the session
+
+- The dead and disabled answers outside the loaded area come from the saved state.
+- "Due to respawn" shares the stored hour and the zone test with the
+  [timed respawn](../../skyrim/actors/timed-respawn.md). OpenSky treats each loaded actor as one at
+  the High level, so a loaded actor is never due.
+- The changes that plugins after the master files make to the ref type lists are read once per
+  session. A change counts while its reference is in memory.
+
+## Failing a start
+
+A miss fails a required alias once every step that applies has run. A fill type that OpenSky does
+not know never fails a start, because that would show a gap in OpenSky as a rule of the game.

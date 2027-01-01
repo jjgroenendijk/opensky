@@ -16,8 +16,8 @@ values to the backing variables named in the [PEX](pex.md) file.
 
 Strings follow the [string decoding](../decisions/string-decoding.md) policy and cannot fail.
 
-OpenSky runs the base scripts of an inventory item on one instance per base form, shared by
-every copy of that item, for `OnEquipped`, `OnUnequipped`, `OnContainerChanged`, and `OnRead`.
+The scripts of an inventory item run on one instance per numbered copy, which moves with the copy
+([item copies](../items/item-copies.md#scripts)).
 
 Every array count is checked against the smallest possible element size before memory is
 allocated. A huge count in a short field is an error, not a huge allocation.

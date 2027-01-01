@@ -124,16 +124,28 @@ enchantment coming off takes the same path.
 
 ## Conditions
 
-An effect entry's `CTDA` list is evaluated against the target when the effect is applied, with both
-run-ons naming the receiving actor ([condition evaluation](../scripting/conditions.md)). An empty
-list is true.
+Two lists decide about an effect: the one of the `MGEF` and the one of its entry in the spell or
+item. Both are asked about the receiver, an actor or an object
+([condition evaluation](../scripting/conditions.md)). An empty list is true.
 
-The `MGEF` has its own `CTDA` list, and it is checked first. The [Creation
-Kit](https://ck.uesp.net/wiki/Magic_Effect) separates the two lists:
+- The subject is the receiver. The target is the caster.
+- For a potion, a meal, an ability, a disease, or a worn enchantment, the target is the actor itself.
+  For a weapon enchantment or a poison it is the attacker. For a cloak it is the wearer, and for a
+  hazard the actor that made it.
+- There is no target without an actor as the caster: a trap, a spell that a script casts from an
+  object, a hazard placed in the editor, or an explosion without an owner.
+- Later checks use the same two. A dead caster still counts. One that is gone from memory is nobody.
+- Reanimate asks its entry list with the caster as both. Its `MGEF` list has the corpse as subject.
+- Grab Actor asks only the `MGEF` list, once, with the grabbed actor as subject.
+- The lists know no quest, story event, or package.
 
-> Effect-side conditions are checked when the magic effect is applied, and determine whether the
-> actor will ever receive the magic effect. In most cases, an effect's spell-side conditions are
-> checked every second while an actor has the effect.
+The `MGEF` list is checked first, when the effect would land. It decides whether the receiver gets
+the effect at all. A running effect that is renewed is asked again. The entry list decides when the
+effect acts.
+
+Before a cast, only the `MGEF` list is read, and only in two places: an NPC that picks a spell asks
+it for the effect it picks the spell for, with itself as the target, and a kill camera asks it about
+the foe and the player. Menus never check conditions, so the magic menu describes every effect.
 
 So a failing `MGEF` list means the effect is never stored. A stored effect has its entry list
 checked again each time its elapsed time passes a full second. When the check fails, the effect is

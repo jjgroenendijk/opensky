@@ -95,16 +95,18 @@ skeleton and clip source. It has its own variables, events, and node state, like
 
 The two instances are joined only by names:
 
-- Variables pass from parent to child before every child update, for every name both declare. A
-  name only the child declares keeps its own value: that is the sub-behavior's private state.
-- Each variable the child writes in its update, or as its reference stops, passes back up to the
-  parent when the parent declares it. So `IsEquipping`, written in `weapequip.hkx`, reaches the
-  engine.
-- A read by name the parent does not declare is answered by the first running child that does,
-  such as `bIsSynced` or `IsAttackReady`. An event the parent does not declare is queued when a
-  referenced file declares it, and passes down by name. The file counts whether its graph has run
-  yet or not: `crossbowAttackStart` is declared only in `1hm_behavior.hkx`, and it is a known
-  event before the player first draws a weapon.
+- Before every child update, the child takes each variable that it declares from the nearest graph
+  above it that declares the name. The file between need not declare it: `bWantCastRight` passes
+  from `0_master.hkx` through `1hm_behavior.hkx` to `magicbehavior.hkx`.
+- Each variable the child writes in its update, or as its reference stops, goes to the nearest
+  graph above it that declares the name. So `IsEquipping`, written in `weapequip.hkx`, reaches the
+  engine. The root keeps the value of a name that only referenced files declare, once something
+  sets it. Until then each such file has its own first value.
+- A read by name that the root has no value for is answered by the first running child that
+  declares it, such as `bIsSynced` or `IsAttackReady`.
+- An event that a graph on the way does not declare still passes, by name. A referenced file counts
+  whether its graph has run yet or not: `crossbowAttackStart` is declared only in
+  `1hm_behavior.hkx`, and it is a known event before the player first draws a weapon.
 - The child's synchronized mark and paired clips are the parent's too, so `state paired` and the
   partner's move see a kill move that plays in `1hm_behavior.hkx`.
 - Events pass both ways, once in each direction. The parent's active set is raised on the child

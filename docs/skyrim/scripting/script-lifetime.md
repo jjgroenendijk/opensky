@@ -29,8 +29,10 @@ each start of a quest for the [quest and alias scripts](papyrus-quests.md#instan
    get their instances, and `OnInit` is queued. No script code runs in the main menu.
 2. **The player chooses New Game.** The character-start quest `MQ101` fills its aliases at once.
 3. **The first script update after that.** The waiting `OnInit` calls run in queue order. The player
-   has no cell yet. A long queue can take more than one frame. The order between persistent
-   references and quests is not known.
+   has no cell yet. A long queue can take more than one frame. A script cannot trust any order
+   between objects. At the first start of the program the quests come first, in data order, then
+   worldspaces, cells, and persistent references, and the alias scripts last [likely]. After a
+   return to the main menu the order is mixed.
 4. **`MQ101` starts up.** Its `OnInit` and start-up fragments run. The `MoveTo` in the fragment asks
    for the first placement of the player.
 5. **The start of a later frame, in one step under the loading screen.** The [start-game
@@ -57,6 +59,18 @@ registrations, and its timers go on. When the cell loads again, the game finds t
 | The cell attaches, second pass | `OnLoad` | Per reference, when its 3D is set. A disabled one gets none |
 | All queued models of the cell are done | `OnCellLoad` | Once for each attach |
 | The cell detaches | `OnCellDetach`, then `OnUnload` | Per reference. A disabled one gets `OnCellDetach`, but no `OnUnload`, because it has no 3D to remove |
+| `Delete()` on a loaded reference | `OnUnload` | The 3D goes at once. No `OnCellDetach`. A disabled one gets nothing |
+
+`OnCellLoad` skips a deleted reference.
+
+**Who hears them.** Each of these events goes to the scripts of the reference, then to the scripts of
+each alias that holds it at that moment, then, for an actor, to the scripts of each running magic
+effect. `OnAttachedToCell`, `OnDetachedFromCell`, `OnContainerChanged`, and the item events go the
+same way.
+
+- `OnLoad` and `OnUnload` are sent only when the reference or its base has a script, or an alias holds
+  the reference. So an effect script alone on an actor hears neither.
+- An alias that fills when its reference is already loaded gets no late event. It hears the next one.
 
 Models load in the background. So the order `OnCellAttach`, `OnLoad`, `OnCellLoad` is normal, but it
 is not guaranteed for each reference.
@@ -117,7 +131,7 @@ the instance belongs to that number.
 
 | Action | What happens, in order |
 | --- | --- |
-| Pick up | The item gets a number, and the instance moves to the inventory item. Then `OnContainerChanged(new holder, None)` |
+| Pick up | The item gets a number, and the instance moves to the inventory item. Then `OnContainerChanged(new holder, None)`. The 3D goes after that, so the item's script gets no `OnUnload`, but an alias on the reference does |
 | Move to another holder | The item gets a new number, and the instance moves. `OnContainerChanged(new, old)` on the item, `OnItemRemoved` on the old holder, `OnItemAdded` on the new one |
 | Sell | `OnSell(seller)` on the item, then the events of a move |
 | Drop | The instance moves to the reference. Then `OnContainerChanged(None, old holder)` |
@@ -133,9 +147,26 @@ timer does, and so does a script variable that holds the reference.
   number and its state. When the row has only plain units, the improved unit has no number until the
   [step below](#when-the-instance-is-made) runs again.
 - A recipe, `RemoveItem`, and `DropObject` by base form take plain units first, then the separate
-  copies, the newest first. The [barter menu](../items/inventory-state.md#what-removeitem-accepts)
-  has its own rule.
+  copies, the newest first. The barter menu, the container menu, and a drop from the inventory menu
+  have [a rule of their own](../items/inventory-state.md#the-copy-a-menu-takes).
 - A save keeps the number on the item and the state of the instance.
+
+### A move of several units
+
+The events come in separate sets:
+
+1. The plain units go first, in one step: one `OnItemRemoved` and one `OnItemAdded` with the whole
+   count, and no `OnContainerChanged`. Only a drop sends one, to the new reference and its aliases
+   [likely].
+2. Then each separate copy has its own set, in the order the copies go: `OnContainerChanged`,
+   `OnItemRemoved`, and `OnItemAdded`, with the count of that copy. A copy that a menu or a script
+   names goes before the plain units.
+
+The item reference in these events is the persistent placed reference that the copy came from, and
+`None` for every other copy and for plain units. At a drop it is the new reference in the world.
+
+Example: a holder gives away 5 rings of one kind, 3 plain and 2 numbered. The old holder gets
+`OnItemRemoved` three times, with the counts 3, 1, and 1.
 
 ### When the instance is made
 
@@ -221,16 +252,20 @@ for the scripts of quests, references, aliases, and effects.
 | Change between the save and the load | Result |
 | --- | --- |
 | A variable or property is new | It keeps the value of the fresh instance: the plugin's property value, or the script's start value |
-| A variable is gone | Skipped, with a log line |
+| A variable is gone | Skipped, with a [log line](papyrus-log.md#script-data-from-a-save) |
 | A variable has another type | Skipped, with a log line. It keeps its fresh value |
-| The script file is gone | The log says "Unable to get type … referenced by the save game. Objects of this type will not be loaded." No instance is made, and variables of that type are cleared |
+| The script file is gone | No instance is made, and variables of that type are cleared, with log lines |
 | The file is there, but the record no longer has the script | The instance is made from the save and attached |
-| A value names an object that the save does not hold | `None`, with a log line |
+| The form or reference of an instance is gone | The instance is made, with no log line. Nothing reaches it through its object |
+| A value names an instance that the save does not hold | `None`, with a log line |
+| A value of a waiting call cannot be restored | The whole [chain of calls](papyrus-log.md#a-chain-that-does-not-come-back) is thrown away |
 
 - An object that is not in memory at the load has no fresh instance from its record. A new property
   then has the script's start value. [likely]
-- An instance whose object is missing is not restored. The log says "Unable to re-create a … object
-  attached to …".
+- Registrations and waiting calls of an effect script are saved under the actor and the number of the
+  effect, and they come back with it. They are lost when the effect cannot load: its spell or the
+  effect in it is gone, its archetype changed, or the actor is gone.
+- An effect that its conditions kept inactive at the save has no instance, so nothing is kept.
 - **A variable that names an active effect** is saved as the actor and the number of the effect on
   that actor. The saved effects keep their numbers, so the variable names the same effect again.
   When the effect did not come back, calls on the variable fail. [likely]

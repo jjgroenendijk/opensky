@@ -9,7 +9,7 @@ tags: [engine, quests, aliases, conditions]
 
 This page belongs to [quest state](state.md), which says when aliases fill and in which order. The
 search of a Find Matching Reference alias has its own page, [quest alias search](alias-search.md).
-Source of the quotes: the [Quest Alias Tab](https://ck.uesp.net/wiki/Quest_Alias_Tab) page.
+It also holds the [order of the tests](alias-search.md#order-of-the-tests) of every type.
 
 A required alias that its fill type cannot fill stops the start.
 
@@ -25,9 +25,12 @@ flag.
 
 ### Specific Reference
 
-`ALFR` names the reference. The alias conditions run on it. It fails when another quest's alias
-reserves it, unless the alias has "Allow Reserved". A deleted reference fails, except a respawning
-actor that is due to come back.
+`ALFR` names the reference. The alias conditions run on it first.
+
+- With "Allow Reserved", a reference that passes them is taken, also when it is deleted.
+- Without it, the reference fails when another quest's alias reserves it. A deleted reference fails
+  too, except an actor that is [due to
+  respawn](alias-search.md#an-actor-that-is-due-to-respawn).
 
 ### From Event
 
@@ -63,9 +66,18 @@ earlier in the list, as `Helgen` does in `MQ101`.
   install, each of the 10,806 entries is in exactly one location. Example: the references in the
   Bannered Mare are in the inn's location, not in `WhiterunLocation`.
 - At load, the game puts the lists of all plugins for one location together, and `RCSR` takes
-  entries out. An entry also goes when its loaded reference has another location ref type or is
-  deleted, or when its ref type is gone.
-- The dead, disabled, reserved, and destroyed rules refuse a candidate unless the alias allows it.
+  entries out.
+- The game compares an entry with its reference only when it sets the reference up in memory, and
+  not at the fill. It does so only when the last plugin that holds the reference is not a master
+  file, and only in the location that the reference's `XLRL` field names. Without `XLRL` nothing
+  changes.
+  - For a reference of a master file, the entry gets the present type and place. A reference that is
+    deleted or has no location ref type loses its entry. A missing entry is added.
+  - For a reference that no master file holds, an entry is added without a search for an old one.
+  - An old entry in another location stays. So the reference can be a candidate in both.
+- No script can change the type. A save does not hold the lists; each data load builds them again.
+- The dead, disabled, reserved, and destroyed rules refuse a candidate unless the alias allows it. A
+  dead one can be [due to respawn](alias-search.md#an-actor-that-is-due-to-respawn).
   The fill itself makes no test for a deleted reference.
 - The pick is random, each candidate with the same chance.
 - Until the real reference loads, a stand-in at the location's map marker takes its place.
@@ -88,8 +100,7 @@ alias holds at that moment. The conditions run on the reference, and none of the
 - While the other quest prepares, its Create Reference alias holds only a stand-in. The fill takes
   it as a success. Most likely the alias is empty later, because no real reference belongs to the
   stand-in. This is concluded from the program and not seen in the game.
-- The Creation Kit page says that the fill also fails when the reference "is inside a container".
-  The game has no such test.
+- A reference inside a container passes too. The game has no test for it.
 
 `MQ101DragonAttack` takes `Alduin`, `Ralof`, `Hadvar`, and the prisoners from `MQ101` this way.
 
@@ -137,8 +148,8 @@ With a zone that already has a stored level, it is that level. Otherwise:
 
 - Below the zone's minimum level, it is the minimum, unless the zone has "match PC below minimum
   level".
-- Else it is minimum + (player level − minimum) × `fLevelScalingMult`, which is 1. A zone maximum
-  above 0 limits the result.
+- Else it is $`L = L_\min + (L_\mathrm{player} - L_\min) \cdot m`$, where $`m`$ is
+  `fLevelScalingMult`, 1. A zone maximum above 0 limits the result.
 - The result is at least 1. The settings `iCalcLevelAdjustUp` and `iCalcLevelAdjustDown` are both 0.
 
 Example: the player is level 20 and there is no zone. Easy rolls at 6, medium at 13, hard at 20, and
@@ -163,12 +174,22 @@ the whole game hour as its stamp.
 
 The candidates are all `LCTN` records, in data order. For each one the reserved test comes first,
 then the cleared test, then the conditions. Their subject is a stand-in object. It has the candidate
-as its location, and it stands at that location's world map marker.
+as its location, and it stands at that location's world map marker. For a location without a marker
+it stays at the marker of the last earlier candidate that has one and that passed the reserved and
+cleared tests. Before any such candidate it stands at 0, 0, 0. 347 of the 766 locations have no marker.
+`GetInWorldspace`, `GetDisabled`, and `GetDead` answer 0 on it, because it is a plain object with no
+cell.
 
 The game splits the matches into a list that is not cleared and a cleared list. It picks at random
 from the first list, each with the same chance. It uses the cleared list only when the first one is
 empty from the beginning. When the reuse rule empties the first list, the alias stays empty, and the
 cleared list is not tried.
+
+### Location from an event
+
+The conditions run on the same kind of stand-in, with the event's location as its location. It is
+made new for each fill, so for a location without a marker it stands at 0, 0, 0. The conditions come
+first, then the reserved and the cleared test.
 
 ### Location of a reference alias
 
@@ -177,9 +198,11 @@ cleared list is not tried.
 1. For the player, the player's current location.
 2. For a reference in a loaded cell, the location of the cell's encounter zone, else that of the
    cell, else, outdoors, that of the worldspace.
-3. For a persistent reference outdoors whose cell is not loaded, the location at its position: that
-   of the cell, else that of the worldspace, else that of the worldspace's encounter zone.
-4. Else the reference's own [`XLCN`](../formats/placed-references.md#other-refr-and-achr-fields).
+3. For a persistent reference outdoors with no cell of its own, the location at its present
+   position: that of the exterior cell there, else that of the worldspace, else that of the
+   worldspace's encounter zone. The parent worldspace is not asked.
+4. Else the reference's own [`XLCN`](../formats/placed-references.md#other-refr-and-achr-fields). It
+   does not change when the reference moves.
 
 With a `KNAM` keyword, the location itself is tested first, then its parents, nearest first. Without
 one the location itself is taken. No location, no match, or an empty reference alias leaves the

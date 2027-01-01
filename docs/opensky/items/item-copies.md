@@ -23,6 +23,7 @@ An inventory counts items by base form ID. Some facts belong to one copy, not to
 | Quest text data | The quest alias that bound the reference, before the pick-up | The text of a book, and the copy's name |
 | Owner | `COED` of a container, carried, or leveled entry; `AddItem` of an owned reference; a theft; a drop by a trespasser | The stolen mark of a row, the vendor's refusal, an arrest, and the pick-up of a dropped copy |
 | Reference and its count | A pick-up, or `AddItem` of the reference | `AddItem` and `RemoveItem` that name it; the condition function `GetInContainer` |
+| Script key | `AddItem`, a pick-up, and the step that gives numbers | The scripts of the copy, [below](#scripts) |
 | Chosen mark | A menu row action | The order below |
 
 OpenSky keeps them per owner in one
@@ -48,13 +49,15 @@ A judged count replaces it for owned copies.
 
 ## Order
 
-The list is kept best first: the chosen copy, then higher temper, then a made enchantment, then a
-bigger soul. The other facts do not count, and copies that tie keep their order. So a hit
-that spends charge does not move the equipped role to another copy of the same weapon. The order
-decides two things:
+The list keeps the order in which the copies came, the newest last. A read sorts it best first: the
+chosen copy, then higher temper, then a made enchantment, then a bigger soul. The other facts do not
+count, and copies that tie keep their order. So a hit that spends charge does not move the equipped
+role to another copy of the same weapon.
 
 - An equip wears the best copy, because the equipped set names a base item, not a copy.
-- A move takes the plainest copies first, so the owner keeps the best one.
+- A move takes plain copies first, then the separate ones, the newest first, and the worn one last
+  ([the rule](../../skyrim/items/inventory-state.md#what-removeitem-accepts)). `ItemTakeOrder` holds
+  this order, and the ones of a menu row and of a sale.
 
 ## Moves
 
@@ -81,6 +84,24 @@ gets the owner `ItemOwner.nobody` when the copy has none, so the record's owner 
 
 The save keeps the levels in `TMPR` and the whole copy in `ICPY`
 ([save chunks](../formats/save-actor-chunks.md)).
+
+## Scripts
+
+`ItemCopy.script` is the key that the script instances of the copy go by, so it plays the part of
+the game's item number. A move carries the key, and the instances need no change. The units of one
+stack share a key.
+
+- `InventoryRuntime.scripted` gives a key at `AddItem`, and `addScriptsToItems(of:)` is the step that
+  gives the other units theirs. The script layer runs that step for a holder when its cell attaches,
+  when it is enabled, and after a load.
+- A pick-up of a persistent reference or of one made in play keeps the key of that reference. Any
+  other placed item can come back at a cell reset, so its instances move to a new key.
+- A drop makes the new reference under the key of the copy. When that key names a plugin's record,
+  the instances move to the key of the new reference.
+
+`ItemScriptMove` compares the lists before and after each write in the journal. It says which copy
+came, went, or changed its holder, and `PapyrusWorldStateBridge.ItemScripts` starts, moves, and ends
+the instances from it and sends their events.
 
 ## Outfit marks
 

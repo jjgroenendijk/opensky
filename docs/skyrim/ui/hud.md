@@ -24,10 +24,10 @@ The public SWF format does not describe this GFx contract.
 | `SetCompassMarkers` | Applies that array |
 | `SetCompassAngle` | The camera heading. Also keeps the compass visible |
 
-The marker field order comes from the movie's own reader of `CompassTargetDataA`. Alpha and scale
-use Flash's 0 to 100 property units. The meters are fed from the
-actor value store, and the prompt and marker from
-[interaction](../world/interaction.md).
+Which markers the array holds, with their alpha and scale, is on the page about [compass
+markers](compass-markers.md). The marker field order comes from the movie's own reader of
+`CompassTargetDataA`. Alpha and scale use Flash's 0 to 100 property units. The meters are fed from
+the actor value store, and the prompt from [interaction](../world/interaction.md).
 Heading zero is north (world +Y), and east (+X) is 90. A local visual check confirmed that heading
 zero centers the movie's north marker, and that publishing a prompt does not move the compass.
 
@@ -163,12 +163,38 @@ and the text clip `SneakTextHolder`. The text field is `SneakTextInstance`, in t
 the text clip has the label `Start`. The eye clip has 120 frames. The frames 1 to 101 are the eye,
 with the label `invisible` on frame 1 and `visible` on frame 100.
 
+`FadeIn` and `FadeOut` change only alpha. The eye and its text are light grey, in combat and when
+detected too. Only the [alert look](#the-alert-look) makes them red.
+
 The eye clip goes to the frame whose number is the whole part of the shown value × 1.01. The game
 sends the text `$HIDDEN` when the moving value reaches 0, and `$DETECTED` when it reaches 100. Each
 plays the clip's `Start` animation, and the words come from the interface translation files. Between
 0 and 100 no new text is sent, so the HUD has no "CAUTION" text. `Skyrim.esm` holds the settings
 `sSneakHidden` "[HIDDEN]", `sSneakCaution` "[CAUTION]",
 `sSneakDetected` "[DETECTED]", and `sSneakDanger` "[DANGER]". Nothing is known that uses them.
+
+## The alert look
+
+The clip `/HUDMovieBaseInstance` has two frames:
+
+| Frame | Label | Sneak eye | Crosshair |
+| --- | --- | --- | --- |
+| 1 | `Normal` | Its authored light grey | The normal clip |
+| 2 | `Alert` | Red: each colour times 0.5, plus 0.50 red and 0.10 green | Another clip, red in the same way |
+
+The movie's start script goes to `Alert` once, keeps the crosshair of that frame as
+`CrosshairAlert`, goes back to `Normal`, and keeps that one as `CrosshairInstance`.
+
+The HUD goes to `Alert` in one case: the player casts a spell or staff with the delivery "target
+location", such as a summon or a rune, and the place it aims at is bad. The game tests the aim every
+200 ms while the cast is active, and each time sends the HUD to `Normal` or `Alert`. Then the movie's
+`ValidateCrosshair` runs. With such a cast in both hands, only the hand that started first is tested.
+When the last one ends, the HUD goes to `Normal` at once. The place is bad when:
+
+- the aim hits nothing within the spell's range, or
+- an effect with a projectile hits something that is not a static object, terrain, or ground, such as
+  an actor or a loose item, or
+- the aim gives one more result whose meaning is `[unknown]`.
 
 ## HUD under menus
 
@@ -180,7 +206,8 @@ What hides them there, and what shows them again when a game starts or loads, is
 The game keeps drawing the HUD under every menu. No menu closes it. A menu changes only the HUD
 mode: when it opens it puts its mode on the movie's stack through `ShowElements(mode, true)`, and
 when it closes it takes the mode off. The movie decides which parts each mode shows. Mode changes
-are queued and applied in order on the HUD's next update.
+are queued and applied in order on the HUD's next update. The updates go on under most menus, also
+while the game is paused. They stop while the journal or the sleep and wait menu is open.
 
 | Menu | Mode |
 | --- | --- |
@@ -194,6 +221,9 @@ are queued and applied in order on the HUD's next update.
 | Book and note | `BookMode` |
 | Sleep and wait | `SleepWaitMode` |
 | Favourites, level-up, skills, console, message box, loading screen | No mode |
+
+No mode means that the crosshair and the activate prompt stay drawn. To pause the game or to show a
+cursor hides nothing.
 
 Dialogue hides itself under a menu that pauses the game, such as barter, gift, or a container
 opened from a conversation. Its movie turns invisible, `DialogueMode` comes off, and dialogue
@@ -237,9 +267,9 @@ or fast travel. A cell change without a loading screen does not reset it. The re
    `WarHorseMode` when the player rides with a weapon out, and `MovementDisabled` when movement is
    disabled.
 
-The HUD root's alpha is the HUD opacity setting times 100. The crosshair state is set to `Alert`
-or `Normal`, then the movie's `ValidateCrosshair` runs. `SetCrosshairEnabled` passes the
-crosshair setting.
+The HUD root's alpha is the HUD opacity setting times 100. The game sends it when the player changes
+the option or sets the display options back to default. `SetCrosshairEnabled` passes the crosshair
+setting.
 
 ## Timing
 
