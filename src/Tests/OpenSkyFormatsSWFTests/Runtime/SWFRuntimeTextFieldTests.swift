@@ -114,6 +114,9 @@ struct SWFRuntimeTextFieldTests {
         #expect(text.fontClass == "Times New Roman")
         #expect(text.fontHeight == 240)
         #expect(runtime.movieScene.resolvedFont(for: text) == nil)
+        let empty = try #require(try call(runtime, "getTextFormat", on: field).objectValue)
+        #expect(empty.lookup("font") == nil)
+        runtime.setText("AB", of: field)
         let answer = try #require(try call(runtime, "getTextFormat", on: field).objectValue)
         #expect(answer.lookup("font")?.property.value == .string("Times New Roman"))
         #expect(answer.lookup("size")?.property.value == .number(12))
@@ -122,15 +125,16 @@ struct SWFRuntimeTextFieldTests {
     @Test func aTextFormatSetsTheFieldsFontSizeAndColour() throws {
         let runtime = try startedWithFont()
         let field = try createdField(runtime)
+        runtime.setText("AB", of: field)
         let style = try format(runtime, [.string("TestFont"), .number(18), .number(0xFF8000)])
         _ = try call(runtime, "setTextFormat", on: field, [style])
         let text = try #require(runtime.textField(of: field))
         #expect(runtime.movieScene.resolvedFont(for: text)?.fontID == 1)
         #expect(text.fontHeight == 360)
         #expect(text.color == SWFColor(red: 255, green: 128, blue: 0, alpha: 255))
-        let answer = try #require(try call(runtime, "getNewTextFormat", on: field).objectValue)
+        let answer = try #require(try call(runtime, "getTextFormat", on: field).objectValue)
         #expect(answer.lookup("size")?.property.value == .number(18))
-        #expect(answer.lookup("color")?.property.value == .number(Double(0xFF8000)))
+        #expect(SWFTextFormatColor.of(answer)?.rgb == 0xFF8000)
         #expect(answer.lookup("font")?.property.value == .string("TestFont"))
     }
 
@@ -143,6 +147,7 @@ struct SWFRuntimeTextFieldTests {
             on: field,
             [format(runtime, [.string("TestFont")])]
         )
+        runtime.setText("AB", of: field)
         _ = try call(
             runtime,
             "setTextFormat",
