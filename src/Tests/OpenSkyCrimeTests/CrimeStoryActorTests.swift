@@ -108,7 +108,7 @@ struct CrimeStoryActorTests {
         #expect(try victim(of: Self.member, in: placed) == nil)
     }
 
-    private static func entry(_ objectID: UInt32, base: UInt32) throws -> RuntimeReferenceEntry {
+    static func entry(_ objectID: UInt32, base: UInt32) throws -> RuntimeReferenceEntry {
         let fields = ESMFixture.field("NAME", ESMFixture.u32(base))
             + ESMFixture.field("DATA", Data(count: 24))
         let actor = try PlacedActor(record: ESMFixture.parseRecord(ESMFixture.record(
@@ -120,7 +120,7 @@ struct CrimeStoryActorTests {
         )
     }
 
-    private static func authored() throws -> AuthoredFactions {
+    static func authored() throws -> AuthoredFactions {
         let base = try FactionFixture.actorBase(
             formID: member, editorID: "Member", factions: [(guild, 0)]
         )

@@ -222,6 +222,9 @@ public struct CrimeRuntime {
         guard reportsPlayerCrimes || event.perpetrator != .player else {
             return .playerCrimesNotReported
         }
+        if event.isScripted {
+            return !checkingWitness || event.witnessed ? nil : .unwitnessed
+        }
         guard faction.tracksCrime else { return .factionIgnoresCrime }
         if let flag = event.kind.ignoreFlag, faction.flags.contains(flag) {
             // The faction still minds a pickpocket against one of its members.
@@ -284,18 +287,8 @@ extension CrimeEvent {
     /// This event with `witnessed` set from a witness source.
     func witnessed(by source: any CrimeWitnessSource) -> CrimeEvent {
         guard !witnessed else { return self }
-        var seen = CrimeEvent(
-            kind: kind,
-            perpetrator: perpetrator,
-            victim: victim,
-            crimeFaction: crimeFaction,
-            cell: cell,
-            witnessed: source.isWitnessed(perpetrator),
-            stolenValue: stolenValue
-        )
-        seen.stolenCount = stolenCount
-        seen.isHorseTheft = isHorseTheft
-        seen.stolenStacks = stolenStacks
+        var seen = self
+        seen.witnessed = source.isWitnessed(perpetrator)
         return seen
     }
 }

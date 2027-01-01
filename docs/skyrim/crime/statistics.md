@@ -35,11 +35,13 @@ Example: the player's Whiterun bounty goes from 40 to 1040 for a murder. Whiteru
 1040, Largest Bounty becomes at least 1040, and Total Lifetime Bounty goes up by 1000. Paying the
 fine sets Whiterun Bounty to 0 and leaves the other two.
 
-"Horses Stolen", "Assaults", "Murders", "Times Jailed", "Jail Escapes", and "Locks Picked" count
-up in play, but no vanilla script calls `Game.IncrementStat` for them
-(found by searching the compiled scripts). So the game counts them itself, by a path that was not
-found. "Trespasses", "Items Stolen", "Items Pickpocketed", "Pockets Picked", "Days Jailed", and
-"Fines Paid" each change on their own game event, which was not read.
+"Horses Stolen", "Assaults", "Murders", "Times Jailed", "Jail Escapes", and "Locks Picked" count up
+in play, but no vanilla script calls `Game.IncrementStat` for them (found by searching the compiled
+scripts). The game counts them itself. "Assaults" goes up by 1 when an assault by the player is
+[reported](violent-crimes.md#when-it-counts-as-reported), also when no faction gets gold. "Horses
+Stolen" goes up when the player steals a horse. The path of the other four was not found.
+"Trespasses", "Items Stolen", "Items Pickpocketed", "Pockets Picked", "Days Jailed", and "Fines
+Paid" each change on their own game event, which was not read.
 
 The vanilla scripts count only these statistics:
 

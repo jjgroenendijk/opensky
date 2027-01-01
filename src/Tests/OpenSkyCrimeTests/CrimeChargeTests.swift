@@ -4,7 +4,7 @@
 import OpenSkyFormatsESM
 import Testing
 
-struct TheftChargeTests {
+struct CrimeChargeTests {
     private static func key(_ id: UInt64) -> ReferenceKey {
         .generated(id)
     }
@@ -19,32 +19,32 @@ struct TheftChargeTests {
     private static func party(
         _ key: ReferenceKey, _ faction: ReferenceKey?, isGuard: Bool = false,
         sharing shared: Set<ReferenceKey> = []
-    ) -> TheftParty {
-        var party = TheftParty(key: key, crimeFaction: faction)
+    ) -> CrimeParty {
+        var party = CrimeParty(key: key, crimeFaction: faction)
         party.isGuard = isGuard
         party.sharedCrimeFactions = shared
         return party
     }
 
     @Test func withoutAVictimNobodyIsChargedWhoeverSees() {
-        let charge = TheftCharge(victim: nil, witnesses: [Self.party(Self.first, Self.whiterun)])
+        let charge = CrimeCharge(victim: nil, witnesses: [Self.party(Self.first, Self.whiterun)])
         #expect(charge.faction == nil)
         #expect(!charge.isDetected)
     }
 
     @Test func theVictimsFactionIsChargedWhenSomebodyWhoCaresSees() {
         let victim = Self.party(Self.victim, Self.whiterun)
-        let own = TheftCharge(victim: victim, witnesses: [victim])
+        let own = CrimeCharge(victim: victim, witnesses: [victim])
         #expect(own.faction == Self.whiterun)
         #expect(own.isDetected)
 
-        let stranger = TheftCharge(
+        let stranger = CrimeCharge(
             victim: victim, witnesses: [Self.party(Self.first, Self.rift)]
         )
         #expect(stranger.faction == Self.whiterun)
         #expect(!stranger.isDetected)
 
-        let neighbour = TheftCharge(
+        let neighbour = CrimeCharge(
             victim: victim, witnesses: [Self.party(Self.first, Self.whiterun)]
         )
         #expect(neighbour.isDetected)
@@ -53,7 +53,7 @@ struct TheftChargeTests {
     /// Each guard that cares moves the crime. A witness after a guard does not.
     @Test func aGuardMovesTheCrimeAndALaterGuardMovesItAgain() {
         let victim = Self.party(Self.victim, Self.whiterun)
-        let charge = TheftCharge(victim: victim, witnesses: [
+        let charge = CrimeCharge(victim: victim, witnesses: [
             Self.party(Self.first, Self.rift, isGuard: true, sharing: [Self.whiterun]),
             Self.party(Self.second, Self.whiterun, sharing: [Self.rift]),
             Self.party(Self.key(4), Self.reach, isGuard: true, sharing: [Self.rift])
@@ -62,7 +62,7 @@ struct TheftChargeTests {
     }
 
     @Test func aWitnessThatIsNoGuardEndsTheSearch() {
-        let charge = TheftCharge(victim: Self.party(Self.victim, Self.whiterun), witnesses: [
+        let charge = CrimeCharge(victim: Self.party(Self.victim, Self.whiterun), witnesses: [
             Self.party(Self.first, Self.rift, sharing: [Self.whiterun]),
             Self.party(Self.second, Self.reach, isGuard: true, sharing: [Self.rift])
         ])
@@ -71,24 +71,24 @@ struct TheftChargeTests {
 
     @Test func aFactionThatChargesNoTheftNeverTakesIt() {
         var witness = Self.party(Self.first, Self.rift, sharing: [Self.whiterun])
-        witness.chargesThefts = false
-        let charge = TheftCharge(
+        witness.charges = false
+        let charge = CrimeCharge(
             victim: Self.party(Self.victim, Self.whiterun), witnesses: [witness]
         )
         #expect(charge.faction == Self.whiterun)
-        #expect(!charge.isDetected)
+        #expect(charge.isDetected)
     }
 
     @Test func aVictimWithoutAFactionAsksItsOwnOwnerAndNoWitness() {
         var victim = Self.party(Self.victim, nil)
         let guardSees = Self.party(Self.first, Self.whiterun, isGuard: true)
-        #expect(!TheftCharge(victim: victim, witnesses: [guardSees]).isDetected)
+        #expect(!CrimeCharge(victim: victim, witnesses: [guardSees]).isDetected)
 
-        let nobody = TheftCharge(victim: victim, witnesses: [victim, guardSees])
+        let nobody = CrimeCharge(victim: victim, witnesses: [victim, guardSees])
         #expect(nobody.faction == nil)
         #expect(nobody.isDetected)
 
         victim.ownersCrimeFaction = Self.rift
-        #expect(TheftCharge(victim: victim, witnesses: [victim]).faction == Self.rift)
+        #expect(CrimeCharge(victim: victim, witnesses: [victim]).faction == Self.rift)
     }
 }

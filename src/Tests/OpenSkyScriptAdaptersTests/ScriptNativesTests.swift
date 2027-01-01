@@ -33,6 +33,7 @@ struct ScriptNativesTests {
         host.fakeAIWorld.scriptLightLevelResult = 25
         host.fakePackages.templateResult = FormID(0x50)
         adapter.actorBindings.fillActorNatives(bridge: bridge)
+        bridge.natives.crime.noteAttackSeen?(Self.actor)
         let natives = bridge.natives.actor
         #expect(natives.actorValueRuntime?() == nil)
         #expect(natives.ragdollRuntime?() == nil)
@@ -74,6 +75,7 @@ struct ScriptNativesTests {
         #expect(natives.advanceSkill?(.increment, 10, 1) == true)
         #expect(natives.modifyPerkPoints?(0) == 2)
         #expect(bridge.natives.crime.crimeReporter?() == nil)
+        #expect(bridge.natives.crime.scriptAlarms?() == nil)
         #expect(bridge.natives.crime.showBarterMenu?(Self.actor) == nil)
         #expect(host.fakePerks.addCalls.count == 1)
         #expect(host.fakePerks.removeCalls.count == 1)

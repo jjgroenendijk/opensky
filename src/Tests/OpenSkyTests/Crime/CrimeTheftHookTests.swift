@@ -72,12 +72,12 @@ struct CrimeTheftHookTests {
         /// The owner, who belongs to the hold as every witness here does.
         func theftVictim(
             of _: CrimeEvent, owner: ReferenceOwner, ownersCount _: Bool
-        ) -> TheftParty? {
-            TheftParty(key: owner.key, crimeFaction: faction)
+        ) -> CrimeParty? {
+            CrimeParty(key: owner.key, crimeFaction: faction)
         }
 
-        func theftWitness(_ witness: ReferenceKey) -> TheftParty {
-            TheftParty(key: witness, crimeFaction: faction)
+        func crimeParty(_ actor: ReferenceKey, for _: CrimeKind) -> CrimeParty {
+            CrimeParty(key: actor, crimeFaction: faction)
         }
     }
 

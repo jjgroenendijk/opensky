@@ -61,6 +61,10 @@ faction at once, and a later guard of another faction can move it again. A witne
 guard counts only when no guard came before it. The search then stops, so a guard later in the list
 is not asked.
 
+All High actors that can be a witness join the list of a theft without a detection test. The victim
+joins when it detects the thief. An actor that does not detect the thief leaves the list at its next
+update.
+
 **The owner of the victim.** When the victim has no crime faction, the game reads the owner on the
 victim's own placed reference (`XOWN`). A faction owner gives the crime faction of a loaded member
 of that faction. An NPC owner gives the crime faction of its actor, else of its record. A person

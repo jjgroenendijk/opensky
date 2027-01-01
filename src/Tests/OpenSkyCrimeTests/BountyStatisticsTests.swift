@@ -4,6 +4,7 @@
 @testable import OpenSkyCrime
 import OpenSkyCrimeFixtures
 @testable import OpenSkyCrimeInterface
+@testable import OpenSkyFactionsInterface
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
@@ -80,6 +81,11 @@ struct BountyStatisticsTests {
         world.currentCellLocation = shop
         world.references = FakeCrimeReferences(cell: shop)
         world.cellLinks[shop] = FormID(CrimeFixture.Locations.shop)
+        for key in witnesses + [CrimeFixture.key(CrimeFixture.Actors.resident)] {
+            world.profiles[key] = ActorSocialProfile(
+                key: key, crimeFaction: CrimeFixture.key(CrimeFixture.Factions.hold)
+            )
+        }
         let coordinator = try CrimeCoordinator(
             world: world,
             data: CrimeSessionData(

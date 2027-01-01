@@ -27,7 +27,7 @@ extension CrimeOwnershipWorld {
         case nil:
             return nil
         case let .faction(faction, _):
-            return nearestMember(of: faction)
+            return firstNearMember(of: faction)
                 .flatMap { world.socialProfile(of: $0)?.crimeFaction }
         case let .actor(base):
             let resident = residentActor(placedFrom: base)
@@ -46,14 +46,26 @@ extension CrimeOwnershipWorld {
         return ownership?.owner(of: RecordOwnership(owner: owner))
     }
 
-    /// The living member of `faction` that stands nearest to the player.
-    private func nearestMember(of faction: ReferenceKey) -> ReferenceKey? {
-        guard let player = world.playerFeet else { return nil }
-        return world.livingActors()
-            .filter { world.factionMemberships(of: $0.key)?.isMember(of: faction) == true }
-            .min {
-                simd_distance_squared($0.feet, player) < simd_distance_squared($1.feet, player)
-            }?.key
+    /// The first living, conscious member of `faction` in the game's list that is near the
+    /// player.
+    private func firstNearMember(of faction: ReferenceKey) -> ReferenceKey? {
+        actorsNearPlayer().first {
+            world.factionMemberships(of: $0)?.isMember(of: faction) == true
+        }
+    }
+
+    /// The living, conscious actors less than 10,000 units from the player, in the order of the
+    /// game's list.
+    func actorsNearPlayer() -> [ReferenceKey] {
+        guard let player = world.playerFeet else { return [] }
+        let feet = Dictionary(
+            world.livingActors().map { ($0.key, $0.feet) }, uniquingKeysWith: { first, _ in first }
+        )
+        updateFullAIActors()
+        return fullAIActors.actors.filter { actor in
+            guard let place = feet[actor], !world.isUnconscious(actor) else { return false }
+            return simd_distance(place, player) < 10000
+        }
     }
 
     func residentActor(placedFrom base: ReferenceKey) -> ReferenceKey? {

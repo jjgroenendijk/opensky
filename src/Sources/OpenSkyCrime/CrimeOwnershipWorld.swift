@@ -129,7 +129,7 @@ final class CrimeOwnershipWorld: CrimeWorld {
             && !memberships.isMember(of: faction)
     }
 
-    private func flags(of faction: ReferenceKey) -> Faction.Flags {
+    func flags(of faction: ReferenceKey) -> Faction.Flags {
         runtime?.factions.faction(key: faction)?.faction.flags ?? []
     }
 

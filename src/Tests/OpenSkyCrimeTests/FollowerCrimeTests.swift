@@ -38,7 +38,8 @@ struct FollowerCrimeTests {
         world.memberships[Self.victim] = CrimeFixture.state([(CrimeFixture.Factions.hold, 0)])
         world.profiles[Self.victim] = ActorSocialProfile(
             key: Self.victim,
-            memberships: CrimeFixture.state([(CrimeFixture.Factions.hold, 0)])
+            memberships: CrimeFixture.state([(CrimeFixture.Factions.hold, 0)]),
+            crimeFaction: Self.hold
         )
         return try CrimeCoordinator(
             world: world,

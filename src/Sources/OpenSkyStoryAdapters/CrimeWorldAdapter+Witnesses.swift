@@ -117,6 +117,10 @@ extension CrimeWorldAdapter {
         actors.isInCombat(key)
     }
 
+    public func isInKillMove(_ key: ReferenceKey) -> Bool {
+        hosts.combat.isInKillMove(key)
+    }
+
     public func playerCombatTargets() -> [ReferenceKey] {
         actors.playerCombatTargets()
     }

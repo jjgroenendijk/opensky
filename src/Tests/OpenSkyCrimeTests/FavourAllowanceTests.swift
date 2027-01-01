@@ -195,7 +195,8 @@ struct FavourAllowanceTests {
         let event = CrimeEvent(kind: .theft, perpetrator: .player)
         let owner = ReferenceOwner.actor(Self.friend)
         #expect(World().theftVictim(of: event, owner: owner, ownersCount: true) == nil)
-        #expect(World().theftWitness(Self.friend) == TheftParty(key: Self.friend))
+        #expect(World().crimeParty(Self.friend, for: .theft) == CrimeParty(key: Self.friend))
         #expect(!World().isAmmunition(Self.cheap))
+        #expect(!World().isHostile(Self.friend, toward: .player))
     }
 }

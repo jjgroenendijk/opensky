@@ -16,6 +16,8 @@ nonisolated public struct CrimeFavourTerms: Equatable, Sendable {
     public var targetFavourCost: Float
     /// False after a script's `EnableAI(false)`.
     public var witnessHasAI = true
+    /// `ACBS` flag 0x100000, which also stops the face from moving.
+    public var witnessIsSimple = false
 
     public init(witnessIsUnique: Bool, rank: Int8, speech: Float, targetFavourCost: Float) {
         self.witnessIsUnique = witnessIsUnique

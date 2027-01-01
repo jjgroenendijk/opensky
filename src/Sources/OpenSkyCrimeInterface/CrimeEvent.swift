@@ -95,10 +95,9 @@ nonisolated public struct CrimeEvent: Equatable, Sendable {
     /// The owner robbed or the actor struck, or nil for a crime with no
     /// individual victim — a trespass against a faction-owned building.
     public let victim: ReferenceKey?
-    /// The crime faction that answers for the place this happened, or nil where
-    /// none does. A crime in the wilderness accrues no bounty for exactly this
-    /// reason, which is why a bandit killed on the road costs nothing.
-    public let crimeFaction: ReferenceKey?
+    /// The crime faction that charges the crime, or nil when none does. Then it costs
+    /// nothing, as the killing of a bandit does.
+    public var crimeFaction: ReferenceKey?
     /// Cell the act happened in, so the ledger write is attributed to the cell
     /// whose rebuild made it visible.
     public let cell: CellSceneLocation?
@@ -106,7 +105,7 @@ nonisolated public struct CrimeEvent: Equatable, Sendable {
     ///
     /// Resolved by the caller through `CrimeWitnessSource` rather than here,
     /// because witnessing is a perception question and this is a value type.
-    public let witnessed: Bool
+    public var witnessed: Bool
     /// Total gold value of what was taken, before the steal multiplier. Zero
     /// for every kind but theft.
     public var stolenValue: Int64
@@ -116,6 +115,10 @@ nonisolated public struct CrimeEvent: Equatable, Sendable {
     public var isHorseTheft = false
     /// The faction of the place, which only counts the value of a theft nobody detects.
     public var placeFaction: ReferenceKey?
+    /// An alarm from a script. The flags of the faction that charges it do not count.
+    public var isScripted = false
+    /// False for an assault on a simple actor, which no story event tells.
+    public var hasStoryEvent = true
     /// What a theft took, so a victim can take it back. Empty for a horse.
     public var stolenStacks: [StolenStack] = []
 

@@ -111,9 +111,9 @@ Each signature is quoted from the Creation Kit wiki:
 | `Faction.SetCrimeGold` | `Function SetCrimeGold(int aiGold) native`, the non-violent half |
 | `Faction.SetCrimeGoldViolent` | `Function SetCrimeGoldViolent(int aiGold) native` |
 | `Actor.SendAssaultAlarm` | `Function SendAssaultAlarm() native` |
-| `Faction.SendAssaultAlarm` | `Function SendAssaultAlarm() native`. The wiki says it "finds a nearby member of this faction" |
+| `Faction.SendAssaultAlarm` | `Function SendAssaultAlarm() native` |
 | `Actor.SendTrespassAlarm` | `Function SendTrespassAlarm(Actor akCriminal) native` |
-| `ObjectReference.SendStealAlarm` | `Function SendStealAlarm(Actor akThief)`. A theft of the object, charged only when it belongs to someone else |
+| `ObjectReference.SendStealAlarm` | `Function SendStealAlarm(Actor akThief)` |
 | `Actor.GetCrimeFaction` | `Faction Function GetCrimeFaction() native`. `None` with no `CRIF` |
 | `Actor.IsGuard` | `bool Function IsGuard() native` |
 | `Faction.CanPayCrimeGold` | `bool Function CanPayCrimeGold() native` |
@@ -121,6 +121,5 @@ Each signature is quoted from the Creation Kit wiki:
 | `Faction.SendPlayerToJail` | `Function SendPlayerToJail(bool abRemoveInventory = True, bool abRealJail = True) native` |
 | `Game.ServeTime` | `Function ServeTime() native global`. Serves the sentence; fails when the player is not in jail |
 
-The script says this actor caught the criminal: "have this actor pretend he caught the specified
-criminal". The wiki also notes the trespass alarm "will not result in the 'time to go' dialogue that
-precedes the crime".
+The four alarms are on [crime alarms from scripts](script-alarms.md). A trespass alarm gives no
+warning first.

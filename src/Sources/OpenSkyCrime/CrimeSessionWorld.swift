@@ -126,6 +126,7 @@ public protocol CrimeSessionWorld: AnyObject {
 
     /// Whether `key` carries the mark of `SetAttackActorOnSight`.
     func isAttackedOnSight(_ key: ReferenceKey) -> Bool
+    func isInKillMove(_ key: ReferenceKey) -> Bool
     /// Whether `key` carries the teammate mark of `SetPlayerTeammate`.
     func isPlayerTeammate(_ key: ReferenceKey) -> Bool
     /// The followers with the player now: living teammates whose package runs.

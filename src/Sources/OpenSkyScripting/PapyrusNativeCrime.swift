@@ -129,9 +129,7 @@ extension PapyrusNativeFunctions.CrimeNatives {
         ) { call, context in
             guard let actor = actorTarget(call, context) else { return needsActor(call) }
             guard
-                actor.world.roles.crime.sendAssaultAlarm(
-                    witness: actor.key, criminal: actor.world.playerKey
-                ) != nil
+                actor.world.roles.crime.sendAssaultAlarm(from: actor.key) != nil
             else {
                 return failure(call, "SendAssaultAlarm needs a session with a crime runtime")
             }
@@ -150,7 +148,7 @@ extension PapyrusNativeFunctions.CrimeNatives {
                 let item = call.receiver.flatMap(world.referenceKey(for:)),
                 let thief = objectArgument(call, at: 0).flatMap(world.referenceKey(for:))
             else { return failure(call, "SendStealAlarm needs an object and a thief") }
-            guard world.crime.sendStealAlarm(on: item, thief: thief) != nil else {
+            guard world.crime.sendStealAlarm(on: item, thief: thief) else {
                 return failure(call, "SendStealAlarm needs a session with a crime runtime")
             }
             return .returned(.none)
@@ -173,7 +171,7 @@ extension PapyrusNativeFunctions.CrimeNatives {
             }
             guard
                 actor.world.roles.crime
-                    .sendTrespassAlarm(witness: actor.key, criminal: criminal) != nil
+                    .sendTrespassAlarm(from: actor.key, against: criminal)
             else {
                 return failure(call, "SendTrespassAlarm needs a session with a crime runtime")
             }

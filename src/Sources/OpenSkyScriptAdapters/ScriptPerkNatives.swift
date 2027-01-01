@@ -55,6 +55,9 @@ extension ScriptPerkBindingsAdapter {
             game?.progression.modifyPerkPoints(by: delta)
         }
         bridge.natives.crime.crimeReporter = { [weak game = self.game] in game?.crime.reporter }
+        bridge.natives.crime.scriptAlarms = { [weak game = self.game] in
+            game?.crime.reporter == nil ? nil : game?.crime
+        }
         bridge.natives.crime.arrestSession = { [weak game = self.game] in game?.crime }
         game.crime
             .scriptedOwner = { [weak bridge] key in bridge?.stateLinks.scriptedOwner(of: key) }

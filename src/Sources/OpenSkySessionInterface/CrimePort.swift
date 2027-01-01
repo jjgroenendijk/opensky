@@ -4,7 +4,7 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 
 /// What the world adapters use of `CrimeCoordinator`.
-public protocol CrimePort: CrimeArrestSession {
+public protocol CrimePort: CrimeArrestSession, CrimeScriptAlarms {
     associatedtype CrimeReporter: CrimeReporterPort
     func clearPrison()
     /// A script stopped the combat of `key`, which ends its anger at the player.

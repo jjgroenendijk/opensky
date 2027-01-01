@@ -153,7 +153,7 @@ public protocol CrimeWorld: AnyObject {
     /// without theft, or nil when no friend of the player belongs to it.
     func favourAllowance(in faction: ReferenceKey) -> Int32?
 
-    /// The crime faction a pickpocket or an assault is charged to: the faction the first
+    /// The crime faction a pickpocket is charged to: the faction the first
     /// guard among `witnesses` polices, else the first other witness's crime faction. Nil
     /// when the world cannot tell, so the place's faction answers.
     func crimeFaction(ofWitnesses witnesses: [ReferenceKey]) -> ReferenceKey??
@@ -163,10 +163,13 @@ public protocol CrimeWorld: AnyObject {
     /// (docs/skyrim/crime/theft.md#the-victim).
     func theftVictim(
         of event: CrimeEvent, owner: ReferenceOwner, ownersCount: Bool
-    ) -> TheftParty?
+    ) -> CrimeParty?
 
-    /// What the charge of a theft reads of `witness`.
-    func theftWitness(_ witness: ReferenceKey) -> TheftParty
+    /// What the charge of a crime of `kind` reads of `actor`, its victim or a witness.
+    func crimeParty(_ actor: ReferenceKey, for kind: CrimeKind) -> CrimeParty
+
+    /// Whether `witness` is hostile to `victim`, so it says nothing about a crime against it.
+    func isHostile(_ witness: ReferenceKey, toward victim: ReferenceKey) -> Bool
 
     /// Whether `item` is an arrow or a bolt, which weighs -1.
     func isAmmunition(_ item: FormID) -> Bool
@@ -212,12 +215,16 @@ extension CrimeWorld {
 
     public func theftVictim(
         of _: CrimeEvent, owner _: ReferenceOwner, ownersCount _: Bool
-    ) -> TheftParty? {
+    ) -> CrimeParty? {
         nil
     }
 
-    public func theftWitness(_ witness: ReferenceKey) -> TheftParty {
-        TheftParty(key: witness)
+    public func crimeParty(_ actor: ReferenceKey, for _: CrimeKind) -> CrimeParty {
+        CrimeParty(key: actor)
+    }
+
+    public func isHostile(_: ReferenceKey, toward _: ReferenceKey) -> Bool {
+        false
     }
 
     public func isAmmunition(_: FormID) -> Bool {

@@ -97,6 +97,7 @@ extension CrimeCoordinator {
             let world = owner.world
             owner.alarm.dropUnheldCrimes()
             guard !owner.alarm.witnesses.isEmpty || !owner.alarm.fighters.isEmpty else { return }
+        countedAssaults.remove(victim)
             let feet = Dictionary(
                 world.livingActors().map { ($0.key, $0.feet) },
                 uniquingKeysWith: { first, _ in first }
