@@ -33,6 +33,7 @@ public protocol RuntimeStateLiveSeamsHost: AnyObject, SendableMetatype {
     var audio: any AudioPort { get }
     var combat: any CombatPort { get }
     var dialogue: any DialoguePort { get }
+    var dialogueWorld: any DialogueWorldPort { get }
     var idleWorld: any IdleWorldPort { get }
     var inventory: any InventoryPort { get }
     var menuMode: any MenuModePort { get }
@@ -97,6 +98,7 @@ extension RuntimeStateLiveSeamsAdapter {
                     of: speaker, saying: moment?.file, isTalking: moment?.isTalking == true
                 )
             }
+            resolution.voices = { [game] in game.dialogueWorld.voiceType(of: $0) }
             resolution.talkingActors = game.dialogue.dialogueMode.talkingActors
             return resolution
         }

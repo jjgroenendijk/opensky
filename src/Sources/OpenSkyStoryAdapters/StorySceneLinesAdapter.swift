@@ -157,7 +157,7 @@ extension StorySceneLinesAdapter {
 
     private func voiceTypeName(of speaker: ReferenceKey) -> String? {
         guard
-            let voice = game.dialogueWorld.residentVoiceTypes()[speaker]
+            let voice = game.dialogueWorld.voiceType(of: speaker)
             ?? game.streamer.referenceEntry(key: speaker).flatMap({
                 game.streamer.interactionVoiceType(reference: $0.formID)
             }),

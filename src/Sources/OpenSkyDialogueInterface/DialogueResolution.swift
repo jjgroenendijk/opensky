@@ -20,10 +20,9 @@ nonisolated public struct DialogueSpokenLine: Equatable, Sendable {
 }
 
 nonisolated public struct DialogueResolution: Sendable {
-    /// VTCK of each actor this session resolved one for. An actor absent from
-    /// the table has no *known* voice type, which is not the same as having
-    /// none, so the function that reads it reports a coverage gap.
     private let voiceTypes: [ReferenceKey: FormID]
+    /// The voice type of an actor that `voiceTypes` lacks. Only for main-actor reads.
+    public var voices: (@MainActor @Sendable (ReferenceKey) -> FormID?)?
     /// The actor currently in conversation with the player, or nil when the
     /// player is not talking to anybody.
     public let speakerInDialogue: ReferenceKey?
@@ -48,7 +47,11 @@ nonisolated public struct DialogueResolution: Sendable {
 
     /// Voice type of one actor, or nil when this session resolved none for it.
     public func voiceType(of key: ReferenceKey) -> FormID? {
-        voiceTypes[key]
+        if let voice = voiceTypes[key] {
+            return voice
+        }
+        guard let voices else { return nil }
+        return MainActor.assumeIsolated { voices(key) }
     }
 
     /// Whether `key` is the actor the player is talking to right now.
@@ -64,6 +67,7 @@ nonisolated public struct DialogueResolution: Sendable {
         )
         copy.talkingActors = talkingActors
         copy.speech = speech
+        copy.voices = voices
         return copy
     }
 }

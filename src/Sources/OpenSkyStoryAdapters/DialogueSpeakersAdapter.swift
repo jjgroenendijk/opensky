@@ -167,9 +167,9 @@ extension DialogueSpeakersAdapter {
             ?? speaker.description
     }
 
-    /// The voice type of each loaded actor, for `GetIsVoiceType` and voice file paths.
-    public func residentVoiceTypes() -> [ReferenceKey: FormID] {
-        VoiceTypes(owner: self).residentVoiceTypes()
+    /// The voice type of an actor, for `GetIsVoiceType`.
+    public func voiceType(of actor: ReferenceKey) -> FormID? {
+        VoiceTypes(owner: self).voiceType(of: actor)
     }
 
     /// The posed `NPC Head [Head]` bone, or the capsule eye height when the
@@ -199,34 +199,34 @@ extension DialogueSpeakersAdapter {
 }
 
 extension DialogueSpeakersAdapter {
-    /// The voice type each resident actor speaks with.
+    /// The voice type each actor speaks with.
     struct VoiceTypes {
         let owner: DialogueSpeakersAdapter
     }
 }
 
 extension DialogueSpeakersAdapter.VoiceTypes {
-    /// The voice type of each loaded actor, for `GetIsVoiceType` and voice file paths.
-    func residentVoiceTypes() -> [ReferenceKey: FormID] {
-        let entries = owner.game.streamer.residentActorEntries()
-        guard let resolver = owner.game.worldRecords?.actorValueBaselines?.resolver
-        else { return [:] }
-        let records = ActorIdentityRecords(resolver: resolver)
-        var voices: [ReferenceKey: FormID] = [:]
-        for entry in entries {
-            guard let base = entry.placedActor?.base else { continue }
-            let roll = owner.game.worldState.leveledRoll(
-                of: entry.key, base: base, with: records.templates.leveling
-            )
-            let key = LeveledActorRollKey(base: base, roll: roll)
-            let voice = owner.voiceTypes.byRoll[key] ?? records.voiceType(ofBase: base, roll: roll)
-            owner.voiceTypes.byRoll[key] = voice
-            voices[entry.key] = voice
-        }
+    func voiceType(of actor: ReferenceKey) -> FormID? {
         // The player's voice comes from the Default Objects, never from its race.
-        if let isFemale = owner.game.menuWorld.playerIdentity?.isFemale {
-            voices[.player] = owner.game.combat.items?.playerVoices.voiceType(isFemale: isFemale)
+        if actor == .player {
+            return owner.game.menuWorld.playerIdentity.flatMap { identity in
+                owner.game.combat.items?.playerVoices.voiceType(isFemale: identity.isFemale)
+            }
         }
-        return voices
+        let streamer = owner.game.streamer
+        let entry = streamer.referenceEntry(key: actor)
+            ?? streamer.pluginPlacement(of: actor)?.entry
+        guard
+            let base = entry?.placedActor?.base,
+            let resolver = owner.game.worldRecords?.actorValueBaselines?.resolver
+        else { return nil }
+        let records = ActorIdentityRecords(resolver: resolver)
+        let roll = owner.game.worldState.leveledRoll(
+            of: actor, base: base, with: records.templates.leveling
+        )
+        let key = LeveledActorRollKey(base: base, roll: roll)
+        let voice = owner.voiceTypes.byRoll[key] ?? records.voiceType(ofBase: base, roll: roll)
+        owner.voiceTypes.byRoll[key] = voice
+        return voice
     }
 }

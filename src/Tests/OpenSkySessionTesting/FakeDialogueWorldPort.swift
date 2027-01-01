@@ -13,8 +13,8 @@ nonisolated public final class FakeDialogueWorldPort: DialogueWorldPort {
     public var headPositionResult: SIMD3<Float>?
     public var dialogueAimPointCalls: [ReferenceKey] = []
     public var dialogueAimPointResult: SIMD3<Float>?
-    public var residentVoiceTypesCallCount = 0
-    public var residentVoiceTypesResult: [ReferenceKey: FormID] = [:]
+    public var voiceTypeCalls: [ReferenceKey] = []
+    public var voiceTypeResult: FormID?
     public var runCalls: [[DialogueCommand]] = []
     public var speakerLabelCalls: [ReferenceKey] = []
     public var speakerLabelResult = ""
@@ -41,9 +41,9 @@ nonisolated extension FakeDialogueWorldPort {
         return dialogueAimPointResult
     }
 
-    public func residentVoiceTypes() -> [ReferenceKey: FormID] {
-        residentVoiceTypesCallCount += 1
-        return residentVoiceTypesResult
+    public func voiceType(of actor: ReferenceKey) -> FormID? {
+        voiceTypeCalls.append(actor)
+        return voiceTypeResult
     }
 
     public func run(_ commands: [DialogueCommand]) {

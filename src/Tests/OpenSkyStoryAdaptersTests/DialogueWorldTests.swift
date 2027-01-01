@@ -113,7 +113,7 @@ struct DialogueWorldTests {
         #expect(host.fakePerks.multiplierCalls.map(\.target) == [Self.speaker, Self.speaker])
     }
 
-    @Test func theConditionContextKeepsTheSpeakerAndAddsVoiceTypes() {
+    @Test func theConditionContextKeepsTheSpeaker() {
         var base = ConditionContext()
         base[resolution: DialogueResolution.self] = DialogueResolution(
             speakerInDialogue: Self.speaker
@@ -130,7 +130,7 @@ struct DialogueWorldTests {
         _ = adapter.questAliases()
         #expect(adapter.fragments == nil)
         #expect(adapter.loadStrings() == nil)
-        #expect(adapter.residentVoiceTypes().isEmpty)
+        #expect(adapter.voiceType(of: Self.speaker) == nil)
     }
 
     /// A quest alias's display name replaces the speaker's own name.

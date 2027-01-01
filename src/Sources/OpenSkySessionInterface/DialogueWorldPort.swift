@@ -8,7 +8,8 @@ public protocol DialogueWorldPort: AnyObject {
     func headPosition(of actor: ReferenceKey) -> SIMD3<Float>?
     /// The point a conversation with the actor turns the view to and limits the look by.
     func dialogueAimPoint(of actor: ReferenceKey) -> SIMD3<Float>?
-    func residentVoiceTypes() -> [ReferenceKey: FormID]
+    /// The voice type of an actor, loaded or not, and of the player.
+    func voiceType(of actor: ReferenceKey) -> FormID?
     func run(_ commands: [DialogueCommand])
     func speakerLabel(for speaker: ReferenceKey) -> String
 }
