@@ -9,6 +9,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeCombatWorldPort: CombatWorldPort {
     public var actorFliesCalls: [ReferenceKey] = []
     public var actorFliesResult = false
+    public var bodyPartNodeCalls: [(actor: ReferenceKey, type: UInt8)] = []
+    public var bodyPartNodeResult: String?
     public var healthCalls: [ReferenceKey] = []
     public var healthResult: (current: Float, maximum: Float)?
     public var impactDataSetMaterialCalls: [(dataSet: FormID, material: FormID?)] = []
@@ -48,6 +50,11 @@ nonisolated extension FakeCombatWorldPort {
     public func actorFlies(_ actor: ReferenceKey) -> Bool {
         actorFliesCalls.append(actor)
         return actorFliesResult
+    }
+
+    public func bodyPartNode(of actor: ReferenceKey, type: UInt8) -> String? {
+        bodyPartNodeCalls.append((actor: actor, type: type))
+        return bodyPartNodeResult
     }
 
     public func health(of key: ReferenceKey) -> (current: Float, maximum: Float)? {

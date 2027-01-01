@@ -27,8 +27,8 @@ private final class FakeVehicleWorld: VehicleWorld {
 
     var bones: [String: SIMD3<Float>] = [:]
 
-    func vehicleBone(of _: ReferenceKey, named bone: String) -> SIMD3<Float>? {
-        bones[bone]
+    func vehicleBone(of _: ReferenceKey, named bone: String) -> float4x4? {
+        bones[bone].map(MatrixMath.translation)
     }
 
     func vehicleBoneForward(of _: ReferenceKey, named _: String) -> SIMD3<Float>? {

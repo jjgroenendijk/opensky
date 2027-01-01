@@ -17,6 +17,9 @@ public protocol ActorAnimationPlaybackPort: AnyObject {
     ) -> [DrawnPickShape]
     /// The drawn pose at `time` in the bone order of `clip.skeleton`.
     func orderedPose(at time: Float) -> [float4x4]?
+    /// Where a bone of the rig or a node of the skeleton model is at `time`, in the actor's
+    /// root frame.
+    func nodeTransform(named name: String, at time: Float) -> float4x4?
     func play(_ clip: ActorAnimationClip, startingAt time: Float, forSeconds seconds: Float)
     func skeletonPose(at time: Float) -> SkeletonPose?
     /// The parent of each bone of `skeletonPose`, -1 at a root.

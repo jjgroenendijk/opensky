@@ -2,6 +2,7 @@
 // trails its horse, chains compose, and a link that would make a loop is refused.
 
 @testable import OpenSkyActorPresentation
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyWorldState
 import simd
@@ -111,10 +112,14 @@ struct VehicleCoreTests {
         core.seat(.player, on: Self.horse, bone: "SaddleBone")
         var saddle = SIMD3<Float>(0, 10, 120)
         let horse = ReferenceTransformOverride(position: [100, 0, 0])
-        var poses = core.advance(base: { _ in horse }, bone: { _, _ in saddle })
+        var poses = core.advance(
+            base: { _ in horse }, bone: { _, _ in MatrixMath.translation(saddle) }
+        )
         #expect(try Self.near(#require(poses[.player]).position, [100, 10, 120]))
         saddle.z = 125
-        poses = core.advance(base: { _ in horse }, bone: { _, _ in saddle })
+        poses = core.advance(
+            base: { _ in horse }, bone: { _, _ in MatrixMath.translation(saddle) }
+        )
         #expect(try Self.near(#require(poses[.player]).position, [100, 10, 125]))
     }
 

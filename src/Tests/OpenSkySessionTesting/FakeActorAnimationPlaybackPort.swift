@@ -19,6 +19,8 @@ nonisolated public final class FakeActorAnimationPlaybackPort: ActorAnimationPla
     public var pickShapesResult: [DrawnPickShape] = []
     public var orderedPoseCalls: [Float] = []
     public var orderedPoseResult: [float4x4]?
+    public var nodeTransformCalls: [(name: String, time: Float)] = []
+    public var nodeTransformResult: float4x4?
     public var playCalls: [PlayCall] = []
     public var skeletonPoseCalls: [Float] = []
     public var skeletonPoseResult: SkeletonPose?
@@ -83,6 +85,11 @@ nonisolated extension FakeActorAnimationPlaybackPort {
     public func orderedPose(at time: Float) -> [float4x4]? {
         orderedPoseCalls.append(time)
         return orderedPoseResult
+    }
+
+    public func nodeTransform(named name: String, at time: Float) -> float4x4? {
+        nodeTransformCalls.append((name: name, time: time))
+        return nodeTransformResult
     }
 
     public func play(

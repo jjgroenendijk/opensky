@@ -327,6 +327,10 @@ extension CombatWorldAdapter {
         impactEffects.launchNodePoint(of: key, named: name)
     }
 
+    public func bodyPartNode(of actor: ReferenceKey, type: UInt8) -> String? {
+        impactEffects.bodyPartNode(of: actor, type: type)
+    }
+
     public func ignoresFriendlyHits(_ key: ReferenceKey) -> Bool {
         reports.ignoresFriendlyHits(key)
     }

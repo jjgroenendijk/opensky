@@ -5,6 +5,8 @@ public import OpenSkyPhysics
 /// What the world adapters use of `CombatWorldAdapter`.
 public protocol CombatWorldPort: AnyObject {
     func actorFlies(_ actor: ReferenceKey) -> Bool
+    /// The skeleton node of the actor's first body part of this `BPND` type.
+    func bodyPartNode(of actor: ReferenceKey, type: UInt8) -> String?
     func health(of key: ReferenceKey) -> (current: Float, maximum: Float)?
     /// The impact one IPDS plays on `material`, as Papyrus `PlayImpactEffect` asks.
     func impact(dataSet: FormID, material: FormID?) -> ResolvedMeleeImpact?

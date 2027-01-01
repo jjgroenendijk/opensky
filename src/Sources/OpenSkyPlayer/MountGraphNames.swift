@@ -11,12 +11,17 @@ nonisolated public enum MountGraphNames: Sendable {
     /// The game sends this to each actor of a pair when the pair ends. The horse
     /// leaves its synchronized mount and dismount states only on it.
     public static let pairEnd = "PairEnd"
-    /// The bone a rider's root sits on: `SaddleBone` in the horse skeleton,
-    /// `NPC Saddlebone` in the dragon skeleton.
-    public static let saddleBones = ["SaddleBone", "NPC Saddlebone"]
+    /// The `BPND` part type of a saddle (docs/skyrim/formats/body-parts.md#bpnd).
+    private static let saddlePart: UInt8 = 5
 
-    /// `iCombatStance` and its two transitions (`ActorGraphNames`).
-    public static let combatStance = ActorGraphNames.combatStance
+    /// The node a rider's root sits on: the saddle entry of the mount's body part data, or
+    /// `SaddleBone` without one.
+    public static func saddleBone(of parts: [(type: UInt8?, node: String?)]) -> String {
+        parts.first { $0.type == saddlePart && $0.node != nil }?.node ?? "SaddleBone"
+    }
+
+    /// The graph sets its own `iCombatStance` on these two
+    /// (docs/skyrim/animation/actor-state-graph.md#how-icombatstance-is-encoded).
     public static let combatStanceStart = ActorGraphNames.combatStanceStart
     public static let combatStanceStop = ActorGraphNames.combatStanceStop
 
