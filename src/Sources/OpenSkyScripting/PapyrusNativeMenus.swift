@@ -138,6 +138,12 @@ extension PapyrusNativeFunctions.MenusNatives {
             destination != movedPlacement.location
             || targetPlacement.worldspace != movedPlacement.worldspace
         {
+            if
+                world.cellLocation(of: key) != nil, world.isNonPlayerActor(key),
+                let start = movedPlacement.worldspace, start == targetPlacement.worldspace
+            {
+                world.runState.teleportedActors.insert(key)
+            }
             world.relocate(key, to: destination, worldspace: targetPlacement.worldspace)
         }
         return .returned(.none)

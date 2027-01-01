@@ -32,11 +32,11 @@ public protocol MenuWorldTeleportsHost: AnyObject, SendableMetatype {
     var furniture: any FurniturePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var hud: any HUDPort { get }
+    var inventory: any InventoryPort { get }
     var loadingScreens: any LoadingScreenPort { get }
     var mapMenu: any MapMenuPort { get }
     var mountWorld: any MountWorldPort { get }
     var raceMenu: any RaceMenuPort { get }
-    var ragdoll: any RagdollPort { get }
     var renderer: (any RendererPort)? { get }
     var simulationClock: any SteppedWallClockPort { get }
     var streamer: any CellStreamerPort { get }
@@ -54,11 +54,6 @@ extension MenuWorldTeleportsAdapter {
         movePlayer(openingRaceMenu: openingRaceMenu) { [game] () throws(AgentFailure) in
             try game.agentWorld.teleportJob(to: target)
         }
-    }
-
-    /// A new game brings a dead player back, as a load does.
-    public func endPlayerDeath() {
-        game.ragdoll.resetForLoad()
     }
 
     /// A new game takes the player off the opening ride.
@@ -80,6 +75,7 @@ extension MenuWorldTeleportsAdapter {
                 game.gameSession?.motion.setThirdPersonOffset(offset)
             }
         }
+        game.inventory.teammateTrades.saveLoadBegan()
         state.coverNextTeleport = true
         movePlayer(openingRaceMenu: false) { [game] () throws(AgentFailure) in
             try game.agentWorld.teleportJob(to: place)
@@ -265,6 +261,7 @@ extension MenuWorldTeleportsAdapter {
         guard state.teleportCovered else { return }
         state.teleportCovered = false
         game.loadingScreens.loadFinished(at: now)
+        game.inventory.teammateTrades.saveLoadEnded()
         game.gameSession?.setMovementMode(.walk)
     }
 

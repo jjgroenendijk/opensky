@@ -134,7 +134,9 @@ public final class ScriptWorldAdapter {
             seams: featureBindings.seams(provider: provider, worldState: worldState)
         )
         state.bridge = bridge
-        playerNatives.fillSessionNatives(bridge: bridge, placedRecords: provider.placedRecords)
+        playerNatives.fillSessionNatives(
+            bridge: bridge, placedRecords: provider.placedRecords, locations: provider.locationStore
+        )
         actorBindings.fillActorNatives(bridge: bridge)
         bodyFades.fill(bridge: bridge)
         ScriptLineOfSightNatives(nodes: nodeBindings).fill(bridge: bridge)
@@ -178,6 +180,12 @@ extension ScriptWorldAdapter: ScriptWorld {
     public func actorLocations() -> [ReferenceKey: ResolvedFormID?] {
         playerNatives.locations(of: hosts.actorWorld.combatActors().map { ($0.key, $0.feet) })
     }
+
+    public func location(
+        ofCell cell: CellSceneLocation, worldspace: String?
+    ) -> ResolvedFormID?? {
+        playerNatives.location(ofCell: cell, worldspace: worldspace)
+    }
 }
 
 /// The player natives and the crosshair, clock, and location reads of `ScriptWorldAdapter`.
@@ -185,16 +193,22 @@ struct ScriptPlayerNatives {
     let game: any ScriptWorldHost
 
     /// The globals, clocks, and item scripts of the session natives.
-    func fillSessionNatives(bridge: PapyrusWorldStateBridge, placedRecords: PlacedRecordLookup?) {
+    func fillSessionNatives(
+        bridge: PapyrusWorldStateBridge, placedRecords: PlacedRecordLookup?,
+        locations: LocationStore? = nil
+    ) {
         bridge.stores.globals = game.runtimeState.globalStore
         bridge.natives.session.clockSource = { [weak game] in game?.gameSession?.gameClock }
-        // The game counts real time from its launch, without frozen time (CK wiki
-        // "GetCurrentRealTime - Utility"): the time before this session, then its frames.
+        // The game counts real time from its launch, without frozen time:
+        // the time before this session, then its frames.
         let beforeSession = BenchmarkAppStart.processStart().map { -$0.timeIntervalSinceNow } ?? 0
         bridge.natives.session.realTimeSource = { [weak game] in
             beforeSession + (game?.gameSession?.gameTime.realSecondsRun ?? 0)
         }
         bridge.natives.session.itemScripts = Self.itemScripts(placedRecords)
+        bridge.natives.session.persistentReferences = Self.persistentReferences(
+            placedRecords, locations
+        )
     }
 
     func fillPlayerNatives(bridge: PapyrusWorldStateBridge) {
@@ -219,6 +233,22 @@ struct ScriptPlayerNatives {
             game.ragdoll.searchCorpse(actor)
         else { return }
         game.containerMenu.open()
+    }
+
+    /// Read once per session, because each load attaches them again.
+    private static func persistentReferences(
+        _ lookup: PlacedRecordLookup?, _ locations: LocationStore?
+    ) -> () -> [RuntimeReferenceEntry] {
+        var known: [RuntimeReferenceEntry]?
+        return {
+            if let known {
+                return known
+            }
+            let keys = locations?.persistentPlacements.map(\.key) ?? []
+            let entries = lookup?.scriptedEntries(of: keys) ?? []
+            known = entries
+            return entries
+        }
     }
 
     /// Decoded once per base form, because each equip asks again.
@@ -255,6 +285,11 @@ struct ScriptPlayerNatives {
             let scene = streamer.residentScene(at: current)
         else { return nil }
         return .some(game.runtimeStateWorld.location(of: scene.locationKey))
+    }
+
+    func location(ofCell cell: CellSceneLocation, worldspace: String?) -> ResolvedFormID?? {
+        game.streamer.placedRecords?.locationKey(at: cell, worldspace: worldspace)
+            .map(game.runtimeStateWorld.location(of:))
     }
 
     /// The location of each actor's cell. An actor outdoors is in the cell its feet are in;

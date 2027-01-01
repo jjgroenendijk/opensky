@@ -706,6 +706,7 @@ targets += feature(
         "OpenSkyConditions"
     ],
     tests: [
+        "OpenSkyActorsInterface",
         "OpenSkyFormatsTesting", "OpenSkyEngineTesting", "OpenSkyConditions",
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyQuestsInterface",
         "OpenSkyWorldState"

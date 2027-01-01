@@ -5,6 +5,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyInventoryInterface
+import OpenSkyWorldState
 
 /// What the rule knows about one item moving to or from a follower.
 nonisolated public struct TeammateTradeFacts: Equatable, Sendable {
@@ -104,6 +105,18 @@ extension InventoryCoordinator.TeammateTrades {
     /// Dresses the actors that waited for the next refresh of their model.
     public func dressWaitingActors() -> [InventoryCommand] {
         coordinator.gearRoutine.dressWaiting().map(InventoryCommand.equipmentChanged)
+    }
+
+    /// The world state is that of a save now, and its cells load next.
+    public func saveLoadBegan() {
+        guard let store = coordinator.runtime?.store else { return }
+        coordinator.bareInLoadingSave = Set(store.sortedDirtyKeys().filter {
+            store.component(ReferenceInventoryState.self, for: $0)?.equipped.isEmpty == true
+        })
+    }
+
+    public func saveLoadEnded() {
+        coordinator.bareInLoadingSave = []
     }
 
     /// Dresses each actor of `keys` that wears nothing, as its cell loads.

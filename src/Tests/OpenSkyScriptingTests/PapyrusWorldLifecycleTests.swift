@@ -44,8 +44,9 @@ struct PapyrusWorldLifecycleTests {
 
         PapyrusWorldFixture.drain(world)
         #expect(probe.notes == [
-            "bscript.oninit", "bscript.oncellattach", "bscript.onload",
-            "ascript.oninit", "ascript.oncellattach", "ascript.onload"
+            "bscript.oninit", "ascript.oninit",
+            "bscript.oncellattach", "ascript.oncellattach",
+            "bscript.onload", "ascript.onload"
         ])
     }
 
@@ -62,7 +63,7 @@ struct PapyrusWorldLifecycleTests {
             objectID: 1, scripts: [.init("AScript", properties: [])], isPersistent: true
         )
         #expect(world.lifecycle
-            .attachUnloaded(entry, formIDResolver: PapyrusWorldFixture.resolver) == 1)
+            .attachUnloaded([entry], formIDResolver: PapyrusWorldFixture.resolver) == 1)
         PapyrusWorldFixture.drain(world)
         #expect(probe.notes == ["ascript.oninit"])
 

@@ -47,6 +47,13 @@ nonisolated public struct PlacedRecordLookup: Sendable {
         )
     }
 
+    /// The entries of `keys` with a script of their own or of their base. The player's own
+    /// reference is left out, because it goes by another key.
+    public func scriptedEntries(of keys: [ReferenceKey]) -> [RuntimeReferenceEntry] {
+        keys.filter { $0 != .playerReference }.compactMap(entry(for:))
+            .filter { !$0.scripts.isEmpty }
+    }
+
     private func baseScripts(of record: RuntimeReferenceRecord) -> [AttachedScript] {
         if case let .actor(actor) = record {
             return attempt { try templates?.resolveScripts(base: actor.base).value } ?? []
@@ -63,8 +70,14 @@ nonisolated public struct PlacedRecordLookup: Sendable {
     public func scripts(ofBase key: ReferenceKey) -> [AttachedScript] {
         guard
             case let .plugin(name, objectID) = key,
-            let formID = resolver.localFormID(of: ResolvedFormID(plugin: name, objectID: objectID)),
-            let found = index.record(withFormID: formID), !found.record.isDeleted
+            let formID = resolver.localFormID(of: ResolvedFormID(plugin: name, objectID: objectID))
+        else { return [] }
+        return scripts(ofBase: formID)
+    }
+
+    /// The same for a FormID of the load order.
+    public func scripts(ofBase formID: FormID) -> [AttachedScript] {
+        guard let found = index.record(withFormID: formID), !found.record.isDeleted
         else { return [] }
         return attempt { try found.decode { try RecordFields.scripts(of: $0) } } ?? []
     }

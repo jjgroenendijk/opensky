@@ -18,6 +18,8 @@ nonisolated public final class FakeInventoryTeammateTradesPort: InventoryTeammat
     public var actorResetCalls: [ReferenceKey] = []
     public var dressWaitingActorsCallCount = 0
     public var dressWaitingActorsResult: [InventoryCommand] = []
+    public var saveLoadBeganCallCount = 0
+    public var saveLoadEndedCallCount = 0
     public var dressBareActorsCalls: [[ReferenceKey]] = []
 
     public init() {}
@@ -117,6 +119,14 @@ nonisolated extension FakeInventoryTeammateTradesPort {
     public func dressWaitingActors() -> [InventoryCommand] {
         dressWaitingActorsCallCount += 1
         return dressWaitingActorsResult
+    }
+
+    public func saveLoadBegan() {
+        saveLoadBeganCallCount += 1
+    }
+
+    public func saveLoadEnded() {
+        saveLoadEndedCallCount += 1
     }
 
     public func dressBareActors(_ keys: [ReferenceKey]) {

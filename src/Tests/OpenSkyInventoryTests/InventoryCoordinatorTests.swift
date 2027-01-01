@@ -382,6 +382,8 @@ extension InventoryCoordinatorTests {
         var warmthKeywords: [FormID: Set<String>]?
         var teammates: Set<ReferenceKey> = []
         var deadActors: Set<ReferenceKey> = []
+        /// The unloaded actors whose 3D was there before; nil means every actor.
+        var builtActors: Set<ReferenceKey>?
         var fighters: Set<ReferenceKey> = []
         var unarmedActors: Set<ReferenceKey> = []
         var carryWeights: [ReferenceKey: Float] = [:]

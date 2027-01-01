@@ -21,8 +21,8 @@ extension PapyrusWorldStateBridge.QuestScripts {
     }
 
     /// Starts the quest, instantiates its scripts, and sets its start-up stages, so
-    /// it returns with the quest at the highest of them
-    /// (<https://ck.uesp.net/wiki/Start_-_Quest>). A running quest keeps its instances.
+    /// it returns with the quest at the highest of them.
+    /// A running quest keeps its instances.
     @discardableResult
     func startQuest(for key: ReferenceKey) throws -> Bool {
         let resolved = try resolveQuest(key)
@@ -283,7 +283,18 @@ extension PapyrusWorldStateBridge.QuestScripts {
             let placement = bridge.ports.references?.pluginPlacement(of: key)
         else { return false }
         let resolver = bridge.formIDResolver ?? FormIDResolver(pluginName: "", masters: [])
-        return world.lifecycle.attachUnloaded(placement.entry, formIDResolver: resolver) > 0
+        return world.lifecycle.attachUnloaded([placement.entry], formIDResolver: resolver) > 0
+    }
+
+    /// The scripts of every persistent reference of the load order, loaded or not
+    /// (docs/skyrim/scripting/script-lifetime.md#when-an-instance-starts).
+    @discardableResult
+    func attachPersistentReferences() -> Int {
+        guard
+            let world = bridge.world, let entries = bridge.natives.session.persistentReferences?()
+        else { return 0 }
+        let resolver = bridge.formIDResolver ?? FormIDResolver(pluginName: "", masters: [])
+        return world.lifecycle.attachUnloaded(entries, formIDResolver: resolver)
     }
 
     /// The scripts `attachOnUse` would attach for `key`, so an attach can load them first.
@@ -351,8 +362,7 @@ extension PapyrusWorldStateBridge {
     struct StageItems {
         let bridge: PapyrusWorldStateBridge
 
-        /// Every stage item whose conditions pass: "The script fragments will be run for all
-        /// entries where the conditions pass" (<https://ck.uesp.net/wiki/Quest_Stages_Tab>).
+        /// Every stage item whose conditions pass, because the fragment of each one runs.
         /// Nil without an evaluator.
         func passingItems(of quest: Quest, stage: UInt16) -> [Int]? {
             let entries = quest.stages.first { $0.index == stage }?.logEntries ?? []

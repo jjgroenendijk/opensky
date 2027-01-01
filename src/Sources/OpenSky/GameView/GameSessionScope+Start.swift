@@ -50,6 +50,7 @@ extension GameSessionScope {
         messages.reloadHelpRecords()
         player.requestBody()
         magic.itemUse.grantPlayerSpells()
+        scripts.attachPersistentReferences()
         storyWorld.runSessionStart()
         // The engine reads the world's sound records once, so it starts after they load.
         audio.audioEnabled = playerSettings.store.bool(.audioEnabled)
