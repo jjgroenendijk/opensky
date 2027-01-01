@@ -29,6 +29,8 @@ public final class MagicCoordinator {
     public let spellPluginName: String?
     /// The ENCH index.
     public let enchantmentStore: EnchantmentStore?
+    /// The potions and ingredients of the load order.
+    let itemStore: ItemDefinitionStore?
 
     let world: any MagicWorld
     /// What the effects asked of the app. A frame step returns and empties it.
@@ -114,12 +116,17 @@ public final class MagicCoordinator {
         self.world = world
         self.storyEvents = storyEvents
         effects = data.effects.map {
-            ActiveEffectRuntime(values: $0.values, effects: $0.store, conditions: $0.conditions)
+            var runtime = ActiveEffectRuntime(
+                values: $0.values, effects: $0.store, conditions: $0.conditions
+            )
+            runtime.liveConditions = $0.liveConditions
+            return runtime
         }
         pluginName = data.effects?.pluginName ?? ""
         spellPluginName = data.casting?.spellPluginName
         spellBaselines = data.casting?.baselines
         enchantmentStore = data.enchantments
+        itemStore = data.effects?.items
         shoutStore = data.shouts
         shouts = MagicCoordinator.ShoutVoice.shoutsByKey(data.shouts)
         rules = data.rules

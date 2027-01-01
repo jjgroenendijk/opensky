@@ -1,6 +1,4 @@
-// The per-second check of a stored effect's entry conditions. "In most cases, an
-// effect's spell-side conditions are checked every second while an actor has the
-// effect" (<https://ck.uesp.net/wiki/Magic_Effect>). A failing check suspends the
+// The per-second check of a stored effect's entry conditions. A failing check suspends the
 // effect: it gives its slot back and pays nothing until the check passes again.
 // See docs/skyrim/magic/active-effects.md#conditions.
 
@@ -39,7 +37,12 @@ extension ActiveEffectRuntime {
         for effect in state.effects where isDue(effect) {
             guard let list = entryConditions(effect), !list.conditions.isEmpty else { continue }
             application.isDualCast = effect.wasDualCast
-            let holds = allows(list, on: holder)
+            let holds = entryAllows(
+                list, of: effects.effect(key: effect.effect)?.effect.data?.archetype, on: holder,
+                from: effect.source.conditionTarget(
+                    caster: effect.caster, on: holder, isConstant: effect.isConstant
+                )
+            )
             guard holds == effect.isSuspended else { continue }
             changed.append(holds ? resume(effect, on: holder) : suspend(effect, on: holder))
             tally.noteSuspension(!holds)

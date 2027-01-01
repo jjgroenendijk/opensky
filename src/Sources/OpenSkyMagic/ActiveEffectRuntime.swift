@@ -31,6 +31,9 @@ public struct ActiveEffectRuntime {
     /// rest of the engine uses answers here and an unevaluatable condition is
     /// the documented reason-tagged false rather than a silent pass.
     public var conditions: ConditionContext
+    /// The live condition context around the references one list binds, with `conditions`
+    /// laid over it. Nil keeps `conditions` alone, which a test passes.
+    public var liveConditions: (@MainActor ([ReferenceKey]) -> ConditionContext)?
     /// What the runtime did and declined to do. Not `private(set)`: the tick
     /// half lives in `ActiveEffectRuntimeTick.swift` and a file-private setter
     /// would put it out of reach there.
@@ -196,14 +199,20 @@ public struct ActiveEffectRuntime {
     ///
     /// An empty list is true, which is what an unconditioned entry means; a
     /// list this engine cannot evaluate is false and is counted, never a silent
-    /// pass. Both run-ons name the target: an effect entry's conditions are
-    /// asked about the actor receiving the effect.
+    /// pass. The subject is the receiver and the target is the caster, or nobody
+    /// (docs/skyrim/magic/active-effects.md#conditions).
     mutating func allows(
-        _ list: ConditionList,
-        on target: ActorValueHolder,
-        facing other: ReferenceKey? = nil
+        _ list: ConditionList, on receiver: ActorValueHolder, from caster: ReferenceKey?
     ) -> Bool {
-        holds(list, subject: target.key, target: other ?? target.key)
+        holds(list, subject: receiver.key, target: caster)
+    }
+
+    /// The conditions of a spell or item entry. Reanimate asks them about its caster.
+    mutating func entryAllows(
+        _ list: ConditionList, of archetype: MagicEffectArchetype?,
+        on receiver: ActorValueHolder, from caster: ReferenceKey?
+    ) -> Bool {
+        holds(list, subject: archetype == .reanimate ? caster : receiver.key, target: caster)
     }
 
     /// The same for any subject and target, or for none.
@@ -211,7 +220,9 @@ public struct ActiveEffectRuntime {
         _ list: ConditionList, subject: ReferenceKey?, target: ReferenceKey?
     ) -> Bool {
         guard !list.conditions.isEmpty else { return true }
-        var context = conditions
+        let bound = [subject, target].compactMap(\.self)
+        var context = liveConditions.map { $0(bound).overlaid(by: conditions) } ?? conditions
+        context.random = conditions.random
         context.subject = subject
         context.target = target
         context[resolution: MagicApplicationContext.self] = application
@@ -464,16 +475,15 @@ extension ActiveEffectRuntime.Storing {
         _ owner: inout ActiveEffectRuntime, _ landing: Landing
     ) -> ActiveEffect? {
         let (resolved, entry, target) = (landing.hit.effect, landing.entry, landing.target)
-        // "Effect-side conditions are checked when an effect is applied and
-        // determine whether an actor will ever receive the effect, while
-        // spell-side conditions determine when the effect is active."
-        // (<https://ck.uesp.net/wiki/Magic_Effect>)
-        guard owner.allows(resolved.effect.conditions, on: target) else {
+        let caster = landing.hit.conditionTarget(on: target, isConstant: landing.isConstant)
+        guard owner.allows(resolved.effect.conditions, on: target, from: caster) else {
             owner.tally.noteEffectConditionSkipped()
             owner.lastApplication.skip("effectConditions", of: resolved.key)
             return nil
         }
-        let entryHolds = owner.allows(entry.conditions, on: target)
+        let entryHolds = owner.entryAllows(
+            entry.conditions, of: resolved.effect.data?.archetype, on: target, from: caster
+        )
         let outcome = owner.effects.plan(
             resolved, entry: entry, lasting: (landing.isConstant, landing.held != nil),
             valueAndParts: owner.valueAndParts

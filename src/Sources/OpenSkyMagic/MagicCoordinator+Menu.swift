@@ -20,8 +20,8 @@ extension MagicCoordinator.MagicMenu {
         SpellCards(owner: self).card(of: spell, caster: caster, texts: texts)
     }
 
-    /// The spell's own description, or else the description of each effect the player
-    /// would get, with its numbers after the player's perks. See
+    /// The spell's own description, or else the description of each effect, with its numbers
+    /// after the player's perks. No menu tests conditions. See
     /// docs/skyrim/magic/active-effects.md.
     private func cardText(of spell: ResolvedSpell) -> String {
         if let own = spell.localizedDescription, !own.isEmpty {
@@ -29,7 +29,6 @@ extension MagicCoordinator.MagicMenu {
         }
         let shown = spell.effects.filter { entry in
             !(entry.effect?.effect.data?.flags.contains(.hideInUI) ?? false)
-                && entryHoldsForPlayer(entry.item.conditions)
         }
         let scaled = coordinator.perkEffects.perkScaledForMenu(shown.map(\.item), of: spell)
         return zip(shown, scaled).map { entry, values in
@@ -62,17 +61,6 @@ extension MagicCoordinator.MagicMenu {
 
     private static func shownNumber(_ value: Float) -> String {
         MagicDescriptionText.highlighted(MagicDescriptionText.number(value))
-    }
-
-    /// An entry's conditions ask about the actor that gets the effect, here the player.
-    /// Without an effect runtime every entry shows.
-    private func entryHoldsForPlayer(_ list: ConditionList) -> Bool {
-        guard
-            !list.conditions.isEmpty,
-            coordinator.effects != nil,
-            let player = coordinator.world.actorValueHolder(for: .player)
-        else { return true }
-        return coordinator.effects?.allows(list, on: player) ?? true
     }
 
     /// The effects on the player, for the menu's last tab. An effect with an end shows

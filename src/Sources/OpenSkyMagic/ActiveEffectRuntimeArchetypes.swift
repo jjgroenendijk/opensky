@@ -109,7 +109,7 @@ extension ActiveEffectRuntime {
         _ effect: ReferenceKey, on holder: ActorValueHolder, facing target: ReferenceKey
     ) -> Bool {
         guard let resolved = effects.effect(key: effect) else { return false }
-        return allows(resolved.effect.conditions, on: holder, facing: target)
+        return allows(resolved.effect.conditions, on: holder, from: target)
     }
 
     // MARK: - Target checks
