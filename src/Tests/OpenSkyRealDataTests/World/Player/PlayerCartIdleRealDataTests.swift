@@ -33,4 +33,25 @@ struct PlayerCartIdleRealDataTests {
             }
         }
     }
+
+    /// A seat idle whose tree is not found never plays, and every rider then shares one place.
+    @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
+    func theTreeOfEachCartIdleIsFound() throws {
+        let root = try #require(RealDataEnvironment.dataRoot)
+        let store = IdleStore(plugins: ActivePluginFiles.load(root: root))
+        let seats = store.idles.records.filter {
+            $0.record.editorID?.hasPrefix("IdleCart") == true
+        }
+        #expect(seats.count > 9)
+        for idle in seats {
+            // `PlayIdle` names the idle with its plugin in lowercase.
+            let scripted = ResolvedFormID(
+                plugin: idle.id.plugin.lowercased(), objectID: idle.id.objectID
+            )
+            #expect(
+                store.treeFile(of: scripted) == "actors\\character\\behaviors\\0_master.hkx",
+                "\(idle.record.editorID ?? "")"
+            )
+        }
+    }
 }

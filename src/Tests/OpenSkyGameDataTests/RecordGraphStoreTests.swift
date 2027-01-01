@@ -78,11 +78,14 @@ struct RecordGraphStoreTests {
             let idle = try #require(store.idles.record(Self.id(id)))
             #expect(store.withTreeFile(idle).record.fileName == Self.master)
             #expect(store.treeFile(of: idle.id) == Self.master.lowercased())
+            let scripted = ResolvedFormID(plugin: "base.esm", objectID: id)
+            #expect(store.treeFile(of: scripted) == Self.master.lowercased())
         }
     }
 
     /// A tree without a file, or without an action and the "parent" flag, is never found, and
-    /// the last of two trees with one file and action replaces the first.
+    /// the last of two trees with one file and action replaces the first. Trees without an
+    /// action, such as the seats of a cart, are all found.
     @Test func onlyStoredTreesAreFound() throws {
         let store = try IdleStore(plugins: Self.plugin([
             Fixture.recordBytes("AACT", formID: 0x08, fields: []),
@@ -90,11 +93,12 @@ struct RecordGraphStoreTests {
             Self.idle(0x11, parent: 0x08, previous: 0x10, group: 0, behavior: Self.master),
             Self.idle(0x12, parent: 0x08, previous: 0x11, group: 0),
             Self.idle(0x13, parent: 0, previous: 0, group: 0, behavior: Self.master),
-            Self.idle(0x14, parent: 0, previous: 0, group: 0, behavior: Self.master, flags: 1)
+            Self.idle(0x14, parent: 0, previous: 0, group: 0, behavior: Self.master, flags: 1),
+            Self.idle(0x15, parent: 0, previous: 0, group: 0, behavior: Self.master, flags: 1)
         ]))
-        let found = [UInt32(0x10), 0x11, 0x12, 0x13, 0x14]
+        let found = [UInt32(0x10), 0x11, 0x12, 0x13, 0x14, 0x15]
             .filter { store.treeFile(of: Self.id($0)) != nil }
-        #expect(found == [0x11, 0x14])
+        #expect(found == [0x11, 0x14, 0x15])
     }
 
     @Test func resolvesCameraShotsAndCountsDanglingOnes() throws {
