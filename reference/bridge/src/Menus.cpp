@@ -230,8 +230,48 @@ void SetAutoMove(bool on)
     }
 }
 
+void PressControl(std::string_view control)
+{
+    const auto *map = RE::ControlMap::GetSingleton();
+    if (!map) {
+        return;
+    }
+    const auto key = map->GetMappedKey(control, RE::INPUT_DEVICE::kKeyboard);
+    if (key == RE::ControlMap::kInvalid) {
+        return;
+    }
+    const auto add = [key](float value, float held) {
+        if (auto *queue = RE::BSInputEventQueue::GetSingleton()) {
+            queue->AddButtonEvent(
+                RE::INPUT_DEVICE::kKeyboard, static_cast<std::int32_t>(key), value, held);
+        }
+    };
+    const auto *tasks = SKSE::GetTaskInterface();
+    // The release waits for a later frame, as with a real key.
+    tasks->AddTask([add, tasks] {
+        add(1.0F, 0.0F);
+        tasks->AddUITask([add, tasks] { tasks->AddTask([add] { add(0.0F, 0.1F); }); });
+    });
+}
+
+std::string SneakState()
+{
+    auto *player = RE::PlayerCharacter::GetSingleton();
+    if (!player) {
+        return "";
+    }
+    using Skill = RE::PlayerCharacter::PlayerSkills::Data::Skill;
+    const auto *skills = player->GetInfoRuntimeData().skills;
+    const auto *data = skills ? skills->data : nullptr;
+    return std::format(
+        ",\"sneak\":{{\"sneaking\":{},\"level\":{},\"xp\":{}}}", player->IsSneaking(),
+        data ? data->skills[Skill::kSneak].level : 0.0F,
+        data ? data->skills[Skill::kSneak].xp : 0.0F);
+}
+
 bool RunMenuLine(std::string_view line)
 {
+    constexpr auto pressVerb = "press "sv;
     constexpr auto openVerb = "menuopen "sv;
     constexpr auto closeVerb = "menuclose "sv;
     constexpr auto callVerb = "menucall "sv;
@@ -244,6 +284,8 @@ bool RunMenuLine(std::string_view line)
         CallMenu(line.substr(callVerb.size()));
     } else if (line.starts_with(autoMoveVerb)) {
         SetAutoMove(line.substr(autoMoveVerb.size()) == "on");
+    } else if (line.starts_with(pressVerb)) {
+        PressControl(line.substr(pressVerb.size()));
     } else {
         return false;
     }

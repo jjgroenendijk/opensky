@@ -34,7 +34,16 @@ void CallMenu(std::string_view arguments);
 /// `automove on|off` holds or ends Auto-Move, so the player walks with no key pressed.
 void SetAutoMove(bool on);
 
-/// Runs a `menuopen`, `menuclose`, `menucall`, or `automove` line; false for any other line.
+/// `press <control>`: one press and release of the key bound to that control, such as `Sneak`,
+/// put into the game's own input queue.
+void PressControl(std::string_view control);
+
+/// The `sneak` member of the state: whether the player sneaks, and the skill's level and
+/// experience.
+std::string SneakState();
+
+/// Runs a `menuopen`, `menuclose`, `menucall`, `automove`, or `press` line; false for any other
+/// line.
 bool RunMenuLine(std::string_view line);
 
 /// The `menuValues` member of the state: each value a `menuvar` line read, the last click and
