@@ -22,11 +22,7 @@ extension AIWorlds {
     public func packagePlace(
         of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
     ) -> PackagePlace? {
-        AIPackageSteps(owner: self).packagePlace(
-            of: location,
-            actor: actor,
-            aliasQuest: aliasQuest
-        )
+        packageMoves.packagePlace(of: location, actor: actor, aliasQuest: aliasQuest)
     }
 
     public func packageActorHoldsIdleMarker(_ actor: ReferenceKey) -> Bool {
@@ -162,6 +158,11 @@ extension AIWorlds {
         guards.turnsToWarn(intruder, by: actor)
     }
 
+    public func packageGrabTargetIsLost(_ target: ReferenceKey) -> Bool {
+        guard let found = offscreenTarget(target) else { return true }
+        return found.isDead || found.isGone || guards.isDownedEssential(target)
+    }
+
     public func packageActorIsDown(_ actor: ReferenceKey) -> Bool {
         guards.isDown(actor)
     }
@@ -224,26 +225,18 @@ extension AIWorlds {
         packageActs.setPackageActorSneaking(actor, sneaks: sneaks)
     }
 
-    public func packageAction(
-        _ action: PackageAction,
-        actor: ReferenceKey
-    ) -> PackageActionResult {
+    public func packageAction(_ action: PackageAction, actor: ReferenceKey) -> PackageActionResult {
         if case let .activate(target) = action, activation.mustWait(for: target, by: actor) {
             return .retry(afterSeconds: 0)
         }
         return packageActs.packageAction(action, actor: actor)
     }
 
-    public func activate(
-        _ target: ReferenceKey,
-        by actor: ReferenceKey
-    ) -> PackageActionResult {
+    public func activate(_ target: ReferenceKey, by actor: ReferenceKey) -> PackageActionResult {
         packageActs.activate(target, by: actor)
     }
 
-    public func packageSituations(of actors: [ReferenceKey])
-        -> [ReferenceKey: PackageSituation]
-    {
+    public func packageSituations(of actors: [ReferenceKey]) -> [ReferenceKey: PackageSituation] {
         situations.packageSituations(of: actors)
     }
 
@@ -266,13 +259,6 @@ struct AIPackageSteps {
     ) -> NPCMoveCommandResult {
         let navigation = owner.navigation
         return navigation.moveActor(actor, to: point)
-    }
-
-    func packagePlace(
-        of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
-    ) -> PackagePlace? {
-        let packageMoves = owner.packageMoves
-        return packageMoves.packagePlace(of: location, actor: actor, aliasQuest: aliasQuest)
     }
 
     func packageProcedure(_ event: PackageScriptEvent) {

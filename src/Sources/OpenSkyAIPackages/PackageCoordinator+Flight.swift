@@ -69,7 +69,32 @@ nonisolated enum PackageFlyerOrder: Equatable, Sendable {
     }
 }
 
+extension PackageCoordinator.CommandSteps {
+    /// During the clips a dead or missing target fails nothing.
+    func grabSenses(
+        of actor: ReferenceKey, machine: PackageProcedureMachine
+    ) -> PackageSenses? {
+        guard
+            let world = host.world, let target = machine.setup.targets.first,
+            let feet = world.packageActorPosition(actor)
+        else { return nil }
+        var senses = PackageSenses(actor: feet, watched: nil)
+        senses.hasLostGrabTarget = world.packageActorFlightPhase(actor) != .acting
+            && world.packageGrabTargetIsLost(target)
+        return senses
+    }
+}
+
 extension PackageMovement {
+    /// A FlightGrab does nothing for an actor that cannot fly, and never walks.
+    func grabsWithoutWings(_ actor: ReferenceKey, _ execution: PackageOverrideExecution?) -> Bool {
+        let runner = execution?.runner
+        guard let node = runner?.mover, runner?.running[node]?.machine.kind == .flightGrab
+        else { return false }
+        waiting[actor] = nil
+        return true
+    }
+
     func flightTarget(of actor: ReferenceKey) -> PackageFlightTarget? {
         flights[actor]?.target
     }
@@ -83,8 +108,8 @@ extension PackageMovement {
         let runner = execution?.runner
         let step = runner?.mover.flatMap { runner?.running[$0]?.machine.setup }
         let seat = runner?.running.values.lazy.compactMap(\.setup.seat).first
-        let circles = step?.kind == .orbit || step?.kind == .hover
-        if seat == nil, !circles, staysOnPerch(actor, near: point) {
+        let isNear = step?.kind != .orbit && step?.kind != .hover && step?.kind != .flightGrab
+        if seat == nil, isNear, staysOnPerch(actor, near: point) {
             waiting[actor] = nil
             settled(actor, .arrival)
             return true
@@ -110,7 +135,7 @@ extension PackageMovement {
             waiting[actor] = nil
             let target = seat.map { PackageFlightTarget.perch($0.furniture) }
                 ?? marker.map { .skyMarker($0, radius: step?.radius ?? 0) }
-                ?? Self.target(at: point, of: step)
+                ?? target(at: point, of: step)
             flights[actor] = PackageFlight(
                 target: target, perchFeet: seat?.seat.root, ahead: Array(points.dropFirst()),
                 // An orbit keeps the speed the dragon had.
@@ -121,7 +146,7 @@ extension PackageMovement {
         return true
     }
 
-    private static func target(
+    private func target(
         at point: SIMD3<Float>, of step: PackageProcedureSetup?
     ) -> PackageFlightTarget {
         guard let step else { return .point(point) }
@@ -129,6 +154,10 @@ extension PackageMovement {
         case .orbit:
             return .orbit(PackageOrbit(center: point, radii: step.near, step.far))
         case .hover: return .hover(point, radius: step.radius)
+        case .flightGrab:
+            guard let target = step.targets.first else { return .point(point) }
+            grabs += 1
+            return .grab(PackageGrab(target: target, skipsLandTests: step.flag, serial: grabs))
         default: return .point(point)
         }
     }

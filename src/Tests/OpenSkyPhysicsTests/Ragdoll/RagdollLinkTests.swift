@@ -65,6 +65,28 @@ struct RagdollLinkTests {
         #expect(world.links.isEmpty)
     }
 
+    /// A dragon that climbs with its prey moves the point about six units a frame.
+    @Test func aMovingPinCarriesTheWholeRagdoll() {
+        var world = Self.world()
+        let peg = PhysicsLinkEnd(reference: .generated(9), node: "Foot")
+        var point = world.instance(for: Self.left)?.bodies[1].position ?? .zero
+        for _ in 0 ..< 120 {
+            point += SIMD3(-4, 0, 6)
+            let pinned = world.addPin(
+                PhysicsPin(end: Self.link.first, partner: peg, point: point)
+            )
+            #expect(pinned)
+            world.advance(by: PhysicsStep.fixedTimeStep, world: RagdollFixture.emptyWorld)
+        }
+        #expect(world.pins.count == 1)
+        for body in world.instance(for: Self.left)?.bodies ?? [] {
+            #expect(simd_distance(body.position, point) < 4 * RagdollFixture.boneHalfLength)
+        }
+        // Let go, it keeps the speed of its carrier.
+        world.removeLinks(Self.link.first, peg)
+        #expect((world.instance(for: Self.left)?.bodies[1].linearVelocity.z ?? 0) > 200)
+    }
+
     @Test func aPinHoldsABoneAndALooseBodyAtTheirPoint() {
         var world = Self.world()
         let point = SIMD3<Float>(24, 0, 100)

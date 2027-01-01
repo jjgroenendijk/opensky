@@ -45,13 +45,19 @@ nonisolated public enum DragonFlightGraphNames {
     public static let landed = "FlightLanded"
     /// A perch state starts: the dragon sits (phase 5).
     public static let perching = "FlightPerching"
+    /// The clip events of a grab; the node's name follows a dot after the two joint events
+    /// (docs/skyrim/world/dragon-grab.md#the-events).
+    public static let actionEntryEnd = "FlightActionEntryEnd"
+    public static let actionGrab = "FlightActionGrab"
+    public static let actionRelease = "FlightActionRelease"
+
     /// The long crash slide ends.
     public static let crashLandEnd = "FlightCrashLandEnd"
 
     /// The clip events the engine reacts to; `openskycli gaps` counts them as done.
     public static let observedEvents = [
         landingEffect, crashLandLoadEffect, forcefulLandStart, crashLandStart, crashLandEnd,
-        perching, cruising, landed
+        perching, takingOff, cruising, landed, actionEntryEnd, actionGrab, actionRelease
     ]
 
     public static let targetSpeed = "TargetSpeed"
@@ -79,6 +85,8 @@ nonisolated public enum DragonFlightGraphNames {
     /// True only while the movement controller follows a landing, hover, or grab path.
     public static let hasTweenSpeed = "HasTweenSpeed"
     public static let isOnGround = "IsOnGround"
+    /// True in the part of a clip that a tweener bends onto its place; the graph sets it.
+    public static let isTweening = "bTweenUpdate"
 
     /// The rider's graph: how far the mount's climb tilts the rider's aim, radians.
     public static let riderPitchOffset = "PitchOffset"
@@ -99,7 +107,7 @@ nonisolated public enum DragonFlightGraphNames {
         case .startHover: hoverStart
         case .stopHover: hoverStop
         case .beginApproach: land
-        case .beginLanding, .cancelLanding, .landed, .perched: nil
+        case .beginLanding, .cancelLanding, .landed, .perched, .beginGrab: nil
         }
     }
 
@@ -120,13 +128,15 @@ nonisolated public enum DragonFlightGraphNames {
         // The tween target is the landing point once the fly stop ran; before that it
         // is the dragon itself, so the tweener moves nothing.
         let lands = state.isApproaching
-        let goal = lands ? state.landingPoint ?? state.feet : state.feet
-        let goalYaw = lands ? state.landingYaw ?? state.yaw : state.yaw
+        let place = state.phase == .acting ? state.grabPlace : nil
+        let goal = place?.point ?? (lands ? state.landingPoint : nil) ?? state.feet
+        let goalYaw = place?.yaw ?? (lands ? state.landingYaw : nil) ?? state.yaw
         let distance = state.path?.remaining
             ?? state.landingPoint.map { simd_distance($0, state.feet) } ?? noGoalDistance
         let target: Float = switch state.phase {
+        case .hovering where state.grabClipSpeed != nil: settings.gaitSpeed
         case .grounded, .hovering, .perched: 0
-        case .takingOff, .cruising: settings.gaitSpeed
+        case .takingOff, .cruising, .acting: settings.gaitSpeed
         case .landing: settings.landingSpeed
         }
         let heading = Float.pi / 2 - goalYaw
@@ -135,15 +145,18 @@ nonisolated public enum DragonFlightGraphNames {
         var inputs: [(name: String, value: BehaviorVariableValue)] = [
             (targetSpeed, .real(target)),
             (pitchDelta, .real(state.pitchDelta)),
-            (distanceToGoal, .real(distance)),
             (tweenPosition, .quad(SIMD4(goal, 0))),
             (tweenRotation, .quad(rotation.vector)),
             (tweenEntryDirection, .real(state.tweenEntryDirection)),
             (hasTweenSpeed, .bool(tweens)),
             (isOnGround, .bool(state.phase == .grounded || state.phase == .perched))
         ]
+        if state.phase != .acting {
+            inputs.append((distanceToGoal, .real(distance)))
+        }
         if tweens {
-            inputs.append((tweenSpeed, .real(state.landingClip?.flatSpeed ?? 0)))
+            let speed = state.grabClipSpeed ?? state.landingClip?.flatSpeed ?? 0
+            inputs.append((tweenSpeed, .real(speed)))
         }
         if state.phase != .grounded, state.phase != .perched {
             inputs.append((movementDirection, .quad(SIMD4(state.movementDirection, 0))))

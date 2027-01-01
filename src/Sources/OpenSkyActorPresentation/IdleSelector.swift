@@ -27,7 +27,7 @@ nonisolated public struct IdleSelector {
     typealias Check = (IdleAnimation) -> String?
 
     private let children: Children
-    private let check: Check
+    let check: Check
     /// Whether the actor uses the tree an idle is in. Tested once, where a walk starts.
     private let usesTree: (ResolvedFormID) -> Bool
 

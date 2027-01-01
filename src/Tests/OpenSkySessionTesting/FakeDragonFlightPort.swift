@@ -15,6 +15,8 @@ nonisolated public final class FakeDragonFlightPort: DragonFlightPort {
     public var landingRequests: [ReferenceKey: DragonLandingRequest] = [:]
     public var orderCalls: [(order: DragonFlightOrder, actor: ReferenceKey)] = []
     public var orders: [ReferenceKey: DragonFlightOrder] = [:]
+    public var orderGrabCalls: [(target: ReferenceKey, actor: ReferenceKey)] = []
+    public var grabTargets: [ReferenceKey: ReferenceKey] = [:]
     public var phaseCalls: [ReferenceKey] = []
     public var phaseResult: DragonFlightPhase?
     public var holdsDeathCalls: [ReferenceKey] = []
@@ -37,6 +39,10 @@ nonisolated extension FakeDragonFlightPort {
 
     public func order(_ order: DragonFlightOrder, for actor: ReferenceKey) {
         orderCalls.append((order: order, actor: actor))
+    }
+
+    public func orderGrab(of target: ReferenceKey, for actor: ReferenceKey) {
+        orderGrabCalls.append((target: target, actor: actor))
     }
 
     public func phase(of actor: ReferenceKey) -> DragonFlightPhase {

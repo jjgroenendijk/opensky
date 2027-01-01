@@ -11,6 +11,9 @@ public protocol DragonFlightPort: AnyObject {
     var landingRequests: [ReferenceKey: DragonLandingRequest] { get }
     func order(_ order: DragonFlightOrder, for actor: ReferenceKey)
     var orders: [ReferenceKey: DragonFlightOrder] { get }
+    /// Makes the dragon catch `target` in flight, as its package can.
+    func orderGrab(of target: ReferenceKey, for actor: ReferenceKey)
+    var grabTargets: [ReferenceKey: ReferenceKey] { get }
     func phase(of actor: ReferenceKey) -> DragonFlightPhase
     /// True when the dragon flies, so a death asked for now waits; the attempt is noted.
     func holdsDeath(of actor: ReferenceKey) -> Bool

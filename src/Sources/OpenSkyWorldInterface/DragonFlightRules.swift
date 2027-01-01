@@ -90,6 +90,7 @@ nonisolated public enum DragonFlightRules {
         cruising.phaseSeconds = 0
         cruising.path = nil
         cruising.takesOffVertically = false
+        cruising.grabPlace = nil
         return cruising
     }
 
@@ -152,6 +153,8 @@ nonisolated private struct Flight {
         case .hovering: hover(goal)
         case .landing: land(goal)
         case .perched: sit(goal)
+        // Only the clips move the dragon, and only their last event ends the phase.
+        case .acting: rootTravel.map { ride($0) }
         }
     }
 
@@ -190,6 +193,7 @@ nonisolated private struct Flight {
     }
 
     private mutating func cruise(_ goal: DragonFlightGoal) {
+        leaveGrabPath(for: goal)
         switch goal {
         case .ground, .perch: approach(goal)
         case .hover:
@@ -201,12 +205,22 @@ nonisolated private struct Flight {
         case let .marker(point, radius):
             cancelLanding()
             fly(to: point, radius: radius)
+        case let .grab(plan):
+            cancelLanding()
+            flyToGrab(plan)
         }
     }
 
     private mutating func hover(_ goal: DragonFlightGoal) {
+        leaveGrabPath(for: goal)
         switch goal {
-        case .ground, .perch, .circle, .marker: enterCruise(raising: .stopHover)
+        // A hover is not ended for a grab (docs/skyrim/world/dragon-grab.md#the-approach).
+        case let .grab(plan): flyToGrab(plan)
+        case .ground, .perch, .circle, .marker:
+            // The graph's `FlightCruising` ends the hover.
+            guard let rootTravel else { return enterCruise(raising: .stopHover) }
+            events.append(.stopHover)
+            ride(rootTravel)
         case let .hover(facing, wantedHeight):
             let wanted = atan2(facing.y - state.feet.y, facing.x - state.feet.x)
             state.yaw = DragonFlightRules.turn(
@@ -267,7 +281,7 @@ nonisolated private struct Flight {
         case let .perch(perch):
             point = perch.feet
             yaw = perch.yaw
-        case .circle, .marker, .hover: point.z = groundHeight(at: SIMD2(point.x, point.y))
+        case .circle, .marker, .hover, .grab: point.z = groundHeight(at: SIMD2(point.x, point.y))
         }
         let flat = SIMD2(point.x, point.y) - position
         state.landingPoint = point
@@ -325,9 +339,10 @@ nonisolated private struct Flight {
     }
 
     /// Follows the curve: the body turns toward a point ahead on it and moves along
-    /// its own facing, so the curve steers the dragon and never places it.
+    /// its own facing, so the curve steers the dragon and never places it. Without a curve it
+    /// flies straight on.
     private mutating func follow() {
-        guard var path = state.path else { return }
+        var path = state.path
         var air = state.airSpeed
         var climb = air > 1 ? state.pitch : 0
         if let synced = rootTravel?.syncedSpeed {
@@ -336,12 +351,14 @@ nonisolated private struct Flight {
             let change = settings.acceleration * deltaTime
             air = min(max(settings.cruiseSpeed, air - change), air + change)
         }
-        path.travelled += air * deltaTime
+        path?.travelled += air * deltaTime
         // The game steers only at the point 2r ahead (docs/skyrim/world/dragon-flight.md).
         let lead = 2 * DragonFlightWaypoints.radius(settings.flightRadius)
-        let aim = raisedAboveMaxHeights(path.point(at: path.travelled + lead)) - state.feet
-        let wanted = simd_length(aim) > 1
-            ? simd_normalize(aim) : path.direction(at: path.travelled) ?? forward
+        let wanted = path.map { path in
+            let aim = raisedAboveMaxHeights(path.point(at: path.travelled + lead)) - state.feet
+            return simd_length(aim) > 1
+                ? simd_normalize(aim) : path.direction(at: path.travelled) ?? forward
+        } ?? forward
         let share = min(air / max(settings.runSpeed, 1), 1)
         let gain = min(settings.orientationGain * deltaTime * share, 1)
         let limit = settings.turnRate * deltaTime
@@ -432,6 +449,36 @@ nonisolated extension Flight {
             state.pathTarget = target
             planPath(through: [target], speed: settings.gaitSpeed)
             _ = takesNextCurve()
+        }
+        follow()
+    }
+
+    mutating func leaveGrabPath(for goal: DragonFlightGoal) {
+        if case .grab = goal {
+            return
+        }
+        guard state.grabClipSpeed != nil else { return }
+        state.grabClipSpeed = nil
+        state.startNewPath()
+    }
+
+    /// Flies to the start of the approach clip, which plays where the path ends
+    /// (docs/skyrim/world/dragon-grab.md#the-approach).
+    mutating func flyToGrab(_ plan: DragonGrabPlan?) {
+        guard let plan else {
+            state.grabClipSpeed = nil
+            state.startNewPath()
+            return follow()
+        }
+        if state.grabClipSpeed == nil || state.pathTarget != plan.start {
+            state.pathTarget = plan.start
+            state.grabClipSpeed = plan.clipSpeed
+            planPath(through: [plan.start], speed: settings.gaitSpeed)
+        }
+        guard takesNextCurve() else {
+            state.grabClipSpeed = nil
+            state.startNewPath()
+            return enter(.acting, raising: .beginGrab)
         }
         follow()
     }

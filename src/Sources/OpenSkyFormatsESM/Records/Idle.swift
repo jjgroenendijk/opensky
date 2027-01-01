@@ -19,6 +19,11 @@ nonisolated public struct IdleAnimation: Equatable, Sendable {
         public var isParent: Bool {
             flags & 0x01 != 0
         }
+
+        /// Its children are the clips of one sequence, in their order.
+        public var isSequence: Bool {
+            flags & 0x02 != 0
+        }
     }
 
     public let formID: FormID

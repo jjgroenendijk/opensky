@@ -237,6 +237,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// only that much, exactly as the player capsule's clock does.
     @discardableResult
     public mutating func advance(by frameTime: Float, world: DynamicStepWorld) -> DynamicStepStats {
+        beginPinFrame(frameTime)
         guard !isFrozen, !bodies.isEmpty else {
             lastStats = DynamicStepStats(
                 activeBodyCount: activeBodyCount,
@@ -252,9 +253,9 @@ nonisolated public struct DynamicBodyWorld: Sendable {
                 bodies: &bodies, world: world, dt: PhysicsStep.fixedTimeStep,
                 scratch: &contactScratch
             )
-            holdPins(dt: PhysicsStep.fixedTimeStep)
-            rebinExteriorBodies()
             accumulatedTime -= PhysicsStep.fixedTimeStep
+            holdPins(dt: PhysicsStep.fixedTimeStep, timeLeft: accumulatedTime)
+            rebinExteriorBodies()
         }
         recordSettled()
         lastStats = stats

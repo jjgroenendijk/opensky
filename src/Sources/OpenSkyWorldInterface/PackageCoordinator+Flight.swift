@@ -60,4 +60,5 @@ nonisolated public enum PackageFlightTarget: Equatable, Sendable {
     case hover(SIMD3<Float>, radius: Float)
     /// The furniture of a sit procedure, which for a dragon is a perch.
     case perch(ReferenceKey)
+    case grab(PackageGrab)
 }

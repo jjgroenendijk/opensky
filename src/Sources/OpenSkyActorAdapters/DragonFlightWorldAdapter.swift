@@ -44,6 +44,7 @@ public final class DragonFlightWorldAdapter {
     public static let landingDustSet = "FXDragonTakeoffImpactSet"
 
     public let candidatesHost: any DragonFlightCandidatesHost
+    let grabBodies: DragonGrabBodiesAdapter
 
     public var candidates: DragonFlightCandidatesAdapter {
         DragonFlightCandidatesAdapter(
@@ -51,8 +52,11 @@ public final class DragonFlightWorldAdapter {
         )
     }
 
-    public init(game: some DragonFlightWorldHost & DragonFlightCandidatesHost) {
+    public init(
+        game: some DragonFlightWorldHost & DragonFlightCandidatesHost & DragonGrabBodiesHost
+    ) {
         candidatesHost = game
+        grabBodies = DragonGrabBodiesAdapter(game: game)
         self.game = game
     }
 

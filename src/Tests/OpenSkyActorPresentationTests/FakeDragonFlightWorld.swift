@@ -12,6 +12,7 @@ final class FakeDragonFlightWorld: DragonFlightWorld {
     var candidates: [DragonFlightCandidate] = []
     var held: [ReferenceKey] = []
     var released: [ReferenceKey] = []
+    var grab = FakeGrab()
     var raised: [String] = []
     var dust: [SIMD3<Float>] = []
     var lastMove: DragonFlightState?
@@ -135,4 +136,50 @@ final class FakeDragonFlightWorld: DragonFlightWorld {
     func flightGraphIsStarting(_: ReferenceKey) -> Bool {
         graphIsStarting
     }
+}
+
+// MARK: - Grabs
+
+extension FakeDragonFlightWorld {
+    func grabTarget(_: ReferenceKey) -> DragonGrabTarget? {
+        grab.target
+    }
+
+    func grabClips(for _: ReferenceKey, target _: ReferenceKey) -> DragonGrabClips? {
+        grab.clips
+    }
+
+    func flightIdlePasses(
+        _ idle: ResolvedFormID, for _: ReferenceKey, target _: ReferenceKey
+    ) -> Bool {
+        !grab.failingIdles.contains(idle)
+    }
+
+    func grabClipIsTweening(_: ReferenceKey) -> Bool {
+        grab.isTweening
+    }
+
+    func seizeGrabTarget(_ target: ReferenceKey, by _: ReferenceKey) {
+        grab.log.append("seize \(target)")
+    }
+
+    func carryGrabTarget(_: ReferenceKey, by _: ReferenceKey, node: String) {
+        grab.carries += 1
+        grab.node = node
+    }
+
+    func releaseGrabTarget(_ target: ReferenceKey, by _: ReferenceKey, node _: String) {
+        grab.log.append("release \(target)")
+    }
+}
+
+/// What a grab test's session answers, and what the grab did.
+struct FakeGrab {
+    var target: DragonGrabTarget?
+    var clips: DragonGrabClips?
+    var failingIdles: Set<ResolvedFormID> = []
+    var isTweening = false
+    var log: [String] = []
+    var carries = 0
+    var node: String?
 }

@@ -10,8 +10,9 @@ nonisolated extension DynamicBodyWorld {
     @discardableResult
     public mutating func addPin(_ pin: PhysicsPin) -> Bool {
         guard bodies.contains(where: { $0.key == pin.end.reference }) else { return false }
+        let next = pin.following(pins)
         removePins(pin.end, pin.partner)
-        pins.append(pin)
+        pins.append(next)
         return true
     }
 
@@ -66,13 +67,21 @@ nonisolated extension DynamicBodyWorld {
         }
     }
 
-    mutating func holdPins(dt: Float) {
+    mutating func beginPinFrame(_ frameTime: Float) {
+        for index in pins.indices {
+            pins[index].beginFrame(frameTime)
+        }
+    }
+
+    mutating func holdPins(dt: Float, timeLeft: Float) {
         for pin in pins {
             guard
                 let index = bodies.firstIndex(where: { $0.key == pin.end.reference }),
                 !bodies[index].isSleeping
             else { continue }
-            pin.hold(&bodies[index], dt: dt)
+            var held = [bodies[index]]
+            pin.hold(0, of: &held, timeLeft: timeLeft)
+            bodies[index] = held[0]
         }
         for link in links {
             guard

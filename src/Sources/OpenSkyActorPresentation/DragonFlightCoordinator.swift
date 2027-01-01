@@ -67,7 +67,7 @@ nonisolated public struct DragonLandingMarker: Equatable, Sendable {
 
 /// What the dragon flight coordinator reads from and does to the session.
 @MainActor
-public protocol DragonFlightWorld: AnyObject {
+public protocol DragonFlightWorld: DragonGrabWorld {
     /// The load order's flight numbers, read once.
     var dragonFlightSettings: DragonFlightSettings { get }
     func dragonFlightCandidates() -> [DragonFlightCandidate]
@@ -143,6 +143,12 @@ public final class DragonFlightCoordinator {
     var packageCircles: [ReferenceKey: (point: SIMD3<Float>, radius: Float)] = [:]
     /// The hover point each dragon of a Hover package has reached.
     var hoverPoints: [ReferenceKey: SIMD3<Float>] = [:]
+    /// The grab each dragon's package or a forced order asks for.
+    var grabs: [ReferenceKey: DragonGrabRun] = [:]
+    var grabOrders: [ReferenceKey: PackageGrab] = [:]
+    /// Counts down, so a forced grab never equals one of a package.
+    var grabOrderSerial = 0
+    var grabLoads: [ReferenceKey: DragonGrabLoad] = [:]
     var packageRandom = SplitMix64(seed: 0x4452_4147_4F4E)
     public let settings: DragonFlightSettings
     weak let world: (any DragonFlightWorld)?
@@ -186,6 +192,7 @@ public final class DragonFlightCoordinator {
 
     /// Forces a take-off or a landing. A landing order ends once the dragon is down.
     public func order(_ order: DragonFlightOrder, for actor: ReferenceKey) {
+        grabOrders[actor] = nil
         orders[actor] = order
     }
 
@@ -200,11 +207,12 @@ public final class DragonFlightCoordinator {
             recordedPerches[key] = nil
             world.recordPerch(key, on: nil)
         }
-        let fliers = candidates.filter { !$0.isRidden }
+        let fliers = candidates.filter { !$0.isRidden }.map { withGrabOrder($0, world: world) }
         let perches = fliers.isEmpty ? [] : world.dragonPerches()
         landingMarkers = fliers.contains { $0.isInjured } ? world.dragonLandingMarkers() : []
         for candidate in fliers where !waitsForLoad(candidate.key) {
             recordPerch(candidate, perches: perches, world: world)
+            followGrab(candidate)
             if !attached.contains(candidate.key) {
                 enterPerchInstantly(candidate, perches: perches, world: world)
                 if !resumeFlight(candidate, world: world) {
@@ -214,9 +222,11 @@ public final class DragonFlightCoordinator {
             guard !holdsStill(candidate.key, world: world) else { continue }
             fly(candidate, perches: perches, deltaTime: deltaTime, world: world)
         }
+        carryGrabLoads(world: world)
         attached = present
         orderedTakeOffs.formIntersection(fliers.map(\.key))
         orders = orders.filter { present.contains($0.key) }
+        grabOrders = grabOrders.filter { present.contains($0.key) }
         endHeldDeaths(world: world)
     }
 
@@ -261,33 +271,25 @@ public final class DragonFlightCoordinator {
             ),
             rootTravel: world.flightRootTravel(of: key, collecting: true)
         )
+        let next = aimGrab(
+            step.state, of: key, arrives: step.events.contains(.beginGrab), world: world
+        )
         // Stored first, so the landing tree's request conditions read this step.
-        flights[key] = step.state
-        if state.phase == .perched, step.state.phase != .perched {
+        flights[key] = next
+        if state.phase == .perched, next.phase != .perched {
             world.leavePerch(key)
         }
         for event in step.events {
-            if let name = graphEvent(for: event, state: step.state, of: candidate, world: world) {
+            if let name = graphEvent(for: event, state: next, of: candidate, world: world) {
                 world.raiseFlightEvent(name, on: key)
             }
         }
         world.moveFlying(
-            key, state: step.state,
-            inputs: DragonFlightGraphNames.inputs(step.state, settings: settings)
+            key, state: next,
+            inputs: DragonFlightGraphNames.inputs(next, settings: settings)
         )
-        if
-            let flight = candidate.packageFlight,
-            Self.reached(
-                flight, state: step.state,
-                radius: packageCircles[key]?.radius ?? Self.packageRadii.upperBound
-            )
-        {
-            world.flightReachedPackageTarget(key)
-            if case .orbit = flight {
-                packageCircles[key] = nil
-            }
-        }
-        if !step.state.phase.isFlying {
+        reportPackageArrival(of: candidate, state: next, world: world)
+        if !next.phase.isFlying {
             land(key, world: world)
         }
     }
@@ -301,6 +303,9 @@ public final class DragonFlightCoordinator {
             let stops = event == .stopHover
             let clip = takeOffClip(for: candidate, from: state, stopsHover: stops, world: world)
             return clip?.event ?? DragonFlightGraphNames.event(for: event)
+        }
+        if event == .beginGrab {
+            return grabEvent(of: candidate.key)
         }
         guard event == .beginApproach else { return DragonFlightGraphNames.event(for: event) }
         // A hasty or crash request is set in this step, so the tree is asked again.
@@ -329,6 +334,7 @@ public final class DragonFlightCoordinator {
 
     private func land(_ actor: ReferenceKey, world: any DragonFlightWorld) {
         _ = world.flightRootTravel(of: actor, collecting: false)
+        dropGrabLoad(of: actor, world: world)
         flights[actor] = nil
         dueCruises.remove(actor)
         landingEvents[actor] = nil

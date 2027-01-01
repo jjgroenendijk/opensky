@@ -79,6 +79,10 @@ struct AIGuardAdapter {
         return loop.turnToWarn(intruder, by: guardKey, starts: false)
     }
 
+    func isDownedEssential(_ key: ReferenceKey) -> Bool {
+        game.ragdoll.isDownedEssential(key)
+    }
+
     func isDown(_ key: ReferenceKey) -> Bool {
         game.worldState.component(ActorDeathState.self, for: key)?.isDead == true
             || game.ragdoll.knockdowns.isKnockedDown(key)

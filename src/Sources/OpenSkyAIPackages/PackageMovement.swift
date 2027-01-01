@@ -38,6 +38,8 @@ final class PackageMovement {
     /// The furniture entry each actor's newest walk leads to.
     private var entries: [ReferenceKey: (seat: PackageSeat, entry: FurnitureEntry)] = [:]
     private var nextTicket = 0
+    /// How many grabs the packages asked for.
+    var grabs = 0
     /// How many paths the packages may still ask for in this frame
     /// (docs/skyrim/ai/package-schedules.md#a-walk-whose-path-fails).
     private var requestLimit = PackageMovement.leastRequests
@@ -141,6 +143,7 @@ final class PackageMovement {
         if world?.packageActorFlies(actor) == true, fly(actor, along: points, for: execution) {
             return
         }
+        guard !grabsWithoutWings(actor, execution) else { return }
         turnedAway = turnedAway || requestsLeft <= 0
         halted[actor] = nil
         walks[actor] = points

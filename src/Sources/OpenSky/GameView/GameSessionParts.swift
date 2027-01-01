@@ -122,6 +122,7 @@ protocol SessionPortSet:
     MenuWorldSkillsRaceHost, MenuWorldRaceGearHost, MenuWorldNewGameHost, MenuWorldScriptMenusHost,
     MenuWorldTeleportsHost, MenuScreensCraftingDeskHost, MenuScreensGuidesHost, MenuScreensRestHost,
     MenuScreensGiftListsHost, ItemMenuBarHost, DragonFlightCandidatesHost,
+    DragonGrabBodiesHost,
     LoadingScreenPresentationHost,
     ActorGraphGraphEventsHost, BenchmarkTourSettingsHost, DialogueMenuSpeechHost,
     LockpickingBoardHost, MountDragonRidingHost, MessageCameraEffectsHost,

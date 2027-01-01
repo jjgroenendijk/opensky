@@ -19,6 +19,17 @@ struct AgentKnockCommandTests {
         #expect(try AgentStateQuery.parse("impulses", args([:])) == .impulses)
     }
 
+    @Test func aGrabNamesItsTarget() throws {
+        let request = try AgentCommandLine.request(["debug", "flight", "1A2B", "grab", "1A2C"])
+        #expect(try AgentDebugCommand.parse("flight", args(request.args))
+            == .flight(reference: "1A2B", order: .grab, target: "1A2C"))
+        #expect(throws: AgentFailure.self) {
+            try AgentDebugCommand.parse("flight", args(["ref": "1A2B", "order": "grab"]))
+        }
+        #expect(try AgentDebugCommand.parse("flight", args(["ref": "1A2B", "order": "land"]))
+            == .flight(reference: "1A2B", order: .land))
+    }
+
     @Test func knockdownNamesTheActorAndAnOptionalMagnitude() throws {
         let request = try AgentCommandLine.request(["debug", "knockdown", "1A2B", "-4"])
         #expect(try AgentDebugCommand.parse("knockdown", args(request.args))

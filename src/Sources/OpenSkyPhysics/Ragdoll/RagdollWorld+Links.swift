@@ -53,12 +53,14 @@ nonisolated extension RagdollWorld {
         return true
     }
 
-    /// Adds `pin` when its end names a bone body of a live ragdoll, which wakes.
+    /// Adds `pin` when its end names a bone body of a live ragdoll, which wakes. Adding it
+    /// again moves its point, and the whole ragdoll follows.
     @discardableResult
     public mutating func addPin(_ pin: PhysicsPin) -> Bool {
         guard let body = body(of: pin.end) else { return false }
+        let next = pin.following(pins)
         removeLinks(pin.end, pin.partner)
-        pins.append(pin)
+        pins.append(next)
         ragdolls[body.ragdoll].instance.wake()
         return true
     }
@@ -78,10 +80,20 @@ nonisolated extension RagdollWorld {
         pins.removeAll { $0.end.reference == key }
     }
 
-    mutating func solveLinks(dt: Float) {
+    mutating func beginPinFrame(_ frameTime: Float) {
+        for index in pins.indices {
+            pins[index].beginFrame(frameTime)
+        }
+    }
+
+    mutating func solveLinks(dt: Float, timeLeft: Float) {
         for pin in pins {
             guard let index = body(of: pin.end) else { continue }
-            pin.hold(&ragdolls[index.ragdoll].instance.bodies[index.bone], dt: dt)
+            let joints = ragdolls[index.ragdoll].instance.definition.joints
+            pin.hold(
+                index.bone, of: &ragdolls[index.ragdoll].instance.bodies, joints: joints,
+                timeLeft: timeLeft
+            )
         }
         for link in links {
             guard let first = body(of: link.first), let second = body(of: link.second) else {

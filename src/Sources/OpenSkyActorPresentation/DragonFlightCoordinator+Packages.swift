@@ -69,6 +69,8 @@ extension DragonFlightCoordinator {
                     around: candidate.feet
                 )
             )
+        case let .grab(grab):
+            return grabGoal(for: candidate, grab: grab)
         }
     }
 
@@ -77,6 +79,23 @@ extension DragonFlightCoordinator {
     func walksOffPerch(_ candidate: DragonFlightCandidate) -> Bool {
         flights[candidate.key]?.phase == .perched && candidate.packageFlight == .ground
             && candidate.target == nil && orders[candidate.key] == nil && !candidate.isDead
+    }
+
+    /// Tells the package that its flight got there. The next orbit draws a new circle.
+    func reportPackageArrival(
+        of candidate: DragonFlightCandidate, state: DragonFlightState,
+        world: any DragonFlightWorld
+    ) {
+        let key = candidate.key
+        let radius = packageCircles[key]?.radius ?? Self.packageRadii.upperBound
+        guard
+            let flight = candidate.packageFlight,
+            Self.reached(flight, state: state, radius: radius)
+        else { return }
+        world.flightReachedPackageTarget(key)
+        if case .orbit = flight {
+            packageCircles[key] = nil
+        }
     }
 
     private static let hoverSight: Float = 10000
@@ -108,6 +127,8 @@ extension DragonFlightCoordinator {
             return state.phase == .cruising && state.hasReachedMarker
         case let .perch(furniture):
             return state.phase == .perched && state.perch?.reference == furniture
+        case .grab:
+            return false
         }
     }
 }
