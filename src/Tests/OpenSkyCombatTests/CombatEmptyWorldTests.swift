@@ -98,6 +98,6 @@ struct CombatEmptyWorldTests {
         magic.stop(in: .left, by: Self.foe)
         #expect(!magic.isDark(for: Self.foe))
         #expect(!magic.hasShotOnItsWay(to: Self.foe))
-        #expect(!magic.shoutAim(of: Self.foe).tracksHead)
+        #expect(!magic.shoutAim(of: Self.foe, with: .generated(20)).tracksHead)
     }
 }

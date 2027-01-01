@@ -379,6 +379,9 @@ extension NPCMover {
             if owner.isCombat, speeds.rotateInPlaceRun > 0 {
                 return speeds.combatTurnRate
             }
+            if let share = owner.walkRunBlend, share < 0 {
+                return speeds.rotateInPlaceWalk * max(1 + share, 0)
+            }
             let running = gait == .run || gait == .sprint
             let blend = owner.walkRunBlend ?? (running ? 1 : 0)
             let rate = speeds.turnRate(walkRunBlend: owner.movementSpeeds.canRun ? blend : 0)

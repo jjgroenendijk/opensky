@@ -370,6 +370,26 @@ struct CoordinatorCallLog {
     var spellLaunches: [ReferenceKey: SpellLaunch] = [:]
     var surfaceQueries: [ShapeSweepQuery] = []
     var objectHits: [ScriptHitEvent] = []
+    var motions: [ReferenceKey: TargetMotion] = [:]
+    var turnSpeed: Float = 0
+    /// Where a straight walk over the navmesh ends; nil has no navmesh.
+    var straightPlace: SIMD3<Float>?
+}
+
+extension FakeCoordinatorWorld {
+    func targetMotion(of key: ReferenceKey) -> TargetMotion {
+        calls.motions[key] ?? TargetMotion()
+    }
+
+    func turnSpeed(of _: ReferenceKey) -> Float {
+        calls.turnSpeed
+    }
+
+    func straightPlace(
+        from _: SIMD3<Float>, to _: SIMD3<Float>, radius _: Float
+    ) -> SIMD3<Float>? {
+        calls.straightPlace
+    }
 }
 
 extension FakeCoordinatorWorld {

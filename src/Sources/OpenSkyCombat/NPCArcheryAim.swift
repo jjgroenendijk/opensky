@@ -1,6 +1,6 @@
 // How an NPC archer aims: it leads a moving target, its tracker adds noise to the aim
 // point, and the shot leaves inside a spread cone that narrows with Archery skill.
-// Read from the game program; see docs/skyrim/combat/archery.md, NPC aim.
+// Read from the game program; see docs/skyrim/combat/npc-aim.md.
 
 import Foundation
 public import OpenSkyConditions
@@ -11,7 +11,7 @@ nonisolated public enum NPCArcheryAim {
     public static let leadIterations = 10
     /// The lead stops once the flight time changes by less than this, in seconds.
     public static let leadTolerance: Float = 0.05
-    /// No lead below this distance or above `maximumLeadDistance`, in game units.
+    /// Outside a fight, no lead below this distance or above `maximumLeadDistance`.
     public static let minimumLeadDistance: Float = 1
     public static let maximumLeadDistance: Float = 8192
     /// The launch direction that lands a shot of `speed` on `point` under `gravity`
@@ -43,37 +43,79 @@ nonisolated public enum NPCArcheryAim {
         concentration ? 0 : 0.5
     }
 
-    /// Where to aim so a shot of `speed` meets a target at `point` moving at `velocity`.
+    /// Seconds a shot of `speed` flies from `origin` to `aim`.
     /// `gravity` bends the path, so the shot is slower over the ground.
-    public static func lead(
+    static func flightSeconds(
+        from origin: SIMD3<Float>, to aim: SIMD3<Float>, speed: Float, gravity: Float
+    ) -> Float {
+        let offset = aim - origin
+        let flat = simd_length(SIMD2(offset.x, offset.y))
+        let launch = ballistic(from: origin, to: aim, speed: speed, gravity: gravity)
+        let cosine = simd_length(SIMD2(launch.x, launch.y))
+        guard gravity > 0, flat > .ulpOfOne, cosine > .ulpOfOne else {
+            return simd_length(offset) / speed
+        }
+        return flat / (speed * cosine)
+    }
+
+    /// How the shot of a fighter leaves and flies.
+    public struct Shot: Equatable, Sendable {
+        public let speed: Float
+        public let gravity: Float
+        /// Seconds from the release to the moment the shot leaves.
+        public let releaseSeconds: Float
+
+        public init(speed: Float, gravity: Float = 0, releaseSeconds: Float = 0) {
+            self.speed = speed
+            self.gravity = gravity
+            self.releaseSeconds = releaseSeconds
+        }
+    }
+
+    /// Where a fighter aims so its shot meets a target at `point`. `moved` is how far the
+    /// target gets in a number of seconds. The newest flight time is dropped when it is close
+    /// enough to the one before, which starts at 0 (docs/skyrim/combat/npc-aim.md#the-aim).
+    public static func combatLead(
+        from origin: SIMD3<Float>, to point: SIMD3<Float>, shot: Shot,
+        moved: (Float) -> SIMD3<Float>
+    ) -> SIMD3<Float> {
+        guard shot.speed > 0, shot.speed.isFinite else { return point }
+        var aim = point
+        var flight: Float = 0
+        for _ in 0 ..< leadIterations {
+            let next = shot.releaseSeconds
+                + flightSeconds(from: origin, to: aim, speed: shot.speed, gravity: shot.gravity)
+            guard next.isFinite, abs(next - flight) >= leadTolerance else { break }
+            flight = next
+            aim = point + moved(flight)
+        }
+        return aim
+    }
+
+    /// Where a shooter outside a fight aims at a target that moves with `velocity`. The height
+    /// under `gravity` is that of the line the shot starts on.
+    public static func plainLead(
         from origin: SIMD3<Float>, to point: SIMD3<Float>,
         velocity: SIMD3<Float>, speed: Float, gravity: Float = 0
     ) -> SIMD3<Float> {
-        let distance = simd_distance(origin, point)
-        guard
-            speed > 0, speed.isFinite, distance >= minimumLeadDistance,
-            distance <= maximumLeadDistance, all(velocity .== velocity)
-        else { return point }
+        guard speed > 0, speed.isFinite else { return point }
         var aim = point
-        func seconds(to aim: SIMD3<Float>) -> Float {
+        var slope: Float = 0
+        for _ in 0 ..< (velocity == .zero ? 1 : leadIterations) {
             let offset = aim - origin
             let flat = simd_length(SIMD2(offset.x, offset.y))
+            let distance = gravity > 0 ? flat : simd_length(offset)
+            guard
+                distance >= minimumLeadDistance, distance <= maximumLeadDistance,
+                gravity <= 0 || offset.z <= maximumLeadDistance
+            else { break }
             let launch = ballistic(from: origin, to: aim, speed: speed, gravity: gravity)
-            let cosine = simd_length(SIMD2(launch.x, launch.y))
-            guard gravity > 0, flat > .ulpOfOne, cosine > .ulpOfOne else {
-                return simd_length(offset) / speed
-            }
-            return flat / (speed * cosine)
+            slope = launch.z / max(simd_length(SIMD2(launch.x, launch.y)), .ulpOfOne)
+            aim = point + velocity
+                * flightSeconds(from: origin, to: aim, speed: speed, gravity: gravity)
         }
-        var flight = seconds(to: point)
-        for _ in 0 ..< leadIterations {
-            aim = point + velocity * flight
-            let next = seconds(to: aim)
-            defer { flight = next }
-            if abs(next - flight) < leadTolerance {
-                return point + velocity * next
-            }
-        }
+        guard gravity > 0 else { return aim }
+        aim.z = origin.z + slope * simd_length(SIMD2(aim.x - origin.x, aim.y - origin.y))
         return aim
     }
 

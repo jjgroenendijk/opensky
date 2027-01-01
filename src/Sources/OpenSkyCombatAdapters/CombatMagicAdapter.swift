@@ -88,8 +88,9 @@ extension CombatMagicAdapter: CombatMagicPort {
         game.aiWorld.combatIsDark(for: key)
     }
 
-    func shoutAim(of key: ReferenceKey) -> CombatShoutAim {
+    func shoutAim(of key: ReferenceKey, with spell: ReferenceKey) -> CombatShoutAim {
         var aim = CombatShoutAim()
+        aim.releaseSeconds = game.magic.shoutVoice.npcReleaseSeconds(of: spell)
         guard let flags = game.effectsWorld.race(of: key)?.flags else { return aim }
         aim.alignsWithNode = flags.contains(.aimsFromMagicNode)
         aim.tracksHead = flags.contains(.usesGraphHeadTracking)

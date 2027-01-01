@@ -343,6 +343,7 @@ public final class CombatLoopRuntime: CombatControlling {
     private func step() {
         guard let world else { return }
         stepSeconds += Double(Self.fixedStepSeconds)
+        world.noteCombatStep(Self.fixedStepSeconds)
         dropRefusedRecoils(world: world)
         let hostility = driveBehaviors(world: world)
         let roster = world.combatActors()

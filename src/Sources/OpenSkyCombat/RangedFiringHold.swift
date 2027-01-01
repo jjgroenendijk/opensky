@@ -21,6 +21,8 @@ nonisolated public struct RangedFiringHold: Equatable, Sendable {
     public private(set) var heldSeconds: Float = 0
     /// How long the draw is held before the first check. Nil until the first step picks it.
     private(set) var holdSeconds: Float?
+    /// How long the release takes until the shot leaves. Nil until the graph can tell.
+    var releaseSeconds: Float?
     private var check = FiringCheck()
 
     public init() {}
@@ -30,30 +32,30 @@ nonisolated public struct RangedFiringHold: Equatable, Sendable {
         check.aimsNormally
     }
 
+    /// Where the shot that leaves now goes, as its test found it.
+    var aim: SIMD3<Float>? {
+        check.aim
+    }
+
     /// Picks the hold time at the first step after full draw.
     mutating func pickHold(_ seconds: () -> Float) {
         holdSeconds = holdSeconds ?? seconds()
     }
 
-    /// `yaw` and `directionToTarget` are yaws in radians, counter-clockwise from +X. The first
-    /// check follows the hold time at once. `isClear` tests the line of fire, and gets whether a
-    /// large blast aims at the normal point.
+    /// The first check follows the hold time at once. `test` tests the range and the line of fire,
+    /// and gets
+    /// whether a large blast aims at the normal point.
     public mutating func step(
-        yaw: Float, directionToTarget: Float, deltaTime: Float, isClear: (Bool) -> Bool
+        facing: @autoclosure () -> CombatShotFacing, deltaTime: Float,
+        test: (Bool) -> CombatShotTest
     ) -> Decision {
         guard heldSeconds < Self.maximumHold else { return .giveUp }
         heldSeconds += deltaTime
         guard heldSeconds >= holdSeconds ?? 0 else { return .hold }
-        let fires = check.step(
-            yaw: yaw, directionToTarget: directionToTarget, deltaTime: deltaTime,
-            isClear: isClear
-        )
+        let fires = check.step(facing: facing, deltaTime: deltaTime, test: test)
         return fires ? .fire : .hold
     }
 
     /// The arc is the full width, so half of it lies to each side.
-    public static func isInArc(yaw: Float, directionToTarget: Float) -> Bool {
-        let difference = remainder(directionToTarget - yaw, 2 * .pi)
-        return abs(difference) <= firingArcDegrees / 2 * .pi / 180
-    }
+    public static let halfArc = firingArcDegrees / 2 * .pi / 180
 }

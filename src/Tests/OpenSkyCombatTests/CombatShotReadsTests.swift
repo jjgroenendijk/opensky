@@ -21,7 +21,7 @@ struct CombatShotReadsTests {
         )
     }
 
-    /// The lead of a spell uses the speed of the newest step; an old track counts as still.
+    /// A danger uses the speed of the newest step; an old track counts as still.
     @Test func aTargetsVelocityIsForgottenWhenNobodyTracksIt() {
         let (runtime, world) = CombatLoopFixture.session()
         defer { withExtendedLifetime(world) {} }

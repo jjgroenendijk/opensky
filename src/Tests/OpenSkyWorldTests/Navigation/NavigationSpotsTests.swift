@@ -89,6 +89,21 @@ struct NavigationSpotsTests {
             == .refused)
     }
 
+    /// The body stops its radius before water on its way, and stays where it is in water.
+    @Test func theStraightPlaceEndsAtTheWater() throws {
+        let (start, goal) = (Self.middles[0], Self.middles[2])
+        let free = try #require(ring().straightPlace(from: start, to: goal, radius: 5))
+        #expect(simd_distance(free, goal) < 0.1)
+        let held = try #require(
+            ring(water: [1]).straightPlace(from: start, to: goal, radius: 5)
+        )
+        #expect(held.x > 15 && held.x < 35)
+        #expect(try ring(water: [1]).straightWay(from: start, to: goal, radius: 5) == .free)
+        #expect(try ring(water: [0]).straightPlace(from: start, to: goal, radius: 5) == start)
+        #expect(try ring().straightPlace(from: start, to: start, radius: 5) == start)
+        #expect(try ring().straightPlace(from: Self.offMesh, to: goal, radius: 5) == nil)
+    }
+
     // MARK: - A path through points
 
     @Test func aPathGoesThroughEachOfItsPoints() throws {

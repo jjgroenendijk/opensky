@@ -33,7 +33,6 @@ public final class ProjectileRuntime {
     var magicWorld = MagicWorldSettings.vanilla
     var hanging = HungProjectiles()
     /// The seeded generator an NPC spell's aim noise draws from.
-    var spellAimRandom = ConditionRandom()
     /// Bounced arrows that wait for their body.
     var thrown: [ReferenceKey] = []
     /// Projectiles in the air, in id order.

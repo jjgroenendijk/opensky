@@ -179,7 +179,7 @@ nonisolated extension FakeMagicPort {
 
     @discardableResult
     public func releaseNPCSpell(
-        _ hand: SpellHand, by key: ReferenceKey, hasGraph: Bool
+        _ hand: SpellHand, by key: ReferenceKey
     ) -> Bool {
         releaseNPCSpellCalls.append(ReleaseNPCSpellCall(hand: hand, key: key, hasGraph: hasGraph))
         return releaseNPCSpellResult

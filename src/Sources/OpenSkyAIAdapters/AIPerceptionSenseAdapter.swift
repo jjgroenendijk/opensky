@@ -350,7 +350,7 @@ extension AIPerceptionSenseAdapter {
     }
 
     /// The noise of an aim moves from the middle to either end, and from an end to the middle
-    /// (docs/skyrim/combat/archery.md#body-points).
+    /// (docs/skyrim/combat/npc-aim.md#the-aim).
     func combatAimDrifts(
         at target: ReferenceKey, by shooter: ReferenceKey
     ) -> [SIMD3<Float>] {

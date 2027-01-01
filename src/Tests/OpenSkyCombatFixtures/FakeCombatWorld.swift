@@ -162,6 +162,9 @@ public final class FakeCombatWorld: CombatLoopWorld {
     /// What stands on a line between two points: true lets it through.
     public var lineIsOpen: (SIMD3<Float>, SIMD3<Float>) -> Bool = { _, _ in true }
     public var straightWays: (SIMD3<Float>, SIMD3<Float>) -> CombatStraightWay = { _, _ in .free }
+    /// The live aim of a spell, without its noise.
+    public var liveAim: (NPCSpellAim) -> SIMD3<Float>? = { _ in nil }
+    public var graphSeconds: Float?
     public var walks: [(key: ReferenceKey, walk: CombatWalk)] = []
     /// What lies about for a fighter to pick up.
     public var combatPickups: any CombatPickupWorld = NoCombatPickups()
@@ -172,6 +175,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public private(set) var actorVariables: [ReferenceKey: [String: BehaviorVariableValue]] = [:]
     /// What the graph of an actor does with a draw; an actor not here has no equip clip.
     public var drawClips: [ReferenceKey: WeaponDrawClip] = [:]
+    /// The draw event of an actor whose idles pick another one than `WeapEquip`.
+    public var drawEvents: [ReferenceKey: String] = [:]
     /// Actors that play a half of a kill move.
     public var inKillMove: Set<ReferenceKey> = []
     public var furnitureUsers: Set<ReferenceKey> = []

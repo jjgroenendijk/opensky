@@ -291,6 +291,23 @@ struct CombatMotionTests {
 }
 
 extension CombatMotionTests {
+    /// A dragon follows its curve and turns at its flight's speed.
+    @Test func aFlyingTargetMovesAsItsFlightDoes() {
+        host.fakeStreamer.dynamicBodies = DynamicBodyWorld()
+        #expect(adapter.movement.targetMotion(of: Self.foe) == TargetMotion())
+        host.fakeStreamer.actors.npcMovement.turnRate = 6
+        #expect(adapter.movement.turnSpeed(of: Self.foe) == 6)
+        var flight = DragonFlightMotion(velocity: SIMD3(0, 300, 400), path: nil)
+        flight.turnSpeed = 1.5
+        host.fakeDragonFlightWorld.flightMotionResult = flight
+        #expect(adapter.movement.targetMotion(of: Self.foe)
+            == TargetMotion(velocity: SIMD3(0, 300, 400), routeSpeed: 500))
+        #expect(adapter.movement.turnSpeed(of: Self.foe) == 1.5)
+        host.fakeStreamer.actors.npcStraightPlaceResult = SIMD3(1, 2, 3)
+        #expect(adapter.movement.straightPlace(from: .zero, to: .one, radius: 20)
+            == SIMD3(1, 2, 3))
+    }
+
     /// A later turn of a warning waits for the one that runs; an aim does not.
     @Test func aWarningTurnsByTheRaceAndAnAimWithinOneDegree() throws {
         let actors = host.fakeStreamer.actors

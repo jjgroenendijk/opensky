@@ -44,6 +44,13 @@ nonisolated extension RuntimeNavigationGraph {
     public func straightWay(
         from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
     ) -> NavigationStraightWay {
+        straightWay(from: start, to: goal, radius: radius, rules: .passesLinks)
+    }
+
+    private func straightWay(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float,
+        rules: NavigationLineRules
+    ) -> NavigationStraightWay {
         guard let node = triangle(holding: start), let first = triangle(node) else { return .free }
         guard !first.flags.contains(.water) else { return .refused }
         let along = SIMD2(goal.x - start.x, goal.y - start.y)
@@ -55,7 +62,7 @@ nonisolated extension RuntimeNavigationGraph {
         var free = Float.infinity
         for line in lines {
             guard let node = triangle(holding: line.start) else { continue }
-            let walked = walk(from: line.start, on: node, to: line.end, passesLinks: true)
+            let walked = walk(from: line.start, on: node, to: line.end, rules: rules)
             guard !walked.isClear else { continue }
             free = min(free, simd_distance(
                 SIMD2(walked.end.x, walked.end.y), SIMD2(line.start.x, line.start.y)
@@ -64,6 +71,24 @@ nonisolated extension RuntimeNavigationGraph {
         guard free < .infinity else { return .free }
         let share = min(max(free - radius, 0) / length, 1)
         return .stopped(at: start + (goal - start) * share)
+    }
+
+    /// Where a body of `radius` at `start` gets on its straight way to `goal`, on the ground of
+    /// the navmesh. Water and a triangle under an obstacle count as an edge. It stays at
+    /// `start` in water and next to an edge. Nil off the navmesh.
+    public func straightPlace(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> SIMD3<Float>? {
+        guard let node = triangle(holding: start) else { return nil }
+        let rules: NavigationLineRules = [.passesLinks, .keepsToOpenGround]
+        let place: SIMD3<Float>
+        switch straightWay(from: start, to: goal, radius: radius, rules: rules) {
+        case .free: place = goal
+        case let .stopped(end): place = end
+        case .refused: return start
+        }
+        guard place != start else { return start }
+        return walk(from: start, on: node, to: place, rules: rules).end
     }
 
     /// The path through every point of `via` to the query's target. A leg without a path

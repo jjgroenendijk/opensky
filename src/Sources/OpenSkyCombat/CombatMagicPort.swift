@@ -73,7 +73,8 @@ public protocol CombatMagicReads {
     func boundWeapon(of effect: ResolvedSpellEffect) -> FormID?
     /// Whether it is dark for `key` (docs/skyrim/combat/equipment.md#scores).
     func isDark(for key: ReferenceKey) -> Bool
-    func shoutAim(of key: ReferenceKey) -> CombatShoutAim
+    /// How `key` aims the shout with the word spell `spell`.
+    func shoutAim(of key: ReferenceKey, with spell: ReferenceKey) -> CombatShoutAim
 }
 
 @MainActor

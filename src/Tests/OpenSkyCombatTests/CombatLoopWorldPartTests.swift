@@ -123,7 +123,7 @@ struct CombatLoopWorldPartTests {
         #expect(coordinator.loopWorld.fireCombatArrow(CombatArrowShot(
             shooter: CombatActorObservation(key: Self.foe, feet: .zero),
             target: MeleeTarget(key: .player, feet: SIMD3(500, 0, 0)),
-            targetVelocity: .zero, bow: weapon
+            bow: weapon
         )) == false)
         #expect(world.carriedItems(of: Self.foe).isEmpty)
         #expect(!coordinator.loopWorld.holdCombatSet(
@@ -397,15 +397,24 @@ struct CombatSharedPartTests {
         let world = FakeCoordinatorWorld()
         let part = CombatCoordinator(world: world, data: nil).loopWorld
         #expect(part.combatGraphIsAttackReady(Self.foe) == nil)
-        #expect(part.combatDrawClip(of: Self.foe, isSheathing: false) == .missing)
+        #expect(part
+            .combatDrawClip(of: Self.foe, isSheathing: false, after: "WeapEquip") == .missing)
         part.writeCombatActorVariable(.bool(false), named: "IsAttackReady", on: Self.foe)
         part.writeCombatActorVariable(.bool(true), named: "IsEquipping", on: Self.foe)
         #expect(part.combatGraphIsAttackReady(Self.foe) == false)
-        #expect(part.combatDrawClip(of: Self.foe, isSheathing: false) == .playing)
+        #expect(part
+            .combatDrawClip(of: Self.foe, isSheathing: false, after: "WeapEquip") == .playing)
         world.graphHandled = true
-        #expect(part.combatDrawClip(of: Self.foe, isSheathing: false) == .playing)
+        #expect(part
+            .combatDrawClip(of: Self.foe, isSheathing: false, after: "WeapEquip") == .playing)
         part.writeCombatActorVariable(.bool(false), named: "IsEquipping", on: Self.foe)
-        #expect(part.combatDrawClip(of: Self.foe, isSheathing: false) == .refused)
+        #expect(part
+            .combatDrawClip(of: Self.foe, isSheathing: false, after: "WeapEquip") == .refused)
+        part.writeCombatActorVariable(.bool(true), named: "IsEquipping", on: Self.foe)
+        #expect(
+            part.combatDrawClip(of: Self.foe, isSheathing: false, after: nil) == .refused,
+            "no idle passed"
+        )
         #expect(part.combatGraphTook("recoilStart", on: Self.foe) == true)
         #expect(!part.combatIsInKillMove(Self.foe))
         world.inKillMove = [Self.foe]

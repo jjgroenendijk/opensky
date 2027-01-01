@@ -298,6 +298,13 @@ nonisolated extension FakeCellStreamerActorsPort {
         return npcStraightWayResult
     }
 
+    public func npcStraightPlace(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> SIMD3<Float>? {
+        npcStraightPlaceCalls.append(NpcStraightPlaceCall(start: start, goal: goal, radius: radius))
+        return npcStraightPlaceResult
+    }
+
     public func npcFirstReached(
         of actor: ReferenceKey, among goals: [SIMD3<Float>], avoiding zones: [NavigationAvoidZone]
     ) -> Int? {

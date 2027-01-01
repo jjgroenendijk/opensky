@@ -44,6 +44,7 @@ public protocol ActorGraphPort: AnyObject {
     /// Called once a save is restored, before its actors show.
     func saveLoaded()
     func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue?
+    func seconds(until mark: String, after event: String, on actor: ReferenceKey) -> Float?
     /// The root travel the actor's graph gave since the last call, whatever drives the
     /// actor; nil without a running graph. Travel is kept only while `collecting`.
     func takeRootTravel(of actor: ReferenceKey, collecting: Bool) -> GraphRootTravel?

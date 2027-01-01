@@ -108,19 +108,10 @@ extension MagicSpellDeliveryAdapter.ScriptedAiming {
     ) -> SIMD3<Float>? {
         guard let point = game.aiWorld.shoutAimPoint(of: target) else { return nil }
         return game.combat.archery?.projectiles.npcSpellAim(NPCSpellAim(
-            origin: origin, point: point, velocity: velocity(of: target), profile: profile,
+            origin: origin, point: point,
+            velocity: game.combat.loop?.targetVelocity(of: target) ?? .zero, profile: profile,
             isNoisy: false
         )) ?? straightAim(from: origin, at: target)
-    }
-
-    private func velocity(of target: ReferenceKey) -> SIMD3<Float> {
-        guard target == .player else {
-            return game.streamer.npcMovement.motionFacts()[target]?.velocity ?? .zero
-        }
-        guard let status = game.gameSession?.locomotion.status else { return .zero }
-        return SIMD3(
-            status.horizontalVelocity.x, status.horizontalVelocity.y, status.verticalVelocity
-        )
     }
 
     private func straightAim(

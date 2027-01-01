@@ -2,6 +2,7 @@
 
 public import OpenSkyFormatsESM
 public import OpenSkySessionInterface
+public import OpenSkyWorldInterface
 
 /// Stores each property and records each call to `DragonFlightWorldPort`.
 nonisolated public final class FakeDragonFlightWorldPort: DragonFlightWorldPort {
@@ -10,6 +11,8 @@ nonisolated public final class FakeDragonFlightWorldPort: DragonFlightWorldPort 
     public var flyingStates: [ReferenceKey: Int32] = [:]
     public var isFlyingCalls: [ReferenceKey] = []
     public var isFlyingResult = false
+    public var flightMotionCalls: [ReferenceKey] = []
+    public var flightMotionResult: DragonFlightMotion?
 
     public init() {}
 }
@@ -23,5 +26,10 @@ nonisolated extension FakeDragonFlightWorldPort {
     public func isFlying(_ actor: ReferenceKey) -> Bool {
         isFlyingCalls.append(actor)
         return isFlyingResult
+    }
+
+    public func flightMotion(of actor: ReferenceKey) -> DragonFlightMotion? {
+        flightMotionCalls.append(actor)
+        return flightMotionResult
     }
 }

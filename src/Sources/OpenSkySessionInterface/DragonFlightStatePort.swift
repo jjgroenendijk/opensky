@@ -13,4 +13,5 @@ public protocol DragonFlightStatePort {
     var speed: Float { get }
     var verticalSpeed: Float { get }
     var yaw: Float { get }
+    var motion: DragonFlightMotion { get }
 }

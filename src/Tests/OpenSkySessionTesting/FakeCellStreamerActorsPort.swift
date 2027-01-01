@@ -98,6 +98,8 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var npcStandsOnNavmeshResult = false
     public var npcStraightWayCalls: [NpcStraightWayCall] = []
     public var npcStraightWayResult: NavigationStraightWay?
+    public var npcStraightPlaceCalls: [NpcStraightPlaceCall] = []
+    public var npcStraightPlaceResult: SIMD3<Float>?
     public var npcFirstReachedCalls: [NpcFirstReachedCall] = []
     public var npcFirstReachedResult: Int?
     public var npcFirstSpotCalls: [(actor: ReferenceKey, search: NavigationSpotSearch)] = []
@@ -250,6 +252,20 @@ extension FakeCellStreamerActorsPort {
     }
 
     nonisolated public struct NpcStraightWayCall: CustomStringConvertible {
+        public let start: SIMD3<Float>
+        public let goal: SIMD3<Float>
+        public let radius: Float
+
+        public var description: String {
+            [
+                "start: " + String(describing: start),
+                "goal: " + String(describing: goal),
+                "radius: " + String(describing: radius)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct NpcStraightPlaceCall: CustomStringConvertible {
         public let start: SIMD3<Float>
         public let goal: SIMD3<Float>
         public let radius: Float

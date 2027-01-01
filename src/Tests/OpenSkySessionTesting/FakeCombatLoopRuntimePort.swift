@@ -26,8 +26,10 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var corpseToRaiseResult: ReferenceKey?
     public var combatTargetCalls: [ReferenceKey] = []
     public var combatTargetResult: ReferenceKey?
-    public var combatVelocityCalls: [ReferenceKey] = []
-    public var combatVelocityResult: SIMD3<Float> = .zero
+    public var targetVelocityCalls: [ReferenceKey] = []
+    public var targetVelocityResult: SIMD3<Float> = .zero
+    public var castAimPointCalls: [CastAimPointCall] = []
+    public var castAimPointResult: SIMD3<Float>?
     public var isDodgingCalls: [ReferenceKey] = []
     public var isDodgingResult = false
     public var combatTargetsCalls: [ReferenceKey] = []
@@ -90,6 +92,20 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
 }
 
 extension FakeCombatLoopRuntimePort {
+    nonisolated public struct CastAimPointCall: CustomStringConvertible {
+        public let aim: NPCSpellAim
+        public let target: ReferenceKey
+        public let caster: ReferenceKey
+
+        public var description: String {
+            [
+                "aim: " + String(describing: aim),
+                "target: " + String(describing: target),
+                "caster: " + String(describing: caster)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct CommandCall: CustomStringConvertible {
         public let actor: ReferenceKey
         public let commander: ReferenceKey
@@ -158,9 +174,16 @@ nonisolated extension FakeCombatLoopRuntimePort {
         return combatTargetResult
     }
 
-    public func combatVelocity(of key: ReferenceKey) -> SIMD3<Float> {
-        combatVelocityCalls.append(key)
-        return combatVelocityResult
+    public func targetVelocity(of key: ReferenceKey) -> SIMD3<Float> {
+        targetVelocityCalls.append(key)
+        return targetVelocityResult
+    }
+
+    public func castAimPoint(of aim: NPCSpellAim, at target: ReferenceKey, by caster: ReferenceKey)
+        -> SIMD3<Float>?
+    {
+        castAimPointCalls.append(CastAimPointCall(aim: aim, target: target, caster: caster))
+        return castAimPointResult
     }
 
     public func isDodging(_ key: ReferenceKey) -> Bool {

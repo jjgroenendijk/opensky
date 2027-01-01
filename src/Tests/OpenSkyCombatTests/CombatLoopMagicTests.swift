@@ -7,7 +7,9 @@ import OpenSkyBehavior
 import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyMagicInterface
+@testable import OpenSkyPerceptionInterface
 import simd
 import Testing
 
@@ -164,5 +166,74 @@ struct CombatLoopMagicTests {
         #expect(world.magic.shouts.isEmpty)
         world.linesAreBlocked = false
         #expect(Self.run(runtime) { !world.magic.shouts.isEmpty })
+    }
+
+    // MARK: - The aim of a spell that leaves
+
+    /// The live aim gives the release delay back as its x.
+    private static func aimPoint(
+        _ runtime: CombatLoopRuntime, by caster: ReferenceKey = mage, isHeld: Bool = false
+    ) -> SIMD3<Float>? {
+        runtime.castAimPoint(
+            of: NPCSpellAim(
+                origin: .zero, point: .one, velocity: .zero,
+                profile: ProjectileProfile(speed: 1000, gravityFactor: 0), isNoisy: !isHeld
+            ), at: .player, by: caster
+        )
+    }
+
+    @Test func aShoutAimsUntilItLeavesAndASpellKeepsItsTestedAim() {
+        let (runtime, world) = Self.fight([Magic.bolt(), Magic.shout()])
+        world.liveAim = { SIMD3($0.releaseSeconds, 0, 0) }
+        world.graphSeconds = 0.25
+        world.magic.shoutAim.releaseSeconds = 1.4
+        world.magic.casters[Self.mage]?.voice.isReady = false
+        #expect(Self.run(runtime) {
+            runtime.magics[Self.mage]?.hands.values.contains { $0.releaseSeconds != nil } == true
+        })
+        runtime.magics[Self.mage]?.update(.right) { $0.aim = SIMD3(5, 5, 5) }
+        runtime.magics[Self.mage]?.update(.left) { $0.aim = SIMD3(5, 5, 5) }
+        #expect(Self.aimPoint(runtime) == SIMD3(5, 5, 5))
+        runtime.magics[Self.mage]?.shoutLoop.began()
+        runtime.magics[Self.mage]?.shoutReleaseSeconds = 1.4
+        #expect(Self.aimPoint(runtime) == SIMD3(1.4, 0, 0))
+        #expect(Self.aimPoint(runtime, by: .generated(50)) == nil, "not in a fight")
+    }
+
+    @Test func aStartedShoutNotesItsDelay() {
+        let (runtime, world) = Self.fight([Magic.shout()])
+        world.magic.shoutAim.releaseSeconds = 0.7
+        #expect(Self.run(runtime) { !world.magic.shouts.isEmpty })
+        #expect(runtime.magics[Self.mage]?.shoutReleaseSeconds == 0.7)
+    }
+
+    /// The delay is found while the spell charges, and it is gone after the cast.
+    @Test func aRunningSpellAimsLiveWithItsDelay() {
+        let (runtime, world) = Self.fight([Magic.bolt(isHeld: true)])
+        world.liveAim = { SIMD3($0.releaseSeconds, 0, 0) }
+        world.graphSeconds = 0.3
+        #expect(Self.run(runtime) {
+            runtime.magics[Self.mage]?.hands.values
+                .contains { $0.cast.runningSeconds > 0 } == true
+        })
+        #expect(Self.aimPoint(runtime, isHeld: true) == SIMD3(0.3, 0, 0))
+        runtime.stopCasts(of: Self.mage)
+        Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds)
+        #expect(runtime.magics[Self.mage]?.hands.values
+            .allSatisfy { $0.cast.isCasting || $0.releaseSeconds == nil } == true)
+    }
+
+    /// A target the group lost keeps a charged spell in the hand.
+    @Test func aChargedSpellWaitsForATargetTheGroupNotices() {
+        let (runtime, world) = Self.charged()
+        var lost = CombatTargetRecord()
+        lost.phase = .lost
+        lost.lastKnown = world.player.feet
+        world.groups.records[.player] = lost
+        world.linesAreBlocked = false
+        Fixture.run(runtime, seconds: 1)
+        #expect(world.magic.releases.isEmpty)
+        world.groups.records[.player] = nil
+        #expect(Self.run(runtime) { !world.magic.releases.isEmpty })
     }
 }

@@ -80,27 +80,6 @@ extension CombatMotionAdapter {
         game.streamer.actors.npcPathAhead(of: key)
     }
 
-    /// An animal that has no speed to a side takes its forward run.
-    public func sideRunSpeeds(of key: ReferenceKey) -> CombatSideSpeeds? {
-        guard
-            let movement = game.streamer.actors.npcMovementSpeeds?(key),
-            let speeds = movement.speeds
-        else { return nil }
-        let factor = movement.multiplier * (game.streamer.actors.npcHeightScale?(key) ?? 1)
-        func run(_ run: Float, walk: Float) -> Float {
-            guard run > 0 else {
-                return movement.run(
-                    speeds.forwardRun * factor, walk: speeds.forwardWalk * factor
-                )
-            }
-            return movement.run(run * factor, walk: walk * factor)
-        }
-        return CombatSideSpeeds(
-            left: run(speeds.leftRun, walk: speeds.leftWalk),
-            right: run(speeds.rightRun, walk: speeds.rightWalk)
-        )
-    }
-
     public func pathEnd(of key: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>? {
         game.streamer.actors.npcCombatPathEnd(of: key, to: point)
     }
@@ -111,37 +90,6 @@ extension CombatMotionAdapter {
 
     public func standsOnNavmesh(_ key: ReferenceKey) -> Bool {
         game.streamer.actors.npcStandsOnNavmesh(key)
-    }
-
-    /// The movement type's speeds with the actor's own adjustments, as its mover takes them.
-    public func walkRunSpeeds(of key: ReferenceKey) -> CombatWalkRunSpeeds? {
-        guard key != .player else {
-            return (game.gameSession?.locomotion.walkRunSpeeds).map {
-                CombatWalkRunSpeeds(walk: $0.walk, run: $0.run)
-            }
-        }
-        guard
-            let movement = game.streamer.actors.npcMovementSpeeds?(key),
-            let speeds = movement.speeds
-        else { return nil }
-        let factor = movement.multiplier * (game.streamer.actors.npcHeightScale?(key) ?? 1)
-        let walk = speeds.forwardWalk * factor
-        return CombatWalkRunSpeeds(
-            walk: walk, run: movement.run(speeds.forwardRun * factor, walk: walk)
-        )
-    }
-
-    /// A walker that something holds in place has no speed.
-    public func presentSpeed(of key: ReferenceKey) -> Float {
-        guard key != .player else {
-            return (game.gameSession?.locomotion.status.horizontalVelocity).map(simd_length) ?? 0
-        }
-        let mover = game.streamer.actors.npcMovementReadouts().first { $0.actor == key }
-        guard
-            let mover, mover.state == .moving, let step = mover.lastStep,
-            simd_length(SIMD2(step.moved.x, step.moved.y)) > 0
-        else { return 0 }
-        return step.speed
     }
 
     /// A whole level needs no blend: the gait alone gives the walk, run, or sprint speed.

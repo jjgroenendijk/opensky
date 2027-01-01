@@ -13,23 +13,23 @@ import simd
 nonisolated public struct CombatArrowShot: Equatable, Sendable {
     public let shooter: CombatActorObservation
     public let target: MeleeTarget
-    /// How fast the target moves, in units a second, for the lead.
-    public let targetVelocity: SIMD3<Float>
     public let bow: MeleeWeaponProfile
     /// What a UseWeapon package changes about the shot.
     public var options: WeaponUseOptions = []
     /// The line of fire was blocked for too long, so a large blast aims at the normal point.
     public var aimsNormally = false
+    /// Where the test before the release aimed, which the shot copies.
+    public var testedAim: SIMD3<Float>?
+    /// A shot of a package outside a fight has a plain lead and no noise.
+    public var isInFight = true
     /// Where a target that is no actor is aimed at.
     public var aim: SIMD3<Float>?
 
     public init(
-        shooter: CombatActorObservation, target: MeleeTarget,
-        targetVelocity: SIMD3<Float>, bow: MeleeWeaponProfile
+        shooter: CombatActorObservation, target: MeleeTarget, bow: MeleeWeaponProfile
     ) {
         self.shooter = shooter
         self.target = target
-        self.targetVelocity = targetVelocity
         self.bow = bow
     }
 }
@@ -46,6 +46,34 @@ extension CombatLoopWorldPart {
 
     func combatLineIsClear(_ line: CombatFireLine) -> Bool {
         FireLines(owner: self).isClear(line)
+    }
+
+    func combatShotFacing(_ line: CombatFireLine) -> CombatShotFacing {
+        FireLines(owner: self).facing(of: line)
+    }
+
+    func testCombatShot(_ line: CombatFireLine, within reach: Float) -> CombatShotTest {
+        FireLines(owner: self).test(line, within: reach)
+    }
+
+    func combatGraphSeconds(
+        until mark: String, after event: String, on key: ReferenceKey
+    ) -> Float? {
+        shared.world.movement.graphSeconds(until: mark, after: event, on: key)
+    }
+
+    func noteCombatStep(_ seconds: Float) {
+        shared.playerTravel.note(
+            shared.world.movement.targetMotion(of: .player).velocity, after: seconds
+        )
+    }
+
+    func combatTargetVelocity(of key: ReferenceKey) -> SIMD3<Float> {
+        FireLines(owner: self).motion(of: key).velocity
+    }
+
+    func combatAimPoint(of aim: NPCSpellAim, at target: ReferenceKey) -> SIMD3<Float>? {
+        FireLines(owner: self).aimPoint(of: aim, at: target)
     }
 
     func combatAimPoint(
@@ -71,35 +99,41 @@ extension CombatLoopWorldPart {
             let bow = owner.combatWeapon(of: shooter.key)
             guard let arrow = arrow(of: shooter.key, for: bow) else { return nil }
             let origin = launchOrigin(of: shooter, hand: bow.handType)
-            return NPCArcheryAim.lead(
+            return NPCArcheryAim.plainLead(
                 from: origin, to: point, velocity: velocity, speed: arrow.profile.speed,
                 gravity: arrow.profile.aimGravity
             )
         }
 
-        /// The aim line before the spread: toward the noisy, led aim point along its arc,
-        /// or straight at the target when the `PROJ` turns combat aim correction off.
-        static func launch(
-            _ line: (from: SIMD3<Float>, to: SIMD3<Float>), velocity: SIMD3<Float>,
-            drifts: [SIMD3<Float>] = [], profile: ProjectileProfile, random: inout ConditionRandom
+        /// The aim line before the spread: along the arc to the tested aim point of a fighter,
+        /// or to the plain lead of a package. Straight at the target when the `PROJ` turns
+        /// combat aim correction off.
+        private func launch(
+            _ shot: CombatArrowShot, from origin: SIMD3<Float>, with profile: ProjectileProfile
         ) -> SIMD3<Float> {
-            let (origin, centre) = line
-            guard profile.correctsCombatAim else {
-                return NPCArcheryAim.ballistic(from: origin, to: centre, speed: 0, gravity: 0)
+            let aimsLow = shot.isInFight && !shot.aimsNormally && owner.shared.archery?.settings
+                .aimsLow(explosionRadius: blastRadius(of: profile), spellArea: 0) == true
+            let centre = aimedPoint(of: shot, aimsLow: aimsLow)
+            func straight(to point: SIMD3<Float>) -> SIMD3<Float> {
+                NPCArcheryAim.ballistic(from: origin, to: point, speed: 0, gravity: 0)
             }
-            let aimed = NPCArcheryAim.noisy(
-                NPCArcheryAim.lead(
-                    from: origin,
-                    to: centre,
-                    velocity: velocity,
-                    speed: profile.speed,
-                    gravity: profile.aimGravity
-                ),
-                random: &random, drifts: drifts
+            guard profile.correctsCombatAim else { return straight(to: centre) }
+            guard shot.isInFight else {
+                return straight(to: NPCArcheryAim.plainLead(
+                    from: origin, to: centre,
+                    velocity: owner.combatTargetVelocity(of: shot.target.key),
+                    speed: profile.speed, gravity: profile.aimGravity
+                ))
+            }
+            var line = CombatFireLine(
+                shooter: shot.shooter, target: shot.target, weapon: .bow(shot.bow)
             )
+            line.aimsNormally = shot.aimsNormally
+            line.variance = NPCArcheryAim.aimVariance
             return NPCArcheryAim.ballistic(
-                from: origin, to: aimed, speed: profile.speed,
-                gravity: profile.aimGravity
+                from: origin,
+                to: shot.testedAim ?? FireLines(owner: owner).aim(of: line)?.noisy ?? centre,
+                speed: profile.speed, gravity: profile.aimGravity
             )
         }
 
@@ -143,22 +177,14 @@ extension CombatLoopWorldPart {
                 return false
             }
             let origin = launchOrigin(of: shot.shooter, hand: shot.bow.handType)
-            let aimsLow = !shot.aimsNormally && archery.settings
-                .aimsLow(explosionRadius: blastRadius(of: arrow.profile), spellArea: 0)
-            let centre = aimedPoint(of: shot, aimsLow: aimsLow)
-            var random = owner.shared.archeryRandom
-            let launch = Self.launch(
-                (origin, centre), velocity: shot.targetVelocity,
-                drifts: aimsLow || shot.aim != nil ? [] : owner.shared.world
-                    .combatAimDrifts(at: shot.target.key, by: key),
-                profile: arrow.profile, random: &random
-            )
+            let launch = launch(shot, from: origin, with: arrow.profile)
             let alwaysHits = shot.options.contains(.alwaysHits)
             let maximum = alwaysHits ? 0 : NPCArcheryAim.maximumSpread(
                 skill: owner.archerySkill(of: key), coneDegrees: archery.settings.npcSpreadDegrees
             )
-            let direction = NPCArcheryAim.spread(launch, maximum: maximum, random: &random)
-            owner.shared.archeryRandom = random
+            let direction = NPCArcheryAim.spread(
+                launch, maximum: maximum, random: &owner.shared.archeryRandom
+            )
             var payload = ArrowPayload(
                 damage: ArcheryDamage.resolve(
                     bowDamage: shot.bow.damage, arrowDamage: arrow.damage,

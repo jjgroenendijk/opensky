@@ -35,7 +35,7 @@ struct CombatNPCArcherShotTests {
         let shot = CombatArrowShot(
             shooter: CombatActorObservation(key: Self.foe, feet: .zero),
             target: MeleeTarget(key: .player, feet: SIMD3(1000, 0, 0)),
-            targetVelocity: .zero, bow: part.combatWeapon(of: Self.foe)
+            bow: part.combatWeapon(of: Self.foe)
         )
         #expect(part.fireCombatArrow(shot))
         #expect(world.spentAmmunition.isEmpty)
@@ -62,7 +62,7 @@ struct CombatNPCArcherShotTests {
         _ = part.fireCombatArrow(CombatArrowShot(
             shooter: CombatActorObservation(key: Self.foe, feet: .zero),
             target: MeleeTarget(key: .player, feet: SIMD3(1000, 0, 0)),
-            targetVelocity: SIMD3(0, 100, 0), bow: part.combatWeapon(of: Self.foe)
+            bow: part.combatWeapon(of: Self.foe)
         ))
         #expect(coordinator.shared.archeryRandom != before)
         // (7 + 8) at Archery 40, where an NPC's factor is 1.8.
@@ -81,7 +81,7 @@ struct CombatNPCArcherShotTests {
         #expect(!part.fireCombatArrow(CombatArrowShot(
             shooter: CombatActorObservation(key: Self.foe, feet: .zero),
             target: MeleeTarget(key: .player, feet: SIMD3(1000, 0, 0)),
-            targetVelocity: .zero, bow: part.combatWeapon(of: Self.foe)
+            bow: part.combatWeapon(of: Self.foe)
         )))
         // With the arrow equipped again but the quiver empty, no shot is taken.
         world.equipped[Self.foe] = [
@@ -91,7 +91,7 @@ struct CombatNPCArcherShotTests {
         #expect(!part.fireCombatArrow(CombatArrowShot(
             shooter: CombatActorObservation(key: Self.foe, feet: .zero),
             target: MeleeTarget(key: .player, feet: SIMD3(1000, 0, 0)),
-            targetVelocity: .zero, bow: part.combatWeapon(of: Self.foe)
+            bow: part.combatWeapon(of: Self.foe)
         )))
         #expect(world.spentAmmunition.count == 1)
     }
@@ -107,7 +107,7 @@ struct CombatNPCArcherShotTests {
         let feet = SIMD3<Float>(1000, 0, 0)
         var shot = CombatArrowShot(
             shooter: CombatActorObservation(key: Self.foe, feet: .zero),
-            target: MeleeTarget(key: .player, feet: feet), targetVelocity: .zero, bow: .unarmed
+            target: MeleeTarget(key: .player, feet: feet), bow: .unarmed
         )
         #expect(shots.aimedPoint(of: shot, aimsLow: false)
             == SIMD3(1000, 0, shot.target.capsule.centreHeight))

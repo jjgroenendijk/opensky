@@ -42,8 +42,8 @@ extension CombatLoopWorldPart {
             port.isDark(for: key)
         }
 
-        func shoutAim(of key: ReferenceKey) -> CombatShoutAim {
-            port.shoutAim(of: key)
+        func shoutAim(of key: ReferenceKey, with spell: ReferenceKey) -> CombatShoutAim {
+            port.shoutAim(of: key, with: spell)
         }
 
         func canBeDisarmed(_ key: ReferenceKey) -> Bool {

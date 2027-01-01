@@ -57,7 +57,7 @@ final class FakeCombatMagicPort: CombatMagicPort {
         isDark
     }
 
-    func shoutAim(of _: ReferenceKey) -> CombatShoutAim {
+    func shoutAim(of _: ReferenceKey, with _: ReferenceKey) -> CombatShoutAim {
         CombatShoutAim()
     }
 

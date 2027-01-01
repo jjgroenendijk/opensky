@@ -20,6 +20,10 @@ nonisolated struct CombatFighterMagic: Equatable {
         var line = BlockedFireLine()
         /// Whether the newest test of the line aimed at the normal point, which the cast keeps.
         var aimsNormally = false
+        /// The point the newest clear test aimed at, which the cast copies.
+        var aim: SIMD3<Float>?
+        /// How long the release takes until the spell leaves. Nil until the graph can tell.
+        var releaseSeconds: Float?
         /// What the item gave back since it came in the hand or last started the pause.
         var restored: Float = 0
 
@@ -33,6 +37,8 @@ nonisolated struct CombatFighterMagic: Equatable {
     private(set) var shout: CombatMagicItem?
     private(set) var potion: CombatMagicItem?
     var shoutLoop = CombatShoutLoop()
+    /// From the start of the shout until its spell leaves.
+    var shoutReleaseSeconds: Float = 0
     var potionLoop = CombatPotionLoop()
     private(set) var pauses: [CombatMagicKind: Float] = [:]
     /// What the shout and the potion gave back, counted as `Hand.restored` is.
@@ -61,8 +67,21 @@ nonisolated struct CombatFighterMagic: Equatable {
 
     /// The hand that lets go now aims at the normal point, because its way was blocked.
     var aimsNormally: Bool {
-        (hands.values.first { $0.cast.stage == .releasing } ?? hands.values.first)?
-            .aimsNormally ?? false
+        releasingHand?.aimsNormally ?? false
+    }
+
+    var aimPoint: SIMD3<Float>? {
+        releasingHand?.aim
+    }
+
+    /// The delay of the spell that aims until it leaves: a shout, or the cast a hand keeps up.
+    var liveReleaseSeconds: Float {
+        let running = hands.values.first { $0.cast.isCasting && $0.item.isConcentration }
+        return shoutLoop.isShouting ? shoutReleaseSeconds : running?.releaseSeconds ?? 0
+    }
+
+    private var releasingHand: Hand? {
+        hands.values.first { $0.cast.stage == .releasing } ?? hands.values.first
     }
 
     var isHandCasting: Bool {

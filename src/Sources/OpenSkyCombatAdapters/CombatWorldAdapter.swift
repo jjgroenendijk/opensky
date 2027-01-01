@@ -48,7 +48,7 @@ public protocol CombatWorldHost: AnyObject, SendableMetatype {
 
 /// Answers `CombatWorld` from the session systems `game` owns.
 /// Every host a `CombatWorldAdapter` part reads, all one object.
-public typealias CombatWorldHosts = CombatActorFactsHost &
+public typealias CombatWorldHosts = CombatActorFactsHost & CombatBodySpeedsHost &
     CombatFlightHost & CombatGearHost & CombatGroupsHost & CombatImpactEffectsHost &
     CombatMotionHost & CombatOutcomesHost & CombatPainHost & CombatPeaceHost & CombatPickupHost &
     CombatReportsHost &
@@ -181,7 +181,10 @@ final class CombatFrameSteps {
     }
 
     var motion: CombatMotionAdapter {
-        CombatMotionAdapter(game: hosts, impactEffects: impactEffects)
+        CombatMotionAdapter(
+            game: hosts, impactEffects: impactEffects,
+            speeds: CombatBodySpeedsAdapter(game: hosts)
+        )
     }
 
     var outcomes: CombatOutcomesAdapter {

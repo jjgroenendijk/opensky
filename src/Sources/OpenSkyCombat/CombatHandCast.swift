@@ -16,6 +16,8 @@ nonisolated struct CombatCastInputs {
     var goesOn: (Float) -> Bool = { _ in true }
     var isInRange = true
     var isInSight = true
+    /// The group still notices the combat target, when the spell is aimed at it.
+    var isNoticed = true
     /// The target stands within `CombatHandCast.nearDistance` of both bodies.
     var isNear = false
     /// The voice holds a spell, which stops a spell or a scroll in a hand.
@@ -219,7 +221,10 @@ nonisolated struct CombatHandCast: Equatable {
         stage = .held(seconds: left)
         guard left <= 0 else { return nil }
         let isSelf = inputs.item.targetsSelf
-        guard isSelf || inputs.isInSight, !inputs.item.needsAim || aims(Self.startAngle) else {
+        guard
+            isSelf || inputs.isInSight && inputs.isNoticed,
+            !inputs.item.needsAim || aims(Self.startAngle)
+        else {
             stage = .held(seconds: Self.retrySeconds)
             return nil
         }

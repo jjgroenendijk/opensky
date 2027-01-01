@@ -15,31 +15,6 @@ import Testing
 
 @MainActor
 struct NPCArcheryAimTests {
-    @Test func aStillTargetIsNotLedAndAMovingOneIs() {
-        let origin = SIMD3<Float>(0, 0, 0)
-        let point = SIMD3<Float>(1000, 0, 0)
-        #expect(NPCArcheryAim.lead(from: origin, to: point, velocity: .zero, speed: 2000) == point)
-        let led = NPCArcheryAim.lead(
-            from: origin, to: point, velocity: SIMD3(0, 100, 0), speed: 2000
-        )
-        // About half a second of flight: the aim moves about 50 units sideways.
-        #expect(abs(led.y - 50) < 2)
-        #expect(NPCArcheryAim.lead(
-            from: origin, to: SIMD3(9000, 0, 0), velocity: SIMD3(0, 100, 0), speed: 2000
-        ) == SIMD3(9000, 0, 0))
-    }
-
-    /// A shot at 45 degrees covers the ground at cos 45 of its speed.
-    @Test func gravityMakesTheLeadLonger() {
-        let speed: Float = 1000
-        let gravity: Float = 1000
-        let point = SIMD3<Float>(1000, 0, 0)
-        let led = NPCArcheryAim.lead(
-            from: .zero, to: point, velocity: SIMD3(0, 0.1, 0), speed: speed, gravity: gravity
-        )
-        #expect(abs(led.y - 0.1 * Float(2).squareRoot()) < 0.005)
-    }
-
     @Test func noiseStaysInsideItsBox() {
         var random = ConditionRandom(seed: 3)
         for _ in 0 ..< 200 {
@@ -183,32 +158,6 @@ struct NPCArcheryAimTests {
         let events = world.actorEvents.filter { $0.key == CombatLoopFixture.opponent }.map(\.name)
         #expect(events.contains(ArcheryGraphNames.crossbowAttackStart))
         #expect(!events.contains(ArcheryGraphNames.bowAttackStart))
-    }
-
-    @Test func aProjectileWithoutAimCorrectionFliesStraightAtTheTarget() {
-        let origin = SIMD3<Float>(0, 0, 100)
-        let centre = SIMD3<Float>(1000, 0, 100)
-        let moving = SIMD3<Float>(0, 300, 0)
-        var record = Projectile(
-            formID: FormID(0x10), flags: [.disableCombatAimCorrection], gravityFactor: 0.35,
-            speed: 3000, range: 0, modelPath: nil
-        )
-        var random = ConditionRandom(seed: 5)
-        let straight = CombatLoopWorldPart.ArcheryShots.launch(
-            (origin, centre), velocity: moving,
-            profile: ProjectileProfile(record: record), random: &random
-        )
-        #expect(straight == SIMD3(1, 0, 0))
-        record = Projectile(
-            formID: FormID(0x10), flags: [], gravityFactor: 0.35, speed: 3000, range: 0,
-            modelPath: nil
-        )
-        let corrected = CombatLoopWorldPart.ArcheryShots.launch(
-            (origin, centre), velocity: moving,
-            profile: ProjectileProfile(record: record), random: &random
-        )
-        #expect(corrected.y > 0.05)
-        #expect(corrected.z > 0)
     }
 
     @Test func aLobberAimsForFullWorldGravity() {

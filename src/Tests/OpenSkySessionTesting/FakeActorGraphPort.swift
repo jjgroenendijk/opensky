@@ -47,6 +47,8 @@ nonisolated public final class FakeActorGraphPort: ActorGraphPort {
     public var saveLoadedCallCount = 0
     public var variableCalls: [(name: String, actor: ReferenceKey)] = []
     public var variableResult: BehaviorVariableValue?
+    public var secondsCalls: [SecondsCall] = []
+    public var secondsResult: Float?
     public var takeRootTravelCalls: [(actor: ReferenceKey, collecting: Bool)] = []
     public var takeRootTravelResult: GraphRootTravel?
     public var variableResolutionCalls: [BehaviorVariableStore?] = []
@@ -65,6 +67,20 @@ extension FakeActorGraphPort {
             [
                 "value: " + String(describing: value),
                 "name: " + String(describing: name),
+                "actor: " + String(describing: actor)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct SecondsCall: CustomStringConvertible {
+        public let mark: String
+        public let event: String
+        public let actor: ReferenceKey
+
+        public var description: String {
+            [
+                "mark: " + String(describing: mark),
+                "event: " + String(describing: event),
                 "actor: " + String(describing: actor)
             ].joined(separator: ", ")
         }
@@ -178,6 +194,11 @@ nonisolated extension FakeActorGraphPort {
     public func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {
         variableCalls.append((name: name, actor: actor))
         return variableResult
+    }
+
+    public func seconds(until mark: String, after event: String, on actor: ReferenceKey) -> Float? {
+        secondsCalls.append(SecondsCall(mark: mark, event: event, actor: actor))
+        return secondsResult
     }
 
     public func takeRootTravel(of actor: ReferenceKey, collecting: Bool) -> GraphRootTravel? {
