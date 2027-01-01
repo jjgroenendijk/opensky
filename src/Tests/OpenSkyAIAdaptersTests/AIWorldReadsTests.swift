@@ -37,7 +37,7 @@ struct AIWorldReadsTests {
         host.fakeWorldState.derivedResult = ReferenceEnableResolution.empty
         let context = adapter.worlds.packageConditionContext(clock: GameClock(hour: 9))
         #expect(context.clock?.hourOfDay == 9)
-        #expect(host.fakeRuntimeStateWorld.addLiveSeamsCalls.count == 1)
+        #expect(host.fakeRuntimeStateWorld.addSeamsCalls.count == 1)
     }
 
     @Test func aSandboxSeatIsReadFromTheFurniture() {
