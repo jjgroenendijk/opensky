@@ -107,14 +107,16 @@ extension PapyrusRuntime.Interpreter {
         return .next
     }
 
+    /// The searches name the array before the result, unlike `array_getelement`
+    /// (docs/skyrim/formats/pex.md#instructions).
     private func arrayFind(
         _ instruction: PexInstruction,
         frame: PapyrusFrame,
         reverse: Bool
     ) throws(PapyrusFault) -> PapyrusFlow {
         let operands = try requireOperands(4, instruction: instruction)
-        guard let array = try noneOrArray(operands[1], frame: frame) else {
-            try write(.integer(-1), to: operands[0], frame: frame)
+        guard let array = try noneOrArray(operands[0], frame: frame) else {
+            try write(.integer(-1), to: operands[1], frame: frame)
             return .next
         }
         let needle = try read(operands[2], frame: frame)
@@ -126,7 +128,7 @@ extension PapyrusRuntime.Interpreter {
         }
         let start = try arrayIndex(operands[3], frame: frame)
         let found = try index(of: needle, in: array.elements, start: start, reverse: reverse)
-        try write(.integer(Int32(found)), to: operands[0], frame: frame)
+        try write(.integer(Int32(found)), to: operands[1], frame: frame)
         return .next
     }
 

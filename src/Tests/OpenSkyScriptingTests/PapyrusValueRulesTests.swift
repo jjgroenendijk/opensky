@@ -186,7 +186,7 @@ struct PapyrusValueRulesTests {
         run([
             op(.arrayCreate, .identifier("values"), .integer(4)),
             op(.assign, .identifier("number"), .integer(9)),
-            op(opcode, .identifier("number"), .identifier("values"), needle, .integer(start))
+            op(opcode, .identifier("values"), .identifier("number"), needle, .integer(start))
         ], returning: "number")
     }
 
