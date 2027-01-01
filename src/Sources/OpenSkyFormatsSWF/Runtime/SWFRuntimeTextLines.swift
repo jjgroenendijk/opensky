@@ -52,7 +52,7 @@ extension SWFMovieRuntime {
                 let line = layout.lines[box.line]
                 let top = line.top + SWFTextLayout.gutter
                 let frame = RectangleBox(
-                    x: Double(box.x / 20), y: Double(top / 20),
+                    x: Double((SWFTextLayout.gutter + box.x) / 20), y: Double(top / 20),
                     width: Double(box.width / 20), height: Double(line.height / 20)
                 )
                 return SWFMovieRuntime.makeRectangle(context.runtime, frame)
@@ -65,19 +65,18 @@ extension SWFMovieRuntime {
                 guard
                     let owner = SWFMovieRuntime.movieRuntime(context),
                     let node = SWFMovieRuntime.node(context),
-                    let layout = owner.measuredLayout(of: node, characters: true)
+                    let layout = owner.measuredLayout(of: node, characters: false)
                 else { return .undefined }
                 let line = try context.number(0)
                 guard line.isFinite, line >= 0, layout.lines.indices.contains(Int(line)) else {
                     return .undefined
                 }
                 let metricsOfLine = layout.lines[Int(line)]
-                let boxes = layout.characterBoxes.filter { $0.line == Int(line) }
-                let left = boxes.map(\.x).min() ?? 0
-                let right = boxes.map { $0.x + $0.width }.max() ?? left
+                let trailing = metricsOfLine.isPlacedByWidth ? metricsOfLine.trailingSpace : 0
                 let metrics = context.runtime.makeObject()
                 let values: [(String, Float)] = [
-                    ("x", left), ("width", right - left), ("height", metricsOfLine.advance),
+                    ("x", metricsOfLine.x), ("width", metricsOfLine.width - trailing),
+                    ("height", metricsOfLine.height),
                     ("ascent", metricsOfLine.ascent),
                     ("descent", metricsOfLine.height - metricsOfLine.ascent),
                     ("leading", metricsOfLine.advance - metricsOfLine.height)
