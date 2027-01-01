@@ -19,7 +19,10 @@ extension InventoryCoordinator.ScriptItems {
             let runtime = coordinator.runtime, let holder = scriptHolder(key),
             count > 0 else { return false }
         do {
-            try runtime.inventory.add(item, count: count, to: holder)
+            try runtime.inventory.add(
+                item, count: count, to: holder,
+                copies: runtime.inventory.scripted([], of: item, count: count)
+            )
         } catch {
             return false
         }
@@ -139,6 +142,11 @@ extension InventoryCoordinator.ScriptItems {
         questItems.contains(item)
     }
 
+    /// A receiver that fills a Quest Object alias of the same quest may have the item.
+    public func keepsQuestItem(_ item: FormID, from receiver: ReferenceKey) -> Bool {
+        coordinator.world.questItemBases(exceptOfQuestsHolding: receiver).contains(item)
+    }
+
     /// `EquipItem` with "prevent removal" locks an item on, and so does a bound weapon's effect.
     public func isLockedOn(_ item: FormID) -> Bool {
         guard let equipment = coordinator.equipment else { return false }
@@ -172,6 +180,9 @@ extension InventoryCoordinator.ScriptItems {
             guard attempt({ try equipment.inventory.add(item, count: 1, to: holder) }) != nil else {
                 return InventoryResult(false)
             }
+        }
+        if !equipment.equipped(on: holder).contains(item) {
+            equipment.inventory.chooseForScript(item, in: holder)
         }
         guard
             !coordinator.world.refusesWornEnchantment(of: item, on: holder),
@@ -313,6 +324,7 @@ extension InventoryCoordinator.ScriptItems {
         guard coordinator.gearRoutine.changeOutfit(slot, to: outfit, of: holder) else {
             return InventoryResult(true)
         }
+        inventory.addScriptsToItems(of: holder)
         scriptNote("Script set the outfit of \(holderName(holder)).")
         return InventoryResult(true, commands: [.equipmentChanged(holder)])
     }
@@ -321,6 +333,21 @@ extension InventoryCoordinator.ScriptItems {
     public func scriptBaselineInventory(of key: ReferenceKey) -> ReferenceInventoryState? {
         guard let runtime = coordinator.runtime, let holder = scriptHolder(key) else { return nil }
         return runtime.inventory.baseline(of: holder)
+    }
+
+    /// The step that gives numbers. False when `key` holds no items or is not resident.
+    public func scriptAddScripts(toItemsOf key: ReferenceKey) -> Bool {
+        guard
+            let runtime = coordinator.runtime, let holder = scriptHolder(key)
+        else { return false }
+        if
+            case let .container(base) = holder.owner,
+            runtime.inventory.baselines.items.container(base) == nil
+        {
+            return false
+        }
+        runtime.inventory.addScriptsToItems(of: holder)
+        return true
     }
 
     /// The player, a resident actor, or any other resident reference as a container.

@@ -247,6 +247,11 @@ extension InventoryWorldAdapter {
         papyrus.baselineInventory(of: holder)
     }
 
+    @discardableResult
+    public func addScriptsToItems(of holder: ReferenceKey) -> Bool {
+        papyrus.addScriptsToItems(of: holder)
+    }
+
     public func itemCount(_ item: FormID, in holder: ReferenceKey) -> Int32? {
         papyrus.itemCount(item, in: holder)
     }

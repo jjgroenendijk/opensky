@@ -27,7 +27,7 @@ extension WorldItemRuntime {
             let placed = placedItem(reference), isCarryable(placed.item)
         else { return nil }
         let owner = crime?.ownOwner(of: reference)
-        var copies = arrivingCopies(of: placed.item, count: placed.count, from: reference)
+        var copies = pickedUpCopies(of: placed.item, count: placed.count, from: reference)
         for index in copies.indices {
             let own = copies[index].owner ?? owner
             let isDropped = own == .nobody || (own?.isPlayer == true && holder == player)
@@ -70,7 +70,7 @@ extension WorldItemRuntime {
         let owned = inventory.baselines.ownedStacks(
             list, count: count, request: roll.request, seed: roll.seed
         ).filter { isCarryable($0.stack.item) }
-        return try inventory.add(owned, to: holder)
+        return try inventory.add(owned, to: holder, byAddItem: true)
     }
 
     /// Up to `count` items that the entry `list` of the container `holder` made, by item.

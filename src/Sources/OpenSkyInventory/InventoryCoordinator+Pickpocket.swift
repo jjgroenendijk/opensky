@@ -23,8 +23,7 @@ nonisolated public enum PickpocketText: String, GameSettingTextKey {
     }
 }
 
-/// A target that caught the player refuses another try for two game days
-/// (UESP "Skyrim:Pickpocket").
+/// A target that caught the player refuses another try for two game days.
 nonisolated public enum PickpocketCooldown {
     public static let days: Float = 2
 
@@ -145,6 +144,9 @@ extension InventoryCoordinator.Pickpocketing {
         roll: Float
     ) -> PickpocketOutcome {
         guard let runtime = coordinator.runtime else { return .unavailable }
+        guard !coordinator.scriptItems.keepsQuestItem(item, from: target.key) else {
+            return .failed(coordinator.containerTrade.tradeTexts.questItem)
+        }
         let chance = pickpocketChance((item, count), move: .place, target: target)
         guard roll < chance else {
             return caught(by: target, item: name, chance: chance, runtime: runtime)

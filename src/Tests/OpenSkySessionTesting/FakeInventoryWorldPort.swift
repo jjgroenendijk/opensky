@@ -56,6 +56,8 @@ nonisolated public final class FakeInventoryWorldPort: InventoryWorldPort {
     public var setApparatusQualityResult = false
     public var baselineInventoryCalls: [ReferenceKey] = []
     public var baselineInventoryResult: ReferenceInventoryState?
+    public var addScriptsToItemsCalls: [ReferenceKey] = []
+    public var addScriptsToItemsResult = false
 
     public init() {}
 }
@@ -285,5 +287,11 @@ nonisolated extension FakeInventoryWorldPort {
     public func baselineInventory(of holder: ReferenceKey) -> ReferenceInventoryState? {
         baselineInventoryCalls.append(holder)
         return baselineInventoryResult
+    }
+
+    @discardableResult
+    public func addScriptsToItems(of holder: ReferenceKey) -> Bool {
+        addScriptsToItemsCalls.append(holder)
+        return addScriptsToItemsResult
     }
 }

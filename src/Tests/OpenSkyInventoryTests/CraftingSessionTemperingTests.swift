@@ -91,7 +91,7 @@ struct TemperingTests {
     @Test func heldCopiesClampTheTemperedList() throws {
         let item = FormID(0x200)
         let state = ItemCopyState(levels: [item.rawValue: [0, 2, 5]])
-        #expect(state.levels(of: item, held: 1) == [5])
+        #expect(state.levels(of: item, held: 1) == [2], "the oldest copy stays")
         #expect(state.levels(of: item, held: 3) == [5, 2, 0])
         let improved = try #require(state.improving(item, held: 3, from: 0, to: 3))
         #expect(improved.levels(of: item, held: 3) == [5, 3, 2])

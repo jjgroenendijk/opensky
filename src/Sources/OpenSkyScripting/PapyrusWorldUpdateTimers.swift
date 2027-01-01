@@ -118,6 +118,12 @@ nonisolated public struct PapyrusUpdateTimerRegistry: Sendable {
         earliestWake = nil
     }
 
+    /// Gives the slots of `old` to `new`, with their times and their order.
+    mutating func move(_ old: PapyrusInstanceKey, to new: PapyrusInstanceKey) {
+        guard let slots = entries.removeValue(forKey: old) else { return }
+        entries[new] = slots
+    }
+
     /// Advances one fixed step and returns the slots that came due, ordered
     /// by registration order. Each due slot appears exactly once: a repeating
     /// slot re-anchors to now plus its interval, a single-shot clears.
@@ -310,8 +316,8 @@ extension PapyrusWorldRuntime.Timers {
     }
 
     /// The registering script, then every other script on the same form that handles
-    /// the event: the game relays an update to all scripts on the object
-    /// (<https://ck.uesp.net/wiki/OnUpdate_-_Form>). Alias and effect scripts are
+    /// the event: the game relays an update to all scripts on the object.
+    /// Alias and effect scripts are
     /// objects of their own, so they neither relay nor hear another's update.
     private func updateTargets(of key: PapyrusInstanceKey, event: String) -> [PapyrusInstanceKey] {
         [key] + scripts(sharingTimersWith: key).filter { sibling in

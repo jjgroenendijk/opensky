@@ -3,6 +3,7 @@
 
 import Foundation
 public import OpenSkyFormatsESM
+import OpenSkyGameData
 public import OpenSkyInventoryInterface
 import OpenSkyWorldState
 
@@ -47,13 +48,36 @@ extension InventoryRuntime {
         return true
     }
 
-    /// The `count` copies of `item` a move out of `holder` takes: the plainest ones.
-    /// Read before the move, because the move changes the held count.
+    /// The `count` copies of `item` a move out of `holder` takes. Read before the move,
+    /// because the move changes the held count.
     func leavingCopies(_ count: Int32, of item: FormID, in holder: InventoryHolder) -> [ItemCopy] {
         itemCopies(of: holder).taking(
             count, of: item, held: self.count(of: item, in: holder),
-            preferring: actingCopy.preferred(for: item)
+            order: takeOrder(of: item, in: holder)
         ).taken
+    }
+
+    private func takeOrder(of item: FormID, in holder: InventoryHolder) -> ItemTakeOrder {
+        ItemTakeOrder(
+            row: actingCopy.preferred(for: item), isMenuMove: actingCopy.isMenuMove,
+            worn: holder == .player ? wornCount(of: item, on: holder) : 0
+        )
+    }
+
+    /// The inventory a move of `count` of `item` starts from. A menu takes a worn copy off
+    /// first when it needs that one. A pair in both hands loses only the hand that gives.
+    func inventoryBeforeMove(
+        _ count: Int32, of item: FormID, in holder: InventoryHolder
+    ) -> ReferenceInventoryState {
+        let state = judgedInventory(of: holder)
+        guard
+            actingCopy.isMenuMove, state.leftHand?.item != item || state.leftHand?.paired != true,
+            itemCopies(of: holder).takesWorn(
+                count, of: item, held: state.count(of: item),
+                order: takeOrder(of: item, in: holder)
+            )
+        else { return state }
+        return state.unequipping(item)
     }
 
     /// Runs `body` as an action on one menu row's `copy` of `item`: that copy is marked
@@ -68,6 +92,17 @@ extension InventoryRuntime {
         actingCopy.current = (item, copy.unchosen)
         defer { actingCopy.current = saved }
         return try body()
+    }
+
+    /// `acting(on:of:in:)` for a give, take, trade, or drop, which share one order
+    /// (docs/skyrim/items/inventory-state.md#the-copy-a-menu-takes).
+    public func movingRow<Result>(
+        _ copy: ItemCopy?, of item: FormID, in holder: InventoryHolder,
+        _ body: () throws -> Result
+    ) rethrows -> Result {
+        actingCopy.isMenuMove = true
+        defer { actingCopy.isMenuMove = false }
+        return try acting(on: copy, of: item, in: holder, body)
     }
 
     /// Runs `body` with `copy` as the first copy of `item` a move takes.
@@ -104,13 +139,23 @@ extension InventoryRuntime {
 
     /// Marks the first held copy equal to `copy` chosen and clears the mark on the rest.
     private func choose(_ copy: ItemCopy, of item: FormID, in holder: InventoryHolder) {
-        let held = count(of: item, in: holder)
-        var copies = itemCopies(of: holder).copies(of: item, held: held).map(\.unchosen)
-        guard let index = copies.firstIndex(where: { $0.kind == copy.kind }) else { return }
-        copies[index].isChosen = true
-        var state = itemCopies(of: holder).copies
-        state[item.rawValue] = copies
-        writeCopies(ItemCopyState(copies: state), for: holder)
+        writeCopies(
+            itemCopies(of: holder).choosing(item, held: count(of: item, in: holder)) {
+                $0.first { $0.kind == copy.kind }
+            },
+            for: holder
+        )
+    }
+
+    /// Marks the copy a script's `EquipItem` puts on: a plain one, else the newest separate
+    /// one (docs/skyrim/items/inventory-state.md#script-item-natives).
+    func chooseForScript(_ item: FormID, in holder: InventoryHolder) {
+        let state = itemCopies(of: holder)
+        guard state.copies[item.rawValue] != nil else { return }
+        let updated = state.choosing(item, held: count(of: item, in: holder)) { units in
+            units.first(where: \.isPlain) ?? units.last
+        }
+        writeCopies(updated, for: holder)
     }
 
     /// Rewrites `holder`'s copy list after `item` changed from `before` held copies:
@@ -143,6 +188,8 @@ extension InventoryRuntime {
 /// The copy a menu row acts on while its action runs.
 final class ActingCopy {
     var current: (item: FormID, copy: ItemCopy)?
+    /// A menu moves the row, which has its own order.
+    var isMenuMove = false
 
     func preferred(for item: FormID) -> ItemCopy? {
         current?.item == item ? current?.copy : nil

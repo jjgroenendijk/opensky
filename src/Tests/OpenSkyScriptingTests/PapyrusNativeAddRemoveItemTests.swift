@@ -211,4 +211,8 @@ final class FakeScriptInventory: PapyrusInventoryBridge {
     func baselineInventory(of _: ReferenceKey) -> ReferenceInventoryState? {
         nil
     }
+
+    func addScriptsToItems(of _: ReferenceKey) -> Bool {
+        false
+    }
 }

@@ -67,6 +67,22 @@ struct TemperedItemSaveTests {
         #expect(!encode(ItemCopyState(levels: [sword.rawValue: [2]])).contains(Data("ICPY".utf8)))
     }
 
+    /// The script keys follow the outfits, which are written also when there are none.
+    @Test func scriptKeysSurviveARoundTrip() throws {
+        var numbered = ItemCopy()
+        numbered.script = .generated(12)
+        var persistent = ItemCopy(level: 2)
+        persistent.script = .plugin(name: "skyrim.esm", objectID: 0x0ABC)
+        for outfit in [nil, FormID(0x0002_0001)] {
+            numbered.outfit = outfit
+            let state = ItemCopyState(copies: [sword.rawValue: [numbered, persistent]])
+            let file = try OpenSkySaveDecoder.decode(encode(state))
+            let restored = file.snapshot.entries.first { $0.key == owner }?
+                .delta.component(ItemCopyState.self)
+            #expect(restored == state)
+        }
+    }
+
     /// Two books bound to two quests, one of them with a display name.
     @Test func questTextDataSurvivesARoundTrip() throws {
         let book = FormID(0x0001_ACFE)

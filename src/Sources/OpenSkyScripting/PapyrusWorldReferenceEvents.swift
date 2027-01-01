@@ -123,7 +123,9 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
             entry.newValue?.value(as: ReferenceDeletionState.self)?.isDeleted == true,
             previous.kind == .inventory, previous.key != entry.key,
             let base = bridge.baseObject(of: entry.key),
-            itemCount(base, in: previous.newValue) > itemCount(base, in: previous.oldValue)
+            itemCount(base, in: previous.newValue) > itemCount(base, in: previous.oldValue),
+            // A scripted item keeps its key, and the item events told it already.
+            !bridge.runState.heldItems.contains(entry.key)
         else { return 0 }
         let taker = PapyrusValue.object(world.objectHandle(for: previous.key))
         return queueReferenceEvent(

@@ -79,6 +79,11 @@ nonisolated public final class PapyrusWorldSuspensionTracker {
         return ids
     }
 
+    /// The waiting calls of `old` belong to `new` from now on.
+    func move(_ old: PapyrusInstanceKey, to new: PapyrusInstanceKey) {
+        instanceByID = instanceByID.mapValues { $0 == old ? new : $0 }
+    }
+
     /// Forgets every suspension, as a load does.
     func reset() {
         instanceByID.removeAll()

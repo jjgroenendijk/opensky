@@ -75,7 +75,11 @@ extension InventoryCoordinator.ContainerTrade {
         let container = request.container
         let acceptingLess = request.acceptingLess
         guard let runtime = coordinator.runtime else { return .unavailable }
-        if transfer == .store || transfer == .sell, coordinator.scriptItems.isQuestItem(item) {
+        if
+            transfer == .sell && coordinator.scriptItems.isQuestItem(item)
+            || transfer == .store
+            && coordinator.scriptItems.keepsQuestItem(item, from: container.key)
+        {
             return .questItem
         }
         switch transfer {

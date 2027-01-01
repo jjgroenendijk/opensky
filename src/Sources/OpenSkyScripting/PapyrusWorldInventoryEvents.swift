@@ -4,8 +4,9 @@
 
 import Foundation
 public import OpenSkyFormatsESM
-public import OpenSkyInventoryInterface
+import OpenSkyInventoryInterface
 import OpenSkyScriptingInterface
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension PapyrusWorldStateBridge.InventoryEvents {
@@ -14,31 +15,38 @@ extension PapyrusWorldStateBridge.InventoryEvents {
     /// first call only sets the cursor.
     @discardableResult
     public func queueInventoryEvents() -> Int {
+        guard let cursor = bridge.runState.inventoryJournalCursor else {
+            bridge.itemScripts.startAll()
+            skipInventoryJournal()
+            return 0
+        }
         let next = bridge.worldState.nextJournalSequence
         defer {
             bridge.runState.inventoryJournalCursor = next
             forgetNotedEntries()
         }
-        guard
-            let cursor = bridge.runState.inventoryJournalCursor, cursor < next,
-            let world = bridge.world else { return 0 }
+        guard cursor < next, let world = bridge.world else { return 0 }
         let entries = bridge.worldState.journalEntries(since: cursor)
+        var batch = bridge.itemScripts.begin(entries)
         let changes = entries.filter { $0.kind == .inventory }.compactMap(inventoryChange)
         var spells = entries.compactMap { entry in
             SpellEquipChange(entry).map { (sequence: entry.sequence, holder: entry.key, $0) }
         }[...]
         var queued = 0
+        let partners = InventoryChange.partners(in: changes)
         for (index, change) in changes.enumerated() {
-            let before = index > 0 ? changes[index - 1] : nil
-            let after = index + 1 < changes.count ? changes[index + 1] : nil
             while let spell = spells.first, spell.sequence < change.sequence {
                 queued += queueSpellEvents(spell.2, on: spell.holder, in: world)
                 spells.removeFirst()
             }
-            queued += queueUnequipEvents(change, in: world)
-            queued += queueItemEvents(change, before: before, after: after, in: world)
-            queued += queueEquipEvents(change, in: world)
+            let next = changes[(index + 1)...].first { $0.holder == change.holder }?.sequence
+            queued += queueUnequipEvents(change, in: world, batch)
+            queued += queueItemEvents(
+                change, partners: partners[index].mapValues { changes[$0] }, batch: &batch
+            )
+            queued += queueEquipEvents(change, until: next ?? .max, in: world, batch)
         }
+        queued += bridge.itemScripts.finish(batch)
         return spells.reduce(queued) { $0 + queueSpellEvents($1.2, on: $1.holder, in: world) }
     }
 
@@ -56,37 +64,18 @@ extension PapyrusWorldStateBridge.InventoryEvents {
     }
 
     public func queueItemRead(base: ReferenceKey) {
-        queueItemScriptEvent(PapyrusEngineEvents.onRead, base: base, arguments: [])
+        bridge.localFormID(of: base).map(bridge.itemScripts.queueRead)
     }
 
-    /// `OnSell(ObjectReference akSeller)`, which comes before the events of the move.
+    /// `OnSell(ObjectReference akSeller)` comes with the events of the move, before them.
     public func queueItemSold(base: ReferenceKey, by seller: ReferenceKey) {
-        guard let world = bridge.world else { return }
-        queueItemScriptEvent(
-            PapyrusEngineEvents.onSell, base: base,
-            arguments: [.object(world.objectHandle(for: seller))]
-        )
+        bridge.runState.soldItems.append(ItemSale(item: base, seller: seller))
     }
 
     public func queueItemEaten(_ item: FormID, by actor: ReferenceKey) {
         guard let world = bridge.world else { return }
         _ = queueEquipEvent(PapyrusEngineEvents.onObjectEquipped, actor, item, in: world)
-        _ = queueOwnEquipEvent(PapyrusEngineEvents.onEquipped, actor, item, in: world)
-    }
-
-    /// Queues `name` on the scripts of the item `base` itself. Returns the count.
-    @discardableResult
-    public func queueItemScriptEvent(
-        _ name: String, base: ReferenceKey, arguments: [PapyrusValue]
-    ) -> Int {
-        guard
-            let world = bridge.world, let formIDResolver = bridge.formIDResolver,
-            let scripts = bridge.natives.session.itemScripts?(base), !scripts.isEmpty
-        else { return 0 }
-        return world.scriptEvents.queueItemEvent(
-            (name, arguments), base: base, scripts: scripts,
-            formIDResolver: formIDResolver
-        )
+        bridge.itemScripts.queueUsedUp(item, by: actor)
     }
 
     /// Runs an `AddItem` that makes new items, so their scripts hear of their container.
@@ -110,6 +99,7 @@ extension PapyrusWorldStateBridge.InventoryEvents {
     private func forgetNotedEntries() {
         bridge.runState.madeItemEntries = []
         bridge.runState.outfitEntries = []
+        bridge.runState.soldItems = []
     }
 
     /// Starts the next read at the journal's end, so a load is not read as item moves.
@@ -129,74 +119,122 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         let holds = { (range: Range<UInt64>) in range.contains(entry.sequence) }
         return InventoryChange(
             sequence: entry.sequence, holder: entry.key, old: old, new: new,
-            makesItems: bridge.runState.madeItemEntries.contains(where: holds),
             dresses: bridge.runState.outfitEntries.contains(where: holds)
         )
     }
 
-    /// For one move: `OnContainerChanged` on the item, then `OnItemRemoved` on the old
-    /// container, then `OnItemAdded` on the new one, which is the next change. An item that
-    /// `AddItem` made hears of its first container, with no old one.
+    /// `partners` holds the other side of each item's transfer. The side that wrote first
+    /// sends the events of both (docs/skyrim/scripting/script-lifetime.md#a-move-of-several-units).
     private func queueItemEvents(
-        _ change: InventoryChange, before: InventoryChange?, after: InventoryChange?,
-        in world: PapyrusWorldRuntime
+        _ change: InventoryChange, partners: [FormID: InventoryChange],
+        batch: inout ItemScriptBatch
     ) -> Int {
         var queued = 0
         for (item, delta) in change.countDeltas.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
-            let added = delta > 0
-            // The other side of a transfer moved the same count the other way.
-            let other = [before, after].compactMap(\.self).first {
-                $0.holder != change.holder && $0.countDeltas[item] == -delta
-            }
-            if added, other == nil, change.dresses {
+            if let partner = partners[item] {
+                guard change.sequence < partner.sequence else { continue }
+                let (giver, receiver) = delta < 0 ? (change, partner) : (partner, change)
+                queued += queueTransfer(of: item, from: giver, to: receiver, in: &batch)
                 continue
             }
-            if let base = itemKey(item), let holders = movedBetween(change, other, added: added) {
-                queued += queueItemScriptEvent(
-                    PapyrusEngineEvents.onContainerChanged, base: base, arguments: [
-                        .object(world.objectHandle(for: holders.new)),
-                        holders.old.map { .object(world.objectHandle(for: $0)) } ?? .none
-                    ]
-                )
+            if delta > 0, change.dresses {
+                continue
             }
-            let name = added ? PapyrusEngineEvents.onItemAdded : PapyrusEngineEvents.onItemRemoved
-            queued += queueInventoryEvent(name, on: (change.holder, item), in: world, [
-                formValue(item, in: world), .integer(abs(delta)), .none,
-                other.map { .object(world.objectHandle(for: $0.holder)) } ?? .none
-            ])
+            let reference = delta > 0
+                ? persistentReference(of: batch.arrivals(of: item, in: change, bridge).first?.copy)
+                : batch.dropped(item, after: change.sequence, bridge)
+            queued += bridge.itemScripts.queueMoves(of: item, on: change.holder, in: &batch)
+            queued += queueItemEvent(
+                ItemNotice(item: item, count: abs(delta), reference: reference),
+                isAdded: delta > 0, on: change.holder, other: nil
+            )
         }
         return queued
     }
 
-    /// The containers of an `OnContainerChanged`. Nil when the item gets none, such as a
-    /// destroyed one, or when the other side of the move sends it.
-    private func movedBetween(
-        _ change: InventoryChange, _ other: InventoryChange?, added: Bool
-    ) -> (new: ReferenceKey, old: ReferenceKey?)? {
-        if added {
-            return other == nil && change.makesItems ? (change.holder, nil) : nil
+    /// The plain units in one set of events, and then a set for each separate copy.
+    private func queueTransfer(
+        of item: FormID, from giver: InventoryChange, to receiver: InventoryChange,
+        in batch: inout ItemScriptBatch
+    ) -> Int {
+        let count = receiver.countDeltas[item] ?? 0
+        let known = batch.copies(of: giver.holder, before: giver.sequence, bridge)
+            .scripts(of: item, held: giver.old.count(of: item))
+        // A number the receiver gave a plain unit after the move does not split the move.
+        let copies = batch.arrivals(of: item, in: receiver, bridge)
+            .filter { $0.copy.script.map(known.contains) ?? true }
+        let plain = count - copies.reduce(0) { $0 + $1.count }
+        var queued = 0
+        var notices = copies.map {
+            ItemNotice(item: item, count: $0.count, reference: persistentReference(of: $0.copy))
         }
-        return other.map { ($0.holder, change.holder) }
+        var scripts = copies.map(\.copy.script)
+        if plain > 0 {
+            notices.insert(ItemNotice(item: item, count: plain, reference: nil), at: 0)
+            scripts.insert(nil, at: 0)
+        }
+        for (notice, script) in zip(notices, scripts) {
+            if let script {
+                queued += bridge.itemScripts.queueMove(of: script, in: &batch)
+            }
+            queued += queueItemEvent(
+                notice, isAdded: false, on: giver.holder, other: receiver.holder
+            )
+            queued += queueItemEvent(
+                notice, isAdded: true, on: receiver.holder, other: giver.holder
+            )
+        }
+        return queued
+    }
+
+    private func persistentReference(of copy: ItemCopy?) -> ReferenceKey? {
+        copy?.reference.map(\.key).flatMap { key in
+            bridge.ports.references?.pluginPlacement(of: key)?.entry.isPersistent == true
+                ? key : nil
+        }
+    }
+
+    private func queueItemEvent(
+        _ notice: ItemNotice, isAdded: Bool, on holder: ReferenceKey, other: ReferenceKey?
+    ) -> Int {
+        guard let world = bridge.world else { return 0 }
+        let name = isAdded ? PapyrusEngineEvents.onItemAdded : PapyrusEngineEvents.onItemRemoved
+        return queueInventoryEvent(name, on: (holder, notice.item), in: world, [
+            formValue(notice.item, in: world), .integer(notice.count),
+            notice.reference.map { .object(world.objectHandle(for: $0)) } ?? .none,
+            other.map { .object(world.objectHandle(for: $0)) } ?? .none
+        ])
     }
 
     /// What came off, first the actor's event and then the item's, item by item.
     private func queueUnequipEvents(
-        _ change: InventoryChange, in world: PapyrusWorldRuntime
+        _ change: InventoryChange, in world: PapyrusWorldRuntime, _ batch: ItemScriptBatch
     ) -> Int {
         change.unequipped.reduce(0) { queued, item in
             queued + queueEquipEvent(
                 PapyrusEngineEvents.onObjectUnequipped, change.holder, item, in: world
-            ) + queueOwnEquipEvent(
-                PapyrusEngineEvents.onUnequipped, change.holder, item, in: world
+            ) + bridge.itemScripts.queueWornEvent(
+                PapyrusEngineEvents.onUnequipped, of: item, on: change.holder,
+                copy: batch.copies(of: change.holder, before: change.sequence, bridge)
+                    .bestCopy(of: item, held: change.old.count(of: item))
             )
         }
     }
 
-    private func queueEquipEvents(_ change: InventoryChange, in world: PapyrusWorldRuntime) -> Int {
+    /// The copies are written after the inventory, so the worn one is known just before the
+    /// holder's next change, `end`.
+    private func queueEquipEvents(
+        _ change: InventoryChange, until end: UInt64, in world: PapyrusWorldRuntime,
+        _ batch: ItemScriptBatch
+    ) -> Int {
         change.newlyEquipped.reduce(0) { queued, item in
             queued + queueEquipEvent(
                 PapyrusEngineEvents.onObjectEquipped, change.holder, item, in: world
-            ) + queueOwnEquipEvent(PapyrusEngineEvents.onEquipped, change.holder, item, in: world)
+            ) + bridge.itemScripts.queueWornEvent(
+                PapyrusEngineEvents.onEquipped, of: item, on: change.holder,
+                copy: batch.copies(of: change.holder, before: end, bridge)
+                    .bestCopy(of: item, held: change.new.count(of: item))
+            )
         }
     }
 
@@ -204,17 +242,6 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         _ name: String, _ holder: ReferenceKey, _ item: FormID, in world: PapyrusWorldRuntime
     ) -> Int {
         queueInventoryEvent(name, on: (holder, nil), in: world, [formValue(item, in: world), .none])
-    }
-
-    /// `OnEquipped(Actor akActor)` or `OnUnequipped(Actor akActor)` on the item's own scripts.
-    private func queueOwnEquipEvent(
-        _ name: String, _ holder: ReferenceKey, _ item: FormID, in world: PapyrusWorldRuntime
-    ) -> Int {
-        itemKey(item).map {
-            queueItemScriptEvent(
-                name, base: $0, arguments: [.object(world.objectHandle(for: holder))]
-            )
-        } ?? 0
     }
 
     /// Queues on each instance on `holder` that handles `name`. An item event also needs
@@ -249,34 +276,9 @@ extension PapyrusWorldStateBridge.InventoryEvents {
     }
 }
 
-/// One holder's inventory before and after one write.
-private struct InventoryChange {
-    let sequence: UInt64
-    let holder: ReferenceKey
-    let old: ReferenceInventoryState
-    let new: ReferenceInventoryState
-    /// `AddItem` made what arrived.
-    let makesItems: Bool
-    /// `SetOutfit` wrote it.
-    let dresses: Bool
-
-    var unequipped: [FormID] {
-        Set(old.equipped).subtracting(new.equipped).sorted { $0.rawValue < $1.rawValue }
-    }
-
-    var newlyEquipped: [FormID] {
-        Set(new.equipped).subtracting(old.equipped).sorted { $0.rawValue < $1.rawValue }
-    }
-
-    /// Count change per item, honest and stolen copies together. Zero changes drop out.
-    var countDeltas: [FormID: Int32] {
-        var deltas: [FormID: Int32] = [:]
-        for stack in new.stacks {
-            deltas[stack.item, default: 0] &+= stack.count
-        }
-        for stack in old.stacks {
-            deltas[stack.item, default: 0] &-= stack.count
-        }
-        return deltas.filter { $0.value != 0 }
-    }
+/// What one `OnItemAdded` or `OnItemRemoved` tells.
+private struct ItemNotice {
+    let item: FormID
+    let count: Int32
+    let reference: ReferenceKey?
 }

@@ -460,6 +460,9 @@ extension ContainerMenuTransfers {
             scrolls: owner.readiedScrolls(), twoHanded: owner.game.inventory.takesBothHands
         )
         refreshed.player.carriedWeight = owner.game.inventory.armourWeights.playerCarriedWeight
+        if owner.mode == .barter {
+            refreshed.player.hide(owner.game.inventory.scriptItems.questItems)
+        }
         if owner.teammateTarget != nil {
             refreshed.container = refreshed.container
                 .hiding(owner.game.inventory.teammateTrades.teammateOutfit(of: container))

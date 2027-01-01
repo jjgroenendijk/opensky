@@ -37,7 +37,7 @@ nonisolated public struct LineOfSightWatch: Equatable, Sendable {
     }
 
     struct Entry: Equatable, Sendable {
-        let instance: PapyrusInstanceKey
+        var instance: PapyrusInstanceKey
         let pair: Pair
         var mode: Mode
         /// Nil until the first check, so `both` reports the state it starts in.
@@ -89,6 +89,13 @@ nonisolated public struct LineOfSightWatch: Equatable, Sendable {
 
     mutating func unregisterAll(_ instance: PapyrusInstanceKey) {
         remove { $0.instance == instance }
+    }
+
+    /// The registrations of `old` belong to `new` from now on.
+    mutating func move(_ old: PapyrusInstanceKey, to new: PapyrusInstanceKey) {
+        for index in entries.indices where entries[index].instance == old {
+            entries[index].instance = new
+        }
     }
 
     private mutating func remove(where isGone: (Entry) -> Bool) {

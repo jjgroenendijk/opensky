@@ -208,6 +208,7 @@ public struct InventorySessionBuilder {
                 ?? streamer?.pluginPlacement(of: key)?.entry
             return entry?.placedActor?.startsDead == true
         }
+        inventory.scriptedItems.isScripted = Self.scriptedItems(of: streamer)
         var data = InventorySessionData(items: WorldItemRuntime(
             inventory: inventory,
             references: streamer,
@@ -232,6 +233,20 @@ public struct InventorySessionBuilder {
         data.locks.lockpickItem = provider.rules.lockTrapData.lockpickItem
         data.locks.texts = LockTexts.resolve(store: settings) { [game] in game.mapWorld.text($0) }
         return data
+    }
+
+    /// Reads each record once, because every item of every loaded holder is asked for.
+    private static func scriptedItems(of streamer: any CellStreamerPort) -> (FormID) -> Bool {
+        var known: [FormID: Bool] = [:]
+        return { [weak streamer] item in
+            if let isScripted = known[item] {
+                return isScripted
+            }
+            guard let records = streamer?.placedRecords else { return false }
+            let isScripted = records.scripts(ofBase: item).contains { !$0.isRemoved }
+            known[item] = isScripted
+            return isScripted
+        }
     }
 
     private func texts(provider: WorldDataStores) -> InventoryTexts {

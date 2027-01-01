@@ -77,8 +77,8 @@ extension ContainerMenuController {
         open()
     }
 
-    /// Opens `actor`'s pockets, as activating a living actor while sneaking does
-    /// (UESP "Skyrim:Pickpocket"). False when the actor has no inventory to show. A target
+    /// Opens `actor`'s pockets, as activating a living actor while sneaking does.
+    /// False when the actor has no inventory to show. A target
     /// that caught the player lately refuses with a notice, which also counts as handled.
     @discardableResult
     func openPickpocket(of actor: ReferenceKey) -> Bool {
@@ -219,7 +219,7 @@ struct ContainerMenuDeals {
     ) -> (text: String, result: (took: Bool, caught: Bool)) {
         // A whole number, so a chance capped at 90 still fails on 90 to 99.
         let roll = Float(Int.random(in: 0 ... 99))
-        let outcome = acting(on: entry, in: side == .container ? target : .player) {
+        let outcome = moving(entry, in: side == .container ? target : .player) {
             side == .container
                 ? game.inventory.pickpocketing.pickpocket(
                     (entry.item, count), named: entry.name, from: target, roll: roll
@@ -257,12 +257,12 @@ struct ContainerMenuDeals {
         return game.inventory.pickpocketing.shownChance(row, target: pocket)
     }
 
-    /// Runs `body` on the copy the row stands for.
-    private func acting<Result>(
-        on entry: InventoryMenuEntry, in holder: InventoryHolder, _ body: () -> Result
+    /// Moves the copy the row stands for.
+    private func moving<Result>(
+        _ entry: InventoryMenuEntry, in holder: InventoryHolder, _ body: () -> Result
     ) -> Result {
         guard let inventory = game.inventory.runtime?.inventory else { return body() }
-        return inventory.acting(on: entry.copy, of: entry.item, in: holder, body)
+        return inventory.movingRow(entry.copy, of: entry.item, in: holder, body)
     }
 
     /// Shows the follower's refusal on the HUD, and returns it. Nil when the move is allowed.
@@ -316,7 +316,7 @@ struct ContainerMenuDeals {
         let source = deal.transfer == .take || deal.transfer == .buy ? deal.container : .player
         let entry = deal.move.entry
         let outcome: TradeOutcome = if let runtime = game.inventory.runtime {
-            try runtime.inventory.acting(on: entry.copy, of: entry.item, in: source) {
+            try runtime.inventory.movingRow(entry.copy, of: entry.item, in: source) {
                 try trade.transfer(request)
             }
         } else {
