@@ -24,7 +24,9 @@ extension PapyrusWorldRuntime.Lifecycle {
         world.persistentKeys = []
         world.dialogueInstanceKeys = []
         world.attachedByCell = [:]
+        world.attached = PapyrusAttachedReferences()
         world.cellLoadedReferences = [:]
+        world.itemHolders = [:]
         resetQuests()
     }
 

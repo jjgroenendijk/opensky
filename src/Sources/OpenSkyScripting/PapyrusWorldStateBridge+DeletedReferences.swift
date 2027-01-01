@@ -73,6 +73,9 @@ extension PapyrusWorldStateBridge {
             for cell in world.attachedByCell.keys {
                 world.attachedByCell[cell]?.subtract(scripts)
             }
+            for cell in world.attached.references.keys {
+                world.attached.references[cell]?.remove(key)
+            }
             bridge.runState.deletedReferences[key] = nil
             bridge.worldState.reset(key)
             emptyListEntries(of: key)

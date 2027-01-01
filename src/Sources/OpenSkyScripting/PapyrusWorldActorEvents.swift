@@ -96,16 +96,14 @@ extension PapyrusWorldRuntime.ScriptEvents {
         queueActorEvent(functionName, on: actor, arguments: [formValue(package)])
     }
 
-    /// Instance iteration is in `PapyrusInstanceKey` order, the same
-    /// deterministic order `queueOnActivate` uses, so a reference carrying
-    /// several scripts always queues them the same way.
+    /// The reference's own scripts hear it first, then the aliases, then the effects.
     func queueActorEvent(
         _ functionName: String,
         on reference: ReferenceKey,
         arguments: [PapyrusValue]
     ) -> Int {
         var queued = 0
-        for key in world.instanceKeys(on: reference) {
+        for key in world.listeners(on: reference) {
             world.enqueue(PapyrusScriptEvent(
                 target: key,
                 functionName: functionName,

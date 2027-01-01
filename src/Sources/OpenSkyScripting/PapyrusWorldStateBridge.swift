@@ -29,6 +29,9 @@ public final class PapyrusWorldStateBridge: PapyrusWorldBridge {
             runState.combatEventKeys = nil
             world?.attachOnUse = { [weak self] in self?.questScripts.attachOnUse($0) ?? false }
             world?.scriptsOfTarget = { [weak self] in self?.questScripts.scriptsOfTarget($0) ?? [] }
+            world?.isEnabled = { [weak self] in
+                self?.referenceState(for: $0)?.enableState.isEnabled ?? true
+            }
             world?.advanceQuestStarts = { [weak self] in self?.questScripts.advanceQueuedStarts() }
             world?.finishQuestStartUps = { [weak self] in self?.questScripts.finishQuestStartUps() }
             world?.awaitStoryEvent = { [weak self] in

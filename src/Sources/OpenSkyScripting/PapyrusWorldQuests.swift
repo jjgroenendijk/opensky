@@ -74,24 +74,29 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
         for item in plan + aliasPlan where created.contains(item.key) {
             world.enqueueOnInitIfNeeded(item.key)
         }
-        enqueueLateCellLoad(
+        world.lifecycle.noteShown(underNew: created.intersection(aliasPlan.map(\.key)))
+        enqueueLateCellEvents(
             aliasPlan.map(\.key).filter(created.contains), skipping: loadedAtStart
         )
         return created.count
     }
 
     /// A quest's scripts load in the background, so its alias scripts can attach after
-    /// a cell loaded. Each gets the `OnCellLoad` of a cell that loaded after the quest
+    /// a cell loaded. Each gets the events of a cell that loaded after the quest
     /// started. A start-game quest starts before every cell.
-    private func enqueueLateCellLoad(
+    private func enqueueLateCellEvents(
         _ keys: [PapyrusInstanceKey], skipping loadedAtStart: Set<CellSceneLocation>
     ) {
         let loaded = world.cellLoadedReferences.filter { !loadedAtStart.contains($0.key) }
             .values.reduce(into: Set<ReferenceKey>()) { $0.formUnion($1) }
         for key in keys where loaded.contains(key.reference) {
-            world.enqueue(PapyrusScriptEvent(
-                target: key, functionName: PapyrusEngineEvents.onCellLoad, arguments: []
-            ))
+            let hasModel = world.isEnabled(key.reference)
+            let events = [PapyrusEngineEvents.onCellAttach]
+                + (hasModel ? [PapyrusEngineEvents.onLoad] : [])
+                + [PapyrusEngineEvents.onCellLoad]
+            for name in events {
+                world.enqueue(PapyrusScriptEvent(target: key, functionName: name, arguments: []))
+            }
         }
     }
 

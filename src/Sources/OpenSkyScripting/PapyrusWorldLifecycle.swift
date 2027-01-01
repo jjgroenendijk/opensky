@@ -18,10 +18,11 @@ nonisolated public struct PapyrusAttachItem: Sendable {
 }
 
 extension PapyrusWorldRuntime.Lifecycle {
-    /// Creates instances for every reference with VMAD script data and enqueues
-    /// `OnInit` (if never fired), `OnCellAttach`, `OnLoad`, then `OnCellLoad`. On a rebuild
-    /// (`firstIntegration == false`) only references new to the cell hear anything: `OnInit`
-    /// if never fired, then `OnLoad`.
+    /// Creates instances for every reference with VMAD script data and enqueues `OnInit` (if
+    /// never fired), `OnCellAttach` to all, `OnLoad` to each enabled one, then `OnCellLoad`.
+    /// On a rebuild (`firstIntegration == false`) a reference new to the cell gets `OnInit`,
+    /// and `OnLoad` when it is enabled
+    /// (docs/skyrim/scripting/script-lifetime.md#cell-load-and-unload).
     public func attach(
         cell: CellSceneLocation,
         references: RuntimeReferenceIndex,
@@ -44,8 +45,7 @@ extension PapyrusWorldRuntime.Lifecycle {
         world.retainFormIDResolver(formIDResolver)
         let isFirst = world.cellsToReattach.remove(cell) != nil || firstIntegration
         let plan = collectAttachPlan(references: references)
-        let known = world.attachedByCell[cell] ?? []
-        var attached = known
+        var attached = world.attachedByCell[cell] ?? []
         var created: Set<PapyrusInstanceKey> = []
         for item in plan {
             attached.insert(item.key)
@@ -58,26 +58,39 @@ extension PapyrusWorldRuntime.Lifecycle {
             }
         }
         world.attachedByCell[cell] = attached
+        addItemScripts(in: cell, of: references)
         bind(plan: plan, created: created, formIDResolver: formIDResolver)
-        enqueueAttachEvents(
-            plan: isFirst ? plan : plan.filter { !known.contains($0.key) },
-            firstIntegration: isFirst
-        )
+        for item in plan {
+            world.enqueueOnInitIfNeeded(item.key)
+        }
+        enqueueAttachEvents(in: cell, of: references, firstIntegration: isFirst)
         if isFirst {
             enqueueCellLoad(references: references)
             world.cellLoadedReferences[cell] = Set(references.sortedEntries().map(\.key))
         }
     }
 
-    /// `OnCellLoad` goes to every script on the cell's references, alias scripts
-    /// included, once the cell is in the scene (<https://ck.uesp.net/wiki/OnCellLoad>).
-    private func enqueueCellLoad(references: RuntimeReferenceIndex) {
+    /// Every holder that joins the world gives its items their scripts
+    /// (docs/skyrim/scripting/script-lifetime.md#when-the-instance-is-made).
+    private func addItemScripts(in cell: CellSceneLocation, of references: RuntimeReferenceIndex) {
+        let known = world.itemHolders[cell]
+        var holders: [ReferenceKey: Bool] = [:]
         for entry in references.sortedEntries() {
-            for key in world.instanceKeys(on: entry.key) {
-                world.enqueue(PapyrusScriptEvent(
-                    target: key, functionName: PapyrusEngineEvents.onCellLoad, arguments: []
-                ))
+            if let isDone = known?[entry.key] {
+                holders[entry.key] = isDone
+            } else if entry.placedActor != nil || entry.placedReference != nil {
+                holders[entry.key] = false
             }
+        }
+        world.itemHolders[cell] = holders
+        addItemScriptsToShownHolders(in: cell)
+    }
+
+    /// Asks once for each reference that is enabled, and forgets those that hold nothing.
+    private func addItemScriptsToShownHolders(in cell: CellSceneLocation) {
+        let waiting = (world.itemHolders[cell] ?? [:]).filter { !$0.value }.keys.sorted()
+        for key in waiting where world.isEnabled(key) {
+            world.itemHolders[cell]?[key] = world.addScriptsToItems(key) ? true : nil
         }
     }
 
@@ -89,35 +102,21 @@ extension PapyrusWorldRuntime.Lifecycle {
     ) {
         world.deferredScriptWork.removeAll { $0.cell == cell }
         world.cellsToReattach.remove(cell)
+        world.itemHolders[cell] = nil
         if let unloaded = world.cellLoadedReferences.removeValue(forKey: cell) {
             world.scriptEvents.dropAnimationEvents(of: unloaded)
         }
-        guard let keys = world.attachedByCell.removeValue(forKey: cell) else {
-            return
-        }
-        for key in keys.sorted() {
-            let handles = enqueueDetachEvents(key)
+        let handling = enqueueDetachEvents(leaving: cell)
+        for key in (world.attachedByCell.removeValue(forKey: cell) ?? []).sorted() {
             guard
                 !world.persistentKeys.contains(key), isDestroyed(key.reference)
             else { continue }
-            if handles || world.suspensionTracker.suspendedInstances.contains(key) {
+            if handling.contains(key) || world.suspensionTracker.suspendedInstances.contains(key) {
                 world.retiringKeys.insert(key)
             } else {
                 retire(key)
             }
         }
-    }
-
-    /// True when the instance defines either event.
-    private func enqueueDetachEvents(_ key: PapyrusInstanceKey) -> Bool {
-        var handles = false
-        for name in [PapyrusEngineEvents.onCellDetach, PapyrusEngineEvents.onUnload]
-            where world.scriptEvents.definesFunction(name, key: key)
-        {
-            world.enqueue(PapyrusScriptEvent(target: key, functionName: name, arguments: []))
-            handles = true
-        }
-        return handles
     }
 
     /// Retires each detached instance whose queued events have all run.
@@ -228,24 +227,17 @@ extension PapyrusWorldRuntime.Lifecycle {
         ScriptBinding(owner: self).bind(item, formIDResolver: formIDResolver)
     }
 
-    private func enqueueAttachEvents(
-        plan: [PapyrusAttachItem],
-        firstIntegration: Bool
-    ) {
-        for item in plan {
-            world.enqueueOnInitIfNeeded(item.key)
-            if firstIntegration {
-                world.enqueue(PapyrusScriptEvent(
-                    target: item.key,
-                    functionName: PapyrusEngineEvents.onCellAttach,
-                    arguments: []
-                ))
+    /// `Enable` and `Disable` reach the references under an enable parent too, so every
+    /// attached one is looked at.
+    func updateShownAfterEnableChange() {
+        updateShown(world.attached.references.values.reduce(into: []) { $0.formUnion($1) })
+        for cell in world.itemHolders.keys {
+            for (key, isDone) in world.itemHolders[cell] ?? [:]
+                where isDone && !world.isEnabled(key)
+            {
+                world.itemHolders[cell]?[key] = false
             }
-            world.enqueue(PapyrusScriptEvent(
-                target: item.key,
-                functionName: PapyrusEngineEvents.onLoad,
-                arguments: []
-            ))
+            addItemScriptsToShownHolders(in: cell)
         }
     }
 
