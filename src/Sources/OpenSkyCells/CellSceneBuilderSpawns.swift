@@ -47,6 +47,7 @@ nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
             var reference = PlacedReference(spawn: spawn, formID: formID)
             reference.modelOverride = spawn.model
             references.append(reference)
+            let record = RuntimeReferenceRecord.reference(reference)
             entries.append(RuntimeReferenceEntry(
                 key: entry.key,
                 formID: formID,
@@ -54,7 +55,9 @@ nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
                 // they are in: the store holds them, not the scene, so a
                 // dropped item is still there on the way back.
                 isPersistent: true,
-                record: .reference(reference)
+                record: record,
+                baseScripts: CellSceneBuilder.CellBaseScripts(owner: owner)
+                    .scripts(of: record, key: entry.key, deltas: [:])
             ))
         }
         counts.spawnedRefs = references.count

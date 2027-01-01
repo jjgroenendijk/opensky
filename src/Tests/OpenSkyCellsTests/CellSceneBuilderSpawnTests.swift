@@ -6,6 +6,7 @@ import OpenSkyCells
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsMesh
+@testable import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 @testable import OpenSkyPhysics
 @testable import OpenSkyWorldInterface
@@ -193,6 +194,21 @@ extension CellSceneBuilderTests {
             )
         )
         #expect(instanceTranslations(moved) == [SIMD3(70, 80, 90)])
+    }
+
+    @Test(.enabled(if: Self.hasDevice))
+    func aSpawnedObjectCarriesTheScriptsOfItsBase() throws {
+        let vmad = ESMFixture.field(
+            "VMAD", VMADFixture.payload(scripts: [.init("LightScript", properties: [])])
+        )
+        let scene = try build(
+            pluginData: plugin(modelBaseRecords: ["LIGH": ESMFixture.record(
+                "LIGH", formID: 0x100, data: vmad + ESMFixture.field("DATA", Data(count: 48))
+            )]),
+            state: spawnState(base: 0x100, position: .zero)
+        )
+        let entry = try #require(scene.references[.generated(1)])
+        #expect(entry.scripts.map(\.name) == ["LightScript"])
     }
 
     /// A spawn whose base is an `NPC_`, such as a quest's created actor, builds as an
