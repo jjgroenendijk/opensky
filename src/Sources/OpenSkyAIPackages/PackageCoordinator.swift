@@ -168,6 +168,9 @@ public protocol PackageWorld: AnyObject {
     /// True for an actor that flies where its package sends it, such as a dragon.
     func packageActorFlies(_ actor: ReferenceKey) -> Bool
     func packageActorFlightPhase(_ actor: ReferenceKey) -> DragonFlightPhase
+    /// A FlightGrab cannot have this target: it is missing, disabled, dead, or in the essential
+    /// down state.
+    func packageGrabTargetIsLost(_ target: ReferenceKey) -> Bool
     func packageIsSkyMarker(_ reference: ReferenceKey) -> Bool
     /// A sandbox activity's time ran out, so the actor lets go of its idle marker.
     func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey)

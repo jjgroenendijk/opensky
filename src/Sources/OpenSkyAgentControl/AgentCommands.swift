@@ -172,6 +172,8 @@ nonisolated public enum AgentFlightOrder: String, Equatable, Sendable {
     /// Land at once, as a hasty or a crash landing request does.
     case hasty
     case crash
+    /// Catch a target in flight.
+    case grab
 }
 
 /// Where a teleport goes.
@@ -267,7 +269,7 @@ nonisolated public enum AgentDebugCommand: Equatable, Sendable {
     /// Passes the hours as the wait menu does; `sleeping` as the rest menu does.
     case passTime(hours: Int, sleeping: Bool)
     /// Forces an actor that flies to take off or to land.
-    case flight(reference: String, order: AgentFlightOrder)
+    case flight(reference: String, order: AgentFlightOrder, target: String? = nil)
     /// Starts or stops an actor's drunk state, as the idles `IdleDrunkStart` and
     /// `IdleDrunkStop` do.
     case drunk(reference: String, drunk: Bool)
@@ -432,9 +434,12 @@ nonisolated public enum AgentDebugCommand: Equatable, Sendable {
 
     private static func parseFlight(_ args: AgentArguments) throws(AgentFailure) -> Self {
         guard let order = try AgentFlightOrder(rawValue: args.string("order").lowercased()) else {
-            throw args.invalid("order", "takeoff, land, perch, hasty, or crash")
+            throw args.invalid("order", "takeoff, land, perch, hasty, crash, or grab")
         }
-        return try .flight(reference: args.string("ref"), order: order)
+        return try .flight(
+            reference: args.string("ref"), order: order,
+            target: order == .grab ? args.string("target") : nil
+        )
     }
 
     private static func parseTeleport(

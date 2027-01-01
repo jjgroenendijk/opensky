@@ -20,7 +20,7 @@ extension DragonFlightCoordinator {
     func startInTheAir(_ candidate: DragonFlightCandidate, world: any DragonFlightWorld) {
         guard
             flights[candidate.key] == nil,
-            let place = Self.airPlace(of: candidate),
+            let place = airPlace(of: candidate, world: world),
             goal(for: candidate).isAirborne, world.holdForFlight(candidate.key) != nil
         else { return }
         flights[candidate.key] = DragonFlightState(
@@ -30,14 +30,22 @@ extension DragonFlightCoordinator {
         show(candidate.key, world: world)
     }
 
+    /// How far above its target a dragon with a grab is set up
+    /// (docs/skyrim/world/dragon-grab.md#the-end).
+    private static let grabPlaceHeight: Float = 1000
+
     /// The place set-up (docs/skyrim/world/dragon-package-flight.md#the-place-set-up).
-    private static func airPlace(
-        of candidate: DragonFlightCandidate
+    private func airPlace(
+        of candidate: DragonFlightCandidate, world: any DragonFlightWorld
     ) -> (point: SIMD3<Float>, yaw: Float)? {
         switch candidate.packageFlight {
         case let .skyMarker(marker, _): (marker.point, marker.yaw)
         case let .orbit(orbit): (orbit.center, candidate.yaw)
         case let .hover(point, _): (point, candidate.yaw)
+        case let .grab(grab):
+            world.grabTarget(grab.target).map {
+                ($0.feet + SIMD3(0, 0, Self.grabPlaceHeight), candidate.yaw)
+            }
         case .point, .ground, .perch, nil: nil
         }
     }

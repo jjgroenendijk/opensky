@@ -25,6 +25,9 @@ extension DragonFlightCoordinator {
         dueCruises = []
         packageCircles = [:]
         hoverPoints = [:]
+        grabs = [:]
+        grabOrders = [:]
+        grabLoads = [:]
         waitingFlights = flights
     }
 

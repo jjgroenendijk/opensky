@@ -26,6 +26,8 @@ struct AIActsSensesTests {
 
     @Test func aGuardDrawsAndWarnsThenStandsDown() throws {
         let graphs = try #require(host.fakeActorGraphWorld.graphs as? FakeActorGraphPort)
+        let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
+        idles.actionEventResult = "Magic_Equip"
         host.fakeStoryWorld.sayTopicResult = 2
         let results = [
             PackageAction.threaten(Self.other),
@@ -33,7 +35,8 @@ struct AIActsSensesTests {
             .endWarning(Self.other, sheathes: true)
         ].map { adapter.worlds.packageAction($0, actor: Self.actor) }
         #expect(results == [.done, .lasts(seconds: 2), .done])
-        #expect(graphs.raiseCalls.map(\.event) == ["WeapEquip", "Unequip"])
+        #expect(idles.actionEventCalls.map(\.action) == ["ActionDraw", "ActionSheath"])
+        #expect(graphs.raiseCalls.map(\.event) == ["Magic_Equip", "Magic_Equip"])
         #expect(host.fakeStoryWorld.sayTopicCalls.map(\.lookAt) == [Self.other])
         #expect(host.fakeHeadTracking.setLookCalls.map(\.target) == [Self.other])
         #expect(host.fakeHeadTracking.setLookCalls.map(\.slot) == [.exact])

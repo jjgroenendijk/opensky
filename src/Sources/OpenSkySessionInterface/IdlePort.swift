@@ -31,6 +31,14 @@ public protocol IdlePort: AnyObject {
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
         variables: [String: Float]
     ) -> [(event: String, travel: IdleClipTravel?)]
+    /// The clips of the sequence that the tree of `action` picks; empty for no sequence.
+    func sequenceClips(
+        _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
+        variables: [String: Float]
+    ) -> [IdleSequenceClip]
+    func idlePasses(
+        _ idle: ResolvedFormID, for actor: ReferenceKey, target: ReferenceKey?
+    ) -> Bool
     func loadedActionClips(
         _ action: String, for actor: ReferenceKey, motion: ReferenceMotionFacts?
     ) -> [(event: String, travel: IdleClipTravel)]?

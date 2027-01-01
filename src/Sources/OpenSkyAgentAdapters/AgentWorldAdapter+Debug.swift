@@ -70,7 +70,8 @@ extension AgentWorldAdapter {
         case let .kill(reference): try items.kill(reference)
         case let .resurrect(reference): try items.resurrect(reference)
         case let .decapitate(reference): try actors.decapitate(reference)
-        case let .flight(reference, order): try motion.orderFlight(reference, order: order)
+        case let .flight(reference, order, target):
+            try motion.orderFlight(reference, order: order, target: target)
         case let .drunk(reference, drunk): try actors.setDrunk(reference, drunk: drunk)
         case .paired, .avoidance: try behaviour.debug(command)
         case let .perk(editorID, owned): try actors.setPlayerPerk(editorID, owned: owned)

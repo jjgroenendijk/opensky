@@ -1,6 +1,6 @@
 // Reads one procedure's parameters, by the `PKC2` data input indexes of its leaf,
-// into the setup its machine runs. Parameter order is the Creation Kit wiki's, and
-// matches the `BNAM` input names of the vanilla templates.
+// into the setup its machine runs. Parameter order follows the `BNAM` input names of the
+// vanilla templates.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -82,7 +82,7 @@ nonisolated struct PackageProcedureParameters: Sendable {
         .escort: Self(place: 2, watched: 0, far: 5),
         .find: Self(place: 0, selector: 1),
         .flee: Self(place: 1, watched: 0, far: 5, flag: 2),
-        .flightGrab: Self(target: 0),
+        .flightGrab: Self(target: 0, flag: 1),
         .follow: Self(watched: 0, near: 1, far: 2),
         .followTo: Self(place: 1, watched: 0, near: 2, far: 3),
         .forceGreet: Self(place: 2, topic: 0, approach: 1),

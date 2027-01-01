@@ -41,7 +41,8 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
     /// for the same reason.
     public static let maximumPositionCorrection: Float = 2
 
-    /// Runs the whole joint set over `bodies` for one substep.
+    /// Runs the whole joint set over `bodies` for one substep. A second run in the same
+    /// substep leaves the friction out, because the first run took its full share.
     ///
     /// - Returns: how many limit constraints were found violated on the final
     ///   iteration, which is the convergence readout.
@@ -49,7 +50,8 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
     static func solve(
         joints: [RagdollJointDefinition],
         bodies: inout [DynamicBody],
-        dt: Float
+        dt: Float,
+        appliesFriction: Bool = true
     ) -> Int {
         guard !joints.isEmpty, dt > 0, dt.isFinite else { return 0 }
         var state = VelocityState(joints: joints)
@@ -58,7 +60,7 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
             violations = solveVelocityIteration(
                 state: &state,
                 bodies: &bodies,
-                iterationTime: dt / Float(iterationCount)
+                iterationTime: appliesFriction ? dt / Float(iterationCount) : 0
             )
         }
         correctPoses(joints: joints, bodies: &bodies)

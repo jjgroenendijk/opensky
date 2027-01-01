@@ -86,6 +86,9 @@ extension AIPackageActsAdapter {
     private func combatAction(_ action: PackageAction, actor: ReferenceKey) -> PackageActionResult {
         guard let bridge = game.scripts.bridge else { return .failed }
         switch action {
+        case let .kill(target):
+            _ = bridge.killActor(target, killer: nil)
+            return .done
         case let .attack(target):
             return bridge.startActorCombat(actor, target: target) ? .done : .failed
         case let .cast(selector, target):
@@ -139,10 +142,6 @@ extension AIPackageActsAdapter {
         return .activated(count: Int(count))
     }
 
-    /// The graph events that draw and sheathe the weapon.
-    public static let drawWeaponEvent = "WeapEquip"
-    public static let sheatheWeaponEvent = "Unequip"
-
     public func say(
         _ topic: FormID?, speaker: ReferenceKey, to target: ReferenceKey?
     ) -> PackageActionResult {
@@ -158,13 +157,14 @@ extension AIPackageActsAdapter {
     }
 
     var speech: Speech {
-        Speech(game: game, greeter: greeter)
+        Speech(game: game, greeter: greeter, moves: packageMoves)
     }
 
     /// The acts that speak, greet, look, or draw and sheathe for a guard.
     struct Speech {
         let game: any AIPackageActsHost
         let greeter: AIPackageGreetAdapter
+        let moves: AIPackageMovesAdapter
     }
 }
 
@@ -216,9 +216,16 @@ extension AIPackageActsAdapter.Speech {
 
     /// The guard draws its weapon, turns to the intruder, and holds its head on the intruder.
     func threaten(_ intruder: ReferenceKey, from guardKey: ReferenceKey) -> PackageActionResult {
-        _ = game.actorGraphWorld.graphs.raise(AIPackageActsAdapter.drawWeaponEvent, on: guardKey)
+        play(CombatGraphNames.drawAction, on: guardKey)
         game.combat.loop?.turnToWarn(intruder, by: guardKey, starts: true)
         return watch(intruder, from: guardKey)
+    }
+
+    /// Sends the graph the event that the idles of `action` pick.
+    private func play(_ action: String, on guardKey: ReferenceKey) {
+        let idles = moves.game.idleWorld.idles
+        guard let event = idles.actionEvent(action, for: guardKey) else { return }
+        _ = game.actorGraphWorld.graphs.raise(event, on: guardKey)
     }
 
     func watch(_ intruder: ReferenceKey, from guardKey: ReferenceKey) -> PackageActionResult {
@@ -239,8 +246,7 @@ extension AIPackageActsAdapter.Speech {
         of intruder: ReferenceKey, from guardKey: ReferenceKey, sheathes: Bool
     ) -> PackageActionResult {
         if sheathes {
-            _ = game.actorGraphWorld.graphs
-                .raise(AIPackageActsAdapter.sheatheWeaponEvent, on: guardKey)
+            play(CombatGraphNames.sheatheAction, on: guardKey)
         }
         game.streamer.releaseActorFacing(guardKey)
         game.headTracking.clearLook(.exact, for: guardKey)

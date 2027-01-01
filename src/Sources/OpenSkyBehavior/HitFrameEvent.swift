@@ -6,6 +6,9 @@ import Foundation
 nonisolated public struct HitFrameEvent: Equatable, Sendable {
     public static let name = "HitFrame"
     private static let left = "Left"
+    /// The events that reach the game with their payload: the hand of a blow, and the
+    /// dragon's node that holds or drops a grabbed body (docs/skyrim/world/dragon-grab.md).
+    private static let withPayload: Set = [name, "FlightActionGrab", "FlightActionRelease"]
 
     public let namesLeft: Bool
 
@@ -16,16 +19,20 @@ nonisolated public struct HitFrameEvent: Equatable, Sendable {
         namesLeft = parts.count > 1 && parts[1].caseInsensitiveCompare(Self.left) == .orderedSame
     }
 
-    /// The names of one update's events, a hit frame with its payload. An annotation reports
-    /// `HitFrame.Left` twice, as the event and as its whole text; it is one hit frame.
+    /// The names of one update's events, with the payload of those the game reads it from.
+    /// An annotation reports `HitFrame.Left` twice, as the event and as its whole text; it
+    /// is one hit frame.
     public static func heardNames(_ events: [BehaviorEvent], unbound: [String]) -> [String] {
-        let names = events.compactMap { $0.name == name ? $0.text : $0.name }
+        let names = events.compactMap { event in
+            event.name.map(withPayload.contains) == true ? event.text : event.name
+        }
         guard names.contains(where: { Self($0) != nil }) else { return names + unbound }
         return names + unbound.filter { Self($0) == nil || !names.contains($0) }
     }
 
     /// What a script or a waiting idle hears: the plain name, then the whole text.
     public static func scriptNames(of heard: String) -> [String] {
-        Self(heard) == nil || heard == name ? [heard] : [name, heard]
+        let plain = heard.split(separator: ".", maxSplits: 1).first.map(String.init) ?? heard
+        return withPayload.contains(plain) && plain != heard ? [plain, heard] : [heard]
     }
 }

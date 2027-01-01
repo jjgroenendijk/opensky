@@ -202,6 +202,9 @@ extension PackageCoordinator {
             if machine.kind == .keepAnEyeOn {
                 return watchSenses(of: actor, machine: machine)
             }
+            if machine.kind == .flightGrab {
+                return grabSenses(of: actor, machine: machine)
+            }
             guard
                 machine.watchesTarget, let watched = machine.setup.watched,
                 var senses = session.senses(watching: watched)

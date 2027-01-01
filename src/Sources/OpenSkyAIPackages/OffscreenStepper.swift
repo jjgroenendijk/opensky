@@ -87,6 +87,7 @@ struct OffscreenStepper {
         case .lockDoors, .unlockDoors: setDoorsLocked(leaf.kind == .lockDoors, machine: machine)
         case .flee: flee(leaf)
         case .orbit, .hover: flyToPoint(machine, leaf: leaf)
+        case .flightGrab: grabTarget(of: machine)
         case .holdPosition:
             session.place(of: leaf, objectLists: objectLists) == nil ? .failure : nil
         case .unsupported: .failure

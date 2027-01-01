@@ -52,6 +52,18 @@ extension OffscreenStepper {
         return fly(to: goal, at: flightSpeed) ? .success : nil
     }
 
+    /// Nothing is carried here: the flyer goes straight to the target, which then dies with no
+    /// killer (docs/skyrim/world/dragon-grab.md#the-end).
+    mutating func grabTarget(of machine: PackageProcedureMachine) -> OffscreenEnd? {
+        guard
+            let key = machine.setup.targets.first, !world.packageGrabTargetIsLost(key),
+            let target = world.offscreenTarget(key)
+        else { return .failure }
+        guard let flightSpeed, fly(to: target.place, at: flightSpeed) else { return nil }
+        _ = world.packageAction(.kill(key), actor: session.actor.key)
+        return .success
+    }
+
     /// A flyer flies to its perch and never sits. Any other actor walks to its seat.
     mutating func goToSeat(
         _ machine: PackageProcedureMachine, leaf: PackageProcedureLeaf

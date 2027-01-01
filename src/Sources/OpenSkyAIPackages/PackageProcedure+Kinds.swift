@@ -1,5 +1,5 @@
 // How each procedure kind starts, what it does on arrival, and how a follower reacts
-// to where its target stands. Behaviour from the Creation Kit wiki procedure pages.
+// to where its target stands. See docs/skyrim/ai/package-schedules.md.
 
 import OpenSkyFormatsESM
 import OpenSkyPhysics
@@ -30,7 +30,7 @@ nonisolated extension PackageProcedureMachine {
         .patrol: .nextPoint, .orbit: .complete,
         .sleep: .sit, .eat: .eat, .sit: .sit,
         .wander: .idle(wanderIdleSeconds), .sandbox: .sandbox,
-        .holdPosition: .hold, .guardArea: .hold, .flightGrab: .hold, .wait: .hold,
+        .holdPosition: .hold, .guardArea: .hold, .flightGrab: .complete, .wait: .hold,
         .keepAnEyeOn: .hold,
         .activate: .act, .acquire: .act, .dialogueActivate: .act, .useWeapon: .act,
         .useMagic: .act, .shout: .act, .forceGreet: .hold, .say: .act,
@@ -256,6 +256,13 @@ nonisolated extension PackageProcedureMachine {
     mutating func handleSenses(_ senses: PackageSenses) -> [PackageProcedureCommand] {
         if kind == .guardArea {
             return guardArea(senses)
+        }
+        if kind == .flightGrab {
+            // docs/skyrim/world/dragon-grab.md#the-end
+            if senses.hasLostGrabTarget, state == .moving {
+                state = .failed
+            }
+            return []
         }
         if kind == .keepAnEyeOn {
             return keepAnEye(

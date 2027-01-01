@@ -80,7 +80,7 @@ nonisolated public struct RagdollWorld: Sendable {
     private var contactStarts: [ReferenceKey] = []
     /// Ball-and-socket links between two ragdolls' bones, as scripts add them.
     public internal(set) var links: [PhysicsLink] = []
-    /// Bones held at a fixed point, as scripts add them.
+    /// Bones held at a point, as scripts and a dragon's grab add them.
     public internal(set) var pins: [PhysicsPin] = []
     private var accumulatedTime: Float = 0
     public var isFrozen = false
@@ -218,6 +218,7 @@ nonisolated public struct RagdollWorld: Sendable {
     /// over-long frame contributes only `PhysicsStep.maximumFrameTime`,
     /// exactly as the dynamic body registry's clock does.
     public mutating func advance(by frameTime: Float, world: DynamicStepWorld) {
+        beginPinFrame(frameTime)
         guard !isFrozen, !ragdolls.isEmpty else { return }
         accumulatedTime += min(max(frameTime, 0), PhysicsStep.maximumFrameTime)
         while accumulatedTime + Float.ulpOfOne >= PhysicsStep.fixedTimeStep {
@@ -227,8 +228,8 @@ nonisolated public struct RagdollWorld: Sendable {
                 )
                 noteContact(of: ragdolls[index])
             }
-            solveLinks(dt: PhysicsStep.fixedTimeStep)
             accumulatedTime -= PhysicsStep.fixedTimeStep
+            solveLinks(dt: PhysicsStep.fixedTimeStep, timeLeft: accumulatedTime)
         }
         recordSettled()
     }

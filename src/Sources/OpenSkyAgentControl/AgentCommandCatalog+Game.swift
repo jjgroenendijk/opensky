@@ -282,10 +282,11 @@ nonisolated extension AgentCommandCatalog {
             ]
         ),
         command(
-            "debug.flight", "Force an actor that flies to take off, land, or perch.",
+            "debug.flight", "Force an actor that flies to take off, land, perch, or grab.",
             positionals: [
                 requiredText("ref", refHelp),
-                requiredText("order", "One of takeoff, land, perch, hasty, or crash.")
+                requiredText("order", "One of takeoff, land, perch, hasty, crash, or grab."),
+                optionalText("target", "The reference a grab catches.")
             ]
         ),
         command(

@@ -42,6 +42,7 @@ final class FakePackageWorld: PackageWorld {
     var holdsIdleMarker = false
     var flies = false
     var flightPhase = DragonFlightPhase.grounded
+    var lostGrabTargets: Set<ReferenceKey> = []
     var skyMarkerReferences: Set<ReferenceKey> = []
     /// The turn still left that `turnPackageActor` answers. Nil: the actor cannot turn.
     var turnLeft: Float?
@@ -104,11 +105,6 @@ final class FakePackageWorld: PackageWorld {
     /// What every actor knows of each target.
     var sights: [ReferenceKey: PackageSight] = [:]
     var radius: Float = 20
-
-    func packageActorPosition(_ key: ReferenceKey) -> SIMD3<Float>? {
-        guard !missing.contains(key) else { return nil }
-        return positions[key] ?? feet
-    }
 
     /// What each reference is, the space each actor stands in, and what a guard knows.
     var referenceKinds: [ReferenceKey: PackagePlaceReference.Kind] = [:]
@@ -346,6 +342,13 @@ final class FakePackageWorld: PackageWorld {
 }
 
 extension FakePackageWorld {
+    func packageActorPosition(_ key: ReferenceKey) -> SIMD3<Float>? {
+        guard !missing.contains(key) else { return nil }
+        return positions[key] ?? feet
+    }
+}
+
+extension FakePackageWorld {
     func packagePlaceLeft(_: SandboxHeldPlace, by _: ReferenceKey) -> SandboxPlaceHold {
         placeHold
     }
@@ -512,6 +515,10 @@ extension FakePackageWorld {
 
     func packageActorFlightPhase(_: ReferenceKey) -> DragonFlightPhase {
         flightPhase
+    }
+
+    func packageGrabTargetIsLost(_ target: ReferenceKey) -> Bool {
+        lostGrabTargets.contains(target)
     }
 
     func packageIsSkyMarker(_ reference: ReferenceKey) -> Bool {

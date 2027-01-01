@@ -37,6 +37,8 @@ extension DragonFlightCoordinator {
         case Names.forcefulLandStart, Names.crashLandStart, Names.crashLandEnd:
             guard state.phase == .landing, state.perch == nil else { break }
             touchDown(actor, state: state, floor: floor, world: world)
+        case Names.actionEntryEnd, Names.actionGrab, Names.actionRelease:
+            handleGrab(event, node: parts.dropFirst().first, from: actor, world: world)
         default:
             break
         }
@@ -47,6 +49,9 @@ extension DragonFlightCoordinator {
         _ actor: ReferenceKey, state: DragonFlightState, world: any DragonFlightWorld
     ) {
         flights[actor] = DragonFlightRules.enterCruiseState(state)
+        if state.phase == .acting {
+            endGrab(of: actor, world: world)
+        }
     }
 
     private func sitDown(

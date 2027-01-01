@@ -102,7 +102,7 @@ extension PlayerBodyTurnAdapter {
 extension DragonFlightPort {
     func isFlying(_ key: ReferenceKey) -> Bool {
         switch phase(of: key) {
-        case .takingOff, .cruising, .landing: true
+        case .takingOff, .cruising, .landing, .acting: true
         case .grounded, .hovering, .perched: false
         }
     }

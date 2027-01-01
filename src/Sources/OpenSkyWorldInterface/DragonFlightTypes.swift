@@ -17,6 +17,8 @@ nonisolated public enum DragonFlightGoal: Equatable, Sendable {
     /// ground when nil.
     case hover(facing: SIMD3<Float>, height: Float? = nil)
     case perch(DragonPerch)
+    /// To the start of a grab's approach clip; straight on while there is no path.
+    case grab(DragonGrabPlan?)
 
     public var isAirborne: Bool {
         if case .ground = self {
@@ -168,6 +170,10 @@ nonisolated public struct DragonFlightState: Equatable, Sendable {
     public var landingRequest = DragonLandingRequest.none
     /// The take-off idle tree picked a clip with no flat travel, so it climbs in place.
     public var takesOffVertically = false
+    /// The flat speed of the approach clip while the dragon flies to the start of a grab.
+    public internal(set) var grabClipSpeed: Float?
+    /// Where the tweener bends the clips of a grab to.
+    public var grabPlace: DragonGrabPlace?
     /// The perch it lands on or sits on.
     public var perch: DragonPerch?
     /// A perch landing clip brought it onto the perch; it sits once its graph enters a
@@ -214,7 +220,9 @@ nonisolated public struct DragonFlightState: Equatable, Sendable {
     /// While the dragon flies a landing, hover, or grab path, which is when the game writes
     /// `HasTweenSpeed`.
     public var followsTweenPath: Bool {
-        isApproaching || path != nil && (phase == .landing || phase == .hovering)
+        isApproaching || path != nil
+            && (phase == .landing || phase == .hovering || phase == .cruising
+                && grabClipSpeed != nil)
     }
 }
 
@@ -230,6 +238,8 @@ nonisolated public enum DragonFlightEvent: Equatable, Sendable {
     case landed
     /// Sat down on its perch.
     case perched
+    /// The path of a grab is flown, so its approach clip starts.
+    case beginGrab
 }
 
 nonisolated public struct DragonFlightStep: Equatable, Sendable {

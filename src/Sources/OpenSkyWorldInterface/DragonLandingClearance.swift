@@ -56,7 +56,7 @@ nonisolated public struct DragonLandingClearance {
     }
 
     /// The end point first, then a point every radius from the start.
-    private func clears(
+    func clears(
         from start: SIMD3<Float>, to end: SIMD3<Float>, _ direction: SIMD3<Float>
     ) -> Bool {
         guard clears(end) else { return false }

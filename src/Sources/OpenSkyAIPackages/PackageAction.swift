@@ -67,6 +67,8 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     case leaveWeaponsOut
     /// The actor takes its best weapon in hand.
     case equipBestWeapon
+    /// FlightGrab at a low process level: the target dies with no killer.
+    case kill(ReferenceKey)
 }
 
 /// Where the actor and the reference its procedure watches stand this tick.
@@ -93,6 +95,8 @@ nonisolated public struct PackageSenses: Equatable, Sendable {
     var intruder: ReferenceKey?
     /// What a guard knows of its intruder.
     var awareness = AggroAwareness.detected
+    /// The target of a FlightGrab is missing, disabled, or dead outside the clips.
+    var hasLostGrabTarget = false
     /// The targets of a KeepAnEyeOn that live, in its order.
     var watchTargets: [PackageWatchedTarget] = []
 

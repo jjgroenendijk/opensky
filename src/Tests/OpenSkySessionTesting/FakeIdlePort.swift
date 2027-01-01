@@ -23,6 +23,10 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var actionEventResult: String?
     public var actionClipsCalls: [ActionClipsCall] = []
     public var actionClipsResult: [(event: String, travel: IdleClipTravel?)] = []
+    public var sequenceClipsCalls: [SequenceClipsCall] = []
+    public var sequenceClipsResult: [IdleSequenceClip] = []
+    public var idlePassesCalls: [IdlePassesCall] = []
+    public var idlePassesResult = false
     public var loadedActionClipsCalls: [LoadedActionClipsCall] = []
     public var loadedActionClipsResult: [(event: String, travel: IdleClipTravel)]?
     public var addDependentCalls: [(dependent: ReferenceKey, owner: ReferenceKey)] = []
@@ -157,6 +161,36 @@ extension FakeIdlePort {
         }
     }
 
+    nonisolated public struct SequenceClipsCall: CustomStringConvertible {
+        public let action: String
+        public let actor: ReferenceKey
+        public let target: ReferenceKey?
+        public let variables: [String: Float]
+
+        public var description: String {
+            [
+                "action: " + String(describing: action),
+                "actor: " + String(describing: actor),
+                "target: " + String(describing: target),
+                "variables: " + String(describing: variables)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct IdlePassesCall: CustomStringConvertible {
+        public let idle: ResolvedFormID
+        public let actor: ReferenceKey
+        public let target: ReferenceKey?
+
+        public var description: String {
+            [
+                "idle: " + String(describing: idle),
+                "actor: " + String(describing: actor),
+                "target: " + String(describing: target)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct LoadedActionClipsCall: CustomStringConvertible {
         public let action: String
         public let actor: ReferenceKey
@@ -199,302 +233,5 @@ extension FakeIdlePort {
                 "kills: " + String(describing: kills)
             ].joined(separator: ", ")
         }
-    }
-}
-
-nonisolated extension FakeIdlePort {
-    @discardableResult
-    public func fireIdle(
-        _ idle: ResolvedFormID,
-        on actor: ReferenceKey,
-        target: ReferenceKey?,
-        ignoringConditions: Bool
-    ) -> IdleReport? {
-        fireIdleCalls.append(FireIdleCall(
-            idle: idle,
-            actor: actor,
-            target: target,
-            ignoringConditions: ignoringConditions
-        ))
-        return fireIdleResult
-    }
-
-    @discardableResult
-    public func fireAction(
-        _ action: String, on actor: ReferenceKey, target: ReferenceKey?
-    ) -> IdleReport? {
-        fireActionCalls.append(FireActionCall(action: action, actor: actor, target: target))
-        return fireActionResult
-    }
-
-    public func holdsDeath(of actor: ReferenceKey) -> Bool {
-        holdsDeathCalls.append(actor)
-        return holdsDeathResult
-    }
-
-    public func endKillMoveHold(of actor: ReferenceKey, on event: String) -> KillMoveHoldEnd {
-        endKillMoveHoldCalls.append((actor: actor, event: event))
-        guard let endKillMoveHoldResult else {
-            preconditionFailure("FakeIdlePort.endKillMoveHold has no result")
-        }
-        return endKillMoveHoldResult
-    }
-
-    public func playScriptedIdle(
-        _ idle: ResolvedFormID, on actor: ReferenceKey, target: ReferenceKey?,
-        isKnockedDown: Bool
-    ) -> ScriptedIdleRefusal? {
-        playScriptedIdleCalls.append(PlayScriptedIdleCall(
-            idle: idle,
-            actor: actor,
-            target: target,
-            isKnockedDown: isKnockedDown
-        ))
-        return playScriptedIdleResult
-    }
-
-    public func actionEvent(_ action: String, for actor: ReferenceKey) -> String? {
-        actionEventCalls.append((action: action, actor: actor))
-        return actionEventResult
-    }
-
-    public func actionClips(
-        _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
-        variables: [String: Float]
-    ) -> [(event: String, travel: IdleClipTravel?)] {
-        actionClipsCalls.append(ActionClipsCall(
-            action: action,
-            actor: actor,
-            target: target,
-            variables: variables
-        ))
-        return actionClipsResult
-    }
-
-    public func loadedActionClips(
-        _ action: String, for actor: ReferenceKey, motion: ReferenceMotionFacts?
-    ) -> [(event: String, travel: IdleClipTravel)]? {
-        loadedActionClipsCalls.append(LoadedActionClipsCall(
-            action: action,
-            actor: actor,
-            motion: motion
-        ))
-        return loadedActionClipsResult
-    }
-
-    public func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey) {
-        addDependentCalls.append((dependent: dependent, owner: owner))
-    }
-
-    public func allowPreviousMarker(_ actor: ReferenceKey) {
-        allowPreviousMarkerCalls.append(actor)
-    }
-
-    @discardableResult
-    public func enterFurniture(_ actor: ReferenceKey, use: FurnitureUse) -> IdleReport? {
-        enterFurnitureCalls.append((actor: actor, use: use))
-        return enterFurnitureResult
-    }
-
-    @discardableResult
-    public func planFurniture(_ actor: ReferenceKey, uses: [FurnitureUse])
-        -> FurnitureUse?
-    {
-        planFurnitureCalls.append((actor: actor, uses: uses))
-        return planFurnitureResult
-    }
-
-    public func furnitureEntries(
-        _ actor: ReferenceKey, uses: [FurnitureUse]
-    ) -> [(use: FurnitureUse, motion: AnimationRootMotion?)]? {
-        furnitureEntriesCalls.append((actor: actor, uses: uses))
-        return furnitureEntriesResult
-    }
-
-    public func react(to moment: ReactionMomentResolution) {
-        reactCalls.append(moment)
-    }
-
-    public func eat(_ actor: ReferenceKey, food: ResolvedFormID?) -> SandboxMealIdle {
-        eatCalls.append((actor: actor, food: food))
-        guard let eatResult else {
-            preconditionFailure("FakeIdlePort.eat has no result")
-        }
-        return eatResult
-    }
-
-    public func stopEating(_ actor: ReferenceKey) {
-        stopEatingCalls.append(actor)
-    }
-
-    public func enterFurnitureInstantly(_ actor: ReferenceKey, use: FurnitureUse) -> Bool {
-        enterFurnitureInstantlyCalls.append((actor: actor, use: use))
-        return enterFurnitureInstantlyResult
-    }
-
-    public var furnitureResolution: FurnitureConditionResolution {
-        get {
-            guard let furnitureResolutionValue
-            else { preconditionFailure("FakeIdlePort.furnitureResolution is unset") }
-            return furnitureResolutionValue
-        }
-        set { furnitureResolutionValue = newValue }
-    }
-
-    public var seatedCollision: SeatedCollisionLedger {
-        get {
-            guard let seatedCollisionValue
-            else { preconditionFailure("FakeIdlePort.seatedCollision is unset") }
-            return seatedCollisionValue
-        }
-        set { seatedCollisionValue = newValue }
-    }
-
-    public func holdsMarker(_ actor: ReferenceKey) -> Bool {
-        holdsMarkerCalls.append(actor)
-        return holdsMarkerResult
-    }
-
-    public func keepsMarker(_ marker: ReferenceKey, actor: ReferenceKey) -> Bool {
-        keepsMarkerCalls.append((marker: marker, actor: actor))
-        return keepsMarkerResult
-    }
-
-    public func idleBone(of actor: ReferenceKey, named bone: String) -> SIMD3<Float>? {
-        idleBoneCalls.append((actor: actor, bone: bone))
-        return idleBoneResult
-    }
-
-    public func idleBoneForward(of actor: ReferenceKey, named bone: String) -> SIMD3<Float>? {
-        idleBoneForwardCalls.append((actor: actor, bone: bone))
-        return idleBoneForwardResult
-    }
-
-    public func idleStart(of actor: ReferenceKey) -> Float? {
-        idleStartCalls.append(actor)
-        return idleStartResult
-    }
-
-    public func isExitLoading(_ actor: ReferenceKey) -> Bool {
-        isExitLoadingCalls.append(actor)
-        return isExitLoadingResult
-    }
-
-    public func isEntryLoading(_ actor: ReferenceKey) -> Bool {
-        isEntryLoadingCalls.append(actor)
-        return isEntryLoadingResult
-    }
-
-    public func lastReport(of actor: ReferenceKey) -> IdleReport? {
-        lastReportCalls.append(actor)
-        return lastReportResult
-    }
-
-    @discardableResult
-    public func leaveFurniture(_ actor: ReferenceKey, exit: FurnitureExit)
-        -> IdleReport?
-    {
-        leaveFurnitureCalls.append((actor: actor, exit: exit))
-        return leaveFurnitureResult
-    }
-
-    public func forgetFurniture(_ actor: ReferenceKey) {
-        forgetFurnitureCalls.append(actor)
-    }
-
-    public func startAnew(_ actor: ReferenceKey) {
-        startAnewCalls.append(actor)
-    }
-
-    @discardableResult
-    public func respondToFurnitureEvent(
-        _ name: String, from actor: ReferenceKey
-    ) -> FurnitureResponse? {
-        respondToFurnitureEventCalls.append((name: name, actor: actor))
-        return respondToFurnitureEventResult
-    }
-
-    public func eventChanges(for actor: ReferenceKey) -> [String: String?] {
-        eventChangesCalls.append(actor)
-        return eventChangesResult
-    }
-
-    public func hearObjectEvents(_ events: [String], from actor: ReferenceKey) {
-        hearObjectEventsCalls.append((events: events, actor: actor))
-    }
-
-    public func leaveMarker(_ actor: ReferenceKey) {
-        leaveMarkerCalls.append(actor)
-    }
-
-    public func pairedAnimation(of actor: ReferenceKey) -> PairedAnimationPlay? {
-        pairedAnimationCalls.append(actor)
-        return pairedAnimationResult
-    }
-
-    public func recordFurniture(_ actor: ReferenceKey, use: FurnitureUse?) {
-        recordFurnitureCalls.append((actor: actor, use: use))
-    }
-
-    public func startPair(_ event: String, lead: ReferenceKey, partner: ReferenceKey) -> Bool {
-        startPairCalls.append(StartPairCall(event: event, lead: lead, partner: partner))
-        return startPairResult
-    }
-
-    public func sandboxMarkers(for actor: ReferenceKey, in area: IdleSearchArea) -> [SandboxOffer] {
-        sandboxMarkersCalls.append((actor: actor, area: area))
-        return sandboxMarkersResult
-    }
-
-    public func removeDependent(_ dependent: ReferenceKey, of owner: ReferenceKey) {
-        removeDependentCalls.append((dependent: dependent, owner: owner))
-    }
-
-    public func rootMotion(of actor: ReferenceKey)
-        -> (motion: AnimationRootMotion, elapsed: Float)?
-    {
-        rootMotionCalls.append(actor)
-        return rootMotionResult
-    }
-
-    public func playsSeatIdle(_ actor: ReferenceKey) -> Bool {
-        playsSeatIdleCalls.append(actor)
-        return playsSeatIdleResult
-    }
-
-    public func startKillMove(
-        _ action: String,
-        attacker: ReferenceKey,
-        target: ReferenceKey,
-        kills: Bool
-    ) -> Bool {
-        startKillMoveCalls.append(StartKillMoveCall(
-            action: action,
-            attacker: attacker,
-            target: target,
-            kills: kills
-        ))
-        return startKillMoveResult
-    }
-
-    public func idleSnapshot(for actor: ReferenceKey?) -> IdleControlSnapshot {
-        idleSnapshotCalls.append(actor)
-        guard let idleSnapshotResult else {
-            preconditionFailure("FakeIdlePort.idleSnapshot has no result")
-        }
-        return idleSnapshotResult
-    }
-
-    public func savedIdlePlays() -> [ReferenceKey: SavedIdlePlay] {
-        savedIdlePlaysCallCount += 1
-        return savedIdlePlaysResult
-    }
-
-    public func restoreIdlePlays(_ saved: [ReferenceKey: SavedIdlePlay]) {
-        restoreIdlePlaysCalls.append(saved)
-    }
-
-    public func advance() {
-        advanceCallCount += 1
     }
 }

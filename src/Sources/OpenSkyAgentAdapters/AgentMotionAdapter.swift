@@ -96,19 +96,23 @@ extension AgentMotionAdapter {
         ]
     }
 
-    func orderFlight(_ reference: String, order: AgentFlightOrder) throws(AgentFailure)
-        -> AgentJSON
-    {
+    func orderFlight(
+        _ reference: String, order: AgentFlightOrder, target: String?
+    ) throws(AgentFailure) -> AgentJSON {
         let actor = try hub.resolveReference(reference)
         guard game.combatWorld.actorFlies(actor.key) else {
             throw AgentFailure(.invalidArgument, "\(reference) does not fly")
         }
-        let flightOrder: DragonFlightOrder = switch order {
+        let flightOrder: DragonFlightOrder? = switch order {
         case .takeOff: .takeOff
         case .land: .land
         case .perch: .perch
         case .hasty: .hastyLand
         case .crash: .crashLand
+        case .grab: nil
+        }
+        guard let flightOrder else {
+            return try orderGrab(actor, target: target ?? "")
         }
         if game.mounts.drive?.mount == actor.key {
             game.mountWorld.run(game.mounts.orderDragon(flightOrder))
@@ -116,6 +120,20 @@ extension AgentMotionAdapter {
             game.dragonFlight.order(flightOrder, for: actor.key)
         }
         return ["ref": .formID(actor.formID.rawValue), "order": .string(order.rawValue)]
+    }
+
+    private func orderGrab(
+        _ actor: AgentReference, target: String
+    ) throws(AgentFailure) -> AgentJSON {
+        guard game.mounts.drive?.mount != actor.key else {
+            throw AgentFailure(.invalidArgument, "the player rides this dragon")
+        }
+        let caught = try hub.resolveReference(target)
+        game.dragonFlight.orderGrab(of: caught.key, for: actor.key)
+        return [
+            "ref": .formID(actor.formID.rawValue), "order": .string("grab"),
+            "target": .formID(caught.formID.rawValue)
+        ]
     }
 
     func flightState(reference: String?) throws(AgentFailure) -> AgentJSON {
@@ -215,6 +233,7 @@ extension AgentMotionAdapter {
             ?? ["phase": .string("grounded"), "state": .init(0)]
         json["order"] = game.dragonFlight.orders[key].map { .string($0.rawValue) } ?? .null
         json["landingEvent"] = game.dragonFlight.landingEvents[key].map(AgentJSON.string) ?? .null
+        json["grabs"] = game.dragonFlight.grabTargets[key].flatMap(behaviour.formID) ?? .null
         if let perch = game.dragonFlight.flights[key]?.perch {
             json["perch"] = behaviour
                 .formID(of: perch.reference) ?? .string("\(perch.reference)")
