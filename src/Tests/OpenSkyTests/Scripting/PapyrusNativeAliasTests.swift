@@ -89,6 +89,30 @@ struct PapyrusNativeAliasTests {
         }
     }
 
+    /// `MQ101PlayerScript` sets a stage when the player is hit, which would start the skipped
+    /// opening again.
+    @Test func anAliasScriptThatLoadsAfterTheStopIsDeafToo() throws {
+        let session = try session()
+        let world = session.world
+        let quest = PapyrusQuestFixture.questKey
+        let late = PapyrusInstanceKey(reference: otherKey, scriptName: "LateScript")
+        let fragment = PapyrusScriptEvent(
+            target: PapyrusInstanceKey(reference: quest, scriptName: "Late"),
+            functionName: "Fragment_1", arguments: []
+        )
+        world.lifecycle.deferUntilScriptsLoad(quest: quest) { [weak world] in
+            world?.questAliasInstanceKeys[quest, default: []].insert(late)
+            world?.enqueue(fragment)
+        }
+        try session.bridge.dropQuest(for: quest)
+        world.lifecycle.retryDeferredScriptWork()
+
+        let hit = PapyrusScriptEvent(target: late, functionName: "OnHit", arguments: [])
+        #expect(world.questRuns.isDeaf(to: hit))
+        #expect(!world.eventQueue.contains { $0.target.reference == quest })
+        #expect(!world.lifecycle.hasDeferredWork(forQuest: quest))
+    }
+
     @Test func getRefOnASlotReadsTheFillAndClearEmptiesIt() throws {
         let session = try session()
         let slot = slotHandle(session)

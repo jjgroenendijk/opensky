@@ -95,6 +95,7 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
             world.endRegistrations(of: key)
         }
         world.stoppedAliasKeys.formUnion(world.questAliasInstanceKeys[quest] ?? [])
+        afterLoading(quest) { $0.endRun(of: quest) }
     }
 
     /// Drops the quest's queued events, for a stop that runs no shut-down stage.
@@ -104,6 +105,18 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
                 .count { $0.target.reference == quest }
         }
         world.eventQueue.removeAll { $0.target.reference == quest }
+        afterLoading(quest) { $0.dropEvents(of: quest) }
+    }
+
+    /// Repeats the end of a run for the scripts that still load: they attach, and queue their
+    /// fragments, after the quest stopped.
+    private func afterLoading(
+        _ quest: ReferenceKey, _ end: @escaping (PapyrusWorldRuntime.QuestScriptRuns) -> Void
+    ) {
+        guard world.lifecycle.hasDeferredWork(forQuest: quest) else { return }
+        world.lifecycle.deferUntilScriptsLoad(quest: quest) { [weak world] in
+            world.map { end($0.questRuns) }
+        }
     }
 
     /// Whether the alias script `event` names left its reference when its quest stopped.
