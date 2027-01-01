@@ -11,22 +11,22 @@ public import OpenSkyFormatsESM
 
 nonisolated public enum ConditionFunctionsDetection {
     public static func installDetection(_ registry: inout ConditionFunctionRegistry) {
-        // "Returns the distance between the calling reference and the specified
-        // reference." (<https://ck.uesp.net/wiki/GetDistance>) World units, the
-        // same units every other distance in this engine is in.
         registry.register(ConditionFunction(
             index: 1,
             name: "GetDistance",
             parameter1: .formID
         ) { call in
-            Self.detectionPair(call, index: 1) { context, subject, other in
-                context.detection.distance(from: subject, to: other)
+            // With no target the distance is 0
+            // (docs/skyrim/scripting/condition-functions-unloaded.md#where-the-actor-is).
+            guard ConditionFunctions.parameterReference(call) != nil else { return .success(0) }
+            let standIn = call.subjectStandIn
+            return Self.detectionPair(call, index: 1) { context, subject, other in
+                standIn.map { context.detection.distance(from: $0.position, to: other) }
+                    ?? context.detection.distance(from: subject, to: other)
             }
         })
 
-        // "Returns 1 if the calling reference has line of sight to the target
-        // reference." (<https://ck.uesp.net/wiki/GetLineOfSight>) OpenSky traces
-        // that line against static collision only; see
+        // OpenSky traces the line against static collision only; see
         // `PerceptionWorld.perceptionHasLineOfSight(from:to:)` for why actors do
         // not block it.
         registry.register(ConditionFunction(
@@ -37,12 +37,11 @@ nonisolated public enum ConditionFunctionsDetection {
             Self.detectionPair(call, index: 27) { context, subject, other in
                 context.detection.pair(observer: subject, target: other)
                     .map { ConditionFunctions.isTrue($0.hasLineOfSight) }
+                    ?? (context.detection.isUnloadedActor(subject) ? 0 : nil)
             }
         })
 
-        // "Returns whether the calling actor has detected the target actor."
-        // (<https://ck.uesp.net/wiki/GetDetected>) True for a value above 0: a value
-        // of 0 is a noticed sound, not a detected target.
+        // True for a value above 0: a value of 0 is a noticed sound, not a detected target.
         registry.register(ConditionFunction(
             index: 45,
             name: "GetDetected",
@@ -51,6 +50,9 @@ nonisolated public enum ConditionFunctionsDetection {
             Self.detectionPair(call, index: 45) { context, subject, other in
                 context.detection.pair(observer: subject, target: other)
                     .map { ConditionFunctions.isTrue($0.isDetected) }
+                    ?? (context.detection.isUnloadedActor(subject) ? 0 : nil)
+                    ?? context.detection.detection(ofUnloaded: other, by: subject)
+                    .map(ConditionFunctions.isTrue)
             }
         })
     }

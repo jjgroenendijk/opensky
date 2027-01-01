@@ -83,6 +83,17 @@ struct ConditionDetectionFunctionTests {
 
     // MARK: - Answers
 
+    /// A stand-in is measured from its own place, and it is alive, enabled, and in no
+    /// worldspace.
+    @Test(arguments: [(UInt16(1), Float(260)), (46, 0), (35, 0), (310, 0)])
+    func aStandInAnswersAsABlankObject(function: UInt16, answer: Float) throws {
+        var context = try Self.detectingContext()
+        context.data.standIn = ConditionStandIn(
+            key: Self.observerKey, location: nil, position: SIMD3(40, 0, 0)
+        )
+        #expect(try Self.evaluate(function, 0, answer, context: context).outcome == .true)
+    }
+
     @Test func getDistanceMeasuresBetweenTheRunOnAndTheParameter() throws {
         let context = try Self.detectingContext()
         #expect(try Self.evaluate(Self.getDistance, 0, 300, context: context).outcome == .true)
@@ -177,5 +188,72 @@ struct ConditionDetectionFunctionTests {
         #expect(result.outcome.failures == [.unavailableDetection])
         // The pair itself is still tracked, so the other two still answer.
         #expect(try Self.evaluate(Self.getDetected, 0, 1, context: context).outcome == .true)
+    }
+
+    // MARK: - References the pass does not follow
+
+    private static func standingContext(
+        _ space: ReferenceStanding.Space?, unloadedObserver: Bool = false
+    ) throws -> ConditionContext {
+        var context = try ConditionEvaluatorFixture.populatedContext()
+        context.detection.standings = { key in
+            key == observerKey
+                ? ReferenceStanding(
+                    position: .zero, space: .land(FormID(0x3C)), isUnloadedActor: unloadedObserver
+                )
+                : ReferenceStanding(position: SIMD3(0, 500, 0), space: space)
+        }
+        return context
+    }
+
+    @Test @MainActor func aLoadedActorCanDetectAnUnloadedOne() throws {
+        for (space, answer, expected) in [
+            (ReferenceStanding.Space.land(FormID(0x3C)), true, Float(1)),
+            (.land(FormID(0x3C)), false, 0), (.interior(FormID(0x40)), true, 0)
+        ] {
+            var context = try ConditionEvaluatorFixture.populatedContext()
+            context.detection.standings = { key in
+                ReferenceStanding(
+                    position: .zero, space: key == Self.observerKey ? .land(FormID(0x3C)) : space,
+                    isUnloadedActor: key != Self.observerKey
+                )
+            }
+            #expect(
+                try !Self.evaluate(Self.getDetected, 0, expected, context: context)
+                    .outcome.isTrue,
+                "no pass"
+            )
+            context.detection.detectsUnloaded = { _, _ in answer }
+            #expect(try Self.evaluate(Self.getDetected, 0, expected, context: context)
+                .outcome == .true)
+        }
+    }
+
+    @Test @MainActor func aReferenceNobodyWatchesStillHasADistance() throws {
+        let near = try Self.standingContext(.land(FormID(0x3C)))
+        #expect(try Self.evaluate(Self.getDistance, 0, 500, context: near).outcome == .true)
+    }
+
+    /// The largest number, so "more than 5000" is true for an actor in another world.
+    @Test @MainActor func anotherSpaceAndADeletedTargetAreAsFarAsANumberCanSay() throws {
+        for space in [ReferenceStanding.Space.land(FormID(0x3D)), .interior(FormID(0x3C)), nil] {
+            let context = try Self.standingContext(space)
+            #expect(try Self.evaluate(
+                Self.getDistance, 0, .greatestFiniteMagnitude, context: context
+            ).outcome == .true)
+        }
+    }
+
+    @Test func withNoTargetTheDistanceIsZero() throws {
+        #expect(try Self.evaluate(
+            Self.getDistance, 0, 0, parameter1: 0xDEAD, context: Self.detectingContext()
+        ).outcome == .true)
+    }
+
+    @Test @MainActor func anUnloadedActorSeesAndDetectsNothing() throws {
+        let context = try Self.standingContext(.land(FormID(0x3C)), unloadedObserver: true)
+        for function in [Self.getLineOfSight, Self.getDetected] {
+            #expect(try Self.evaluate(function, 0, 0, context: context).outcome == .true)
+        }
     }
 }

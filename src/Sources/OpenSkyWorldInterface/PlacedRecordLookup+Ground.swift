@@ -30,9 +30,13 @@ nonisolated extension PlacedRecordLookup {
         if first.lowercased() == second.lowercased() {
             return true
         }
-        guard let first = worldspace(editorID: first), let second = worldspace(editorID: second)
-        else { return false }
-        return landSource(of: first).formID == landSource(of: second).formID
+        guard let own = landWorldspace(of: first) else { return false }
+        return own == landWorldspace(of: second)
+    }
+
+    /// The worldspace whose land the worldspace `editorID` has: itself, or a parent.
+    public func landWorldspace(of editorID: String) -> FormID? {
+        worldspace(editorID: editorID).map { landSource(of: $0).formID }
     }
 
     /// The cell's own LAND, else the LAND of the same square in the world it takes its land
