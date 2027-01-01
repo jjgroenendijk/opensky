@@ -134,7 +134,7 @@ nonisolated public enum ConditionFunctionsMotion {
         index: UInt16,
         read: (ReferenceMotionFacts, ReferenceMotionFacts) -> Float
     ) -> Result<Float, ConditionFailure> {
-        guard let other = ConditionFunctions.parameterReference(call) else {
+        guard let other = ConditionFunctions.referenceParameterKey(call) else {
             return .failure(.unresolvedParameter(index))
         }
         return call.referenceKey().flatMap { key in

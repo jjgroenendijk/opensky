@@ -5,33 +5,6 @@ import OpenSkyGameData
 import OpenSkyWorldState
 
 nonisolated extension ConditionFunctions {
-    /// The reference parameter 1 names: an alias fill under `useAliases`, else a FormID.
-    /// A null parameter 1 names the other reference of the run-on.
-    /// See docs/skyrim/scripting/conditions.md#the-other-reference.
-    public static func parameterReference(_ call: ConditionCall) -> ReferenceKey? {
-        guard namesReference(call) else { return call.otherReference() }
-        return parameterReference(call, call.parameter1)
-    }
-
-    /// The same resolution for either parameter word. `GetFactionRankDifference`
-    /// takes its faction from #1 and its actor from #2.
-    public static func parameterReference(
-        _ call: ConditionCall,
-        _ parameter: Condition.Parameter?
-    ) -> ReferenceKey? {
-        guard let parameter else { return nil }
-        if call.condition.flags.contains(.useAliases) {
-            return call.aliasReference(parameter)
-        }
-        if let entry = call.referenceEntry(parameter.asFormID) {
-            return entry.key
-        }
-        // `PlayerRef` has no placed entry in the index, but it is a valid actor parameter.
-        return call.namesPlayer(parameter.asFormID) ? .player : nil
-    }
-}
-
-nonisolated extension ConditionFunctions {
     /// Whether parameter 1 names a reference itself. Under `useAliases` a 0 is alias 0, and
     /// under `usePackData` it is package data 0, so neither is null.
     public static func namesReference(_ call: ConditionCall) -> Bool {
@@ -79,6 +52,10 @@ nonisolated extension ConditionFunctions {
             let key = ReferenceKey.resolve(id, using: target)
         {
             return key.namingPlayer
+        }
+        // `PlayerRef` has no placed entry in the index.
+        if call.namesPlayer(id) {
+            return .player
         }
         guard
             let plugin = call.context.data.sourcePlugin,

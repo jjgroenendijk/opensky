@@ -18,7 +18,7 @@ nonisolated public enum ConditionFunctionsDetection {
         ) { call in
             // With no target the distance is 0
             // (docs/skyrim/scripting/condition-functions-unloaded.md#where-the-actor-is).
-            guard ConditionFunctions.parameterReference(call) != nil else { return .success(0) }
+            guard ConditionFunctions.referenceParameterKey(call) != nil else { return .success(0) }
             let standIn = call.subjectStandIn
             return Self.detectionPair(call, index: 1) { context, subject, other in
                 standIn.map { context.detection.distance(from: $0.position, to: other) }
@@ -67,7 +67,7 @@ nonisolated public enum ConditionFunctionsDetection {
         index: UInt16,
         read: (ConditionContext, ReferenceKey, ReferenceKey) -> Float?
     ) -> Result<Float, ConditionFailure> {
-        guard let other = ConditionFunctions.parameterReference(call) else {
+        guard let other = ConditionFunctions.referenceParameterKey(call) else {
             return .failure(.unresolvedParameter(index))
         }
         return call.referenceKey().flatMap { subject in

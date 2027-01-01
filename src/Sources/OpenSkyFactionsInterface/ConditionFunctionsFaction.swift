@@ -138,12 +138,12 @@ nonisolated public enum ConditionFunctionsFaction {
     }
 
     /// The actor a parameter names: parameter 1 for nil. A missing reference is nil, and
-    /// one that is named but not loaded is a failure.
+    /// one whose FormID has no key is a failure.
     private static func profile(
         _ call: ConditionCall, named parameter: Condition.Parameter?, index: UInt16
     ) -> Result<ActorSocialProfile?, ConditionFailure> {
-        let key = parameter.map { ConditionFunctions.parameterReference(call, $0) }
-            ?? ConditionFunctions.parameterReference(call)
+        let key = parameter.map { ConditionFunctions.parameterKey(call, $0) }
+            ?? ConditionFunctions.referenceParameterKey(call)
         if let key {
             return profile(call, of: key)
         }
