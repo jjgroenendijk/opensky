@@ -86,7 +86,7 @@ struct AISeatLossTests {
         apply(loss)
         adapter.seating.poses.releaseMovedActors()
         #expect(host.fakeFurniture.vacateCalls == [Self.actor])
-        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
+        #expect(idles.leaveFurnitureCalls.map(\.exit) == (loss == .killed ? [] : [.instant]))
         #expect(idles.forgetFurnitureCalls == [Self.actor])
     }
 
@@ -96,7 +96,7 @@ struct AISeatLossTests {
         apply(.killed)
         adapter.seating.unseatPackageActor(Self.actor, from: Self.seat)
         #expect(host.fakeFurniture.vacateCalls == [Self.actor])
-        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
+        #expect(idles.leaveFurnitureCalls.isEmpty)
     }
 
     @Test func aRisingActorThatUnloadsStopsRising() {
@@ -117,13 +117,16 @@ struct AISeatLossTests {
         #expect(host.fakeFurniture.vacateCalls.isEmpty)
     }
 
-    @Test func aKilledPlayerLeavesTheSeatInstantly() {
+    @Test func aKilledPlayerLeavesTheSeatWithNoExitIdle() {
         host.gameSession = FakeGameSessionPort()
         host.fakeFurniture.occupancies[.player] = FurnitureOccupancy(seat: Self.seat, entry: 1)
-        host.fakeWorldState.componentResult = ActorDeathState(isDead: true)
+        host.fakeWorldState.deltaResult = ReferenceStateDelta(
+            components: [.death: ActorDeathState(isDead: true).erased]
+        )
         adapter.seating.poses.releaseMovedPlayer()
         #expect(host.fakeFurniture.vacateCalls == [.player])
-        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
+        #expect(idles.leaveFurnitureCalls.isEmpty)
+        #expect(idles.forgetFurnitureCalls == [.player])
     }
 
     @Test(arguments: [
