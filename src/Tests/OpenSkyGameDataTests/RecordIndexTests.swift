@@ -1,6 +1,7 @@
 // Cross-plugin identity and precedence over synthetic ESM fixtures only.
 
 import Foundation
+import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -202,6 +203,45 @@ struct RecordIndexTests {
         let cellID = ResolvedFormID(plugin: "Base.esm", objectID: 0x30)
         #expect(index.orderedRecordIDs(of: ["CELL"]) == [cellID])
         #expect(index.orderedRecordIDs(of: ["REFR"]).isEmpty)
+    }
+
+    /// A string ID belongs to the plugin of the winning record, in every record read by the index.
+    @Test
+    func aStringIDRemembersThePluginOfItsRecord() throws {
+        /// The text below and its end byte are the four bytes of the string ID 7.
+        func perks(masters: [String]) throws -> ESMFile {
+            let fields = ESMFixture.field("EDID", ESMFixture.zstring("Feed"))
+                + PerkFixture.entryPointEffect(
+                    entryPoint: 14, function: 9, priority: 10,
+                    tabs: [(runOn: 0, conditions: [])], functionType: 4, functionData: nil,
+                    buttonLabel: "\u{7}\0\0"
+                )
+            return try ESMFile(
+                data: ESMFixture.tes4(flags: 0x81, masters: masters)
+                    + ESMFixture.topGroup(
+                        "PERK", contents: ESMFixture.record("PERK", formID: 0x42, data: fields)
+                    )
+            )
+        }
+        let store = try PerkStore(plugins: [
+            ("Base.esm", perks(masters: [])), ("Patch.esp", perks(masters: ["Base.esm"]))
+        ])
+        let perk = try #require(store.perk(editorID: "Feed"))
+        let label = try #require(perk.record.effects.first?.buttonLabel)
+        #expect(label == .pluginTableID(7, plugin: "Patch.esp"))
+
+        let strings = LocalizedStrings(
+            vfs: InMemoryFileSource(files: [
+                "Strings/Base_English.strings": StringTableFixture.table(
+                    kind: .strings, entries: [(id: 7, text: "Clear out the safe")]
+                ),
+                "Strings/Patch_English.strings": StringTableFixture.table(
+                    kind: .strings, entries: [(id: 7, text: "Feed")]
+                )
+            ]),
+            pluginName: "Base.esm", language: "english"
+        )
+        #expect(strings.resolve(label) == "Feed")
     }
 
     private func plugin(masters: [String] = [], records: [Data]) throws -> ESMFile {

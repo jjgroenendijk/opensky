@@ -112,7 +112,9 @@ nonisolated public struct MapMarkerIndex: Sendable {
             reference: id,
             worldspace: world,
             marker: marker,
-            name: marker.name(localized: context.localized),
+            name: RecordDecodeScope.decoding(
+                translate: nil, stringPlugin: context.localized ? context.plugin : nil
+            ) { marker.name(localized: context.localized) },
             position: reference.placement.position,
             sourcePlugin: context.plugin
         )

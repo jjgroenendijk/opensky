@@ -170,6 +170,23 @@ struct StartPlaceListTests {
         #expect(markers.all.count == 2)
     }
 
+    /// The name of an add-on's marker is in the add-on's own string table.
+    @Test func aMarkerNameRemembersItsPlugin() throws {
+        let marker = Fixture.recordBytes("REFR", formID: 0x0000_0900, fields: [
+            ("NAME", Fixture.u32(0x10)), ("XMRK", Data()), ("FNAM", Fixture.u8(0x03)),
+            ("FULL", Fixture.u32(7)), ("TNAM", Fixture.u8(1, 0)),
+            ("DATA", Fixture.f32(100, 200, 300, 0, 0, 0))
+        ])
+        let world = Self.world(
+            0x700, named: ("Solstheim", "Solstheim"), cell: 0x701, markers: marker
+        )
+        let file = try ESMFile(
+            data: Fixture.tes4(flags: 0x81) + Fixture.topGroup("WRLD", contents: world)
+        )
+        let markers = MapMarkerIndex(plugins: [("Dragonborn.esm", file)])
+        #expect(markers.all.first?.name == .pluginTableID(7, plugin: "Dragonborn.esm"))
+    }
+
     @Test func aStartOutsideTheLoadOrderIsNotContained() throws {
         let list = try list()
         #expect(list.contains(.cell("WhiterunInn")))
