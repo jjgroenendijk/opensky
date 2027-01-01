@@ -99,11 +99,8 @@ extension PackageCoordinator {
                 if let point = machine?.facingPoint, faces(point, actor: actor) {
                     host.step(actor, with: .faced, leaf: leaf)
                 }
-                if
-                    machine?.awaitsSeat == true,
-                    world?.packageActorIsSeated(actor) == true
-                {
-                    host.step(actor, with: .seated, leaf: leaf)
+                if machine?.awaitsSeat == true {
+                    hearOfSeat(actor, leaf: leaf)
                 }
                 let live = host.executions[actor]?.runner.running[leaf]?.machine
                 if machine?.isSandbox == true || live?.isBlocked == true, let hours {
@@ -125,6 +122,21 @@ extension PackageCoordinator {
                 }
                 repeatLastStep(of: actor, leaf: leaf)
                 host.step(actor, with: .tick(delta), leaf: leaf)
+            }
+        }
+
+        /// The actor sits now, or something took it off before it did.
+        private func hearOfSeat(_ actor: ReferenceKey, leaf: Int) {
+            guard let world = host.world else { return }
+            if world.packageActorIsSeated(actor) {
+                host.step(actor, with: .seated, leaf: leaf)
+            } else if
+                host.seatTurns[actor] == nil, world.packageActorSeat(actor) == nil,
+                !world.packageActorFlies(actor),
+                let seat = host.executions[actor]?.seat(of: leaf)
+            {
+                let hold = world.packagePlaceLeft(.seat(seat), by: actor)
+                host.step(actor, with: .seatLeft(hold), leaf: leaf)
             }
         }
 

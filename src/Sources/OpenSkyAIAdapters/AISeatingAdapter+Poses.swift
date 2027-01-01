@@ -77,7 +77,9 @@ extension AISeatingAdapter {
         func furnitureChange(of actor: ReferenceKey) -> FurnitureUse.SitState? {
             // A bed reads as used while its entry idle loads, but the actor still gets on.
             guard !game.idleWorld.idles.isEntryLoading(actor) else { return .readyToSit }
-            return switch game.idleWorld.idles.furnitureResolution.uses[actor]?.sitState {
+            let use = game.idleWorld.idles.furnitureResolution.uses[actor]
+            guard use?.isRefused != true else { return .loading }
+            return switch use?.sitState {
             case .loading, .readyToSit: .readyToSit
             case .readyToStand: .readyToStand
             default: nil
@@ -192,6 +194,11 @@ extension AISeatingAdapter {
             )
             sample.isSeatClip = game.idleWorld.idles.playsSeatIdle(actor)
             return sample
+        }
+
+        func furnitureInstantExit(of actor: ReferenceKey) -> ClipTrack? {
+            game.idleWorld.idles.instantExitMotion(of: actor)
+                .map { ClipTrack($0, scale: owner.clipScale(of: actor)) }
         }
 
         /// The player walks on from `pose`, facing its way; an NPC's package walks it on.

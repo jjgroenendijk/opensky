@@ -172,6 +172,8 @@ The pick is random by weight. Distance has no weight.
   other kind 1.
 - In a sleep time with a bed found, sleeping weighs 100,000 and every other kind 1.
 - A meal or sleep time that starts cuts the current activity short.
+- A seat whose entry [hangs or is refused](../world/furniture.md#stuck-on-the-way-on-or-off) keeps
+  its weight and its activity: the actor tries the same seat again.
 - An object that the actor finds no path to gets a weight of 0, with all its uses: a chair can be
   in the list for sitting and for eating. This holds for this actor only. It lasts until the list is
   built again, and the pick that follows at once leaves the object out too. An object whose activity

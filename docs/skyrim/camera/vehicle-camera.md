@@ -208,6 +208,22 @@ If third person is reached anyway, it is the normal third-person camera:
 - Its pivot follows the body, which moves with the cart body, so it bobs with the cart's height.
 - The cart view mode and the seated yaw offset do not apply. The sit pitch limits do.
 
+## On a chair or a bed
+
+A seat that the player activates starts the furniture camera, a third-person view. It also takes a
+player out of first person. A keyword of the furniture record decides how long it lasts:
+
+| Furniture | Furniture camera |
+| --- | --- |
+| No camera keyword, such as a chair or a bench | Until the sit-down animation ends. Then the earlier view comes back |
+| `FurnitureForce3rdPerson`, such as a throne, a lever, a mining marker, or a cart seat | Until the stand-up animation ends |
+| `FurnitureForce1stPerson`, the two execution blocks | Never. The view goes to first person |
+| A workbench | Never. The normal third-person view is used |
+| A bed that opens the sleep menu | Never |
+
+The player [cannot save](../ui/system-menu.md#which-rows-can-be-chosen) while the furniture camera
+is on. So a player who sits still on a common chair can save.
+
 ## Getting out
 
 The exit takes the view out of the player's hands. Both rides disable the looking control before

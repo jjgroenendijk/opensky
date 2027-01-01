@@ -80,6 +80,10 @@ extension AIWorldAdapter {
             seating.poses.leaveAtOnce(actor)
         }
 
+        public func furnitureInstantExit(of actor: ReferenceKey) -> ClipTrack? {
+            seating.poses.furnitureInstantExit(of: actor)
+        }
+
         public func moveFurnitureActor(_ actor: ReferenceKey, to pose: FurniturePose) {
             seating.moveFurnitureActor(actor, to: pose)
         }

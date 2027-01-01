@@ -5,6 +5,7 @@ import OpenSkyActorsInterface
 @testable import OpenSkyAIAdapters
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkySessionInterface
@@ -142,6 +143,23 @@ struct AISeatLossTests {
         #expect(adapter.furnitureWorlds.furnitureChange(of: Self.actor) == change)
         idles.isEntryLoadingResult = true
         #expect(adapter.furnitureWorlds.furnitureChange(of: Self.actor) == .readyToSit)
+    }
+
+    @Test func aRefusedEntryIsToldApart() {
+        var use = FurnitureUse(sitState: .loading, animationType: 1, entry: 0, furniture: nil)
+        use.isRefused = true
+        idles.furnitureResolution = FurnitureConditionResolution(
+            uses: [Self.actor: use], isAvailable: true
+        )
+        #expect(adapter.furnitureWorlds.furnitureChange(of: Self.actor) == .loading)
+    }
+
+    @Test func theClipOfAnInstantExitComesFromTheIdles() {
+        #expect(adapter.furnitureWorlds.furnitureInstantExit(of: Self.actor) == nil)
+        idles.instantExitMotionResult = AnimationRootMotion(
+            duration: 2, translations: [], rotations: []
+        )
+        #expect(adapter.furnitureWorlds.furnitureInstantExit(of: Self.actor)?.seconds == 2)
     }
 
     @Test func aStuckActorIsTakenOffWithNoExitClip() {

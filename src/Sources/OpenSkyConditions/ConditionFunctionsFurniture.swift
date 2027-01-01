@@ -28,11 +28,6 @@ nonisolated public struct FurnitureUse: Equatable, Sendable {
         case readyToSit = 2
         case sitting = 3
         case readyToStand = 4
-
-        /// `GetSitting` never answers 1: a sit idle that still loads reads as getting ready.
-        public var getSittingValue: UInt32 {
-            self == .loading ? SitState.readyToSit.rawValue : rawValue
-        }
     }
 
     public var sitState: SitState
@@ -46,11 +41,19 @@ nonisolated public struct FurnitureUse: Equatable, Sendable {
     public let furniture: ReferenceKey?
     /// The quick flag of the instant entry (docs/skyrim/world/furniture-instant-entry.md).
     public var isQuickEntry = false
+    /// The graph refused the entry event at once, so the actor waits before its seat.
+    public var isRefused = false
     /// xEdit's furniture animation enum: 2 lay, the one of a bed.
     static let lay: UInt32 = 2
     /// A bed answers `GetSleeping`, and any other furniture `GetSitting`.
     var isRest: Bool {
         animationType == Self.lay
+    }
+
+    /// What `GetSitting` and `GetSleeping` answer: 1 only after a refused entry, as an idle
+    /// that still loads reads as getting ready.
+    public var getSittingValue: UInt32 {
+        sitState == .loading && !isRefused ? SitState.readyToSit.rawValue : sitState.rawValue
     }
 
     /// How the actor leaves, set only while its exit idle is picked.
@@ -160,10 +163,10 @@ nonisolated extension ConditionFunctions {
     nonisolated public enum ConditionFunctionsFurniture {
         public static func installFurniture(_ registry: inout ConditionFunctionRegistry) {
             registerFurniture(&registry, index: 49, name: "GetSleeping") { use, _ in
-                Float(use.flatMap { $0.isRest ? $0.sitState.getSittingValue : nil } ?? 0)
+                Float(use.flatMap { $0.isRest ? $0.getSittingValue : nil } ?? 0)
             }
             registerFurniture(&registry, index: 159, name: "GetSitting") { use, _ in
-                Float(use.flatMap { $0.isRest ? nil : $0.sitState.getSittingValue } ?? 0)
+                Float(use.flatMap { $0.isRest ? nil : $0.getSittingValue } ?? 0)
             }
             registerFurniture(&registry, index: 613, name: "IsFurnitureAnimType") { use, call in
                 ConditionFunctions.isTrue(use?.animationType == call.condition.parameter1.rawValue)

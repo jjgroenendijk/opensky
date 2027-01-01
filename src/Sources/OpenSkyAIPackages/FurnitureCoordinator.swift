@@ -41,9 +41,12 @@ public protocol FurnitureWorld: AnyObject {
     /// The root motion of the entry or exit clip the actor plays now, if it has one.
     func furnitureMotion(of actor: ReferenceKey) -> FurnitureMotionSample?
     /// Whether the actor gets on or off its furniture now, as `readyToSit` or `readyToStand`.
+    /// `loading` is an entry that the graph refused.
     func furnitureChange(of actor: ReferenceKey) -> FurnitureUse.SitState?
     /// Takes the actor off its furniture with no exit clip.
     func takeOffFurniture(_ actor: ReferenceKey)
+    /// The clip of the exit idle the actor's instant exit picked; nil without one.
+    func furnitureInstantExit(of actor: ReferenceKey) -> ClipTrack?
     /// Sets the actor's root on its way into, on, or out of a seat.
     func moveFurnitureActor(_ actor: ReferenceKey, to pose: FurniturePose)
     /// The exit is over: the actor stands at `pose` and walks again.

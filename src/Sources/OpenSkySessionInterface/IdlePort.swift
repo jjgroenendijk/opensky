@@ -74,6 +74,8 @@ public protocol IdlePort: AnyObject {
     func lastReport(of actor: ReferenceKey) -> IdleReport?
     @discardableResult func leaveFurniture(_ actor: ReferenceKey, exit: FurnitureExit)
         -> IdleReport?
+    /// The whole motion of the idle the actor's instant exit picked.
+    func instantExitMotion(of actor: ReferenceKey) -> AnimationRootMotion?
     /// Ends the actor's furniture state at once, so `GetSitting` answers 0.
     func forgetFurniture(_ actor: ReferenceKey)
     /// The actor's idle and furniture end, a waiting idle too.

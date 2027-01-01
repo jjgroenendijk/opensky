@@ -238,8 +238,10 @@ public final class IdleCoordinator {
     var standingUntil: [ReferenceKey: ClosedRange<Float>] = [:]
     /// When each actor on its way into furniture counts as seated without a sit event.
     var sittingBy: [ReferenceKey: Float] = [:]
-    /// Actors whose graph refused the event of their entry or exit.
+    /// Actors whose graph refused the event of their exit.
     var refusedSeatEvents: Set<ReferenceKey> = []
+    /// The whole motion of the idle each actor's last instant exit picked.
+    var instantExits: [ReferenceKey: AnimationRootMotion] = [:]
     var plannedEntries: [ReferenceKey: PlannedFurnitureEntry] = [:]
     /// Actors whose exit idle still loads after a hit.
     var quickLeavers: Set<ReferenceKey> = []
@@ -455,9 +457,10 @@ extension IdleCoordinator {
         }
         sessions[actor, default: Session()].savedPlay = SavedIdlePlay(idle: picked.id)
         let chosen = store?.withTreeFile(picked) ?? picked
-        if refusesSeatEvent(chosen.record.animationEvent, source: source, on: actor) {
-            refusedSeatEvents.insert(actor)
-            return record(.refused(chosen, by: selection, source: source, on: actor))
+        // An entry is sent once its clip is there, so only then can it be refused.
+        let isEntry = source == Self.furnitureEntrySource
+        if !isEntry, let refused = refusal(of: chosen, by: selection, source: source, on: actor) {
+            return refused
         }
         let waiting = Waiting(selection: selection, source: source, timer: timer, variant: variant)
         let loaded = plans.plan(for: planKey(chosen, for: actor, variant: variant))
@@ -470,10 +473,12 @@ extension IdleCoordinator {
                 chosen: chosen.record.editorID, plan: nil, seconds: 0, failure: failure
             ), timer: timer, now: now)
         }
-        let skeleton = actorPlayback(actor)?.clip.skeletonMeshPath
-            ?? (actor == .player ? Self.playerSkeletonPath : nil)
+        let skeleton = skeletonPath(of: actor)
         if isLoading(plan, skeleton: skeleton, source: source, on: actor) {
             return wait(waiting, on: actor, chosen: chosen, plan: plan)
+        }
+        if let refused = refusal(of: chosen, by: selection, source: source, on: actor) {
+            return refused
         }
         var failure: String?
         var seconds: Float = 0
@@ -512,6 +517,7 @@ extension IdleCoordinator {
             waiting.selection, on: actor, source: waiting.source, timer: waiting.timer, now: now
         )
         if report.failure != "loading" {
+            entryArrived(report)
             exitArrived(report, now: now)
         }
     }

@@ -100,6 +100,12 @@ final class FakeFurnitureWorld: FurnitureWorld {
         takenOff.append(actor)
     }
 
+    var instantExits: [ReferenceKey: ClipTrack] = [:]
+
+    func furnitureInstantExit(of actor: ReferenceKey) -> ClipTrack? {
+        instantExits[actor]
+    }
+
     func furnitureMotion(of actor: ReferenceKey) -> FurnitureMotionSample? {
         motions[actor]
     }
@@ -157,42 +163,6 @@ struct FurnitureCoordinatorTests {
         #expect(world.stoodAt[.player] == [100, FurnitureSeat.standDistance, 0])
         #expect(!furniture.isInUse(bench, marker: nil, ignoringReserved: false))
         #expect(!furniture.stand(.player))
-    }
-
-    @Test func anActorStuckOnItsWayIsTakenOffAfterFifteenSeconds() throws {
-        let world = world()
-        let furniture = FurnitureCoordinator(world: world)
-        _ = try furniture.use(bench, by: farmer).get()
-        world.changing[farmer] = .readyToSit
-        furniture.advance(by: 14)
-        world.changing[farmer] = .readyToStand
-        furniture.advance(by: 14)
-        #expect(world.takenOff.isEmpty, "each change starts its own count")
-        furniture.advance(by: 1)
-        #expect(world.takenOff == [farmer])
-    }
-
-    @Test func aSeatedActorIsNeverStuck() throws {
-        let world = world()
-        let furniture = FurnitureCoordinator(world: world)
-        _ = try furniture.use(bench, by: farmer).get()
-        furniture.advance(by: 60)
-        #expect(world.takenOff.isEmpty)
-    }
-
-    @Test func thePlayerMovesAgainAfterThreeSecondsOfGettingUp() throws {
-        let world = world()
-        let furniture = FurnitureCoordinator(world: world)
-        _ = try furniture.use(bench, by: .player).get()
-        world.loadingExits = [.player]
-        world.changing[.player] = .readyToStand
-        furniture.stand(.player)
-        furniture.advance(by: 2)
-        #expect(furniture.isLeavingSeat(.player))
-        furniture.advance(by: 1)
-        #expect(!furniture.isLeavingSeat(.player))
-        #expect(world.stoodAt[.player] != nil)
-        #expect(world.takenOff.isEmpty)
     }
 
     @Test func aReservedSeatCountsOnlyUntilReservationsAreIgnored() throws {
@@ -538,5 +508,81 @@ extension FurnitureCoordinatorTests {
         #expect(furniture.stand(farmer, exit: .quick))
         #expect(!furniture.stand(farmer))
         #expect(world.repeatedExits == [farmer])
+    }
+}
+
+extension FurnitureCoordinatorTests {
+    @Test func anActorStuckOnItsWayIsTakenOffAfterFifteenSeconds() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        _ = try furniture.use(bench, by: farmer).get()
+        world.changing[farmer] = .readyToSit
+        furniture.advance(by: 14)
+        world.changing[farmer] = .readyToStand
+        furniture.advance(by: 14)
+        #expect(world.takenOff.isEmpty, "each change starts its own count")
+        furniture.advance(by: 1)
+        #expect(world.takenOff == [farmer])
+    }
+
+    @Test func aSeatedActorIsNeverStuck() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        _ = try furniture.use(bench, by: farmer).get()
+        furniture.advance(by: 60)
+        #expect(world.takenOff.isEmpty)
+    }
+
+    /// The player has the 15 s too, and the whole motion of the exit idle moves it.
+    @Test func anExitThatHangsEndsWhereItsClipWouldHaveEnded() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        _ = try furniture.use(bench, by: .player).get()
+        world.loadingExits = [.player]
+        world.changing[.player] = .readyToStand
+        world.instantExits[.player] = PathClipFixture.track(
+            travel: SIMD2(0, 60), turn: 1, seconds: 2
+        )
+        furniture.stand(.player)
+        furniture.advance(by: 14)
+        #expect(furniture.isLeavingSeat(.player))
+        furniture.advance(by: 1)
+        #expect(!furniture.isLeavingSeat(.player))
+        #expect(world.takenOff == [.player])
+        #expect(world.stoodAt[.player] == [100, 60, 0])
+    }
+
+    /// The actor stays where it is, and the seat stays its own for 5 s.
+    @Test func anEntryThatHangsMovesNobodyAndKeepsTheSeat() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        let seat = try furniture.use(farChair, by: farmer).get().seat
+        world.changing[farmer] = .readyToSit
+        furniture.advance(by: 15)
+        #expect(world.takenOff == [farmer])
+        #expect(world.stoodAt[farmer] == nil)
+        #expect(furniture.occupancies[farmer] == nil)
+        #expect(furniture.reserve(in: farChair, for: .player, animation: nil) == nil)
+        furniture.advance(by: 5)
+        #expect(!furniture.holds(seat, actor: farmer))
+    }
+
+    /// Only the player has a limit when the graph refused the entry.
+    @Test func aRefusedEntryHoldsAnNPCAndLetsThePlayerGo() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        world.poses[.player] = FurniturePose(root: [90, 30, 0], heading: 1)
+        for actor in [farmer, .player] {
+            _ = try furniture.use(bench, by: actor).get()
+            world.changing[actor] = .loading
+        }
+        furniture.advance(by: 2)
+        #expect(world.takenOff.isEmpty)
+        furniture.advance(by: 1)
+        #expect(world.takenOff == [.player])
+        #expect(world.stoodAt[.player] == [90, 30, 0])
+        furniture.advance(by: 60)
+        #expect(world.takenOff == [.player])
+        #expect(furniture.occupancies[farmer] != nil)
     }
 }

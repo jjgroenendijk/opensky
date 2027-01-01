@@ -24,16 +24,18 @@ level](../ai/ai-process-levels.md), for actors near the player.
 | The get-up is accepted, then the get-up plays | 4 |
 | From the event `idleBedGetUp` or `idleSleepGetUp` | 0 |
 
-- `GetSleeping` never answers 1. The Creation Kit wiki lists 1 as "Loading sleeping idle", but the
-  game answers 2 there.
+- 1 is the answer only when the animation graph refused the enter event at once. Then it stays 1
+  ([stuck on the way](../world/furniture.md#stuck-on-the-way-on-or-off)). While the enter animation
+  loads, the answer is 2.
 - `GetSitting` (159) has the same phases on a chair. 3 starts at `idleChairSitting`, and 0 starts at
   `idleChairGetUp`.
 - The two do not mix. `GetSitting` is 0 in a bed, and `GetSleeping` is 0 in a chair.
 - When the place is taken meanwhile, the answer goes back to 0.
-- When the enter or exit hangs, the actor is taken off at once and the answer is 0.
+- When the enter or exit hangs, the answer stays 2 or 4 for 15 seconds. Then the actor is taken off
+  at once and the answer is 0.
 - An actor put on the furniture without 3D gets 3 directly.
 - The state is cleared to 0 when the actor drops to the two lowest AI levels. At the level just
-  below High, a full 3 is kept.
+  below High, a full 3 is kept, and a 1, 2, or 4 becomes an instant exit.
 - A kill takes the actor off its furniture, so a dead actor answers 0.
 - The scripts' `GetSleepState` and `GetSitState` give the same numbers.
 
@@ -51,8 +53,10 @@ conditions of idles, and a script does not see them.
   - it is knocked down, paralysed, or killed;
   - it leaves the near AI levels;
   - its furniture is gone;
-  - an enter or exit hangs, or the seat animation is refused;
-  - a get-up is asked for away from the High level, or during a wait or fast travel.
+  - an enter or exit has hung for 15 seconds;
+  - the animation graph refuses a normal exit or an instant entry, but not a normal entry;
+  - a get-up is asked for away from the High level, or the player travels fast from a seat. During a
+    wait or a sleep a High actor stays on its seat, and gets up after it with the normal exit.
 - **Normal exit.** The player leaves a chair by a key: both answer 0.
 - **Quick entry.** `IsEnteringInteractionQuick` (631) is true only while the game puts an actor
   straight onto furniture at a load or an arrival, or straight onto a mount.
