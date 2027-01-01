@@ -136,7 +136,11 @@ extension CombatLoopRuntime.WeaponReadiness {
         /// The hands' types once a draw completes, and 0 once a sheathe completes.
         func writeDrawnHands(of key: ReferenceKey, drawn: Bool, world: any CombatLoopWorld) {
             let hands = handTypes(of: key, world: world)
-            let magic = drawn && (hands.right.drawsAsMagic || hands.left?.drawsAsMagic == true)
+            let magic = drawn && (
+                world.combatWeapon(of: key).isReadyToCast
+                    || world.combatLeftWeapon(of: key)?.isReadyToCast == true
+                    || hands.left == .spell
+            )
             let writes: [(BehaviorVariableValue, String)] = [
                 (drawn ? hands.right.graphValue : .int(0), CombatGraphNames.rightHandEquipped),
                 (

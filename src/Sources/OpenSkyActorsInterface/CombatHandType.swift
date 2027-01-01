@@ -54,11 +54,10 @@ nonisolated public enum CombatHandType: Int32, Equatable, Sendable, CaseIterable
         .int(rawValue)
     }
 
-    /// Whether drawing this hand plays the magic-cast equip rather than the
-    /// weapon equip. Only a readied spell does: a staff is equipped through
-    /// `Weap_Equip_MSG` like any other weapon, as its index-8 child shows.
+    /// Whether the right hand's draw plays the magic-cast equip, as the idle `DrawMagic` asks
+    /// (docs/skyrim/animation/actor-state-graph.md#the-draw-idle).
     public var drawsAsMagic: Bool {
-        self == .spell
+        self == .spell || self == .staff
     }
 
     /// Whether this fills both hands in the animation graph, so the left hand

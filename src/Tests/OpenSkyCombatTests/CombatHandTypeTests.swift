@@ -62,9 +62,9 @@ struct CombatHandTypeTests {
         }
     }
 
-    @Test func onlyASpellDrawsThroughTheMagicEquip() {
+    @Test func aSpellAndAStaffDrawThroughTheMagicEquip() {
         for type in CombatHandType.allCases {
-            #expect(type.drawsAsMagic == (type == .spell))
+            #expect(type.drawsAsMagic == [.spell, .staff].contains(type))
         }
     }
 
