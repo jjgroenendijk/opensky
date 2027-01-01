@@ -234,6 +234,21 @@ struct ConditionDetectionFunctionTests {
         #expect(try Self.evaluate(Self.getDistance, 0, 500, context: near).outcome == .true)
     }
 
+    /// The parameter names a reference that no loaded cell holds.
+    @Test @MainActor func aTargetThatIsNotLoadedStillHasADistance() throws {
+        for (space, expected) in [
+            (ReferenceStanding.Space.land(FormID(0x3C)), Float(500)),
+            (.interior(FormID(0x40)), .greatestFiniteMagnitude)
+        ] {
+            var context = try Self.standingContext(space)
+            let resolver = FormIDResolver(pluginName: "Skyrim.esm", masters: [])
+            context.formIDTranslation = FormIDTranslation(source: resolver, target: resolver)
+            #expect(try Self.evaluate(
+                Self.getDistance, 0, expected, parameter1: 0x0999, context: context
+            ).outcome == .true)
+        }
+    }
+
     /// The largest number, so "more than 5000" is true for an actor in another world.
     @Test @MainActor func anotherSpaceAndADeletedTargetAreAsFarAsANumberCanSay() throws {
         for space in [ReferenceStanding.Space.land(FormID(0x3D)), .interior(FormID(0x3C)), nil] {

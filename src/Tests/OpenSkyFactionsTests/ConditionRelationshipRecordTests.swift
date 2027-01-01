@@ -18,6 +18,8 @@ struct ConditionRelationshipRecordTests {
         .key(ConditionEvaluatorFixture.subjectFormID)
     private static let target = ConditionEvaluatorFixture
         .key(ConditionEvaluatorFixture.targetFormID)
+    /// An actor that no loaded cell holds, so the reference index lacks it.
+    private static let farTarget: UInt32 = 0x0999
     private static let parent = Fixture.Actors.cityGuard
     private static let child = Fixture.Actors.townsfolk
 
@@ -37,12 +39,18 @@ struct ConditionRelationshipRecordTests {
         targetProfile.crimeFaction = crimeFactions.1
         prepare(&subjectProfile, &targetProfile)
         context[resolution: FoeHelperResolution.self] = helpers
+        let far = ConditionEvaluatorFixture.key(farTarget)
+        if parameter1 == farTarget {
+            let resolver = FormIDResolver(pluginName: "Skyrim.esm", masters: [])
+            context.formIDTranslation = FormIDTranslation(source: resolver, target: resolver)
+        }
         context.factions = try FactionConditionResolution(
             factions: Fixture.factionStore(),
             sourcePlugin: Fixture.pluginName,
             derivation: Fixture.derivation(pairs: pairs),
             profiles: [
                 subject: subjectProfile, target: targetProfile,
+                far: Fixture.profile(actor: targetBase, key: far),
                 .player: Fixture.player(memberships: playerMemberships)
             ]
         )
@@ -64,6 +72,12 @@ struct ConditionRelationshipRecordTests {
         #expect(try Self.evaluate(258, equals: 1, parameter2: wanted, pairs: Self.family) == .true)
         #expect(try Self.evaluate(
             258, equals: 0, parameter2: Fixture.Associations.courier, pairs: Self.family
+        ) == .true)
+    }
+
+    @Test func aFamilyMemberThatIsNotLoadedStillCounts() throws {
+        #expect(try Self.evaluate(
+            259, equals: 1, parameter1: Self.farTarget, pairs: Self.family
         ) == .true)
     }
 
