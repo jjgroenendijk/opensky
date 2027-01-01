@@ -89,6 +89,26 @@ struct ConditionWorldFactFunctionTests {
             == [.unavailableData(.cell)])
     }
 
+    /// An unloaded reference outdoors has no cell, only its worldspace.
+    @Test @MainActor func cellFunctionsReadThePlaceOfAnUnloadedReference() throws {
+        let inside = UnloadedPlace(interior: FormID(0x0400), worldspace: nil, location: nil)
+        let outside = UnloadedPlace(interior: nil, worldspace: FormID(0x0500), location: nil)
+        func data(_ place: UnloadedPlace) -> (inout ConditionContext) -> Void {
+            { $0.data.unloadedPlaces = { _ in place } }
+        }
+        let target = ConditionEvaluatorFixture.targetFormID
+        for (place, cell, world, interior) in [
+            (inside, Float(1), Float(0), Float(1)), (outside, 0, 1, 0)
+        ] {
+            let set = data(place)
+            #expect(try Self.evaluate(67, equals: cell, parameter1: 0x0400, set) == .true)
+            #expect(try Self.evaluate(310, equals: world, parameter1: 0x0500, set) == .true)
+            #expect(try Self.evaluate(32, equals: cell, parameter1: target, set) == .true)
+            #expect(try Self.evaluate(300, equals: interior, set) == .true)
+            #expect(try Self.evaluate(555, equals: 0, set) == .true)
+        }
+    }
+
     @Test func referenceIdentityComparesKeys() throws {
         let subject = ConditionEvaluatorFixture.subjectFormID
         let target = ConditionEvaluatorFixture.targetFormID
