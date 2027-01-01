@@ -13,6 +13,8 @@ public struct FixedActorValues: ActorValueAccess {
     public let baselines = ActorValueBaselineFixture.flat()
     public var values: ActorValues
     public var indexedValue: Float?
+    /// What the actor's records give. Nil gives the fallback.
+    public var recorded: ActorValueBaseline?
 
     public init(
         store: WorldStateStore = WorldStateStore(),
@@ -25,7 +27,7 @@ public struct FixedActorValues: ActorValueAccess {
     }
 
     public func baseline(of _: ActorValueHolder) -> ActorValueBaseline {
-        baselines.fallback
+        recorded ?? baselines.fallback
     }
 
     public func maximums(of _: ActorValueHolder) -> ActorValues {

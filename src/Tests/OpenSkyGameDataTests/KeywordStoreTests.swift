@@ -89,4 +89,37 @@ struct KeywordStoreTests {
                 == "[UNRESOLVED] 00ABCDEF"
         )
     }
+
+    /// A potion has its own keywords and those of its effects; an item without effects, or a
+    /// form that is not loaded, has no more than its own.
+    @Test
+    func aMagicItemAlsoHasTheKeywordsOfItsEffects() throws {
+        func list(_ keyword: UInt32) -> Data {
+            ESMFixture.field("KSIZ", ESMFixture.u32(1))
+                + ESMFixture.field("KWDA", ESMFixture.u32(keyword))
+        }
+        let file = try ESMFile(
+            data: ESMFixture.tes4()
+                + ESMFixture.topGroup("KYWD", contents: [UInt32(1), 2, 3].reduce(Data()) {
+                    $0 + KeywordFixture.recordBytes(formID: $1, editorID: "Keyword\($1)")
+                })
+                + ESMFixture.topGroup("MGEF", contents: ESMFixture.record(
+                    "MGEF", formID: 0x10, data: list(2)
+                ))
+                + ESMFixture.topGroup("ALCH", contents: ESMFixture.record(
+                    "ALCH", formID: 0x20,
+                    data: list(1) + ESMFixture.field("EFID", ESMFixture.u32(0x10))
+                ))
+        )
+        let store = KeywordStore(index: RecordIndex(
+            plugins: [("Base.esm", file)], recordTypes: RecordIndex.referenceRecordTypes
+        ))
+        func id(_ raw: UInt32) -> ResolvedFormID {
+            ResolvedFormID(plugin: "Base.esm", objectID: raw)
+        }
+        #expect([UInt32(1), 2, 3, 4].map { store.formHasKeyword(id($0), on: id(0x20)) }
+            == [true, true, false, false])
+        #expect(!store.formHasKeyword(id(2), on: id(0x99)))
+        #expect(store.hasKeyword(id(2), on: id(0x20)) == false)
+    }
 }

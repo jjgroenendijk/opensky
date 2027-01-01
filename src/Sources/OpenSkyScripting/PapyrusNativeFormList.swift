@@ -31,7 +31,7 @@ extension PapyrusNativeFunctions.FormListNatives {
         formList("HasForm", into: &registry) { call, entries, world in
             .returned(.boolean(formListIndex(call, entries, world) != nil))
         }
-        // <https://ck.uesp.net/wiki/HasKeyword_-_Form>. A placed reference reads its base.
+        // No keyword is a plain false, without a log line.
         registry.register(PapyrusNativeFunction(
             scriptName: "Form", functionName: "HasKeyword"
         ) { call, context in
