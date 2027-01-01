@@ -75,7 +75,7 @@ extension MenuWorldSettingsApplyAdapter {
         game.hud.update {
             $0.crosshairEnabled = hud.crosshair
             $0.compassEnabled = hud.compass
-            $0.markersEnabled = hud.floatingMarkers
+            $0.floatingMarkersEnabled = hud.floatingMarkers
         }
         game.renderer?.swfOpacity = hud.opacity
         game.subtitles.apply(hud.subtitles)

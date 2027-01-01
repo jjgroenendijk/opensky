@@ -486,7 +486,7 @@ extension HUDCoordinator {
     /// The HUD covers the whole view, so the view's own projection places the markers.
     private func floatingMarkers(renderer: any RendererPort) -> [HUDFloatingMarker?] {
         guard
-            settings.markersEnabled, let compass, let camera = world?.viewCamera,
+            settings.floatingMarkersEnabled, let compass, let camera = world?.viewCamera,
             let frameSize = movieFrame
         else { return [] }
         let projection = renderer.projectionMatrix
