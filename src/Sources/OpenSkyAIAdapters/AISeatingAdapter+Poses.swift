@@ -40,7 +40,7 @@ extension AISeatingAdapter {
             let feet = gameSession.walkController.feetPosition
             guard
                 game.ragdoll.knockdowns.isKnockedDown(.player)
-                || game.worldState.component(ActorDeathState.self, for: .player)?.isDead == true
+                || isDead(.player)
                 || owner.furnitureSeats(of: occupancy.seat.furniture) == nil
                 || simd_distance(feet, occupancy.seat.seat.position) > AISeatingAdapter
                 .seatLeaveDistance
@@ -96,13 +96,23 @@ extension AISeatingAdapter {
         ) {
             game.furniture.vacate(actor)
             owner.holdAssociatedSpell(of: occupancy.seat.seat, on: actor, while: false)
-            game.idleWorld.idles.leaveFurniture(actor, exit: .instant)
+            // No exit idle plays for a dead actor
+            // (docs/skyrim/world/furniture.md#killed-on-a-seat).
+            if !isDead(actor) {
+                game.idleWorld.idles.leaveFurniture(actor, exit: .instant)
+            }
             game.idleWorld.idles.forgetFurniture(actor)
             if wasSeated {
                 game.scripts.runtime?.queueFurnitureEvent(
                     sitting: false, actor: actor, furniture: occupancy.seat.furniture
                 )
             }
+        }
+
+        private func isDead(_ actor: ReferenceKey) -> Bool {
+            game.actorWorld.combatActor(key: actor)?.isDead == true
+                || game.worldState.delta(for: actor)?
+                .component(ActorDeathState.self)?.isDead == true
         }
 
         public func moveFurnitureActor(_ actor: ReferenceKey, to pose: FurniturePose) {
