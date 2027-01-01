@@ -112,7 +112,9 @@ struct CombatMagicAdapterTests {
         #expect(magic.isDark(for: Self.foe))
         #expect(magic.magicSources(of: Self.foe, heldOnly: true).isEmpty)
         #expect(host.fakeMagic.npcSources.sourcesCalls.map(\.heldOnly) == [true])
-        let aim = magic.shoutAim(of: Self.foe)
+        host.fakeMagic.shoutVoice.npcReleaseSecondsResult = 1.4
+        let aim = magic.shoutAim(of: Self.foe, with: .generated(9))
+        #expect(aim.releaseSeconds == 1.4)
         #expect(!aim.alignsWithNode && !aim.tracksHead && aim.headingMaximum.isNaN)
     }
 
@@ -136,7 +138,7 @@ struct CombatMagicAdapterTests {
         host.fakeMagic.shoutVoice.npcShoutResult = true
         host.fakeMagic.itemUse.feedResult = true
         #expect(magic.release(in: .right, by: Self.foe))
-        #expect(host.fakeMagic.releaseNPCSpellCalls.map(\.hasGraph) == [false])
+        #expect(host.fakeMagic.releaseNPCSpellCalls.map(\.hand) == [.right])
         #expect(magic.shout(.generated(9), by: Self.foe))
         #expect(magic.drink(FormID(0x71), by: Self.foe))
         #expect(host.fakeMagic.itemUse.feedCalls.count == 1)

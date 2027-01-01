@@ -12,11 +12,11 @@ import OpenSkyPhysics
 import simd
 
 extension CombatLoopRuntime {
-    /// Breaks off every cast of `key`'s hands.
-    func stopCasts(of key: ReferenceKey) {
+    /// Breaks off every cast of `key`'s hands. A stagger loses what was paid.
+    func stopCasts(of key: ReferenceKey, losesPayment: Bool = false) {
         guard let magic = magics[key], let world else { return }
         for (hand, state) in magic.hands where state.cast.isCasting {
-            world.combatMagic.stop(in: hand, by: key)
+            world.combatMagic.stop(in: hand, by: key, losesPayment: losesPayment)
         }
         magics[key]?.resetHands()
     }
@@ -47,7 +47,9 @@ extension CombatLoopRuntime {
             guard let caster = magic.caster(of: key) else { return }
             dropLostItems(caster)
             guard !breaksOff else {
-                owner.stopCasts(of: key)
+                owner.stopCasts(
+                    of: key, losesPayment: owner.machines[key]?.phase == .staggered
+                )
                 return
             }
             let now = SituationReads(steps: self, caster: caster)
@@ -210,14 +212,15 @@ extension CombatLoopRuntime {
             )
         }
 
-        /// The graph says so, the hands are drawn, and no attack runs.
+        /// The graph says so, the hands are drawn, and no attack runs. An actor with no graph,
+        /// or with no such value in it, never casts.
         private func isReady(_ hand: SpellHand) -> Bool {
             guard
                 owner.drawState(of: key) == .drawn,
                 owner.machines[key]?.phase.isMeleeAttack != true else { return false }
             let name = hand == .left
                 ? CombatGraphNames.leftCastReady : CombatGraphNames.rightCastReady
-            return world.combatActorVariable(named: name, on: key)?.boolValue ?? true
+            return world.combatActorVariable(named: name, on: key)?.boolValue == true
         }
 
         private func carryOut(

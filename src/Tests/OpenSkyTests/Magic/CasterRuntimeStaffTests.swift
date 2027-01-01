@@ -30,6 +30,10 @@ private final class FakeStaffs: StaffCharging {
     func spendStaffCharge(_ amount: Float, of _: ResolvedSpell, on _: ActorValueHolder) {
         charge -= amount
     }
+
+    func returnStaffCharge(_ amount: Float, of _: ResolvedSpell, on _: ActorValueHolder) {
+        charge += amount
+    }
 }
 
 @MainActor
@@ -110,6 +114,16 @@ struct CasterRuntimeStaffTests {
             Issue.record("expected an empty staff to refuse, got \(String(describing: refused))")
             return
         }
+    }
+
+    /// The charge is paid evenly, and an early release gives the paid part back.
+    @Test func aBrokenOffStaffCastGivesItsChargeBack() throws {
+        let rig = try Self.staffRuntime()
+        rig.runtime.begin(.right, on: .player)
+        rig.runtime.advance(delta: 0.25, on: .player)
+        #expect(rig.staffs.charge < 1000)
+        rig.runtime.release(.right, on: .player)
+        #expect(abs(rig.staffs.charge - 1000) < 0.01)
     }
 
     @Test func anNPCsStaffSpendsItsChargeAndAnEmptyOneDoesNotFire() throws {

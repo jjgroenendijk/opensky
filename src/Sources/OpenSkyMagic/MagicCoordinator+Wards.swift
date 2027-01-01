@@ -1,7 +1,6 @@
 // Wards around a landed spell: the defences a hit runs, a ward that breaks, and the
-// ward's strength coming back. UESP "Skyrim:Ward": "Whenever HP of the Ward drops
-// below maximum value, it will immediately start regenerating it", and a spell that
-// breaks a ward does no damage, "but you will be staggered".
+// ward's strength coming back. A ward below its maximum refills at once. A spell that
+// breaks a ward does no damage, but staggers.
 // See docs/skyrim/magic/spell-delivery.md#defences.
 
 import Foundation
@@ -62,7 +61,7 @@ extension MagicCoordinator.WardShields {
             coordinator.pendingCommands.append(.stagger(key, magnitude: Self.wardBreakStagger))
             guard let holder = coordinator.world.actorValueHolder(for: key) else { continue }
             for hand in SpellHand.allCases {
-                coordinator.caster?.cancel(hand, on: holder)
+                coordinator.caster?.cancel(hand, on: holder, losesPayment: true)
             }
         }
     }

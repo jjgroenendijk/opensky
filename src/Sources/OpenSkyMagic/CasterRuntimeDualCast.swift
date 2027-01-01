@@ -1,6 +1,5 @@
 // Dual casting: the same spell begun in both hands at once casts one stronger spell.
-// UESP "Skyrim:Magic Overview": "2.2x spell effectiveness for 2.8x spell cost", and
-// only once the school's dual casting perk is taken, which `Can Dual Cast Spell`
+// The player needs the school's dual casting perk, which `Can Dual Cast Spell`
 // decides. See docs/skyrim/magic/spellcasting.md#dual-casting.
 
 import Foundation
@@ -43,15 +42,19 @@ extension CasterRuntime {
                 .shortfall(isStaff: false, cost: cost, available: available)
             ))
         }
+        let waits = waitsForBeginCast(caster.key)
         for role in [DualCastRole.lead, .partner] {
             var state = SpellCastState()
             state.beginCharge(key)
             state.joinDualCast(as: role)
+            if waits {
+                state.awaitBeginCast()
+            }
             casts[slot(role == .lead ? hand : hand.other, caster)] = state
         }
         tally.noteDualCast()
         let charge = chargeTime(of: spell, dual: true)
-        guard charge <= 0 else {
+        guard charge <= 0, !waits else {
             return record(hand, on: caster, .charging(spell: key, chargeTime: charge))
         }
         return record(hand, on: caster, finishCharge(hand, spell: spell, caster: caster))

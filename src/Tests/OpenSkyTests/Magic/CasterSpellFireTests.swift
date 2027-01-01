@@ -30,7 +30,7 @@ struct CasterSpellFireTests {
         let values = SpellbookFixture.values(store: store)
         let world = FakeCasterWorld()
         let runtime = CasterRuntime(spellbook: spellbook, values: values, world: world)
-        runtime.spellFireCasters = [.player]
+        runtime.waitsForSpellFire = { $0 == .player }
         let key = SpellbookFixture.key(formID)
         spellbook.learn(key, on: .player)
         try spellbook.equip(key, in: .right, on: .player)
@@ -101,7 +101,7 @@ struct CasterSpellFireTests {
 
     @Test func aCasterWithoutGraphEventsStartsAtTheEndOfTheCharge() throws {
         let harness = try harness()
-        harness.runtime.spellFireCasters = []
+        harness.runtime.waitsForSpellFire = { _ in false }
 
         harness.runtime.begin(.right, on: .player)
 
@@ -115,6 +115,6 @@ struct CasterSpellFireTests {
             isConcentration: true
         )
 
-        #expect(CastingCueRule.loopKind(of: view) == nil)
+        #expect(!CastingCueRule.loops(of: view).contains(.ready))
     }
 }

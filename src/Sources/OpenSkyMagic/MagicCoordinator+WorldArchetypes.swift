@@ -1,6 +1,5 @@
 // Banish, Command Summoned, the race changes, Werewolf Feed, Light, and Enhance Weapon:
-// the world archetypes that act once or for as long as their effect runs. Quotes are
-// from the Creation Kit wiki's Magic Effect page (<https://ck.uesp.net/wiki/Magic_Effect>).
+// the world archetypes that act once or for as long as their effect runs.
 // See docs/skyrim/magic/archetypes.md.
 
 public import OpenSkyFormatsESM
@@ -57,8 +56,8 @@ extension MagicCoordinator.WorldArchetypeActions {
         coordinator.withEffects { $0.dispel(on: holder) { $0.sequence == summon.sequence } }
     }
 
-    /// "Takes control of Summoned Actors up to level <MAG>." The summon keeps the time its
-    /// own effect has left, as UESP's Command Daedra page notes.
+    /// Takes control of a summoned actor up to the level of the magnitude. The summon keeps
+    /// the time its own effect has left.
     private func takeCommand(of actor: ReferenceKey, by caster: ReferenceKey?) {
         guard
             let caster,
@@ -80,7 +79,9 @@ extension MagicCoordinator.WorldArchetypeActions {
     /// (docs/skyrim/magic/archetypes.md#summons-races-and-feeding).
     private func beginBeastForm(of holder: ActorValueHolder) {
         coordinator.world.putWeaponsAway(of: holder.key)
-        coordinator.caster?.interruptCasts(on: holder)
+        for hand in SpellHand.allCases {
+            coordinator.caster?.cancel(hand, on: holder)
+        }
     }
 
     // MARK: - Light

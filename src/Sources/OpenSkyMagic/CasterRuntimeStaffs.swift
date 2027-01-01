@@ -1,7 +1,6 @@
 // A staff casts its enchantment like a spell, but pays from the staff's charge, not
-// magicka, and trains no skill. UESP "Skyrim:Staves": "using a staff does not use any
-// of the caster's own Magicka; instead, it depletes the staff's charge", and a higher
-// school skill lowers the charge cost. See docs/skyrim/magic/spellcasting.md.
+// magicka, and trains no skill. A higher school skill lowers the charge
+// cost. See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -17,12 +16,19 @@ public protocol StaffCharging: AnyObject {
     /// Charge left on the held staff whose enchantment is `spell`.
     func staffCharge(of spell: ResolvedSpell, on holder: ActorValueHolder) -> Float
     func spendStaffCharge(_ amount: Float, of spell: ResolvedSpell, on holder: ActorValueHolder)
+    /// Puts back what a cast that broke off had taken.
+    func returnStaffCharge(_ amount: Float, of spell: ResolvedSpell, on holder: ActorValueHolder)
 }
 
 extension CasterRuntime {
     /// A held staff's spell, else the spellbook's record.
     func castable(_ key: ReferenceKey) -> ResolvedSpell? {
         staffSpells[key] ?? spellbook.record(key)
+    }
+
+    /// Whether `state` casts a spell or a staff that is held rather than thrown.
+    func isConcentration(_ state: SpellCastState) -> Bool {
+        state.spell.flatMap(castable)?.data?.castingType == .concentration
     }
 
     public var concentratingHands: [ConcentratingHand] {

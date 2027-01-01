@@ -172,10 +172,10 @@ struct CombatWalkAdapterTests {
             ),
             effect: nil, cost: 0
         )
-        #expect(!adapter.magic.allows(effect, on: Self.foe))
+        #expect(!adapter.magic.allows(effect, on: Self.foe, by: .player))
         host.fakeActorWorld.actorValueHolderResult = .player
-        host.fakeMagic.npcSources.holdsEffectOnResult = true
-        #expect(adapter.magic.allows(effect, on: Self.foe))
+        host.fakeMagic.npcSources.holdsEffectOnByResult = true
+        #expect(adapter.magic.allows(effect, on: Self.foe, by: .player))
         host.fakeMagic.npcSources.boundWeaponResult = FormID(0x800)
         #expect(adapter.magic.boundWeapon(of: effect) == FormID(0x800))
     }

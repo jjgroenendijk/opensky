@@ -1,5 +1,5 @@
-// An NPC's fire-and-forget release waits for its hand's spell-fire annotation, as the
-// player's does, so the spell leaves when the clip throws it.
+// An NPC's spell waits for its hand's spell-fire annotation, as the player's does, so it
+// leaves when the clip throws it.
 // See docs/skyrim/animation/animation-events.md#release-events.
 
 import Foundation
@@ -9,32 +9,29 @@ public import OpenSkyMagicInterface
 
 extension MagicCoordinator {
     /// Lets the NPC's graph throw the spell in `hand`; it leaves on the spell-fire event, with
-    /// no time-out. A hand that is not ready, holds a concentration spell, or has no running
-    /// graph to throw it releases at once.
+    /// no time-out. A hand that is not ready or holds a concentration spell releases at once.
     @discardableResult
-    public func releaseNPCSpell(
-        _ hand: SpellHand, by key: ReferenceKey, hasGraph: Bool
-    ) -> Bool {
+    public func releaseNPCSpell(_ hand: SpellHand, by key: ReferenceKey) -> Bool {
         guard
             key != .player,
             let caster,
             let holder = world.actorValueHolder(for: key)
         else { return false }
         let state = caster.state(of: hand, on: key)
-        let concentration = state.spell
-            .flatMap { caster.spellbook.record($0)?.data?.castingType } == .concentration
-        guard state.phase == .ready, !concentration, hasGraph else {
+        guard state.phase == .ready, !caster.isConcentration(state) else {
             return Self.releaseNow(hand, caster: caster, holder: holder)
         }
         castingState.npcReleases.insert(CastSlot(caster: key, hand: hand))
         return true
     }
 
-    /// Notes a spell-fire event from an NPC's graph for the hands it releases.
+    /// Notes a spell-fire event from an NPC's graph for the hands it releases, and for the
+    /// concentration spells that start on it.
     func hearNPCSpellFire(_ event: String, from actor: ReferenceKey) {
+        castingCues.hearCastEvents([event], from: actor)
         for hand in SpellHand.allCases {
             let slot = CastSlot(caster: actor, hand: hand)
-            guard castingState.npcReleases.contains(slot) else { continue }
+            guard castingState.npcReleases.contains(slot) || awaitsStart(slot) else { continue }
             let names = [SpellFireGraphNames.event(of: hand), SpellFireGraphNames.staff]
                 + (caster?.state(of: hand, on: actor).isDualCast == true
                     ? [SpellFireGraphNames.event(of: hand.other)] : [])
@@ -47,7 +44,7 @@ extension MagicCoordinator {
     /// One frame of the NPC releases that wait: a heard event fires them.
     func advanceNPCReleases() {
         guard let caster else { return }
-        let slots = castingState.npcReleases.sorted {
+        let slots = castingState.npcReleases.union(castingState.npcFired).sorted {
             ($0.caster, $0.hand.rawValue) < ($1.caster, $1.hand.rawValue)
         }
         for slot in slots {
@@ -63,8 +60,19 @@ extension MagicCoordinator {
             guard fired else { continue }
             castingState.npcReleases.remove(slot)
             castingState.npcFired.remove(slot)
-            Self.releaseNow(slot.hand, caster: caster, holder: holder)
+            if awaitsStart(slot) {
+                caster.fire(slot.hand, on: holder)
+            } else {
+                Self.releaseNow(slot.hand, caster: caster, holder: holder)
+            }
         }
+    }
+
+    /// The hand holds a charged concentration spell that has not started.
+    private func awaitsStart(_ slot: CastSlot) -> Bool {
+        guard let caster else { return false }
+        let state = caster.state(of: slot.hand, on: slot.caster)
+        return state.phase == .ready && caster.isConcentration(state)
     }
 
     func isNPCReleaseWaiting(_ slot: CastSlot) -> Bool {

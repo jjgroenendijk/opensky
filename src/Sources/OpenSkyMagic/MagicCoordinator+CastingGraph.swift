@@ -70,13 +70,14 @@ extension MagicCoordinator.CastingCueTracker {
 
     private func graphHand(of state: SpellCastState, slot: CastSlot) -> CastingGraphHand {
         var hand = CastingGraphHand(phase: state.phase, spell: state.spell)
+        hand.awaitsBegin = state.awaitsBeginCast
         hand.isDualLead = state.dualRole == .lead
         hand.isDualPartner = state.dualRole == .partner
         hand.isReleasing = slot.caster == .player
             ? coordinator.castingState.releaseLatch.isWaiting(slot.hand)
             : coordinator.isNPCReleaseWaiting(slot)
         guard
-            let spell = state.spell.flatMap({ coordinator.caster?.spellbook.record($0) }),
+            let spell = state.spell.flatMap({ coordinator.caster?.castable($0) }),
             let data = spell.data
         else { return hand }
         hand.isConcentration = data.castingType == .concentration
@@ -90,8 +91,10 @@ extension MagicCoordinator.CastingCueTracker {
             }
             graphSpell.isWard = named("MagicWard")
             graphSpell.isTelekinesis = named("MagicTelekinesis")
+            graphSpell.isRitual = CastGraphSpell.ritualKeywords.contains(where: named)
         }
         hand.start = graphSpell.startEvent
+        hand.isRitual = graphSpell.isRitual
         return hand
     }
 }

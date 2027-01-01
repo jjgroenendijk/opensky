@@ -89,7 +89,7 @@ struct NoCombatMagic: CombatMagicWorld {
         false
     }
 
-    func stop(in _: SpellHand, by _: ReferenceKey) {}
+    func stop(in _: SpellHand, by _: ReferenceKey, losesPayment _: Bool) {}
 
     func shout(_: ReferenceKey, by _: ReferenceKey) -> Bool {
         false

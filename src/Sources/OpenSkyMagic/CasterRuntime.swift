@@ -1,7 +1,6 @@
 // The cast loop: a hand's cast becomes spent magicka and applied effects. World
 // access goes through `CasterWorld`. Fire-and-forget: `begin` charges,
-// `advance` reaches ready, `release` pays and applies; magicka is checked at
-// begin and release (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>).
+// `advance` takes the cost evenly and reaches ready, `release` applies.
 // Concentration charges continuously and applies once per second.
 // See docs/skyrim/magic/spellcasting.md.
 
@@ -215,9 +214,12 @@ public final class CasterRuntime {
     public weak var staffs: (any StaffCharging)?
     /// Every staff spell a hand began, by key, so a later frame finds it again.
     public var staffSpells: [ReferenceKey: ResolvedSpell] = [:]
-    /// Casters whose concentration spell waits in `.ready` for the graph's spell-fire
-    /// event. Others start at the end of the charge, as no graph event reaches them.
-    public var spellFireCasters: Set<ReferenceKey> = []
+    /// Whether a caster's concentration spell waits in `.ready` for its graph's spell-fire
+    /// event. It starts at the end of the charge otherwise.
+    public var waitsForSpellFire: (ReferenceKey) -> Bool = { _ in false }
+    /// Whether a caster's charge waits for its graph's begin-cast event. It starts at once
+    /// otherwise.
+    public var waitsForBeginCast: (ReferenceKey) -> Bool = { _ in false }
 
     public init(
         spellbook: SpellbookRuntime,
@@ -259,9 +261,13 @@ public final class CasterRuntime {
         }
         var state = SpellCastState()
         state.beginCharge(key)
+        let waits = waitsForBeginCast(caster.key)
+        if waits {
+            state.awaitBeginCast()
+        }
         casts[slot(hand, caster)] = state
         let charge = chargeTime(of: spell, dual: false)
-        guard charge <= 0 else {
+        guard charge <= 0, !waits else {
             return record(hand, on: caster, .charging(spell: key, chargeTime: charge))
         }
         return record(hand, on: caster, finishCharge(hand, spell: spell, caster: caster))
@@ -281,6 +287,7 @@ public final class CasterRuntime {
             return .ignored
         case .charging:
             let remaining = max(0, chargeTime(of: spell, dual: state.isDualCast) - state.charged)
+            giveBack(state, to: caster)
             casts[slot(hand, caster)] = SpellCastState()
             endDualPartner(of: hand, lead: state, caster: caster)
             return record(hand, on: caster, .failed(.notCharged(remaining: remaining)))
@@ -301,8 +308,14 @@ public final class CasterRuntime {
         }
     }
 
-    /// Ends whatever `hand` is doing without casting it.
-    public func cancel(_ hand: SpellHand, on caster: ActorValueHolder) {
+    /// Ends whatever `hand` is doing without casting it. The paid part of a charge comes back,
+    /// unless `losesPayment` (docs/skyrim/magic/spellcasting.md#the-cast).
+    public func cancel(
+        _ hand: SpellHand, on caster: ActorValueHolder, losesPayment: Bool = false
+    ) {
+        if !losesPayment {
+            giveBack(state(of: leadHand(of: hand, on: caster.key), on: caster.key), to: caster)
+        }
         if state(of: hand, on: caster.key).isDualCast {
             casts[slot(hand.other, caster)] = SpellCastState()
         }
@@ -371,7 +384,13 @@ public final class CasterRuntime {
         case .idle, .ready:
             return
         case .charging:
+            guard !state.awaitsBeginCast else { return }
             state.addCharge(delta)
+            guard payCharge(of: spell, state: &state, caster: caster) else {
+                casts[slot(hand, caster)] = SpellCastState()
+                endDualPartner(of: hand, lead: state, caster: caster)
+                return
+            }
             casts[slot(hand, caster)] = state
             guard state.charged >= chargeTime(of: spell, dual: state.isDualCast) else { return }
             record(hand, on: caster, finishCharge(hand, spell: spell, caster: caster))
@@ -389,7 +408,7 @@ public final class CasterRuntime {
     ) -> SpellCastOutcome {
         var state = state(of: hand, on: caster.key)
         let concentration = spell.data?.castingType == .concentration
-        guard concentration, !spellFireCasters.contains(caster.key) else {
+        guard concentration, !waitsForSpellFire(caster.key) else {
             state.makeReady()
             casts[slot(hand, caster)] = state
             return .ready(hand: hand, spell: state.spell ?? spell.key)
@@ -397,7 +416,7 @@ public final class CasterRuntime {
         return startConcentration(hand, spell: spell, caster: caster)
     }
 
-    /// One fire-and-forget cast: check the cost again, take it, apply the list.
+    /// One fire-and-forget cast: take the cost of a spell without a charge, apply the list.
     private func cast(
         _ hand: SpellHand,
         spell: ResolvedSpell,
@@ -405,14 +424,19 @@ public final class CasterRuntime {
     ) -> SpellCastOutcome {
         let state = state(of: hand, on: caster.key)
         let cost = castCost(of: spell, dual: state.isDualCast, caster: caster)
-        let available = pool(for: spell, caster: caster)
         casts[slot(hand, caster)] = SpellCastState()
         endDualPartner(of: hand, lead: state, caster: caster)
-        guard cost <= available else {
-            return .failed(.shortfall(isStaff: spell.isStaff, cost: cost, available: available))
+        // A charge has paid the whole cost already, so only a spell without one pays here.
+        if chargeTime(of: spell, dual: state.isDualCast) <= 0 {
+            let available = pool(for: spell, caster: caster)
+            guard cost <= available else {
+                return .failed(
+                    .shortfall(isStaff: spell.isStaff, cost: cost, available: available)
+                )
+            }
+            pay(cost, for: spell, caster: caster)
         }
-        pay(cost, for: spell, caster: caster)
-        // UESP: "Dual-casting a spell gives the same experience per cast as one-handed cast."
+        // A dual cast gives the same experience as a cast with one hand.
         noteSkillUse(of: spell, amount: baseSkillUseAmount(of: spell), caster: caster)
         castingHand = hand
         defer { castingHand = nil }
@@ -447,7 +471,9 @@ public final class CasterRuntime {
         }
         return deliverAway(payload, spell: spell, caster: caster, world: world)
     }
+}
 
+extension CasterRuntime {
     func notePowerSpent(_ spell: ResolvedSpell, caster: ActorValueHolder) {
         guard spell.spellType == .power, let world else { return }
         spellbook.spendPower(spell.key, onDay: world.castingGameDay, on: caster)
@@ -483,9 +509,7 @@ public final class CasterRuntime {
         }
         return outcome
     }
-}
 
-extension CasterRuntime {
     public func takePlayerFailures() -> [SpellCastFailure] {
         defer { playerFailures = [] }
         return playerFailures

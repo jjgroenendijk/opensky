@@ -89,6 +89,7 @@ struct CombatLoopMagicTests {
         let (runtime, world) = Self.charged()
         runtime.noteStagger(of: Self.mage)
         #expect(!world.magic.stops.isEmpty)
+        #expect(world.magic.lostPayments == world.magic.stops.count)
         #expect(runtime.magics[Self.mage]?.isHandCasting == false)
     }
 
@@ -96,6 +97,7 @@ struct CombatLoopMagicTests {
         let (runtime, world) = Self.charged()
         runtime.stopCombat(Self.mage)
         #expect(!world.magic.stops.isEmpty)
+        #expect(world.magic.lostPayments == 0)
         #expect(world.magic.casters[Self.mage]?.phases.values.allSatisfy { $0 == .idle } == true)
     }
 

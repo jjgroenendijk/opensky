@@ -36,7 +36,7 @@ final class FakeCombatMagicPort: CombatMagicPort {
         running.contains(spell)
     }
 
-    func allows(_: ResolvedSpellEffect, on key: ReferenceKey) -> Bool {
+    func allows(_: ResolvedSpellEffect, on key: ReferenceKey, by _: ReferenceKey) -> Bool {
         !refusing.contains(key)
     }
 
@@ -69,7 +69,7 @@ final class FakeCombatMagicPort: CombatMagicPort {
         finishesCasts
     }
 
-    func stop(in _: SpellHand, by key: ReferenceKey) {
+    func stop(in _: SpellHand, by key: ReferenceKey, losesPayment _: Bool) {
         stops.append(key)
     }
 

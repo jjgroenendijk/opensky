@@ -114,18 +114,20 @@ struct CasterRuntimeTests {
         #expect(harness.runtime.tally.failureCount == 1)
     }
 
-    /// Magicka can fall inside the charge, so the check runs at both ends.
-    @Test func magickaLostDuringTheChargeStillRefusesTheCast() throws {
+    /// The charge has paid the whole cost, so the release tests and takes nothing.
+    @Test func magickaLostAfterTheChargeDoesNotStopTheCast() throws {
         let harness = try harness()
         let spell = try ready(SpellbookFixture.Spell.fastHealing, in: .right, harness)
         harness.runtime.begin(.right, on: .player)
         harness.runtime.advance(delta: 0.5, on: .player)
-        harness.values.set(.magicka, to: Float(spell.cost.cost) - 1, on: .player)
+        let left = Float(spell.cost.cost) - 1
+        harness.values.set(.magicka, to: left, on: .player)
 
         let outcome = harness.runtime.release(.right, on: .player)
 
-        #expect(outcome.failure != nil)
-        #expect(harness.world.applications.isEmpty)
+        #expect(outcome.isCast)
+        #expect(harness.world.applications.count == 1)
+        #expect(harness.values.current(of: .player).magicka == left)
     }
 
     @Test func castingWithNoSpellReadiedIsRefusedWithTheHandNamed() throws {

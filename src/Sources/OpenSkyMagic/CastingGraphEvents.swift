@@ -14,12 +14,24 @@ nonisolated struct CastGraphSpell: Equatable, Sendable {
     var isWard = false
     /// The main effect has the `MagicTelekinesis` keyword.
     var isTelekinesis = false
+    /// An effect has the `RitualSpellEffect` or the `RitualSpellIllusion` keyword.
+    var isRitual = false
+
+    /// The keywords that make a spell a ritual spell.
+    static let ritualKeywords = ["RitualSpellEffect", "RitualSpellIllusion"]
 
     /// The start event after the hand's prefix, or nil when the spell has none.
     var startEvent: String? {
         let isSelf = delivery == .selfTarget
         let isAimed = delivery == .aimed || delivery == .targetActor
             || delivery == .targetLocation
+        if isRitual {
+            switch castingType {
+            case .fireAndForget: return CastingGraphNames.ritualStart
+            case .concentration: return CastingGraphNames.ritualConcentrationStart
+            default: return nil
+            }
+        }
         switch castingType {
         case .fireAndForget:
             if isSelf {
@@ -45,8 +57,14 @@ nonisolated public enum CastingGraphNames: Sendable {
     public static let wantCastLeft = "bWantCastLeft"
     public static let wantCastRight = "bWantCastRight"
     static let dualPrefix = "DualMagic_"
+    static let ritualStart = "RitualSpellStart"
+    static let ritualConcentrationStart = "RitualSpellAimConcentrationStart"
+    /// A ritual cast was broken off.
+    static let ritualOut = "RitualSpellOut"
     static let ready = "SpellReady_Event"
     static let release = "SpellRelease_Event"
+    /// The event of the interrupt actions, after the hand's prefix.
+    static let interrupt = "Equipped_Event"
 
     static func prefix(of hand: SpellHand) -> String {
         hand == .left ? "MLh_" : "MRh_"
@@ -60,10 +78,14 @@ nonisolated public enum CastingGraphNames: Sendable {
 /// One hand's cast as the graph event rule sees it on one frame.
 nonisolated struct CastingGraphHand: Equatable, Sendable {
     var phase: SpellCastPhase = .idle
+    /// The graph has not raised its begin-cast event for this cast yet.
+    var awaitsBegin = false
     var spell: ReferenceKey?
     /// The start event after the prefix, nil for a spell that has none.
     var start: String?
     var isConcentration = false
+    /// The start event is a ritual one, which no hand prefix goes before.
+    var isRitual = false
     /// The hand leads a dual cast. The partner raises nothing.
     var isDualLead = false
     var isDualPartner = false
@@ -72,9 +94,9 @@ nonisolated struct CastingGraphHand: Equatable, Sendable {
 }
 
 nonisolated enum CastingGraphEventRule {
-    /// The events `hand` raises going from `old` to `new`, without the start event,
-    /// which `start(of:from:to:)` gives a step later. `cast` is true when a release
-    /// cast the spell this frame without waiting for an event, as an NPC's does.
+    /// The events `hand` raises going from `old` to `new`, after the start event of
+    /// `start(of:from:to:)`. `cast` is true when a release cast the spell this frame
+    /// without waiting for an event, as an NPC's does.
     static func events(
         _ hand: SpellHand, from old: CastingGraphHand, to new: CastingGraphHand, cast: Bool
     ) -> [String] {
@@ -91,6 +113,13 @@ nonisolated enum CastingGraphEventRule {
         if released {
             events.append(prefix + CastingGraphNames.release)
         }
+        if breaksOff(from: old, to: new, cast: cast) {
+            let partPrefix = CastingGraphNames.prefix(of: old.isDualLead ? .left : hand)
+            events.append(
+                old.isRitual
+                    ? CastingGraphNames.ritualOut : partPrefix + CastingGraphNames.interrupt
+            )
+        }
         return events
     }
 
@@ -100,31 +129,31 @@ nonisolated enum CastingGraphEventRule {
         phase.isCasting && (!dual || event.hasPrefix(CastingGraphNames.dualPrefix))
     }
 
-    /// The events right after a start event. A concentration hand with no charge time is
-    /// ready, or for an NPC already concentrating, at once. Its release must follow the
-    /// start that picks its clips.
-    static func afterStart(_ hand: SpellHand, state: CastingGraphHand) -> [String] {
-        guard
-            state.isConcentration, state.phase == .ready || state.phase == .concentrating,
-            !state.isDualPartner
-        else { return [] }
-        return [
-            CastingGraphNames.prefix(of: state.isDualLead ? .left : hand)
-                + CastingGraphNames.release
-        ]
+    /// The hand leaves its casting clips with no spell thrown: a broken cast, or the end of a
+    /// concentration. The release clip of a thrown spell raises the event itself.
+    private static func breaksOff(
+        from old: CastingGraphHand, to new: CastingGraphHand, cast: Bool
+    ) -> Bool {
+        old.phase.isCasting && !old.awaitsBegin && new.phase == .idle && !cast
     }
 
-    /// The start event a hand that began a cast, or joined a dual cast as its lead,
-    /// raises. Nil when nothing began.
+    /// The start event of a hand that heard its begin-cast event, or began without one.
+    /// Nil when nothing began.
     static func start(
         of hand: SpellHand, from old: CastingGraphHand, to new: CastingGraphHand
     ) -> String? {
-        guard new.phase.isCasting, !new.isDualPartner, let start = new.start else { return nil }
-        if new.isDualLead, !old.isDualLead {
+        guard
+            new.phase.isCasting, !new.awaitsBegin, !new.isDualPartner, let start = new.start
+        else { return nil }
+        let begins = old.phase == .idle || old.awaitsBegin || old.spell != new.spell
+        if new.isRitual {
+            return begins ? start : nil
+        }
+        if new.isDualLead, begins || !old.isDualLead {
             guard start != "SpellTelekinesisStart" else { return nil }
             return CastingGraphNames.dualPrefix + start
         }
-        guard old.phase == .idle || old.spell != new.spell else { return nil }
+        guard begins else { return nil }
         return CastingGraphNames.prefix(of: hand) + start
     }
 }

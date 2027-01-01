@@ -74,7 +74,7 @@ public protocol MagicPort: AnyObject {
     func wantsCast(_ hand: SpellHand) -> Bool
     /// Lets an NPC's graph throw the spell in `hand`; it leaves on the spell-fire event.
     @discardableResult func releaseNPCSpell(
-        _ hand: SpellHand, by key: ReferenceKey, hasGraph: Bool
+        _ hand: SpellHand, by key: ReferenceKey
     ) -> Bool
 }
 
@@ -194,8 +194,10 @@ public protocol MagicNPCSourcesPort {
     func staffCharges(of holder: ActorValueHolder) -> [SpellHand: Float]
     /// Whether an effect of `spell` runs on `holder`.
     func isRunning(_ spell: ReferenceKey, on holder: ActorValueHolder) -> Bool
-    /// Whether the conditions of `effect` pass on `holder`.
-    func holds(_ effect: ResolvedSpellEffect, on holder: ActorValueHolder) -> Bool
+    /// Whether the magic effect's own conditions pass on `holder`, cast by `caster`.
+    func holds(
+        _ effect: ResolvedSpellEffect, on holder: ActorValueHolder, by caster: ReferenceKey
+    ) -> Bool
     func holds(_ conditions: ConditionList, subject: ReferenceKey?, target: ReferenceKey?) -> Bool
 }
 

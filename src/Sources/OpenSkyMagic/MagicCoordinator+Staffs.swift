@@ -38,4 +38,13 @@ extension MagicCoordinator.CasterBridge {
         EnchantmentLedger(store: runtime.store, inventory: coordinator.world.inventory)
             .drain(staff.profile, by: amount, on: holder)
     }
+
+    func returnStaffCharge(
+        _ amount: Float, of spell: ResolvedSpell, on holder: ActorValueHolder
+    ) {
+        guard let staff = staff(casting: spell, of: holder), let runtime = coordinator.effects
+        else { return }
+        EnchantmentLedger(store: runtime.store, inventory: coordinator.world.inventory)
+            .recharge(staff.profile, by: amount, on: holder)
+    }
 }

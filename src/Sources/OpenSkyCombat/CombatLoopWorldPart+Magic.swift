@@ -83,8 +83,8 @@ extension CombatLoopWorldPart {
             return leaves
         }
 
-        func stop(in hand: SpellHand, by key: ReferenceKey) {
-            port.stop(in: hand, by: key)
+        func stop(in hand: SpellHand, by key: ReferenceKey, losesPayment: Bool) {
+            port.stop(in: hand, by: key, losesPayment: losesPayment)
         }
 
         func shout(_ spell: ReferenceKey, by key: ReferenceKey) -> Bool {
