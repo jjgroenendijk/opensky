@@ -123,6 +123,7 @@ struct CombatCoreTests {
             MeleeIntent(attack: true, block: true), readied: .none, staffInLeft: true
         )
         #expect(!intent.block)
+        #expect(intent.castHeld)
         #expect(intent.attack)
     }
 
@@ -142,7 +143,9 @@ struct CombatCoreTests {
     @Test func aReadiedHandGivesUpItsButton() {
         let pressed = MeleeIntent(attack: true, block: true, toggleWeaponDrawn: true)
         let masked = CombatCore.meleeIntent(pressed, readied: ReadiedHands(right: true, left: true))
-        #expect(masked == MeleeIntent(attack: false, block: false, toggleWeaponDrawn: true))
+        var expected = MeleeIntent(attack: false, block: false, toggleWeaponDrawn: true)
+        expected.castHeld = true
+        #expect(masked == expected)
         #expect(CombatCore.meleeIntent(pressed, readied: .none) == pressed)
     }
 

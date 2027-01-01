@@ -33,6 +33,25 @@ struct MeleeSheathedPressTests {
         #expect(world.raised.contains(CombatGraphNames.weapEquip))
     }
 
+    /// The button of a hand with a spell or a staff.
+    @Test func aPressOfACastingHandDrawsOnceAndRaisesNoGuard() {
+        let world = FakeMeleeWorld()
+        let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
+        var held = MeleeIntent()
+        held.castHeld = true
+
+        runtime.acceptFrame(held)
+        #expect(world.raised == [CombatGraphNames.weapEquip])
+        runtime.finishDraw()
+        for _ in 0 ..< 3 {
+            runtime.acceptFrame(held)
+        }
+        #expect(world.raised == [CombatGraphNames.weapEquip], "the button stays down to cast")
+        runtime.acceptFrame(.still)
+        runtime.acceptFrame(held)
+        #expect(world.raised == [CombatGraphNames.weapEquip], "a drawn hand casts")
+    }
+
     @Test func aDrawnBowsAttackButtonStartsNoMeleeSwing() {
         let world = FakeMeleeWorld()
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
