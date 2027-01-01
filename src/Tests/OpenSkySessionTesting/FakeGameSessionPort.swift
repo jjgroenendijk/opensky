@@ -55,6 +55,9 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var locomotion: LocomotionBridge = FakeLocomotionBridgePort()
     public var movementModeValue: CameraMovementMode?
     public var placePlayerFeetCalls: [SIMD3<Float>] = []
+    public var playerPlacements = 0
+    public var loadPlacements = 0
+    public var isPlacedByLoad = false
     public var playerEyePosition: SIMD3<Float> = .zero
     public var rendererValue: Renderer?
     public var reseedMovementCalls: [SceneCamera] = []

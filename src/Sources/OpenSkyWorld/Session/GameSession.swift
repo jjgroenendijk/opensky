@@ -66,6 +66,10 @@ public final class GameSession: RenderFrameDriver {
     /// Counts each time the player is put somewhere new: a door, a teleport, jail, or
     /// fast travel. A conversation ends when it changes.
     public internal(set) var playerPlacements = 0
+    /// How many of `playerPlacements` a load made, which are no moves of the player.
+    public internal(set) var loadPlacements = 0
+    /// A load puts the player back now, which can take several placements.
+    public var isPlacedByLoad = false
     /// Menu-mode pause gate. True freezes the per-frame time advance while the frame and
     /// UI still draw. Clocks keep their marks fresh while paused, so resume has no jump.
     public var worldSimPaused = false

@@ -63,6 +63,12 @@ public protocol GameSessionPort: AnyObject {
     var locomotion: LocomotionBridge { get }
     var movementMode: CameraMovementMode { get set }
     func placePlayerFeet(at feet: SIMD3<Float>)
+    /// How often the player was put somewhere: a door, a travel, or a move by console or script.
+    var playerPlacements: Int { get }
+    /// How many of them a load made.
+    var loadPlacements: Int { get }
+    /// True while a load puts the player back.
+    var isPlacedByLoad: Bool { get set }
     var playerEyePosition: SIMD3<Float> { get }
     var renderer: Renderer { get }
     func reseedMovement(camera newCamera: SceneCamera)

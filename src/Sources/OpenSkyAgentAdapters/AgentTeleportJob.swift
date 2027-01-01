@@ -62,6 +62,7 @@ public final class AgentTeleportJob {
         self.hub = hub
         let streamer = hub.game.streamer
         guard let gameSession = hub.game.gameSession else { throw hub.notReady() }
+        gameSession.isPlacedByLoad = false
         guard streamer.transitionInFlight == nil else {
             throw AgentFailure(.notReady, "a door transition is still loading")
         }
@@ -134,6 +135,8 @@ public final class AgentTeleportJob {
         exactPitch = pitch
         worldspace = place.worldspace
         fallsBack = arrival == .save
+        // A job can end without its last poll. The next job then clears the mark.
+        hub.game.gameSession?.isPlacedByLoad = arrival == .save
         phase = .lookingUp
         if case let .script(isShort) = arrival {
             raisesFromTerrain = true
@@ -168,6 +171,14 @@ public final class AgentTeleportJob {
     }
 
     private func poll(_ now: Double) -> AgentWaitStep {
+        let step = step(now)
+        if step.finish != nil {
+            game.gameSession?.isPlacedByLoad = false
+        }
+        return step
+    }
+
+    private func step(_ now: Double) -> AgentWaitStep {
         let limit = deadline ?? now + Self.timeoutSeconds
         deadline = limit
         if now > limit {
@@ -232,18 +243,6 @@ public final class AgentTeleportJob {
 
     // MARK: - Cells by editor ID
 
-    private func startLookup(
-        _ find: @escaping @Sendable (LoadOrderPlugins) -> CellDirectoryEntry?
-    ) throws(AgentFailure) {
-        guard let root = hub.dataRoot else {
-            throw AgentFailure(.notReady, "no game data is loaded")
-        }
-        Task { [weak self] in
-            let result = await Self.findCell(find, in: root)
-            self?.lookup = result
-        }
-    }
-
     /// The cell a save falls back to when its marker is missing.
     private func centreOnFallbackCell() throws(AgentFailure) {
         guard searchesFallbackSpot else {
@@ -299,6 +298,18 @@ public final class AgentTeleportJob {
 // MARK: - Moving the player
 
 extension AgentTeleportJob {
+    private func startLookup(
+        _ find: @escaping @Sendable (LoadOrderPlugins) -> CellDirectoryEntry?
+    ) throws(AgentFailure) {
+        guard let root = hub.dataRoot else {
+            throw AgentFailure(.notReady, "no game data is loaded")
+        }
+        Task { [weak self] in
+            let result = await Self.findCell(find, in: root)
+            self?.lookup = result
+        }
+    }
+
     private func enterGrid(_ grid: CellCoordinate) {
         let streamer = game.streamer
         guard let gameSession = game.gameSession else { return }

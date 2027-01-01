@@ -95,6 +95,7 @@ extension CrimeCoordinator {
 
         func advanceAlarms(by seconds: Double) {
             let world = owner.world
+            owner.alarm.dropUnheldCrimes()
             guard !owner.alarm.witnesses.isEmpty || !owner.alarm.fighters.isEmpty else { return }
             let feet = Dictionary(
                 world.livingActors().map { ($0.key, $0.feet) },
@@ -196,7 +197,8 @@ extension CrimeCoordinator {
         }
 
         /// The first guard takes the crime, and moves its gold to its own faction when the
-        /// two differ. A guard past the cap of one criminal does nothing.
+        /// two differ. With the count of answers full, the guard does no more than that
+        /// (docs/skyrim/crime/reports.md#guards).
         func guardTakes(
             _ guardKey: ReferenceKey,
             crime id: Int,
@@ -210,16 +212,19 @@ extension CrimeCoordinator {
             if crime.criminal != .player {
                 owner.world.startFlight(of: crime.criminal, from: guardKey)
             }
-            let answering = owner.alarm.answering[crime.criminal, default: []]
-            guard answering.contains(guardKey) || answering.count < CrimeAlarmRules.guardCap else {
-                return
-            }
             if faction != crime.faction, crime.criminal == .player {
                 moveGold(of: crime, to: faction)
             }
             crime.takenBy = guardKey
             crime.faction = faction
             owner.alarm.crimes[id] = crime
+            guard owner.alarm.answers[crime.criminal, default: 0] < CrimeAlarmRules.answerCap
+            else { return }
+            let isAttack = crime.criminal == .player && owner.world.isAttackedOnSight(.player)
+            if !isAttack {
+                owner.alarm.answers[crime.criminal, default: 0] += 1
+                noteCrime(crime, of: guardKey)
+            }
             owner.alarm.answering[crime.criminal, default: []].insert(guardKey)
             var witness = owner.alarm.witnesses[guardKey] ?? AlarmWitness(crimes: [], role: .pursue)
             witness.crimes.append(id)
@@ -237,6 +242,15 @@ extension CrimeCoordinator {
                     finish(key)
                 }
             }
+        }
+
+        private func noteCrime(_ crime: AlarmCrime, of guardKey: ReferenceKey) {
+            let world = owner.world
+            guard
+                crime.criminal == .player, !owner.isBeingArrested, !world.isDead(guardKey),
+                !world.isUnconscious(guardKey), !world.isInCombat(guardKey)
+            else { return }
+            owner.reporter?.runtime.addCrime(crime.kind, to: guardKey)
         }
 
         func moveGold(of crime: AlarmCrime, to faction: ReferenceKey) {
@@ -417,6 +431,9 @@ extension CrimeCoordinator.AlarmSteps {
     func finish(_ key: ReferenceKey) {
         let world = owner.world
         guard let witness = owner.alarm.witnesses.removeValue(forKey: key) else { return }
+        if witness.role == .pursue {
+            owner.reporter?.runtime.dropGuardCrimes { $0 == key }
+        }
         if witness.role == .takeBack {
             world.stopActor(key)
             world.resumePackage(for: key)

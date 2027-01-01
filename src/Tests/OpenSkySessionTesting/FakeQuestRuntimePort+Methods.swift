@@ -301,6 +301,16 @@ nonisolated extension FakeQuestRuntimePort {
         return prepareStartResult
     }
 
+    public func continueStart(
+        _ id: FormID, event: StoryEventData?, hasTime: () -> Bool
+    ) throws -> Bool {
+        continueStartCalls.append((id: id, event: event))
+        if let continueStartError {
+            throw continueStartError
+        }
+        return continueStartResult
+    }
+
     public func fillWouldFail(_ id: FormID) -> Bool {
         fillWouldFailCalls.append(id)
         return fillWouldFailResult

@@ -3,10 +3,30 @@
 import Foundation
 import OpenSkyConditions
 import OpenSkyFormatsESM
+import OpenSkyQuestsInterface
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 import OpenSkyScriptingInterface
+import OpenSkyWorldState
 import Testing
+
+/// A queue with no event.
+private final class EmptyStoryQueue: PapyrusStoryQueue {
+    let queueHasTime = true
+    let queuedEventCount = 0
+    let nextPriorityOrder: UInt32? = nil
+
+    func beginQueueFrame() {}
+    func walkPriorityEvent() -> Bool {
+        true
+    }
+
+    func walkQueue() {}
+    func dropOutrankedWalk() {}
+    func withoutBudget(_ body: () -> Void) {
+        body()
+    }
+}
 
 private final class FakeStoryBridge: PapyrusStoryBridge {
     var scenes: [ReferenceKey: FormID] = [:]
@@ -21,13 +41,7 @@ private final class FakeStoryBridge: PapyrusStoryBridge {
         answer(false)
     }
 
-    func beginStoryQueueFrame() {}
-
-    var storyQueueHasTime: Bool {
-        true
-    }
-
-    func walkQueuedStoryEvents() {}
+    let storyQueue: any PapyrusStoryQueue = EmptyStoryQueue()
 
     func startScene(_ scene: FormID, force: Bool) -> Bool {
         false
@@ -121,9 +135,15 @@ struct PapyrusNativeSceneTests {
                 arguments: [], returnType: .boolean
             ))
         }
-        #expect(send() == .returned(.boolean(false)))
         let story = FakeStoryBridge()
         fixture.session.bridge.ports.story = story
+        guard case .failed = send() else {
+            Issue.record("the start-game pass is not done, so the call must fail")
+            return
+        }
+        var state = StoryManagerState()
+        state.isNewGamePassDone = true
+        fixture.session.bridge.worldState.set(state, for: .player)
         let result = withExtendedLifetime(story) { send() }
         guard case .suspended = result else {
             Issue.record("the call answered \(result)")

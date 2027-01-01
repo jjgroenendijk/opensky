@@ -17,6 +17,9 @@ nonisolated public struct StoryManagerWalk: Equatable, Sendable {
         self.startedQuests = startedQuests
         self.tally = tally
     }
+
+    /// The walk of an event that nothing hears.
+    public static let empty = Self(steps: [], startedQuests: [], tally: ConditionTally())
 }
 
 nonisolated public struct StoryManagerStep: Equatable, Sendable {

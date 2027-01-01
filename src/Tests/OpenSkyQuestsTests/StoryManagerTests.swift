@@ -182,14 +182,23 @@ struct StoryManagerTests {
         #expect(story.roots(forEvent: "KILL").map(\.record.editorID) == ["KillEvent"])
     }
 
-    private final class QuestWorld: StoryManagerWorld, SocialEventWorld {
+    final class QuestWorld: StoryManagerWorld, SocialEventWorld {
         let questRuntime: QuestRuntime?
 
         init(_ runtime: QuestRuntime) {
             questRuntime = runtime
         }
 
-        var queueClockSeconds = 0.0
+        /// Each read of the clock takes this long.
+        var secondsPerRead = 0.0
+        private var clock = 0.0
+        var queueClockSeconds: Double {
+            get {
+                clock += secondsPerRead
+                return clock
+            }
+            set { clock = newValue }
+        }
 
         var questStarter: (any QuestStarting)? {
             nil

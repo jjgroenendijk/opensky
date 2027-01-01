@@ -4,36 +4,106 @@
 
 import Foundation
 import OpenSkyConditions
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyQuestsInterface
 
+private typealias WalkEntry = (entry: StoryManagerNode.QuestEntry, quest: FormID)
+
+/// The quests of one quest node, in the order they are tried.
+private struct WalkRound {
+    let node: ResolvedRecord<StoryManagerNode>
+    let entries: [WalkEntry]
+    let limit: Int
+    var candidates: [WalkEntry]
+    var next = 0
+    var startedHere = 0
+    var isRepeat = false
+}
+
+private enum WalkLevel {
+    case nodes([ResolvedFormID], next: Int)
+    case quests(WalkRound)
+}
+
+private enum WalkAttempt {
+    case started, waits
+    case rejected(StoryQuestRejection)
+}
+
 @MainActor
 extension StoryManagerRuntime {
+    /// A walk that can stop inside the alias fill of a quest and go on in a later frame.
     struct Walk {
-        let runtime: StoryManagerRuntime
+        private(set) var runtime: StoryManagerRuntime
         let event: StoryEventData
         var evaluator: ConditionEvaluator
         var steps: [StoryManagerStep] = []
         var started: [FormID] = []
         private var visited: Set<ResolvedFormID> = []
+        private var levels: [WalkLevel]
+        /// The quest whose fill waits. Its tests passed in an earlier frame.
+        private var waitingQuest: FormID?
 
         init(runtime: StoryManagerRuntime, event: StoryEventData) {
             self.runtime = runtime
             self.event = event
+            evaluator = ConditionEvaluator(
+                context: Self.context(of: runtime, event: event), tally: ConditionTally()
+            )
+            levels = [.nodes(runtime.story.roots(forEvent: event.event).map(\.id), next: 0)]
+        }
+
+        private static func context(
+            of runtime: StoryManagerRuntime, event: StoryEventData
+        ) -> ConditionContext {
             var context = runtime.context
             context.event = event
             // The story manager runs for the player's world, so Subject is the player.
             context.subject = .player
             context.target = event.actor1
             context.aliasQuest = nil
-            evaluator = ConditionEvaluator(context: context, tally: ConditionTally())
+            return context
         }
 
-        /// Returns true when the event is consumed and the walk stops.
-        mutating func visit(_ id: ResolvedFormID) -> Bool {
+        var result: StoryManagerWalk {
+            StoryManagerWalk(steps: steps, startedQuests: started, tally: evaluator.tally)
+        }
+
+        /// A later frame reads the world as it is then. The random draws go on.
+        mutating func refresh(_ runtime: StoryManagerRuntime) {
+            self.runtime = runtime
+            let random = evaluator.context.random
+            evaluator.context = Self.context(of: runtime, event: event)
+            evaluator.context.random = random
+        }
+
+        /// Returns false when the time ran out inside a fill, and true when the walk is over.
+        mutating func run(hasTime: () -> Bool) -> Bool {
+            while let level = levels.popLast() {
+                switch level {
+                case let .nodes(ids, next):
+                    guard next < ids.count else { continue }
+                    levels.append(.nodes(ids, next: next + 1))
+                    enter(ids[next])
+                case var .quests(round):
+                    guard runRound(&round, hasTime: hasTime) else {
+                        levels.append(.quests(round))
+                        return false
+                    }
+                    if round.startedHere > 0, !round.node.record.flags.contains(.sharesEvent) {
+                        note(.consumed)
+                        levels = []
+                    }
+                }
+            }
+            return true
+        }
+
+        private mutating func enter(_ id: ResolvedFormID) {
             guard visited.insert(id).inserted, let node = runtime.story.nodes.record(id) else {
-                return false
+                return
             }
             evaluator.context.aliasQuest = nil
             evaluator.context.formIDTranslation = runtime.story.nodes.index
@@ -41,19 +111,20 @@ extension StoryManagerRuntime {
                 .map { FormIDTranslation(source: $0, target: runtime.quests.quests.resolver) }
             guard evaluator.evaluate(node.record.conditions).isTrue else {
                 note(.conditionsFailed)
-                return false
+                return
             }
             note(.entered)
             if node.record.kind == .quest {
-                return startQuests(of: node)
+                beginRound(of: node)
+            } else {
+                let children = ordered(
+                    runtime.story.forest.children(of: id), random: node.record
+                )
+                levels.append(.nodes(children, next: 0))
             }
-            let children = ordered(runtime.story.forest.children(of: id), random: node.record)
-            return children.contains { visit($0) }
         }
 
-        private mutating func startQuests(
-            of node: ResolvedRecord<StoryManagerNode>
-        ) -> Bool {
+        private mutating func beginRound(of node: ResolvedRecord<StoryManagerNode>) {
             let record = node.record
             let entries = record.quests.compactMap { entry in
                 runtime.questFormID(entry, in: node).map { (entry: entry, quest: $0) }
@@ -63,51 +134,84 @@ extension StoryManagerRuntime {
                 entries.count(where: { runtime.isBusy($0.quest) }) >= Int(max)
             {
                 note(.concurrentLimit)
-                return false
+                return
             }
             let limit = record.flags.contains(.numberOfQuestsToRun)
                 ? Int(record.questsToRun ?? 1) : 1
-            var startedHere = startRound(entries, of: node, limit: limit)
-            if startedHere == 0, runtime.forgetsRound(entries, of: node) {
-                startedHere = startRound(entries, of: node, limit: limit)
+            levels.append(.quests(WalkRound(
+                node: node, entries: entries, limit: limit,
+                candidates: ordered(entries, random: record)
+            )))
+        }
+
+        /// Tries the quests of a node, and a second time when the node forgets its round.
+        /// Returns false when a fill waits.
+        private mutating func runRound(_ round: inout WalkRound, hasTime: () -> Bool) -> Bool {
+            while true {
+                guard tryCandidates(&round, hasTime: hasTime) else { return false }
+                guard
+                    round.startedHere == 0, !round.isRepeat,
+                    runtime.forgetsRound(round.entries, of: round.node)
+                else { return true }
+                round.isRepeat = true
+                round.candidates = ordered(round.entries, random: round.node.record)
+                round.next = 0
             }
-            guard startedHere > 0, !record.flags.contains(.sharesEvent) else { return false }
-            note(.consumed)
+        }
+
+        private mutating func tryCandidates(
+            _ round: inout WalkRound, hasTime: () -> Bool
+        ) -> Bool {
+            while round.next < round.candidates.count {
+                let candidate = round.candidates[round.next]
+                if round.startedHere >= round.limit {
+                    note(.questRejected(candidate.quest, .limitReached))
+                } else {
+                    let answer = tryStart(
+                        candidate.quest, entry: candidate.entry, of: round.node, hasTime: hasTime
+                    )
+                    switch answer {
+                    case .waits: return false
+                    case let .rejected(reason): note(.questRejected(candidate.quest, reason))
+                    case .started:
+                        round.startedHere += 1
+                        started.append(candidate.quest)
+                        note(.questStarted(candidate.quest))
+                    }
+                }
+                round.next += 1
+            }
             return true
         }
 
-        /// One pass over the node's quests. Returns how many started.
-        private mutating func startRound(
-            _ entries: [(entry: StoryManagerNode.QuestEntry, quest: FormID)],
-            of node: ResolvedRecord<StoryManagerNode>,
-            limit: Int
-        ) -> Int {
-            let record = node.record
-            var startedHere = 0
-            for candidate in ordered(entries, random: record) {
-                guard startedHere < limit else {
-                    note(.questRejected(candidate.quest, .limitReached))
-                    continue
+        private mutating func tryStart(
+            _ quest: FormID, entry: StoryManagerNode.QuestEntry,
+            of node: ResolvedRecord<StoryManagerNode>, hasTime: () -> Bool
+        ) -> WalkAttempt {
+            let once = node.record.flags.contains(.doAllBeforeRepeating)
+            if waitingQuest == quest {
+                waitingQuest = nil
+                if runtime.isBusy(quest) {
+                    return .rejected(.alreadyRunning)
                 }
-                let rejection = tryStart(
-                    candidate.quest, entry: candidate.entry, node: node.id,
-                    once: record.flags.contains(.doAllBeforeRepeating)
-                )
-                if let rejection {
-                    note(.questRejected(candidate.quest, rejection))
-                } else {
-                    startedHere += 1
-                    started.append(candidate.quest)
-                    note(.questStarted(candidate.quest))
-                }
+            } else if let refusal = refusal(of: quest, entry: entry, node: node.id, once: once) {
+                return .rejected(refusal)
             }
-            return startedHere
+            do {
+                if try runtime.start(quest, by: node.id, event: event, hasTime: hasTime) {
+                    return .started
+                }
+                waitingQuest = quest
+                return .waits
+            } catch {
+                return .rejected(.startFailed(String(describing: error)))
+            }
         }
 
-        /// Nil when the quest started. `once` refuses a quest the story manager
+        /// Nil when the quest may start. `once` refuses a quest the story manager
         /// started before, as "do all before repeating" does.
-        private mutating func tryStart(
-            _ quest: FormID,
+        private mutating func refusal(
+            of quest: FormID,
             entry: StoryManagerNode.QuestEntry,
             node: ResolvedFormID,
             once: Bool
@@ -129,12 +233,7 @@ extension StoryManagerRuntime {
             guard evaluator.evaluate(record.storyManagerConditions).isTrue else {
                 return .conditionsFailed
             }
-            do {
-                try runtime.start(quest, by: node, event: event)
-                return nil
-            } catch {
-                return .startFailed(String(describing: error))
-            }
+            return nil
         }
 
         /// A random node draws each next item with equal chance from those left. The

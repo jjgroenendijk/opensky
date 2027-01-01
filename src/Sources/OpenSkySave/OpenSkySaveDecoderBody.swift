@@ -157,6 +157,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var questDisplayNames: [SaveQuestDisplayNameEntry] = []
     /// Absent `SMST`: no event waits, and the start-game pass is not done.
     var storyManagerStates: [SaveStoryManagerStateEntry] = []
+    /// Absent `GDCR`: every guard chases for the old bounty only.
+    var guardCrimes: [SaveGuardCrimesEntry] = []
     /// Absent `SCNS`: no scene is playing.
     var scenes: [SaveStoryEntry<SceneRuntimeState>] = []
     /// Absent `SCNP`: no scene is paused. Each entry holds only `pausedAt`.

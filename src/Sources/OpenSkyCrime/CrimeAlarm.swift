@@ -96,8 +96,8 @@ nonisolated public struct TheftMark: Equatable, Sendable {
 nonisolated enum CrimeAlarmRules {
     /// How far from the criminal an actor hears the alarm.
     static let reach: Float = 4000
-    /// At most this many guards answer one criminal.
-    static let guardCap = 4
+    /// A criminal takes this many answers of guards, not of different guards.
+    static let answerCap = 4
     /// A take back that has not reached the player by then decides again.
     static let takeBackSeconds: Double = 20
     /// A pursuing guard says its Pursue line this often.
@@ -182,6 +182,11 @@ nonisolated public struct CrimeAlarmState: Equatable, Sendable {
     public internal(set) var fighters: [ReferenceKey: Set<ReferenceKey>] = [:]
     /// Per criminal, the guards that answered.
     public internal(set) var answering: [ReferenceKey: Set<ReferenceKey>] = [:]
+    /// Per criminal, the count of answers
+    /// (docs/skyrim/crime/reports.md#the-count-of-answers).
+    public internal(set) var answers: [ReferenceKey: Int] = [:]
+    /// The guards that fought the player at the last step.
+    var guardsInFight: Set<ReferenceKey> = []
     /// Witnesses angry with the player: their hostility tests pass.
     public internal(set) var angry: Set<ReferenceKey> = []
     /// Angry witnesses whose crime cost no gold, so no payment ends their fight.
@@ -235,7 +240,29 @@ nonisolated public struct CrimeAlarmState: Equatable, Sendable {
         return true
     }
 
-    /// The guard count of a criminal resets once no crime of it is left in the alarm.
+    /// A crime that the alarm gave to no actor, as past the count of answers, is over.
+    mutating func dropUnheldCrimes() {
+        let held = Set(witnesses.values.flatMap(\.crimes))
+        crimes = crimes.filter { held.contains($0.key) }
+        releaseAnswering()
+    }
+
+    /// The player's count starts again outside combat. In one, each guard of an enemy faction
+    /// that stops its fight makes it 1 lower.
+    mutating func settleAnswers(
+        fighting guards: Set<ReferenceKey>,
+        isInCombat: Bool,
+        enemies: Int
+    ) {
+        defer { guardsInFight = guards }
+        guard isInCombat else {
+            answers[.player] = nil
+            return
+        }
+        answers[.player] = max(0, answers[.player, default: 0] - enemies)
+    }
+
+    /// A criminal has no guard that answers once no crime of it is left in the alarm.
     mutating func releaseAnswering() {
         let wanted = Set(crimes.values.map(\.criminal))
         for criminal in answering.keys where !wanted.contains(criminal) {

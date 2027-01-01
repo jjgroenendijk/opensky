@@ -89,6 +89,7 @@ nonisolated enum OpenSkySaveItemAndWorldChunks {
         OpenSkySaveTemporaryActorBase.write(entries, into: &writer)
         OpenSkySaveQuestDisplayNameWriter.write(entries, into: &writer)
         OpenSkySaveStoryManagerStateWriter.write(entries, into: &writer)
+        OpenSkySaveGuardCrimes.write(entries, into: &writer)
         OpenSkySaveJournalWriter.writeSceneChunks(entries, into: &writer)
         OpenSkySaveStoryWriter.writeStoryManagerQuests(entries, into: &writer)
         OpenSkySaveStoryWriter.writeDialogueBranches(entries, into: &writer)

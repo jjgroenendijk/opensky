@@ -11,6 +11,23 @@ import OpenSkyWorldState
 import Testing
 
 extension QuestMatchingAliasTests {
+    /// The time is checked after every 5 candidates, and the search goes on from the next one.
+    @Test func aSearchGoesOnFromTheSameCandidate() throws {
+        let world = try search((0 ..< 12).map { index in
+            try reference(
+                0x1000 + index, base: index == 11 ? chairBase : tableBase, x: Float(index)
+            )
+        })
+        let alias = QuestFixture.alias(
+            id: 0, name: "Chair", flags: 0x2020, extras: isID(chairBase)
+        )
+        let quests = try runtime(aliases: alias, search: world)
+        #expect(try !quests.continueStart(quest, event: nil) { false })
+        #expect(try !quests.continueStart(quest, event: nil) { false })
+        #expect(try quests.continueStart(quest, event: nil) { false })
+        #expect(try quests.aliasState(of: quest).reference(forAlias: 0) == key(0x100B))
+    }
+
     @Test func closestComparesTheLoadedAndTheOutsideMatches() throws {
         var world = try search([reference(0x1000, base: chairBase, x: 500)])
         world.persistent = try RuntimeReferenceIndex(entries: [

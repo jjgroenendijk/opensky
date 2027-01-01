@@ -344,6 +344,7 @@ nonisolated extension OpenSkySaveDecoder.Body {
         entries = OpenSkySaveDeltaMerge.merge(body.side.temporaryActorBases, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.questDisplayNames, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.storyManagerStates, into: entries)
+        entries = OpenSkySaveDeltaMerge.merge(body.side.guardCrimes, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.pausedScenes, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.storyManagerQuests, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.dialogueBranches, into: entries)

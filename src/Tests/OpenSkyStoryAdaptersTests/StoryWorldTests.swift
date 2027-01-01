@@ -273,13 +273,7 @@ struct StoryWorldTests {
 
     @Test func theQueuedEventsWalkThroughTheStoryManager() {
         #expect(adapter.queueClockSeconds == 0)
-        adapter.beginStoryQueueFrame()
-        #expect(!adapter.storyQueueHasTime)
-        host.fakeStoryManager.queueHasTime = true
-        #expect(adapter.storyQueueHasTime)
-        adapter.walkQueuedStoryEvents()
-        #expect(host.fakeStoryManager.beginQueueFrameCallCount == 1)
-        #expect(host.fakeStoryManager.walkQueueCallCount == 1)
+        #expect(adapter.storyQueue === host.fakeStoryManager)
     }
 
     @Test func aRestoredCallAsksTheStoryManagerForItsEvent() {

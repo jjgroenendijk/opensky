@@ -30,6 +30,7 @@ nonisolated enum OpenSkySaveStoryManagerStateWriter {
                         OpenSkySaveQuestStartEventsWriter.write(queued.event, into: &payload)
                     }
                 }
+                state.priorityEvents.forEach { payload.writeUInt32($0.order) }
             }
         }
     }
@@ -45,6 +46,12 @@ nonisolated enum OpenSkySaveStoryManagerStateDecoder {
         state.newestNumber = try reader.uint64("SMST newest number")
         state.priorityEvents = try decodeEvents(&reader)
         state.events = try decodeEvents(&reader)
+        // A save from before the shared line has no places.
+        if !reader.isAtEnd {
+            for index in state.priorityEvents.indices {
+                state.priorityEvents[index].order = try reader.uint32("SMST event place")
+            }
+        }
         return SaveStoryManagerStateEntry(key: key, cell: cell, state: state)
     }
 

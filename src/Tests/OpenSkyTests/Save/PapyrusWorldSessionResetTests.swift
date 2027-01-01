@@ -188,7 +188,7 @@ struct PapyrusWorldSessionResetTests {
 
     /// A call that waits for a story event asks for it by number after the load.
     @Test func aRestoredStoryWaitIsAnsweredByItsEvent() throws {
-        let story = StoryQueueStub()
+        let story = StoryBridgeStub()
         let quest = try PapyrusQuestFixture.quest(fragments: [QuestFixture.Fragment(
             stage: 10, script: PapyrusQuestFixture.fragmentScript, function: "Fragment_0"
         )])
@@ -213,46 +213,5 @@ struct PapyrusWorldSessionResetTests {
         PapyrusWorldFixture.drain(session.world)
         #expect(session.dispatch.notes.contains("went on"))
         #expect(session.world.storyWalkWaits.isEmpty)
-    }
-}
-
-/// Keeps who waits for which event, and lets the test answer.
-private final class StoryQueueStub: PapyrusStoryBridge {
-    var answers: [UInt64: (Bool) -> Void] = [:]
-    let newestStoryEventNumber: UInt64 = 0
-    let storyQueueHasTime = true
-
-    func sendStoryEvent(_: StoryEventData, answer _: ((Bool) -> Void)?) {}
-
-    func awaitStoryEvent(_ number: UInt64, answer: @escaping (Bool) -> Void) {
-        answers[number] = answer
-    }
-
-    func beginStoryQueueFrame() {}
-
-    func walkQueuedStoryEvents() {}
-
-    func sayTopicLine(
-        topic _: FormID, speaker _: ReferenceKey, speakAs _: ReferenceKey?, inPlayersHead _: Bool
-    ) -> Bool {
-        false
-    }
-
-    func dialogueTarget(of _: ReferenceKey) -> ReferenceKey? {
-        nil
-    }
-
-    func startScene(_: FormID, force _: Bool) -> Bool {
-        false
-    }
-
-    func stopScene(_: FormID) {}
-
-    func isScenePlaying(_: FormID) -> Bool {
-        false
-    }
-
-    func currentScene(of _: ReferenceKey) -> FormID? {
-        nil
     }
 }

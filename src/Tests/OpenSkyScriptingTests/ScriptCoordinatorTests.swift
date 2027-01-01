@@ -2,6 +2,7 @@
 // and the no-VM readout. Every fixture is built in code.
 
 @testable import OpenSkyFormatsESM
+@testable import OpenSkyGameData
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 import OpenSkyScriptingInterface
@@ -133,9 +134,14 @@ private final class FakeScriptWorld: ScriptWorld {
     var residentKeys: [FormID: ReferenceKey] = [:]
     var gameClock: GameClock?
     var playerLocation: ResolvedFormID??
+    var playerPlacements = 0
 
     func actorLocations() -> [ReferenceKey: ResolvedFormID?] {
         [:]
+    }
+
+    func location(ofCell _: CellSceneLocation, worldspace _: String?) -> ResolvedFormID?? {
+        nil
     }
 
     func referenceKey(formID: FormID) -> ReferenceKey? {
