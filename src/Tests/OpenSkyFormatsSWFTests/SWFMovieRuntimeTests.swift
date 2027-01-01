@@ -285,3 +285,33 @@ struct SWFMovieRuntimeTests {
         return SWFDisplayFixture.placeObject2Tag(place)
     }
 }
+
+extension SWFMovieRuntimeTests {
+    /// The HUD's sneak eye: frame 2 makes a clip red, and a jump back to frame 1, whose
+    /// placement names no colour, takes the red away.
+    @Test func aBackwardJumpResetsAColourThatTheEarlierPlacementLeavesOut() throws {
+        let runtime = try SWFRuntimeFixture.started(tags: [
+            SWFDisplayFixture.spriteTag(
+                characterId: 1, frameCount: 1, tags: [SWFDisplayFixture.showFrameTag]
+            ),
+            SWFDisplayFixture.placeObject2Tag(SWFDisplayFixture.Place2(
+                characterId: 1, name: "eye"
+            )),
+            SWFDisplayFixture.showFrameTag,
+            SWFDisplayFixture.placeObject2Tag(SWFDisplayFixture.Place2(
+                move: true, cxform: SWFDisplayFixture.CxformSpec(
+                    multiplyTerms: [128, 128, 128, 256], addTerms: [128, 26, 0, 0]
+                )
+            )),
+            SWFDisplayFixture.showFrameTag
+        ])
+        let eye = try #require(runtime.root.child(named: "eye"))
+        runtime.gotoFrame(1, of: runtime.root, play: false)
+        #expect(eye.colorTransform.multiply.x == 0.5)
+        eye.effects.blendMode = 3
+        runtime.gotoFrame(0, of: runtime.root, play: false)
+        #expect(runtime.root.child(named: "eye") === eye)
+        #expect(eye.colorTransform == .identity)
+        #expect(eye.effects.blendMode == nil)
+    }
+}

@@ -47,11 +47,9 @@ nonisolated public final class SWFDisplayObject {
     public var name: String?
     public var matrix = SWFMatrix.identity
     public var colorTransform = SWFColorTransform.identity
-    /// A script set the position, scale, or rotation: as in Flash, the timeline no
-    /// longer moves the node.
-    var scriptOwnsMatrix = false
-    /// A script set `_alpha`: the timeline no longer changes the node's colour.
-    var scriptOwnsColor = false
+    /// A script set the position, scale, rotation, or `_alpha`: the timeline no longer
+    /// moves or colours the node (docs/skyrim/formats/swf-display-list.md#place-rules).
+    var scriptOwnsDisplay = false
     /// PlaceObject `ClipDepth`: this node masks depths (depth, clipDepth].
     var clipDepth: UInt16?
     /// PlaceObject3 filters and blend mode.
