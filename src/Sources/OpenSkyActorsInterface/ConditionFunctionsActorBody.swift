@@ -46,9 +46,10 @@ nonisolated public enum ConditionFunctionsActorBody {
             call.actorState().map { ConditionFunctions.isTrue($0.isFlying) }
         })
 
-        // The race carries `ActorTypeUndead`, as draugr and skeletons do.
+        // The race carries `ActorTypeUndead`, as draugr do, or a spell raised the actor.
         registry.register(ConditionFunction(index: 715, name: "IsUndead") { call in
             call.actorState().flatMap { state in
+                guard !state.isReanimated else { return .success(1) }
                 guard
                     let keywords = state.raceKeywords,
                     let store = call.context.data.keywords,

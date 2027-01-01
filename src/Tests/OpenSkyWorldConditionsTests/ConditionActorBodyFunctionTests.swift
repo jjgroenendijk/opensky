@@ -160,4 +160,10 @@ struct ConditionActorBodyFunctionTests {
         state.isDead = true
         #expect(try Self.outcome(289, equals: 0, state: state) == .true)
     }
+
+    @Test func aReanimatedActorIsUndeadWhateverItsRace() throws {
+        var state = Self.state(hand: .nothing)
+        state.isReanimated = true
+        #expect(try Self.outcome(715, equals: 1, state: state) == .true)
+    }
 }

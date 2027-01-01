@@ -7,6 +7,7 @@ import Foundation
 import OpenSkyFeaturesTesting
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+@testable import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyWorldConditions
 import OpenSkyWorldState
@@ -220,5 +221,16 @@ struct ConditionActorSituationFunctionTests {
             == [.unresolvedParameter(36)])
         #expect(try Self.evaluate(358, equals: 0, open) == .true)
         #expect(try Self.evaluate(358, equals: 0) { _ in }.failures == [.unavailableData(.menu)])
+    }
+
+    @Test func isAttackTypeNeedsNoObject() throws {
+        let file = try KeywordFixture.plugin(keywords: [
+            KeywordFixture.recordBytes(formID: 0x800, editorID: "AttackTypeProbe")
+        ])
+        let store = KeywordStore(plugins: [(name: "base.esm", file: file)])
+        #expect(try Self.evaluate(697, equals: 0, parameter1: 0x800) {
+            $0.data = ConditionDataResolution(keywords: store, sourcePlugin: "base.esm")
+            $0.subject = nil
+        } == .true)
     }
 }

@@ -63,6 +63,8 @@ nonisolated public struct ActorConditionState: ActorValueReadable, Equatable, Se
     public var recordFlags: ActorBase.Flags?
     /// Whether a summon or a raised corpse serves a caster now.
     public var isCommanded = false
+    /// Whether a spell raised the actor from the dead and still holds it.
+    public var isReanimated = false
     /// What the actor is doing in a fight. Nil when nothing observes it.
     public var action: ActorActionFacts?
     /// The `GetKnockedStateEnum` number.
