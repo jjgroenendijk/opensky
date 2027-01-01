@@ -209,6 +209,8 @@ nonisolated public struct ConditionList: Equatable, Sendable {
     /// last CITC seen wins.
     public private(set) var declaredCount: Int?
     public private(set) var conditions: [Condition] = []
+    /// From the plugin the list was written in to the load order. Nil when both are the same.
+    public private(set) var translation: FormIDTranslation?
     /// The last CTDA did not decode, so the names after it belong to no condition.
     private var skippedLast = false
 
@@ -240,6 +242,7 @@ nonisolated public struct ConditionList: Equatable, Sendable {
             skippedLast = condition == nil
             if let condition {
                 conditions.append(condition)
+                translation = RecordDecodeScope.conditions
             }
         case "CIS1":
             try setName(field, keyPath: \.parameter1Name)

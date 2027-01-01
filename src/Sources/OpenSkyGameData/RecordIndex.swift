@@ -57,6 +57,8 @@ nonisolated public struct RecordIndex: Sendable {
     public private(set) var skippedRecords = SkippedRecords()
     private var candidates: [ResolvedFormID: [IndexedRecord]] = [:]
     private let resolvers: [String: FormIDResolver]
+    /// To the load order, for each plugin whose FormIDs change on the way.
+    private let translations: [String: FormIDTranslation]
     private let canonicalPluginNames: [String: String]
     private let pluginPriorities: [String: Int]
 
@@ -90,8 +92,11 @@ nonisolated public struct RecordIndex: Sendable {
                 )
             }
         }
-        decodedResolvers[FormIDResolver.loadOrderSpaceName.lowercased()] =
-            ESMFile.loadOrder(plugins)
+        let space = ESMFile.loadOrder(plugins)
+        translations = decodedResolvers
+            .mapValues { FormIDTranslation(source: $0, target: space) }
+            .filter { !$0.value.isIdentity }
+        decodedResolvers[FormIDResolver.loadOrderSpaceName.lowercased()] = space
         resolvers = decodedResolvers
         skippedRecords = skippedHeaders
 
@@ -127,7 +132,7 @@ nonisolated public struct RecordIndex: Sendable {
     }
 
     /// Variant for decoders that also need the owning plugin's metadata, such as
-    /// the TES4 localized flag.
+    /// the TES4 localized flag. A string ID remembers the plugin of its record.
     public func decodeIndexed<Value>(
         _ id: ResolvedFormID,
         using decodeRecord: (IndexedRecord) throws -> Value
@@ -137,7 +142,11 @@ nonisolated public struct RecordIndex: Sendable {
         var firstError: (any Error)?
         for definition in definitions.reversed() {
             do {
-                let value = try decodeRecord(definition)
+                let value = try RecordDecodeScope.decoding(
+                    translate: nil,
+                    stringPlugin: definition.localized ? definition.sourcePlugin : nil,
+                    conditions: translations[definition.sourcePlugin.lowercased()]
+                ) { try decodeRecord(definition) }
                 return .decoded(value, sourcePlugin: definition.sourcePlugin)
             } catch {
                 firstError = firstError ?? error
