@@ -8,7 +8,7 @@ public import OpenSkyGameData
 
 /// Every actor's owned perks plus the PERK store the parameter resolves against.
 nonisolated public struct PerkConditionResolution: Sendable {
-    public let facts: ActorConditionFacts<PerkStore, Set<ReferenceKey>>
+    public private(set) var facts: ActorConditionFacts<PerkStore, Set<ReferenceKey>>
 
     public static let empty = PerkConditionResolution()
 
@@ -18,6 +18,15 @@ nonisolated public struct PerkConditionResolution: Sendable {
         owned: [ReferenceKey: Set<ReferenceKey>] = [:]
     ) {
         facts = ActorConditionFacts(store: store, sourcePlugin: sourcePlugin, facts: owned)
+    }
+
+    /// The same resolution, with a lookup that goes on in `find`. Only for main-actor reads.
+    public func lookingElsewhere(
+        _ find: @escaping @MainActor @Sendable (ReferenceKey) -> Set<ReferenceKey>?
+    ) -> Self {
+        var copy = self
+        copy.facts = facts.lookingElsewhere(find)
+        return copy
     }
 
     public func key(of formID: FormID) -> ReferenceKey? {

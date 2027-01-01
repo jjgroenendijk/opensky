@@ -248,7 +248,7 @@ public final class PerkCoordinator {
         guard runtime != nil, let holder = world.actorValueHolder(for: key) else { return nil }
         seed(holder)
         refreshEffectPerks(on: holder)
-        return runtime.map { Set($0.state(of: holder).owned) }
+        return runtime?.ownership(of: [key])[key] ?? []
     }
 
     /// Effects come and go every frame, so their perks are read when a question is asked.

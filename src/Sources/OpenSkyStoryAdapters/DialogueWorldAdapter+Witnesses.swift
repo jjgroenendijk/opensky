@@ -31,8 +31,8 @@ extension DialogueWorldAdapter {
         speakers.speakerLabel(for: speaker)
     }
 
-    public func residentVoiceTypes() -> [ReferenceKey: FormID] {
-        speakers.residentVoiceTypes()
+    public func voiceType(of actor: ReferenceKey) -> FormID? {
+        speakers.voiceType(of: actor)
     }
 
     public func headPosition(of actor: ReferenceKey) -> SIMD3<Float>? {

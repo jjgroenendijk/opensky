@@ -90,15 +90,6 @@ extension DialogueWorldAdapter: DialogueWorld {
 
     public func conditionContext() -> ConditionContext {
         var context = game.runtimeState.conditionContext()
-        context.transform(DialogueResolution.self) { base in
-            var resolution = DialogueResolution(
-                voiceTypes: self.residentVoiceTypes(),
-                speakerInDialogue: base.speakerInDialogue
-            )
-            resolution.speech = base.speech
-            resolution.talkingActors = base.talkingActors
-            return resolution
-        }
         context.setDeferred { [outcomes] in outcomes.speechCheckResolution() }
         return context
     }
