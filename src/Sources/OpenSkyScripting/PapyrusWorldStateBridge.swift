@@ -32,6 +32,14 @@ public final class PapyrusWorldStateBridge: PapyrusWorldBridge {
             world?.isEnabled = { [weak self] in
                 self?.referenceState(for: $0)?.enableState.isEnabled ?? true
             }
+            world?.objectTexts = PapyrusObjectTextSources(
+                itemHolder: { [weak self] in self?.itemScripts.holder(of: $0) },
+                isGone: { [weak self] in
+                    self?.worldState.component(ReferenceDeletionState.self, for: $0)?
+                        .isDeleted == true
+                },
+                formIDResolver: { [weak self] in self?.formIDResolver }
+            )
             world?.addScriptsToItems = { [weak self] in
                 self?.ports.inventory?.addScriptsToItems(of: $0) ?? false
             }

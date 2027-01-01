@@ -21,6 +21,8 @@ public final class MenuPartState {
     /// Set by the session scope, which owns the game view that reads the keys.
     public var applyViewBindings: (InputBindings) -> Void = { _ in }
     var perkSky: PerkSkySource?
+    /// `Game.PrecacheCharGen` has run, and `Game.PrecacheCharGenClear` has not.
+    var isRaceMenuPrecached = false
     /// The move a new game makes, polled each frame until the player stands.
     public var newGameTeleport: AgentWait?
     /// The place a script's `MoveTo` asked for, and the frame it asked in.

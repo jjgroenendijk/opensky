@@ -5,6 +5,8 @@ import OpenSkyWorldState
 @MainActor
 public protocol PapyrusMenuBridge: AnyObject {
     func showRaceMenu(limited: Bool)
+    /// `Game.PrecacheCharGen` with true, and `Game.PrecacheCharGenClear` with false.
+    func setRaceMenuPrecached(_ isOn: Bool)
     /// True when the trip started; a refusal shows its message and returns false.
     func fastTravel(to marker: ReferenceKey) -> Bool
     func setFastTravelEnabled(_ enabled: Bool)

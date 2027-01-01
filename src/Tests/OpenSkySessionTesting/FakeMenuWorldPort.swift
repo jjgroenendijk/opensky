@@ -35,6 +35,7 @@ nonisolated public final class FakeMenuWorldPort: MenuWorldPort {
     public var journalFavoritesCalls: [MiscStatsState] = []
     public var journalFavoritesResult: [String: String] = [:]
     public var showRaceMenuCalls: [Bool] = []
+    public var setRaceMenuPrecachedCalls: [Bool] = []
     public var fastTravelCalls: [ReferenceKey] = []
     public var fastTravelResult = false
     public var setFastTravelEnabledCalls: [Bool] = []
@@ -176,6 +177,10 @@ nonisolated extension FakeMenuWorldPort {
 
     public func showRaceMenu(limited: Bool) {
         showRaceMenuCalls.append(limited)
+    }
+
+    public func setRaceMenuPrecached(_ isOn: Bool) {
+        setRaceMenuPrecachedCalls.append(isOn)
     }
 
     public func fastTravel(to marker: ReferenceKey) -> Bool {

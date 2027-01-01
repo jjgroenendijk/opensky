@@ -57,8 +57,7 @@ nonisolated public struct QuestAliasResolution: Sendable {
         return flags
     }
 
-    /// The reference counts as having its aliases' keywords while it is in them
-    /// (<https://ck.uesp.net/wiki/Quest_Alias_Tab>).
+    /// The reference counts as having its aliases' keywords while it is in them.
     public func aliasGivesKeyword(_ keyword: ResolvedFormID, to reference: ReferenceKey) -> Bool {
         for (questKey, table) in tables where table.holds(reference) {
             guard let quest = defaults.quest(key: questKey) else { continue }
@@ -138,12 +137,17 @@ nonisolated public struct QuestAliasResolution: Sendable {
         return reference(alias: aliasID, in: id)
     }
 
-    /// The names of an alias and its quest, empty where the records have none.
+    /// The names of an alias and its quest. Nil for one that no record has, and empty for one
+    /// whose record has no name.
     public func names(alias aliasID: UInt32, questKey: ReferenceKey) -> (
-        alias: String, quest: String
+        alias: String?, quest: String?
     ) {
-        let quest = defaults.quest(key: questKey)
-        return (quest?.alias(id: aliasID)?.name ?? "", quest?.editorID ?? "")
+        let alias = defaults.quest(key: questKey)?.alias(id: aliasID)
+        return (alias.map { $0.name ?? "" }, questName(questKey))
+    }
+
+    public func questName(_ key: ReferenceKey) -> String? {
+        defaults.quest(key: key).map { $0.editorID ?? "" }
     }
 
     /// Quests with a filled table in this resolution.

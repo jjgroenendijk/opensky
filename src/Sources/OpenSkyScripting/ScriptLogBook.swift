@@ -10,6 +10,7 @@ nonisolated public struct ScriptLogOptions: Equatable, Sendable {
     public var isTracing = false
     /// Stack lines name their source line.
     public var loadsLines = false
+    var limits = ScriptLogLimits()
 
     public init() {}
 
@@ -26,6 +27,46 @@ nonisolated public struct ScriptLogOptions: Equatable, Sendable {
         isLogging = isOn("bEnableLogging")
         isTracing = isOn("bEnableTrace")
         loadsLines = isOn("bLoadDebugInformation")
+        limits = ScriptLogLimits(ini: ini)
+    }
+}
+
+/// The script budgets in milliseconds and the memory sizes in bytes, as the second and third
+/// line of the main log name them (docs/skyrim/scripting/papyrus-log.md#the-main-log).
+nonisolated struct ScriptLogLimits: Equatable, Sendable {
+    var updateBudget = 1.2
+    var extraBudget = 1.2
+    var loadScreenBudget = 2000.0
+    var smallestPage = 128
+    var largestPage = 512
+    var memory = 153_600
+
+    init() {}
+
+    init(ini: INISettings) {
+        func value(_ key: String) -> Double? {
+            ini.float(section: "Papyrus", key: key).map { Double($0.value) }
+        }
+        updateBudget = value("fUpdateBudgetMS") ?? updateBudget
+        extraBudget = value("fExtraTaskletBudgetMS") ?? extraBudget
+        loadScreenBudget = value("fPostLoadUpdateTimeMS") ?? loadScreenBudget
+        func size(_ key: String) -> Int? {
+            value(key).flatMap { Int(exactly: $0.rounded(.towardZero)) }
+        }
+        smallestPage = size("iMinMemoryPageSize") ?? smallestPage
+        largestPage = size("iMaxMemoryPageSize") ?? largestPage
+        memory = size("iMaxAllocatedMemoryBytes") ?? memory
+    }
+
+    var lines: [String] {
+        func budget(_ value: Double) -> String {
+            unsafe String(format: "%.6fms", value)
+        }
+        return [
+            "Update budget: \(budget(updateBudget)) (Extra tasklet budget: \(budget(extraBudget)), "
+                + "Load screen budget: \(budget(loadScreenBudget)))",
+            "Memory page: \(smallestPage) (min) \(largestPage) (max) \(memory) (max total)"
+        ]
     }
 }
 
@@ -77,6 +118,9 @@ public final class ScriptLogBook {
         guard options.isLogging, !hasMainFile else { return }
         hasMainFile = true
         files?.begin(.main, line: stamped("Papyrus log opened (PC)"))
+        for line in options.limits.lines {
+            files?.append(stamped(line), to: .main)
+        }
     }
 
     /// An error of the language or a native, which needs no tracing.

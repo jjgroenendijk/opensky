@@ -22,7 +22,7 @@ struct PapyrusNoneAccessTests {
                 op(.assign, .identifier("count"), .integer(9)),
                 op(.arrayLength, .identifier("count"), .identifier("values")),
                 op(
-                    .arrayFindElement, .identifier("found"), .identifier("values"),
+                    .arrayFindElement, .identifier("values"), .identifier("found"),
                     .integer(3), .integer(0)
                 ),
                 op(.integerAdd, .identifier("result"), .identifier("count"), .identifier("found")),

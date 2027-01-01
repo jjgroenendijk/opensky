@@ -38,7 +38,8 @@ extension PapyrusRuntime.Interpreter {
     /// `[ScriptName < (0001A696)>]`. An object with no script shows `typeName`.
     func objectText(_ handle: PapyrusObjectHandle, typed typeName: String?) -> String {
         let script = runtime.instance(for: handle)?.rootScriptName ?? typeName ?? "Object"
-        return "[\(script) <\(runtime.formText?(handle) ?? "")>]"
+        let text = "[\(script) <\(runtime.formText?(handle) ?? "")>]"
+        return String(text.prefix(ScriptLogMessage.objectTextLimit))
     }
 
     /// The waiting calls, innermost first.
