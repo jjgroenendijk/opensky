@@ -81,13 +81,14 @@ extension AIPackageStateAdapter {
             globals: game.runtimeState.globalResolution(),
             quests: game.scripts.bridge?.questRuntime?.resolution() ?? .empty,
             aliases: game.scripts.bridge?.questRuntime?.aliasResolution() ?? .empty,
-            detection: game.perception.perceptionResolution(),
             referenceEnable: referenceEnableResolution(),
             clock: clock,
-            references: game.streamer.residentReferenceIndex()
+            references: game.streamer.residentReferenceIndex().lookingElsewhere { [game] key in
+                let entry = game.streamer.pluginPlacement(of: key)?.entry
+                return entry?.isPersistent == true ? entry : nil
+            }
         )
-        context.setDeferredActors { [game] in game.runtimeStateWorld.actorResolution() }
-        game.runtimeStateWorld.addLiveSeams(to: &context)
+        game.runtimeStateWorld.addSeams(to: &context)
         return context
     }
 

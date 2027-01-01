@@ -11,7 +11,7 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeRuntimeStateWorldPort: RuntimeStateWorldPort {
     public var actorResolutionCallCount = 0
     public var actorResolutionResult: ActorStateResolution?
-    public var addLiveSeamsCalls: [ConditionContext] = []
+    public var addSeamsCalls: [ConditionContext] = []
     public var conditionDataCallCount = 0
     public var conditionDataResult: ConditionDataResolution?
     public var deleteSaveCalls: [String] = []
@@ -62,8 +62,8 @@ nonisolated extension FakeRuntimeStateWorldPort {
         return actorResolutionResult
     }
 
-    public func addLiveSeams(to context: inout ConditionContext) {
-        addLiveSeamsCalls.append(context)
+    public func addSeams(to context: inout ConditionContext) {
+        addSeamsCalls.append(context)
     }
 
     public func conditionData() -> ConditionDataResolution {

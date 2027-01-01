@@ -7,7 +7,8 @@ public import OpenSkySaveInterface
 /// What the world adapters use of `RuntimeStateWorldAdapter`.
 public protocol RuntimeStateWorldPort: AnyObject {
     func actorResolution() -> ActorStateResolution
-    func addLiveSeams(to context: inout ConditionContext)
+    /// Adds every view of the world that a condition can read, each built on its first read.
+    func addSeams(to context: inout ConditionContext)
     func conditionData() -> ConditionDataResolution
     func deleteSave(slot: String) async throws
     func loadSession(slot: String) async throws

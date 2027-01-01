@@ -127,7 +127,7 @@ extension RuntimeStateWorldAdapter {
         game.storyWorld.runSessionStart()
     }
 
-    public func addLiveSeams(to context: inout ConditionContext) {
-        liveSeams.addLiveSeams(to: &context)
+    public func addSeams(to context: inout ConditionContext) {
+        conditionReads.addSeams(to: &context)
     }
 }
