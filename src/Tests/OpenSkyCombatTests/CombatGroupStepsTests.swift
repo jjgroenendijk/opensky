@@ -44,7 +44,25 @@ struct CombatGroupStepsTests {
         #expect(runtime.groups.targets(of: .player) == [Self.foe, Self.friend])
         #expect(runtime.groups.id(of: Self.friend) != runtime.groups.id(of: .player))
         #expect(runtime.groups.id(of: Self.loyal) == runtime.groups.id(of: .player))
+        #expect(runtime.fighters(against: .player) == [Self.friend])
         #expect(world.groups.copies.count == 1, "the new group knows what the old one knew")
+    }
+
+    /// Someone who would join a foe's side, unless it also helps whom the foe fights.
+    @Test func aBystanderThatHelpsAFoeIsItsHelper() {
+        let (runtime, world) = Fixture.session()
+        let helper = Self.friend
+        world.actors.append(CombatActorObservation(
+            key: helper, feet: SIMD3(0, 200, 0), name: "Helper"
+        ))
+        #expect(runtime.foeHelpers().isEmpty)
+        _ = runtime.groups.start(.player, against: Self.foe)
+        #expect(runtime.foeHelpers()[.player]?.contains(helper) != true)
+        world.assistPairs = [CombatFoePair(observer: helper, target: Self.foe)]
+        #expect(runtime.foeHelpers()[.player]?.contains(helper) == true)
+        #expect(runtime.foeHelpers()[Self.foe]?.contains(helper) != true)
+        world.assistPairs.insert(CombatFoePair(observer: helper, target: .player))
+        #expect(runtime.foeHelpers()[.player]?.contains(helper) != true)
     }
 
     /// A persistent member stays in its fight in a cell that unloads, and another one leaves.

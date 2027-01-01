@@ -63,7 +63,7 @@ protocol SessionPortSet:
     ActorCameraBodiesHost, ClothWorldHost, EffectGraphWorldHost, EffectsWorldHost,
     FollowerCommandWorldHost, IdleWorldHost,
     InventoryMenuHost, InventoryWorldHost, JournalMenuHost, JournalAliasHost,
-    LoadingScreenWorldHost, LockWorldHost,
+    LoadingScreenWorldHost, LockWorldHost, CompassHost,
     LockpickingMenuHost, MagicWorldHost, MapWorldHost, MenuHotkeyHost,
     MenuTickHost, MenuPlayRoutesHost, MenuFrontRoutesHost, MenuScreensHost, MenuScreensWorldHost,
     MenuSoundHost, MenuWorldHost, MessageWorldHost, MountCandidateHost,

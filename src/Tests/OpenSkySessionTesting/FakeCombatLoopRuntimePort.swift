@@ -55,6 +55,8 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var forgetYieldCallCount = 0
     public var isPlayerInCombat = false
     public var perceptionGroups: [PerceptionGroup] = []
+    public var fightersCalls: [ReferenceKey] = []
+    public var fightersResult: [ReferenceKey] = []
     public var noteStaggerCalls: [ReferenceKey] = []
     public var noteDisarmCalls: [ReferenceKey] = []
     public var pickedUpItemCalls: [ReferenceKey] = []
@@ -222,6 +224,11 @@ nonisolated extension FakeCombatLoopRuntimePort {
 
     public func forgetYield() {
         forgetYieldCallCount += 1
+    }
+
+    public func fighters(against target: ReferenceKey) -> [ReferenceKey] {
+        fightersCalls.append(target)
+        return fightersResult
     }
 
     public func noteStagger(of key: ReferenceKey) {

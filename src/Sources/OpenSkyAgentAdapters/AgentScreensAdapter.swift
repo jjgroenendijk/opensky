@@ -211,10 +211,33 @@ extension AgentScreensAdapter {
             "activateLocked": .bool(game.hud.isActivateLocked),
             "alert": .bool(game.hud.shownAlert),
             "sneakEye": game.hud.shownSneakEye.map { .init($0) } ?? .null,
+            "compassMarkers": .array(game.hud.shownCompassMarkers.map(Self.marker)),
+            "floatingMarkers": .array(game.hud.shownFloatingMarkers.map { marker in
+                [
+                    "x": .init(marker.stagePoint.x), "y": .init(marker.stagePoint.y),
+                    "alpha": .init(marker.opacityPercent), "isDoor": .bool(marker.isDoor)
+                ]
+            }),
             "notifications": .array(game.hud.shownNotifications.map { .string($0) }),
             "bigNotices": .array(game.hud.shownBigNotices.map { notice in
                 .string("\(notice.title) | \(notice.status)")
             })
+        ]
+    }
+
+    private static func marker(_ marker: HUDCompassMarker) -> AgentJSON {
+        let (kind, icon): (String, UInt8?) = switch marker.kind {
+        case let .location(icon): ("location", icon)
+        case let .undiscovered(icon): ("undiscovered", icon)
+        case .quest: ("quest", nil)
+        case .questDoor: ("questDoor", nil)
+        case .enemy: ("enemy", nil)
+        case .playerSet: ("playerSet", nil)
+        }
+        return [
+            "kind": .string(kind), "icon": icon.map { .init(Int($0)) } ?? .null,
+            "heading": .init(marker.headingDegrees), "alpha": .init(marker.opacityPercent),
+            "scale": .init(marker.scalePercent)
         ]
     }
 

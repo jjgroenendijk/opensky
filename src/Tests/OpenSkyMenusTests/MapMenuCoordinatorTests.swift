@@ -75,6 +75,14 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
         sites
     }
 
+    func playerMarkerSites() -> [MapMarkerSite] {
+        exteriorWorldspace == nil ? [] : sites
+    }
+
+    func isMarkerEnabled(_ key: ReferenceKey) -> Bool {
+        true
+    }
+
     var mapMarkerWorldspaces = [
         MapWorldspaceChoice(
             formID: ResolvedFormID(plugin: "Skyrim.esm", objectID: 0x3C),
@@ -333,7 +341,9 @@ struct MapMenuCoordinatorTests {
         for _ in 0 ..< MapMenuCoordinator.questMarkerFrames {
             menu.tick()
         }
-        #expect(world.shownMarkers == [QuestCompassTarget(position: SIMD3(4000, -2000, 0))])
+        #expect(world.shownMarkers == [QuestCompassTarget(
+            reference: world.questTargets[0].anchor, position: SIMD3(4000, -2000, 0)
+        )])
         #expect(!menu.showQuestTarget(quest: FormID(0x10), objective: 10))
         #expect(menu.showQuestTarget(quest: FormID(0x10), objective: 20))
         #expect(menu.camera?.focus == SIMD2(4000, -2000))
@@ -499,6 +509,22 @@ extension FakeMapWorld {
 
 @MainActor
 extension MapMenuCoordinatorTests {
+    /// A script can show a marker while the player stands still, and indoors no place shows.
+    @Test func theCompassPlacesFollowTheMarkersStateAndEmptyIndoors() {
+        let world = FakeMapWorld(sites: [Self.site(1, "Whiterun", at: 5000)])
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.tick()
+        #expect(world.compassLocations.map(\.isTravelTarget) == [false])
+        menu.addToMap(Self.key(1), allowFastTravel: true)
+        for _ in 0 ..< MapMenuCoordinator.questMarkerFrames {
+            menu.tick()
+        }
+        #expect(world.compassLocations.map(\.isTravelTarget) == [true])
+        world.exteriorWorldspace = nil
+        menu.tick()
+        #expect(world.compassLocations.isEmpty)
+    }
+
     @Test func theMapFadesInOnOpenAndClosesOnceTheOverlayIsBlack() {
         let world = FakeMapWorld(sites: [])
         world.holdsFades = true

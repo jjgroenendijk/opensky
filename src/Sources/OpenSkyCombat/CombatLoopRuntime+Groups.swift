@@ -3,7 +3,7 @@
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
 public import OpenSkyPerceptionInterface
@@ -23,6 +23,10 @@ extension CombatLoopRuntime {
         groups.ordered.map {
             PerceptionGroup(id: $0.id, members: $0.members, targets: $0.targets)
         }
+    }
+
+    public func fighters(against target: ReferenceKey) -> [ReferenceKey] {
+        groups.ordered.filter { $0.targets.contains(target) }.flatMap(\.members)
     }
 
     /// Whether `key` is in a fight. The player also fights while a group lists it.

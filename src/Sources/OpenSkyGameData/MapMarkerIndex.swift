@@ -13,6 +13,8 @@ nonisolated public struct MapMarkerEntry: Equatable, Sendable {
     public let position: SIMD3<Float>
     /// The plugin whose string tables hold `name`.
     public let sourcePlugin: String
+    /// `XRDS`, the marker's own discovery distance; zero without one.
+    public let revealRadius: Float
 }
 
 nonisolated public struct MapMarkerIndex: Sendable {
@@ -116,7 +118,8 @@ nonisolated public struct MapMarkerIndex: Sendable {
                 translate: nil, stringPlugin: context.localized ? context.plugin : nil
             ) { marker.name(localized: context.localized) },
             position: reference.placement.position,
-            sourcePlugin: context.plugin
+            sourcePlugin: context.plugin,
+            revealRadius: reference.lightRadius ?? 0
         )
     }
 }

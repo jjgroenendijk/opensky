@@ -136,6 +136,14 @@ extension MapWorldAdapter: MapMenuWorld {
         sites.mapMarkerSites()
     }
 
+    public func playerMarkerSites() -> [MapMarkerSite] {
+        calls.exteriorWorldspace.map(sites.mapMarkerSites(inWorldNamed:)) ?? []
+    }
+
+    public func isMarkerEnabled(_ key: ReferenceKey) -> Bool {
+        sites.isEnabled(key)
+    }
+
     public var mapMarkerWorldspaces: [MapWorldspaceChoice] {
         sites.mapMarkerWorldspaces
     }
@@ -258,6 +266,7 @@ final class MapSiteReads {
     let hosts: any MapWorldHosts
     private var baseSites: [ResolvedFormID: [MapMarkerSite]] = [:]
     private var strings: LocalizedStrings?
+    private var placedMarkers: [ReferenceKey: RuntimeReferenceEntry] = [:]
     private var clearableByMarker: [ReferenceKey: ResolvedFormID]?
 
     init(hosts: any MapWorldHosts) {
@@ -303,30 +312,40 @@ final class MapSiteReads {
         return strings
     }
 
-    private func sites() -> [MapMarkerSite] {
-        guard
-            let name = mapWorldspace?.editorID,
-            let world = records?.worldspaceIDs[name]
-        else { return [] }
+    private func baseSites(in world: ResolvedFormID) -> [MapMarkerSite] {
         if let cached = baseSites[world] {
             return cached
         }
-        let sites = baseSites(in: world)
-        baseSites[world] = sites
-        return sites
-    }
-
-    private func baseSites(in world: ResolvedFormID) -> [MapMarkerSite] {
-        (records?.markers.markers(in: world) ?? []).map { entry in
-            MapMarkerSite(
+        let name = records?.worldspaceIDs.first { $0.value == world }?.key
+        let worldspace = name.flatMap { records?.worldspaces[$0] }
+        let sites = (records?.markers.markers(in: world) ?? []).map { entry in
+            var site = MapMarkerSite(
                 key: ReferenceKey(resolved: entry.reference),
                 name: text(entry.name).flatMap { $0.isEmpty ? nil : $0 }
-                    ?? placeName(at: entry.position, in: mapWorldspace),
+                    ?? placeName(at: entry.position, in: worldspace),
                 position: entry.position,
                 state: MapMarkerState(record: entry.marker),
                 iconType: entry.marker.type?.rawValue ?? 0
             )
+            site.revealRadius = entry.revealRadius
+            return site
         }
+        baseSites[world] = sites
+        return sites
+    }
+
+    /// An enable parent decides for its children (docs/skyrim/physics/traps.md).
+    func isEnabled(_ key: ReferenceKey) -> Bool {
+        guard
+            let placed = game.streamer.placedRecords,
+            let entry = placedMarkers[key] ?? placed.entry(for: key)
+        else { return true }
+        placedMarkers[key] = entry
+        let world = game.worldState
+        return EnableParentResolver(
+            delta: { world.delta(for: $0) },
+            parent: { placed.referenceKey(of: $0).flatMap { placed.entry(for: $0) } }
+        ).isEnabled(entry)
     }
 
     private func withSavedStates(_ sites: [MapMarkerSite]) -> [MapMarkerSite] {
@@ -360,7 +379,11 @@ final class MapSiteReads {
     }
 
     func mapMarkerSites() -> [MapMarkerSite] {
-        withSavedStates(sites())
+        mapWorldspace?.editorID.map(mapMarkerSites(inWorldNamed:)) ?? []
+    }
+
+    func mapMarkerSites(inWorldNamed name: String) -> [MapMarkerSite] {
+        records?.worldspaceIDs[name].map(mapMarkerSites(in:)) ?? []
     }
 
     var mapMarkerWorldspaces: [MapWorldspaceChoice] {

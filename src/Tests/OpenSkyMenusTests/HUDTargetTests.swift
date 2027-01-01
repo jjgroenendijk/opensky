@@ -23,7 +23,7 @@ struct HUDTargetTests {
 
     @Test func compassPlacesAreKeptUntilTheyChange() {
         let hud = HUDCoordinator(movies: SWFMovieSource())
-        let place = CompassLocation(position: .zero, isKnown: true, opacityPercent: 100)
+        let place = CompassLocation(position: .zero, isTravelTarget: true)
         hud.updateCompassLocations([place])
         #expect(hud.compassLocations == [place])
         hud.updateCompassLocations([])

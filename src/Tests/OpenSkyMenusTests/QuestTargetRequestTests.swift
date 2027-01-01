@@ -82,6 +82,24 @@ struct QuestTargetRequestTests {
         #expect(requests.isEmpty)
     }
 
+    @Test
+    func aFailedObjectiveAndAnEndedQuestShowNoTarget() throws {
+        let shown = QuestObjectiveState(index: 10, isDisplayed: true)
+        let states = [
+            QuestRuntimeState(isRunning: true, objectives: [
+                QuestObjectiveState(index: 10, isDisplayed: true, isFailed: true)
+            ]),
+            QuestRuntimeState(isRunning: true, isCompleted: true, objectives: [shown]),
+            QuestRuntimeState(isRunning: true, objectives: [shown], isFailed: true)
+        ]
+        let quest = try Self.quest()
+        for state in states {
+            #expect(QuestTargetResolver.requests(
+                quest: quest, state: state, text: { _ in "" }, conditionsPass: { _ in true }
+            ).isEmpty)
+        }
+    }
+
     /// The ignore-locks bit rides along to the marker; a target that is the player
     /// shows nothing.
     @Test

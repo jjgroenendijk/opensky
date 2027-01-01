@@ -150,6 +150,7 @@ final class GameSessionScope {
     lazy var saveGames = factories.makeSaveGames()
     lazy var menuWorld = factories.makeMenuWorld()
     lazy var mapWorld = MapWorldAdapter(game: ports)
+    lazy var compass = CompassAdapter(game: ports)
     /// Builds and routes the menu coordinators below.
     lazy var menuRouter = MenuRouter(game: ports)
     lazy var titleMenu = TitleMenuCoordinator(

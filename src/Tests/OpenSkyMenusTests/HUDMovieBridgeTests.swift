@@ -108,7 +108,7 @@ struct HUDMovieBridgeTests {
                 HUDCompassMarker(
                     headingDegrees: -45,
                     opacityPercent: 80,
-                    kind: .location,
+                    kind: .location(icon: 3),
                     scalePercent: 125
                 )
             ],
@@ -122,8 +122,8 @@ struct HUDMovieBridgeTests {
         #expect(array.arrayLength == 4)
         #expect(array.element(at: 0) == .number(315))
         #expect(array.element(at: 1) == .number(80))
-        #expect(array.element(at: 2) == .number(11))
-        #expect(array.element(at: 3) == .number(100))
+        #expect(array.element(at: 2) == .number(14))
+        #expect(array.element(at: 3) == .number(125))
         #expect(harness.log.calls["SetCompassMarkers"]?.count == 1)
         #expect(harness.log.calls["SetCompassAngle"]?.first == [
             .number(90), .number(90), .boolean(true)

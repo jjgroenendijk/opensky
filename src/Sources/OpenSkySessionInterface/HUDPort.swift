@@ -19,7 +19,11 @@ public protocol HUDPort: AnyObject, MenuLayerOwner {
     var shownHelpMessage: String? { get }
     func showNotification(_ text: String)
     func showNotice(_ text: String, sound: String)
+    /// The red look of a cast at a bad place.
+    var shownAlert: Bool { get }
     var shownBigNotices: [HUDBigNotice] { get }
+    var shownCompassMarkers: [HUDCompassMarker] { get }
+    var shownFloatingMarkers: [HUDFloatingMarker] { get }
     var shownModes: [HUDMode] { get }
     var shownNotifications: [String] { get }
     var shownSneakEye: Int? { get }
