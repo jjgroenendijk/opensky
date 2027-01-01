@@ -100,7 +100,7 @@ extension MagicCoordinator.CastingCueTracker {
         let ordered = slots.sorted {
             ($0.caster, $0.hand.rawValue) < ($1.caster, $1.hand.rawValue)
         }
-        raisePendingStarts()
+        let shownBefore = coordinator.castingState.handArt
         for slot in ordered {
             let state = caster.state(of: slot.hand, on: slot.caster)
             let new = view(of: state)
@@ -109,13 +109,14 @@ extension MagicCoordinator.CastingCueTracker {
             let cues = CastingCueRule.cues(
                 from: coordinator.castingState.castingViews[slot] ?? CastingHandView(),
                 to: new,
-                cast: cast
+                cast: cast,
+                isPlayer: slot.caster == .player
             )
             emit(cues, by: slot.caster)
             coordinator.castingState.castingViews[slot] = new.phase == .idle ? nil : new
             let wanted = slot.caster == .player
-                ? (weaponsDrawn == true ? readiedSpell(in: slot.hand) : nil)
-                : (new.phase.isCasting ? new.spell : nil)
+                ? (weaponsDrawn == true ? shownSpell(in: slot.hand) : nil)
+                : (state.phase.isCasting ? state.spell : nil)
             emit(
                 CastingCueRule.artCues(
                     slot.hand, shown: coordinator.castingState.handArt[slot], wanted: wanted
@@ -124,19 +125,36 @@ extension MagicCoordinator.CastingCueTracker {
             )
             coordinator.castingState.handArt[slot] = wanted
         }
-        let readied = SpellHand.allCases.compactMap(readiedSpell(in:))
-        emit(
-            CastingCueRule.drawCues(
-                drawn: coordinator.castingState.wasWeaponsDrawn,
-                now: weaponsDrawn,
-                readied: readied
-            ),
-            by: .player
-        )
+        emitDrawCues(from: shownBefore)
         if coordinator.castingState.wasWeaponsDrawn == true, weaponsDrawn == false {
             coordinator.weaponArchetypes.dismissBoundWeaponsOnSheathe(of: .player)
         }
         coordinator.castingState.wasWeaponsDrawn = weaponsDrawn
+    }
+
+    private func emitDrawCues(from shownBefore: [CastSlot: ReferenceKey]) {
+        let shown = coordinator.castingState.handArt
+        for key in Set(shownBefore.keys.map(\.caster)).union(shown.keys.map(\.caster)).sorted() {
+            let spells: ([CastSlot: ReferenceKey]) -> Set<ReferenceKey> = { art in
+                Set(art.filter { $0.key.caster == key }.values)
+            }
+            emit(CastingCueRule.drawCues(from: spells(shownBefore), to: spells(shown)), by: key)
+        }
+    }
+
+    /// What the player's drawn `hand` shows: its spell or scroll, else the enchantment of
+    /// the staff or other weapon in it, unless that one works all the time it is worn.
+    private func shownSpell(in hand: SpellHand) -> ReferenceKey? {
+        if let spell = readiedSpell(in: hand) {
+            return spell
+        }
+        guard
+            let held = coordinator.heldStaves.heldEnchantment(
+                of: .player, in: hand, where: { !$0.isWorn }
+            )
+        else { return nil }
+        coordinator.castingState.itemSpells[held.spell.key] = held.spell
+        return held.spell.key
     }
 
     /// The spell the player holds ready in `hand`.
@@ -168,16 +186,16 @@ extension MagicCoordinator.CastingCueTracker {
             phase: state.phase,
             spell: state.spell,
             isDualCast: state.isDualCast,
-            isConcentration: state.spell
-                .flatMap { coordinator.caster?.spellbook.record($0)?.data?.castingType } ==
-                .concentration
+            isConcentration: coordinator.caster?.isConcentration(state) == true,
+            chargesAtOnce: spell.map { $0.chargeSeconds <= 0 } == true
         )
     }
 
     private func emit(_ cues: [CastingCue], by key: ReferenceKey) {
         for cue in cues {
             guard
-                let spell = coordinator.caster?.spellbook.record(cue.spell),
+                let spell = coordinator.caster?.castable(cue.spell)
+                ?? coordinator.castingState.itemSpells[cue.spell],
                 let effect = Self.mainEffect(of: spell)
             else { continue }
             if case let .art(hand) = cue.what, let light = effect.effect.data?.castingLight {

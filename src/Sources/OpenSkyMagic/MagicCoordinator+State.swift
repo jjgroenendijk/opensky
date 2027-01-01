@@ -31,6 +31,8 @@ extension MagicCoordinator {
         var wasWeaponsDrawn: Bool?
         /// The spell whose art each hand shows now.
         var handArt: [CastSlot: ReferenceKey] = [:]
+        /// The enchantments of held staffs and weapons that a hand showed, as spells.
+        var itemSpells: [ReferenceKey: ResolvedSpell] = [:]
         /// The casting-slot effects each actor's equip abilities were last matched to.
         var equipSlots: [ReferenceKey: [ReferenceKey]] = [:]
         /// The loaded actors whose outfit enchantments were put on.
