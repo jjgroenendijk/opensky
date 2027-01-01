@@ -181,6 +181,11 @@ Each interrupt flag allows one behaviour. The behaviour is blocked while the bit
 
 No use of `0x100` is known.
 
+An actor without a package has its [aggro radius](../ai/aggro-radius.md) on. A package that the game
+makes itself starts with every interrupt flag set. Most of them, such as follow, talk, and the
+aggro radius warning, then take the flags of the actor's own package. Pursue, wait, and the dragon
+landing keep every flag [likely].
+
 ## PSDT: schedule, 12 bytes
 
 | Offset | Type | Meaning |

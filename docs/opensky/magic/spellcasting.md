@@ -62,6 +62,10 @@ The cost is the one the [spell records](magic-records.md) already computed, so a
 cost is respected. A one-millisecond slack keeps a held spell from missing a renewal, because the
 steps of 1/60 s add up to slightly less than the renewal time.
 
+Whoever breaks a cast off says whether the paid part is lost. It is lost for a stagger and for a
+script's `InterruptCast`. It comes back for every other break-off that a caller asks for. A charge
+that runs out of magicka ends by itself and returns nothing.
+
 ## Dual casting
 
 The values are read from the install with `openskycli gmst list fMagicDualCasting`.
@@ -120,13 +124,13 @@ later, the cast starts without a new press.
 ## Casting cues
 
 The player's spell waits for the event of its hand, with no time limit. Without a running graph, as
-in a session with no player model, it leaves at once. [WARNING] Whether a staff's graph raises the
-third spelling, `Spellfire`, is not confirmed.
+in a session with no player model, it leaves at once. A staff fires on the event of its hand too: a
+Staff of Firebolts in the right hand raised `MRh_SpellFire_Event` in a test run.
 
 OpenSky holds the player's concentration hand in its ready phase, with no Ready sound, until the
 event. The event checks the cost and starts the spell, or resets the hand with the notice. A release
-before the event still casts the spell for its minimum time. NPC hands raise no events into the
-caster, so an NPC's concentration spell starts when its charge ends.
+before the event still casts the spell for its minimum time. An NPC's hand waits for the same event
+of its own graph.
 
 ### Hand art and casting light
 
@@ -157,11 +161,8 @@ Without a string table, the record's own enum names stay.
 
 ## Skill and cost
 
-An NPC pays `fMagicCasterSkillCostMult × (1 − (skill ×
-fMagicCasterSkillCostBase)^fMagicSkillCostScale)` of the base cost. `Skyrim.esm` has no
-`fMagicCasterSkillCostBase` record, so the program default 0.005 applies. At skill 0 an NPC pays
-half, and at skill 100 about 0.146. A staff takes its charge by the same formula, unless its
-enchantment has a manual cost.
+The formulas are on [the Skyrim page](../../skyrim/magic/spellcasting.md#skill-and-cost). A staff
+takes its charge by the same formula, unless its enchantment has a manual cost.
 
 `SpellCostSettings.skillShare` takes the skill of each effect's own school. An effect whose school
 is not a skill keeps its full cost.

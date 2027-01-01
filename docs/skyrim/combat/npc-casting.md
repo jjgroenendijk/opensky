@@ -12,14 +12,15 @@ its [movement](movement.md). Which spell is in which hand is the [equipment
 choice](equipment.md#two-sets). How a spell is rated is on the [AI spell use](../ai/ai-spell-use.md)
 page.
 
-`O` is the offensive and `Df` the defensive multiplier of the [combat
-style](../formats/combat-style.md). `blend(x, a, b)` runs in a straight line
-from a at x = 0 to b at x = 1. "Radii" is the sum of both bodies' radii.
+$`O`$ is the offensive and $`D_f`$ the defensive multiplier of the [combat
+style](../formats/combat-style.md). $`\mathrm{blend}(x, a, b)`$ runs in a
+straight line from a at $`x = 0`$ to b at $`x = 1`$. "Radii" is the sum of both bodies' radii.
+$`\mathrm{rnd}(a, b)`$ is an even random value from a to b.
 
 ## The loop of one hand
 
-This is the rule of a fight. A [UseWeapon package](../ai/use-weapon-procedure.md#attacks) with a staff
-does not use it and casts nothing.
+This is the rule of a fight. A [UseWeapon package](../ai/use-weapon-procedure.md#attacks) with a
+staff does not use it and casts nothing.
 
 ```mermaid
 flowchart TD
@@ -36,8 +37,8 @@ flowchart TD
 
 | Spell | Chance per pass |
 | --- | --- |
-| Attack, fire-and-forget | blend(`O`, 0.05, 0.75) |
-| Attack, concentration | blend(`O`, 0.25, 1) |
+| Attack, fire-and-forget | $`\mathrm{blend}(O, 0.05, 0.75)`$ |
+| Attack, concentration | $`\mathrm{blend}(O, 0.25, 1)`$ |
 | Every other kind | 1 |
 
 These tests come before the start:
@@ -56,31 +57,32 @@ These tests come before the start:
 
 ¹ Only for the deliveries Aimed and Target Actor.
 
-The first pass comes at once, when the item is in the hand and the hands are drawn. A new item starts
-a fresh loop, without the wait of the old one.
+The first pass comes at once, when the item is in the hand and the hands are drawn. A new item
+starts a fresh loop, without the wait of the old one.
 
 **A charged fire-and-forget spell.** An attack spell is held for a random time from 0.1 s to
-blend(`O`, 1.5, 0.5) s. When the target is nearer than 256 units + radii, `O` counts as 1. Every
-other kind is held for 0.01 s. The spell is then released when the target is in sight, the aim is
-within 15 degrees to each side, and the path is clear. Otherwise the NPC tries again every 0.25 s.
-There is no time limit: it stands with a charged spell.
+$`\mathrm{blend}(O, 1.5, 0.5)`$ s. When the target is nearer than 256 units + radii, the value 1
+counts for $`O`$. Every other kind is held for 0.01 s. The spell is then released when the target is
+in sight and the [four tests](npc-aim.md#the-tests-before-the-release) pass. Otherwise the NPC tries
+again every 0.25 s, and it stands with a charged spell.
 
 **A concentration spell.** An attack spell runs for its charge time plus a random time from 4 s to
-blend(`O`, 4, 10) s. The first check comes after 1 s, then one every 0.25 s. It stops when the time
-is over, the target is out of range, the aim is more than 22.5 degrees off to a side, or the path is
-blocked. Lost sight alone does not stop it.
+$`\mathrm{blend}(O, 4, 10)`$ s. The first check comes after 1 s, then one every 0.25 s. It stops
+when the time is over, the target is out of range, the aim is more than 22.5 degrees off to a side,
+or the path is blocked. Lost sight alone does not stop it.
 
-**The wait after a cast** exists only for a concentration attack spell. It is max(0.5, random(0.5 to
-blend(`O`, 2.5, 0.5)) − charge time) s. After every other cast the next pass comes at once, when the
-caster has let the spell go. An attack spell then rolls its chance again. The other kinds are held
-back by their own tests, and look again every 0.25 s.
+**The wait after a cast** exists only for a concentration attack spell. It is
+$`\max(0.5, \mathrm{rnd}(0.5, \mathrm{blend}(O, 2.5, 0.5)) - t_\mathrm{charge})`$ s. After every
+other cast the next pass comes at once, when the caster has let the spell go. An attack spell then
+rolls its chance again. The other kinds are held back by their own tests, and look again every 0.25
+s.
 
-Example: `O` is 0.5 and the spell is Firebolt. The chance is 0.4 per pass, so the mean time between
-a free hand and the next start is about 0.4 s.
+Example: $`O`$ is 0.5 and the spell is Firebolt. The chance is 0.4 per pass, so the mean time
+between a free hand and the next start is about 0.4 s.
 
 | Cause | What happens to a cast |
 | --- | --- |
-| The graph's interrupt event, for example in a stagger | All hands stop. The `Magicka` of a charge [comes back](../magic/spellcasting.md#the-cast) |
+| The graph's interrupt event, for example in a stagger | All hands stop. The `Magicka` of a charge is [lost in a stagger](../magic/spellcasting.md#the-cast), and comes back otherwise |
 | `Magicka` reaches 0 | Every concentration cast stops |
 | Staff charge reaches 0 | That staff stops |
 | Ward power reaches 0 | The ward stops |
@@ -151,13 +153,14 @@ swings.
 - No perk is needed. The game tests the dual casting perk only for the player.
 - It waits until the right hand is free. A concentration cast of the right hand that has run for
   more than 2.5 s is broken off for it.
-- The player most likely sees the two-handed clips and one spell, as for the player's own
-  [dual cast](../magic/casting-graph.md#a-dual-cast). This is not confirmed.
+- It is one cast of the left hand with the two-handed clips, as for the player's own
+  [dual cast](../magic/casting-graph.md#a-dual-cast). `IsDualCasting` is 1, and the right hand
+  starts nothing while it runs.
 
 ## Style, range, and magicka
 
 - **Range.** A mage uses the [ranged movement](ranged-movement.md). Its preferred distance is a
-  three-point blend of 1,024, 1,280, and 1,536 units over `Df − O`, plus the radii.
+  three-point blend of 1,024, 1,280, and 1,536 units over $`D_f - O`$, plus the radii.
 - **Weapon or spell.** The style's magic, staff, shout, melee, ranged, and unarmed multipliers scale
   the scores. Nothing else in the style prefers one of them.
 - **Restoring.** `Health` is restored below blend(`Df`, 0, 0.5) of the maximum and `Magicka` below
@@ -169,10 +172,9 @@ swings.
 
 ## Kinds of spells
 
-A spell with the delivery Self goes to the caster. A reanimation goes to the dead body. A touch spell
-goes to [whoever stands best in front](../magic/spell-delivery.md#touch). Every other spell goes to
-the combat target.
-While the NPC flees, only restore, ward, and invisibility are allowed.
+A spell with the delivery Self goes to the caster. A reanimation goes to the dead body. A touch
+spell goes to [whoever stands best in front](../magic/spell-delivery.md#touch). Every other spell
+goes to the combat target. While the NPC flees, only restore, ward, and invisibility are allowed.
 
 | Kind | When it is cast | Wait or stop |
 | --- | --- | --- |
@@ -182,7 +184,7 @@ While the NPC flees, only restore, ward, and invisibility are allowed.
 | Ward | `Magicka` is above 50%, no ward is active, and a threat is present (below) | Stops 1 s after the threat ends, or below 25% `Magicka` |
 | Armour, 30 s or more | The target holds an attack item, at any distance | Not while it is active |
 | Armour, shorter | The same, and the target is nearer than its range + radii + 256 units | Stops at the same distance with 512 in place of 256 |
-| Cloak | The target is nearer than area × 22 + 128 units | Stops at area × 22 + 384 |
+| Cloak | The target is nearer than $`22 \cdot \mathrm{area} + 128`$ units | Stops at $`22 \cdot \mathrm{area} + 384`$ |
 | Summon, up to 30 s | The target is engaged, for example seen in the last 3 s | No other summon for 30 s |
 | Summon, longer | The caster's group detects its current target now, at any distance | No other summon for 30 s |
 | Reanimate | A dead body within 1,024 units whose conditions pass. The highest level wins. A reanimated caster never does it | 30 s |
@@ -216,8 +218,8 @@ can still cast one. Of all kinds, only light is tied to searching.
 A fighter looks for dangerous projectiles in flight at least every 0.25 s and at most every 0.125
 s. All of these must hold:
 
-- Its damage is above 0. That is the weapon damage, the instant `Health` damage of its spell, and the
-  damage of its impact explosion together. So a projectile that only slows is never dangerous.
+- Its damage is above 0. That is the weapon damage, the instant `Health` damage of its spell, and
+  the damage of its impact explosion together. So a projectile that only slows is never dangerous.
 - It is no beam and has no hitscan flag. A thrown object that explodes on a timer counts from 0.5 s
   after its launch.
 - The fighter did not shoot it.
@@ -225,18 +227,17 @@ s. All of these must hold:
   flame uses the velocity of its shooter, so the flame of a caster that stands still never counts.
 - It is within 60 degrees to each side of the fighter's heading, measured flat.
 - Its path in the next second touches the body of the fighter, which moves on along its own way for
-  that second. The path is a sphere with the `PROJ` collision radius + 16 units. A cone grows with its
-  spread. A flame counts as a cone as long as its range.
+  that second. The path is a sphere with the `PROJ` collision radius + 16 units. A cone grows with
+  its spread. A flame counts as a cone as long as its range.
 
-Hostility, the target of the shooter, the distance, and walls are not tested. So the arrow of a friend
-counts too. A waiting rune does not move, so it never counts.
+Hostility, the target of the shooter, the distance, and walls are not tested. So the arrow of a
+friend counts too. A waiting rune does not move, so it never counts.
 
 ## Aiming a spell
 
-A spell uses the [same aim as an arrow](archery.md#the-aim): the lead, the noise, the arc, the clear
-path, and 15 degrees to each side.
+A spell uses the [same aim as an arrow](npc-aim.md): the lead, the noise, the arc, and the
+[tests before the release](npc-aim.md#the-tests-before-the-release).
 
-- A fire-and-forget spell has a noise variance of 0.5, and a concentration spell has none.
 - A spell with an explosion radius above 128 units aims at the feet first.
 - A wall in the way is fine when the hit point is within the explosion radius with a clear line to
   the target.
@@ -256,8 +257,9 @@ A reanimation with the delivery Aimed or Target Actor aims at its body:
 - The NPC asks to turn to the aim point while it has line of sight to the body.
 - The aim point is 0.85 × the eye height above the position of the body. It is 0.15 × the eye
   height for an explosion radius above 128 units with a clear line. It is updated every 0.25 s.
-- The tests for 15 degrees and a clear path are left out. So the NPC can release before it has turned.
-- The distance from the launch point to the aim point must be below the maximum range of the spell plus
-  the radii of the caster and the combat target.
+- The tests for 15 degrees and a clear path are left out. So the NPC can release before it has
+  turned.
+- The distance from the launch point to the aim point must be below the maximum range of the spell
+  plus the radii of the caster and the combat target.
 - A Target Actor spell lands on the body at the release, with no new ray and no new range test. An
   aimed one flies.

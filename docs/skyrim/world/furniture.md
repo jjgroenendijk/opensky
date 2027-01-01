@@ -17,8 +17,7 @@ Sleep package uses its target the same way.
 A furniture mesh marks each seat with its `BSFurnitureMarkerNode` block
 ([NIF](../formats/nif.md#bsfurnituremarkernode)). Each marker gives a position, a heading, an
 animation type (1 sit, 2 sleep, 4 lean), and the sides an actor may enter from (1 front, 2 behind, 4
-right, 8 left, 16 up). The `FURN` record changes the markers ([UESP "Skyrim Mod:Mod File
-Format/FURN"](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FURN)):
+right, 8 left, 16 up). The `FURN` record changes the markers:
 
 | Field | Meaning |
 | --- | --- |
@@ -304,10 +303,19 @@ The NPC's time runs only while the NPC gets its full update.
   at every update. After a [failed exit](#without-a-usable-exit) only an actor that was hit waits
   for the 15 s.
 - When the graph refuses an instant entry, the actor is forced off.
-- **Wait and sleep.** A seated NPC near the player stays seated, and its time stands still. At the
-  end every actor picks its package again. An actor that only then comes near the player starts with
-  no seat. What the first moment after a rest shows is [unknown].
-- **Fast travel** takes the player off the furniture first.
+- **Wait and sleep.** A seated NPC near the player runs no package, stays seated, and its time
+  stands still. At the end it picks its package again, but it is not placed, so the player first
+  sees it on its seat. At its next update it gets up with its exit clip, unless the new package
+  keeps it there. Without a usable exit it is off at once. An actor that only then comes near the
+  player has no seat.
+- **Fast travel**, `MoveTo`, and every other cell change take the player off at once, with no clip.
+
+### Killed on a seat
+
+No exit idle plays, for the player and for NPCs. In one step the seat's marker is free, the death
+idle is tried, the dying event is sent, the sit state becomes 0 with `OnGetUp`, and the normal
+collision is back. The ragdoll starts at once, or at the end of the death clip. Only the bleed-out
+of an essential NPC uses the instant exit.
 
 A bed that the player activates opens the rest menu instead ([sleep and wait](sleep-wait.md)),
 and a crafting station opens its menu. A chair has a workbench field too, of type none, so it
@@ -351,9 +359,6 @@ sequenceDiagram
 
 ## Record flags
 
-The meanings come from the Creation Kit wiki page
-<https://ck.uesp.net/wiki/Furniture>, and the bits from
-[UESP "Skyrim Mod:Mod File Format/FURN"](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FURN).
 Counts are from the 400 uncompressed `FURN` records of `Skyrim.esm`.
 
 | Flag | Effect |
@@ -388,9 +393,7 @@ Example: a dragon priest that lies in its coffin shows no name until it has got 
 | `ObjectReference.IsFurnitureMarkerInUse(aiMarker, abIgnoreReserved)` | The same for one marker |
 | `Game.SetSittingRotation(afValue)` | Turns the seated player's first-person view `afValue` degrees from the seat's facing; negative looks left. The limit either way is the global `SittingAngleLimit` in radians when it is above 0, and 90 degrees otherwise; both cart rides set 150 degrees. A cart seat works the same way. It lasts until the player stands up |
 
-The signatures and meanings come from the Creation Kit wiki pages of the same names, for
-example <https://ck.uesp.net/wiki/IsFurnitureInUse_-_ObjectReference>. The wiki says
-`SetSittingRotation` does nothing in third person. The game keeps the value
+`SetSittingRotation` keeps its value
 as the view's yaw offset from the seat, clamps it to that limit every frame, and sets it to 0 when
 the player is not sitting. Look input adds 0.1 times the frame's horizontal look input to the same
 offset, which then holds. While a script has the looking control off, the offset runs back to 0 at

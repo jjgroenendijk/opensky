@@ -1,8 +1,8 @@
 ---
 type: Save Format
 title: OpenSky save chunks — scripts and quest starts
-description: Payload layouts of the PSCR, PTMR, PCAL, PVAR, PFRG, PQSC, PREG, PLOG, SMNS, SMST, QSEV, SPLV, and QJRN chunks in an
-  .osav save.
+description: Payload layouts of the PSCR, PTMR, PCAL, PFNC, PTYP, PVAR, PFRG, PQSC, PREG, PLOG,
+  SMNS, SMST, QSEV, SPLV, and QJRN chunks in an .osav save.
 tags: [format, save, papyrus, quests]
 ---
 
@@ -69,7 +69,7 @@ Then a uint32 call count, then per call:
 
 | type | field | notes |
 | --- | --- | --- |
-| uint8 | flags | bit 0: an owner follows. Bit 1: the call holds its instance |
+| uint8 | flags | bit 0: an owner follows. Bit 1: the call holds its instance. Bit 2: the owner belongs to a magic effect |
 | instance | owner | only with bit 0: the instance whose event started the call |
 | string | nativeScript | the native function the call waits in |
 | string | nativeFunction | |
@@ -79,12 +79,13 @@ Then a uint32 call count, then per call:
 | uint32 | frameCount | the frames that follow, bottom of the stack first |
 
 Each frame: string script, uint32 function ordinal, uint32 instruction count, uint8 instance
-flag, an instance when the flag is 1, a return, uint32 instruction index, uint32 value count,
-and the values of the function's slots. The ordinal is the function's place in its script.
-The instruction count tells a changed script from the saved one.
+flag, an instance, a return, uint32 instruction index, uint32 value count, and the values of the
+function's slots. The ordinal is the function's place in its script. The instance flag is 0 for no
+instance, 1 for an instance, and 2 for an instance of a magic effect.
 
-An instance is a reference key and a string script name. A value is a uint8 tag and a
-payload. Tags 0 to 4 are those of `PSCR`. The others:
+An instance is a reference key and a string script name. One of a magic effect has the uint64 number
+of the effect on that actor after them. A value is a uint8 tag and a payload. Tags 0 to 4 are those
+of `PSCR`. The others:
 
 | tag | kind | payload |
 | --- | --- | --- |
@@ -92,6 +93,7 @@ payload. Tags 0 to 4 are those of `PSCR`. The others:
 | 6 | reference or form | a reference key |
 | 7 | quest alias | the quest's key, uint32 alias ID |
 | 8 | array | uint32 index into the chunk's arrays |
+| 9 | script instance of a magic effect | an instance with the number of the effect |
 
 Two values with one array index share one array after the load, as before the save.
 
@@ -113,6 +115,33 @@ A wake is a uint8 tag and a payload:
 A time is relative to the save, as in `PTMR`. A time that is negative or not finite is read
 as 0.0. An unknown value, return, or wake tag is `invalidValue`. Minimum sizes: 6 bytes per
 array, 13 bytes per call, 20 bytes per frame, 1 byte per value.
+
+## PFNC: functions of script calls
+
+The code that the calls of `PCAL` run. So a call goes on in the code it had, also when its script
+file changed after the save. A frame with no function here finds it by its ordinal and its
+instruction count.
+
+A uint32 function count, then per function: string state, string name, uint8 kind (0 a function, 1 a
+getter, 2 a setter), string return type, uint8 flags, the parameters, the local variables, a uint32
+instruction count, and per instruction its uint8 opcode, a uint32 operand count, and the operands.
+Parameters and local variables are each a uint32 count, and per entry a string name and a string
+type. An operand is a uint8 tag and a payload, as in a [compiled
+script](../../skyrim/formats/pex.md): 0 nothing, 1 a name, 2 a string, 3 int32, 4 float32, 5 a flag
+byte.
+
+Then a uint32 frame count, and per frame of `PCAL`, in its order, the uint32 index of its function.
+`0xFFFFFFFF` means none. Then the uint64 number of each call, which the script log shows.
+
+Minimum sizes: 20 bytes per function, 5 per instruction, 4 per name, 1 per operand.
+
+## PTYP: types of script variables
+
+A uint32 script count, then per script: its string name, a uint32 variable count, and per variable a
+string name and a string type. A load compares them with the scripts of the install, and the log
+names each variable that is gone or has another type
+([rules](../../skyrim/scripting/papyrus-log.md#script-data-from-a-save)). Minimum sizes: 6 bytes per
+script, 4 per variable.
 
 ## PVAR: script variables
 
@@ -212,7 +241,9 @@ What the [story manager](../quests/story-manager.md) keeps for the whole game: t
 cell, uint8 1 when the start-game pass of the new game is done, and the uint64 number of the newest
 event. Then two lists: the events that go first (`AFAV`), and the others. Each is a uint32 count,
 and per event its uint64 number and the event as in `QSEV`. A script that waits for an event names
-it by that number. Minimum size: 40 bytes per event.
+it by that number. At the end, each event of the first list has a uint32 place in the line that it
+shares with the script starts. An older save has no places, and they read as 0. Minimum size: 40
+bytes per event.
 
 ## QSEV: story events of waiting quests
 

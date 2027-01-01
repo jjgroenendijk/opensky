@@ -14,8 +14,7 @@ the rider is seated ([riding](riding.md)).
 
 ## Phases
 
-The phases are the `GetFlyingState` values
-(<https://ck.uesp.net/wiki/GetFlyingState_-_Actor>):
+The phases are the `GetFlyingState` values:
 
 | Value | Phase | What the dragon does |
 | --- | --- | --- |
@@ -25,9 +24,10 @@ The phases are the `GetFlyingState` values
 | 3 | Hovering | Stops in the air and turns to face a point |
 | 4 | Landing | Flies to a landing point and comes down |
 | 5 | Perched | Sits on a perch: a word wall, a tower, or a rock |
+| 6 | Grab | Catches a target in flight and carries it ([dragon grab](dragon-grab.md)) |
 
-`GetIsFlying` and `Actor.IsFlying` are 1 in phases 1 to 5. The CK wiki says the value becomes 0
-when the landing animation on the ground completes. A perch has no navmesh, so a perched dragon
+`GetIsFlying` and `Actor.IsFlying` are 1 in phases 1 to 6. The value becomes 0 at `FlightLanded`,
+when the approach clip ends and the touchdown starts. A perch has no navmesh, so a perched dragon
 still counts as flying.
 
 `IsFlyingMountPatrolQueued` (732) and `IsFlyingMountFastTravelling` (733) are about the player's
@@ -39,7 +39,7 @@ point. 733 is 1 during a flight, also one that starts by itself
 and in the player's worldspace, it also orders a landing near the player. An interior keeps a
 dragon on the ground. A dead dragon on the ground does not take off again.
 
-A death in phases 1 to 5 is held back, the same way as in a [kill
+A death in phases 1 to 6 is held back, the same way as in a [kill
 move](../animation/paired-animations.md#the-player-as-the-victim). When the phase goes from 0 to
 a flying phase, the hold starts, and a death asked for in flight is only noted. Its 15 s timer is
 paused while the dragon flies. The hold ends when the phase goes to 0 from any phase other than
@@ -48,8 +48,7 @@ dragon then dies, on the ground, with the player as killer, through the normal d
 rule sets a land request or a crash request because of a death; the dragon comes down through its
 normal combat landing.
 
-`GetIsInjured` is 1 when health is below the race's injured health share
-(<https://ck.uesp.net/wiki/GetIsInjured>). `DragonRace` sets it to 0.35.
+`GetIsInjured` is 1 when health is below the race's injured health share. `DragonRace` sets it to 0.35.
 
 ## Perches
 
@@ -169,11 +168,16 @@ tower-attack perch states, the graph raises `Open` as the state starts. The perc
 on hears it: at Helgen it is the tower wall `dunCGTowerHole01REF`, which collapses ([furniture
 graphs](furniture.md#the-furniture-graph)).
 
-`FlyStartRequest` and `FlyStartRequestVertical` do not leave `ST_Ground`. `FlyStopDefault` does
-nothing in `ST_Hover`, so a landing from a hover first raises `HoverStop`. The approach clip runs
-for its own length, so `DistToGoal` does not time it. The landing order is set earlier, so
+`FlyStartRequest` and `FlyStartRequestVertical` do not leave `ST_Ground`. `FlyStopDefault` and
+`FlyStopHasty` do nothing in `ST_Hover`, so a landing from a hover first raises `HoverStop`, and the
+landing starts at `FlightCruising`. `FlyStopHasty` does nothing in `ST_TakeOff` either. `TakeOff`
+does nothing in `ST_Land`, the touchdown included, and works in a ground stagger. The approach clip
+runs for its own length, so `DistToGoal` does not time it. The landing order is set earlier, so
 `GetFlyingState` is 4 for the whole descent. From that point the landing cannot be called off:
 `TakeOff` in `ST_Land` does not stop the touchdown.
+
+`staggerStart` and the other hit events are on the page about [hits on a flying
+dragon](dragon-hits.md).
 
 ## What the game gives the graph
 
@@ -203,7 +207,7 @@ unit vector of the current velocity. The program never writes `MoveDirZ`. The gr
 from `MovementDirection`, and `FlightPitchBlendTarget` is the size of `MoveDirZ`.
 While its movement controller follows a landing, hover, or grab path, it writes `DistToGoal`, the
 units left on the path, with `HasTweenSpeed` true and `TweenSpeed` the path's speed. In every
-other case `HasTweenSpeed` is false.
+other case `HasTweenSpeed` is false, so also in phase 6, which starts at the end of the grab path.
 
 The graph then sets, from those values:
 
@@ -244,7 +248,9 @@ is then, with the next points. A path is complete when the dragon has flown the 
 ends on its last point. The follower itself has no arrival radius, never fails a path, and never
 asks for it to be planned again. A package step can replace the path sooner by a test of its own,
 as a patrol does ([package flight](dragon-package-flight.md#patrol)). A dragon that has flown its
-last point and gets no new path keeps its last direction, its pitch included.
+last point and gets no new path keeps its last direction, its pitch included. When the planning of a
+new path fails, the old curve is removed too, and the dragon also flies straight on, at the gait of
+its package.
 
 A path to a patrol marker and an orbit path get the same curve points as a landing path: steps of
 $`2r`$, with one more point $`2r`$ past the end of the whole path ([path to the approach
@@ -320,6 +326,11 @@ The clips set the phase with these events:
 
 `FlightLandEnd` only ends the "landing in progress" mark; the phase stays.
 
+For a landing the program sets 4 first, then runs the action, and does not read the result. When the
+graph refuses the action, the phase stays 4, and the dragon keeps its last direction. There is no
+time limit and no test of the ground. The landing step builds a landing only in phase 2, which
+avoids this.
+
 The names come from the [actor response file](../formats/actor-responses.md), which has no line
 for `FlightLand`. `FlightAction` sets 6, the state of a [grab](dragon-grab.md), and the game also
 sets 6 itself when the dragon reaches the grab's start point. The game sets other phases itself
@@ -367,7 +378,8 @@ game reads the events no script registers for:
 
 - `FlightForcefulLandStart`, `FlightCrashLandStart`, and `FlightCrashLandEnd`: the touchdown. A
   landing dragon ends its flight on the ground under it. On a perch these are ignored; the dragon
-  ends on the perch.
+  ends on the perch. A default and an injured landing send the first, a crash landing the second. A
+  hasty landing sends none of them.
 
 ## Far away
 

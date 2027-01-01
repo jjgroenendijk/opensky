@@ -189,7 +189,7 @@ names the threshold on its [Class](https://ck.uesp.net/wiki/Class) page.)
 | --- | --- | --- |
 | Who | Any actor that is not essential, also a protected one | An essential actor, the player too when essential |
 | When | A hit leaves `Health` above 0 but low enough (below) | `Health` would reach 0, not at the threshold |
-| Never | The player, or a dead, sitting, sleeping, unloaded, or reanimated actor | An unconscious or restrained actor: it gets 30% of its maximum `Health` instead |
+| Never | The player, or a dead, sitting, sleeping, unloaded, or reanimated actor | An unconscious or restrained actor: its `Health` is set to 30% of its base value instead |
 | The fight | Goes on. It stays on its foes' target lists | Its combat stops, and it [leaves the lists](../combat/detection-dialogue.md#when-a-group-drops-a-target) |
 | Potions | [Healing potions](../combat/npc-potions.md) work | It can use no item |
 | Attack, block, cast | Ordered, but a human body does nothing | No |
@@ -263,7 +263,8 @@ that is the number of seconds to refill to the threshold. These change the rate:
 
 `Health` while down is never below -30, which is built in.
 
-The actor stands up when its `Health` is 1 or more. An NPC can also stand up earlier, by a timer of
+The actor stands up when its `Health` rises and is then 1 or more. An NPC also stands at once when it
+leaves the [High level](../ai/ai-process-levels.md). An NPC can also stand up earlier, by a timer of
 `fEssentialDeathTime` (20 s in `Skyrim.esm`). It gets the timer only when it was fighting the
 player, or was hostile to the player, as it went down. When the timer ends, its own combat stops. A
 hostile NPC can start the fight again a second or two later.
@@ -272,6 +273,9 @@ hostile NPC can start the fight again a second or two later.
 | --- | --- |
 | The timer of an NPC ends | Full |
 | `Health` reaches 1, out of combat | About 1. It then rises at the normal rate |
+
+A [dragon grab](../world/dragon-grab.md) puts an NPC down with full `Health`. Without the timer,
+nothing rises, so it lies there until it is hurt and recovers, or leaves the High level [likely].
 
 Not tested: an NPC with the timer whose `Health` reaches 1 before the timer ends, and a protected
 NPC.

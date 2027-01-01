@@ -115,6 +115,10 @@ The opcode byte sets a fixed number of operands for opcodes `0x00` to `0x23`. Th
 no-op, integer and float math, comparisons, jumps, assign and cast, calls, return, string
 join, properties, and arrays (create, length, get, set, find).
 
+Most opcodes name their result first: `array_getelement` has the result, the array, and the index.
+`array_findelement` and `array_rfindelement` name the array first: the array, the result, the value
+to find, and the start index.
+
 `callmethod`, `callparent`, and `callstatic` have their fixed operands, then one value that
 must be an integer of 0 or more: the argument count. That many argument values follow.
 

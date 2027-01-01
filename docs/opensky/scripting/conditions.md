@@ -85,7 +85,9 @@ caller off the main actor builds it, holds no deferred snapshot.
 During play, the data snapshot carries the keyword, form list, and location stores, and
 each resident reference's current location: the location of the cell that holds it
 ([cell link](../world/locations.md#cell-link)). The stores are read in the load-order
-FormID space. Each evaluator first translates a record's FormIDs into that space.
+FormID space. Each evaluator first translates a record's FormIDs into that space. A condition list
+remembers the translation of the plugin that wrote it, so a caller that gets only the list, such as
+a spell hit, needs no plugin name.
 
 `ConditionRandom` is a SplitMix64 value type. The engine seeds it once per session. The same
 seed gives the same draws.

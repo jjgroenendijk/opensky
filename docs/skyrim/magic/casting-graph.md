@@ -15,7 +15,9 @@ that releases the spell ([casting cues](spellcasting.md#casting-cues)).
 
 - While a hand casts, the game sets `bWantCastRight` or `bWantCastLeft` to true. The graph raises
   `BeginCastRight` or `BeginCastLeft` itself when the value turns from false to true.
-- When the hand stops casting, the graph raises `CastStop` itself.
+- The variable `NotCasting` is false while one of the hand states that play the casting clips is
+  active. It is true again when the last of them is left, and then the graph raises `CastStop` in its
+  next update and leaves the casting state. The want-cast variable has no part in this.
 - `iRightHandType` and `iLeftHandType` hold 9 for a spell and 8 for a staff. A staff plays the
   staff clips.
 
@@ -64,6 +66,24 @@ Harkon, and the Dragonborn Black Books. Three have another slot: `DLC2StandingSt
 `DLC2StandingStoneWindSpell` use `Voice`, and `DLC2dunKarstaagBlizzard` uses `EitherHand`. The
 vampires' invisibility has `BothHands` without the keyword, so it plays the normal clips.
 
+The names have no hand prefix. The conditions of the idles look at the spell in the right hand, for
+both buttons. The **equip slot**, and not the keyword, decides which hand casts:
+
+- The player casts with the left hand, by either button, when the slot has the "uses all parents" flag.
+  In `Skyrim.esm` that is `BothHands`.
+- An NPC casts with the first parent of the slot. For `BothHands` that is `LeftHand`.
+- `DLC2dunKarstaagBlizzard` uses the hand of the button, and the spells in the `Voice` slot use the
+  voice.
+
+So with `BothHands` the ready and release events are `MLh_SpellReady_Event` and
+`MLh_SpellRelease_Event`.
+
+| Ritual cast | What the graph does |
+| --- | --- |
+| Fire and forget | The release clip raises `MLh_SpellFire_Event` and `MRh_SpellFire_Event` together at 0.567 s. The spell leaves on the left one. `RitualSpellOut` comes at 0.995 s |
+| Concentration | The ready event starts the charge loop, and the release event the cast loop, which raises both fire events at once. `RitualSpellOut` ends it |
+| Broken off | The interrupt action sends `RitualSpellOut`, by `InterruptLeftRitualSpell` or `InterruptRightRitualSpell`. `MLh_Equipped_Event` does nothing here |
+
 An NPC can cast a ritual spell. It takes both hands, and the left hand's
 [loop](../combat/npc-casting.md) casts it. It is rated like any other spell and needs the skill. Few
 vanilla NPCs own one directly. `dunLabyrinthianDremora` has Fire Storm.
@@ -72,20 +92,24 @@ vanilla NPCs own one directly. `dunLabyrinthianDremora` has Fire Storm.
 
 The right hand of an aimed spell, in order:
 
-1. `bWantCastRight` turns true, and the right attack action raises `MRh_SpellAimedStart`.
-2. The graph plays the charge clips and loops until the charge is full.
-3. When the charge is full, the right ready action raises `MRh_SpellReady_Event`. The program
+1. `bWantCastRight` turns true. Nothing else happens yet.
+2. The next graph update raises `BeginCastRight` and enters the casting state. When that update is
+   done, the caster hears the event and the charge starts. At the same moment the right attack action
+   sends `MRh_SpellAimedStart`, which the graph takes at once. The next update of the graph would
+   raise `CastStop`, so the start event must come before it.
+3. The graph plays the charge clips and loops until the charge is full.
+4. When the charge is full, the right ready action raises `MRh_SpellReady_Event`. The program
    never names this event: it is the event of IDLE `ReadyRight` (`042BEB`). The program names only
    the `SpellFire` events and `InterruptCast`.
-4. When the button is let go, the right release action raises `MRh_SpellRelease_Event`.
-5. The release clip raises `MRh_SpellFire_Event` 0.17 seconds in. The spell leaves on this event.
+5. When the button is let go, the right release action raises `MRh_SpellRelease_Event`.
+6. The release clip raises `MRh_SpellFire_Event` 0.17 seconds in. The spell leaves on this event.
    A self spell's release fires at 0.37 seconds, and a staff's at 0.34 seconds.
-6. At the end of the clip the graph raises `MRh_Equipped_Event`.
+7. At the end of the clip the graph raises `MRh_Equipped_Event`.
 
 A swing of the other hand does not stop a cast that has started. Raising the guard does.
 
 A shout performs no ready action ([voice actions](shouts.md#voice-actions)). A failed start action
-does not stop a cast that has no charge time.
+ends a cast that has a charge time, and does not stop one that has none.
 
 A touch spell [picks its target](spell-delivery.md#touch) at the spell-fire event. No contact event
 of the clip is used.
@@ -95,12 +119,14 @@ of the clip is used.
 1. The start event is raised, as above.
 2. The charge clip waits for `MRh_SpellRelease_Event`, from the right release action. The caster
    sends that action when the charge finishes, without a ready action and without waiting for
-   the button. A spell with no charge time, such as Flames, sends it in the same update as the
-   start event.
+   the button. A spell with no charge time, such as Flames, sends it right after the start event,
+   with no graph update between them.
 3. The graph enters its loop. Entering the loop raises `MRh_SpellFire_Event`, and the effect starts.
-4. The cast stops when `bWantCastRight` turns false, or on the right interrupt action
-   (`MRh_Equipped_Event`). The graph then raises `CastStop`. Letting go of the button ends the cast
-   this way; it sends no second release.
+4. When the cast ends, the right interrupt action sends `MRh_Equipped_Event`, which leaves the
+   casting clips. Then `bWantCastRight` turns false, and the graph raises `CastStop` in its next
+   update. Letting go of the button ends the cast this way; it sends no second release.
+
+A cast of any kind that is broken off ends with the same interrupt action.
 
 ## A dual cast
 

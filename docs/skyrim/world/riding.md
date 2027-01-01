@@ -270,8 +270,8 @@ graph only follows: it reads the mount's speed, turn, and sprint.
     sitting values.
 - The rider keeps melee weapons, bows, and crossbows. Sneak, block, shouts, and attacks with
   anything else (fists, staves, spells) are dropped. Source: UESP "Skyrim:Combat", Horse-Mounted
-  Combat. A dragon rider keeps shouts and readied spells instead, and no weapon. Drawing a weapon
-  writes `iCombatStance` on the mount ([actor state graph](../animation/actor-state-graph.md)).
+  Combat. A dragon rider keeps shouts and readied spells instead, and no weapon. Whether the rider's
+  draw sends the horse its [stance event](../animation/actor-state-graph.md) is `[unknown]`.
 - An automatic door is refused with `sNotAllowedToUseAutoDoorsWhileonHorse`, and a load door with no
   message ([doors and fast travel](mount-travel.md)).
 

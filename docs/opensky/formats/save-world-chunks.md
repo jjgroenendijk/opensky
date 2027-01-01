@@ -320,5 +320,13 @@ as a float64, in key order. A chest with no entry counts as stocked at the next 
 ([vendor factions](../items/vendor-factions.md)). An hour that is not finite is dropped.
 Minimum size: 15 bytes per entry.
 
+## GDCR: crimes of guards
+
+Per guard with a list of [crimes](../../skyrim/crime/reports.md#the-crimes-a-guard-takes): its key,
+the cell, a uint32 count, and a uint8 code per crime, the newest first. The codes are 0 theft, 1
+pickpocket, 2 assault, 3 murder, 4 trespass, 5 escape, and 6 werewolf. A load turns each list round,
+as the game does. An unknown code is dropped. Minimum size: 12 bytes per entry.
+
 `SCNS`, `SCNP`, `SCNG`, `SMQS`, `SMNS`, `SMST`, `DLBS`, `HELP`, `PRUL`, `MSTS`, `QTRK`, `QJRN`,
-`SCRS`, `CRST`, and `VRST` merge into the `RDLT` deltas by key, like the other component chunks.
+`SCRS`, `CRST`, `VRST`, and `GDCR` merge into the `RDLT` deltas by key, like the other component
+chunks.

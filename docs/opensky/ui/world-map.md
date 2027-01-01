@@ -16,10 +16,11 @@ and can travel to. Without a component the `FNAM` flags apply.
 
 ## Compass
 
-Each discovery step also sends the named markers near the player to the HUD compass. A known
-marker (visible or discovered) shows as a location; an unknown one shows as undiscovered. The
-opacity is `50 + 50 * (1 - min(d^2 / fade^2, 1))`, with `d` the distance and `fade`
-`iMapMarkerFadeStartDistance`: 100 at the player and 50 at the fade distance and past it.
+The [game's rules](../../skyrim/ui/compass-markers.md) say which markers the compass shows. OpenSky
+reads the map markers near the player every 15 frames, and each time the player has moved 128 units.
+The HUD makes the list of markers again in each frame, and gives it to the movie when it changed.
+`game state menu` shows the list as `hud.compassMarkers`, and the floating quest markers as
+`hud.floatingMarkers`.
 
 ## World map
 

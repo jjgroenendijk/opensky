@@ -209,9 +209,11 @@ values of each function's variables. After the load the call goes on from the sa
 Example: a script calls `Utility.Wait(10)` and the player saves 4 seconds later. After the
 load the script goes on 6 seconds later, at the line after the wait.
 
-- A function is found again by its script's name and its place in the script. When the
-  script's file changed between the save and the load, the call is dropped and counted as
-  `unrestorableSaveCall`.
+- The save keeps the code of each function that a call is in. So the call goes on in that code, also
+  when the script file changed after the save. When one value of a call cannot come back, the whole
+  call is dropped and counted as `unrestorableSaveCall`. The
+  [script log](../../skyrim/scripting/papyrus-log.md#script-data-from-a-save) names each loss.
+- A call of a magic effect's script goes on when its effect came back with the load.
 - A wait on a timer keeps the time it had left. A wait on a quest's start or on a stage's
   fragments is answered when that start or stage ends in the new session. A wait on a story
   event is answered when the event has been walked.
@@ -220,9 +222,9 @@ load the script goes on 6 seconds later, at the line after the wait.
 - Any other wait, such as one on an animation or on a moving reference, is not kept. The
   call goes on at the next step, and the function it waited in answers with the default of
   its return type: `None`, `False`, 0, or an empty string.
-- An object in a variable is saved as what it stands for: a script instance, a reference or
-  form, or a quest alias. An array is saved once, so two variables that shared it share it
-  again.
+- An object in a variable is saved as what it stands for: a script instance, also one of a magic
+  effect, a reference or form, or a quest alias. An array is saved once, so two
+  variables that shared it share it again.
 - A call whose script is not loaded yet waits until the library has read the script.
 - A load or a new game drops the calls and every script instance of the session it replaces. The
   cells around the player then attach their scripts again.

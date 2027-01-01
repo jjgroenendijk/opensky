@@ -40,7 +40,8 @@ run, so it draws no random number.
 A condition is false, whatever its operator, in three cases:
 
 - The function number has no condition form.
-- The function needs a reference and the run-on gives none.
+- The function needs a reference and the run-on gives none. So "`GetDead` equals 0" on an empty
+  quest alias is false ([no object at all](condition-functions-unloaded.md#no-object-at-all)).
 - The function reports a failure. These do: `GetVATSValue` with no kill camera running,
   `GetCurrentCastingType` and `GetCurrentDeliveryType` with an empty source or a source above 3, and
   `GetWindSpeed` when there is no sky.
@@ -73,6 +74,10 @@ makes the parameter "no reference", which does not make the condition false by i
 quest in the evaluation. Without one the alias number stays, and only number 0 means "no reference".
 A function that needs a reference and finds
 none makes the condition false, for every operator.
+
+Example: a condition of a [magic effect](../magic/active-effects.md#conditions) runs on the actor
+that gets the effect, and its target is the caster. So `GetDistance` with an empty parameter measures
+the way to the caster. A spell from a trap has no caster, so the same condition is false.
 
 Example: `GetTargetHeight` with a null parameter, run on the subject of an attack idle, measures
 the attack's target. `GetDistance`, `GetLineOfSight`, `GetInSameCell`, `GetHeadingAngle`,

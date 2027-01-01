@@ -14,10 +14,10 @@ worldspace's persistent cell ([placed references](../formats/placed-references.m
 
 | GMST | Value in Skyrim.esm | Use |
 | --- | --- | --- |
-| `iMapMarkerRevealDistance` | 1000 | Closer than this discovers a marker |
-| `iMapMarkerVisibleDistance` | 12500 | Closer than this shows an unknown marker on the compass |
-| `fHUDCompassLocationMaxDist` | 20000 | Closer than this shows a known marker on the compass |
-| `iMapMarkerFadeStartDistance` | 10000 | A compass marker fades out up to this distance |
+| `iMapMarkerRevealDistance` | 1000 | Closer than this, in three dimensions, discovers a marker without a radius of its own (`XRDS`) |
+| `iMapMarkerVisibleDistance` | 12500 | None; the program never reads it |
+| `fHUDCompassLocationMaxDist` | 20000 | Closer than this shows a marker on the [compass](compass-markers.md#location-markers), known or not |
+| `iMapMarkerFadeStartDistance` | 10000 | From here on a compass marker has its [lowest alpha and scale](compass-markers.md) |
 
 Discovery runs each time the player has moved 128 units. It gives no level experience:
 UESP "Skyrim:Leveling" (<https://en.uesp.net/wiki/Skyrim:Leveling>) gives level experience

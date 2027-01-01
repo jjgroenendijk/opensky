@@ -12,9 +12,7 @@ location, keywords, cells, actors, and references with a role. It has no geometr
 and `CELL` still hold the physical world. An `LCRT` record names a reference role used
 inside a location, for example `BossContainer`.
 
-References: UESP [LCTN](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LCTN),
-[LCRT](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LCRT), and
-[CELL](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CELL); xEdit `dev-4.1.6`,
+Reference: xEdit `dev-4.1.6`,
 `Core/wbDefinitionsTES5.pas`, `wbRecord(LCTN, ...)` and `wbRecord(LCRT, ...)`.
 
 ## Single fields
@@ -57,6 +55,10 @@ the count.
 | `ACEP` / `LCEP` | 12 | Reference, enable parent, flags byte, 3 unused bytes |
 
 On the vanilla load order no field has a partial tail.
+
+A reference's own `XLRT` (its ref types) and `XLRL` (the location that lists it) can change or add a
+special reference entry in memory
+([the rule](../quests/alias-fills.md#location-alias-reference)).
 
 An `L` list is the list of the plugin that defines the location. An `A` list adds entries and
 an `R` list removes them, and both build up over every plugin that overrides the location.
@@ -121,19 +123,16 @@ Most exterior cells have no `XLCN`. For those, the location lists the cell itsel
 On the install, `HelgenLocation` lists its 8 town cells in `LCEC`, and
 `FalkreathHoldLocation` lists none.
 
-A worldspace can name a location too, in `WRLD XLCN`. The Creation Kit calls it the
-location "for the entire worldspace"
-([World Spaces](https://ck.uesp.net/wiki/World_Spaces)). On the install the city
-worldspaces do: `RiftenWorld` names `RiftenLocation`, and its cells carry no `XLCN` and
-sit in no cell list. `Tamriel` names none. A story
-manager branch such as `RiftenCityScenes` tests `GetInCurrentLoc` on an actor in the
-city.
+A worldspace can name a location too, in `WRLD XLCN`. On the install the city worldspaces do:
+`RiftenWorld` names `RiftenLocation`, and its cells carry no `XLCN` and sit in no cell list.
+`Tamriel` names none. A story manager branch such as `RiftenCityScenes` tests `GetInCurrentLoc` on
+an actor in the city.
 
 ## Editor location
 
 A reference's editor location is the location of the cell it was placed in. The
 reference keeps it after it walks away. `GetIsEditorLocation` and `GetEditorLocation`
-read it ([GetEditorLocation](https://ck.uesp.net/wiki/GetEditorLocation_-_ObjectReference)).
+read it.
 
 A unique actor's `LCUN` or `ACUN` entry names its reference and a location. On the
 install, `RiverwoodLocation` lists Gerdur in `RiverwoodGerdursHouseLocation` and Alvor in

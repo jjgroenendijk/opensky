@@ -91,6 +91,84 @@ place.
 
 Byte alignment: the spec says only RECT and MATRIX align.
 
+## Fitting text and field
+
+A field can grow to its text, and a text can be scaled to its field. Sizes here are in pixels of
+the field's own space. The game counts in twips, 1/20 of a pixel. Between the edge of the field and
+its text there is always a gutter of 2 pixels. The inner box is the field without the gutters.
+
+### The field grows
+
+The `AutoSize` flag and the script properties `autoSize` and `verticalAutoSize` switch two things:
+whether the width grows with the text, and whether the height does.
+
+| Set | Width grows | Height grows |
+| --- | --- | --- |
+| `AutoSize` flag | yes, unless the field has both `WordWrap` and `Multiline` | yes |
+| `autoSize` on | yes, unless the field wraps | yes |
+| `autoSize` changed from on to `"none"` | no | no |
+| `verticalAutoSize` other than `"none"` | as before | yes |
+| `verticalAutoSize` `"none"` | as before | no |
+
+- The new width is the widest line plus 4. The line counts its spaces at the end, its left margin,
+  and its indent. The right margin counts only for right-aligned and centred lines.
+- The new height is the height of the lines plus 4. The leading counts between the lines, not after
+  the last one. An empty last line, after a line break at the end, counts only in a field the player
+  types in.
+- A centred or right-aligned line is placed by its width up to the last visible character. The
+  spaces at its end, such as the one it wraps at, do not move it. A no-break space counts as
+  visible.
+- An empty text leaves a field of 4 by 4, or 4 high when its width does not grow. A field the player
+  types in keeps one line.
+- `autoSize` names the side that stays: `"left"`, `"right"`, or the middle with `"center"`. `true` is
+  `"left"` and `false` is `"none"`. Another value switches it on and keeps the side it had. The
+  `AutoSize` flag keeps the left side. The alignment of the text does not matter.
+- `verticalAlign` and `verticalAutoSize` share one value for the edge that stays: `"top"` and
+  `"none"` the top, `"bottom"` the bottom, `"center"` the middle.
+- Switched off, the field keeps its grown size and place.
+
+`autoSize` reads `"none"` until a script switches it on, also for a field with the `AutoSize` flag.
+Writing `"none"` there first changes nothing. `verticalAutoSize` reads `"none"` while the height does
+not grow. A change of `wordWrap` or `multiline` works both switches out again from `autoSize` alone.
+
+Example: a field 100 wide at `_x` 0 has a text 36 wide. With `autoSize` `"center"` its `_width`
+becomes 40 and its `_x` 30.
+
+`_x` and `_y` are the top left corner of the box, so they move with it. After a new text format,
+`verticalAlign`, or `textAutoSize` alone they still show the old corner.
+
+A script can write `_width` or `_height` of such a field. The box is then sized again at once. Only
+two cases keep a larger size until the text or its format changes: a larger width with the left side
+and left-aligned lines, and a larger height with the top edge.
+
+### The text is scaled
+
+`textAutoSize` scales the text inside the finished box. `"shrink"` only makes it smaller, `"fit"`
+also larger.
+
+1. The text is laid out at its normal size.
+2. The scale is the smaller of inner width to text width, and inner height to text height.
+3. The finished lines are scaled. They do not wrap again, so a wrapped text that is too tall also
+   becomes narrower.
+
+The lowest line stays at least 6 pixels high (ascent plus descent). A text that still does not fit
+scrolls. The font size is cut down to 1/16 of a pixel, and each advance to a whole twip. Right-aligned
+and centred lines are placed again in the inner box. A box that has grown to its text gives the
+scale 1.
+
+### The place of a text in a taller field
+
+`verticalAlign` places the text at the top, the middle, or the bottom. With `"none"` it stands at the
+top. One case differs: with `textAutoSize` on, a field that is not multiline centres it. A text taller
+than the field always starts at the top.
+
+### What a script reads
+
+- `textWidth` and `textHeight` are the text's size without the gutters, cut down to a whole pixel.
+- `getLineMetrics(line)` gives the line's own `width`, without margins. Spaces at the end count for
+  left-aligned and justified lines only. `height` is ascent plus descent, and `leading` is apart.
+- `getCharBoundaries(index)` counts `x` from the start of the character's line plus the gutter.
+
 ## fontconfig.txt
 
 The game has `Interface/fontconfig.txt`. It maps font names used by movies (aliases) to fonts
@@ -133,7 +211,10 @@ kerning>`, `<b>`, and `<img>`.
 - `<font>` starts a style that holds until its `</font>`. `color` is `#RRGGBB`. `size` is in
   pixels, so `size='20'` is 400 twips. `face` names a font, usually a fontconfig alias such as
   `$EverywhereBoldFont`. `letterSpacing` adds pixels after each character. A tag inside
-  another keeps the outer values it does not set.
+  another keeps the outer values it does not set. `color` keeps the alpha of the text around the
+  tag. `alpha='#80'` sets the alpha, in hex from `#00` to `#FF`. Without the `#` it is ignored.
+- A text written to `htmlText` starts from the colour and alpha of the field's definition, not from
+  a format a script set before.
 - `<p align>` sets the paragraph's alignment: `left`, `right`, `center`, or `justify`.
   `</p>` and `<br>` end a line. The plain text gets a carriage return there, as Flash's `text`
   shows it, but not for the last `</p>`.

@@ -87,6 +87,9 @@ pick.
 | Papyrus `RemoveAllItems` on an NPC | Does not run. Only the model of an NPC near the player is refreshed |
 | Looting or pickpocketing | Does not run. Only the model is refreshed, so the slot looks empty |
 
+Outfit pieces can lie in the inventory before the first load, not worn: the game adds them early when
+the base record holds a leveled list.
+
 After a `RemoveItem`, an NPC at the High or Middle-high [AI process
 level](../ai/ai-process-levels.md) runs it with the next refresh of its model, and an NPC at another
 level runs it at once.

@@ -62,8 +62,8 @@ spell. The start of combat does not, and a missed swing does not. All of these m
 The victim fights after the first blow, so in practice only the first blow is reported. The same
 attacker and victim are not reported twice while the record of the crime exists. Two other things
 report an attack too: an assault alarm from a script or a package, and being caught while using
-something that is owned. The [violent crimes](violent-crimes.md#a-witness-to-an-attack) page gives what
-each witness does.
+something that is owned. The [violent crimes](violent-crimes.md#a-witness-to-an-attack) page gives
+what each witness does.
 
 ### A beast change
 
@@ -160,8 +160,8 @@ hostile, so it does not fight.
 ## The attack on sight mark
 
 This is a mark on an actor, and any actor can have it. Only the Papyrus function
-`Actor.SetAttackActorOnSight` sets and clears it, and a reset of the actor clears it. A save keeps it.
-Vanilla scripts set it on the player at the start of the werewolf and vampire lord forms and in
+`Actor.SetAttackActorOnSight` sets and clears it, and a reset of the actor clears it. A save keeps
+it. Vanilla scripts set it on the player at the start of the werewolf and vampire lord forms and in
 `C03RampageQuest`. They clear it at the change back, on feeding as a vampire, and at the cure.
 
 Besides the hostility test, these rules read it:
@@ -273,11 +273,28 @@ When a guard answers an alarm:
    yet, the crime gold moves from the old faction to the guard's faction. A later guard of a third
    faction ignores the crime.
 2. The crime is marked as answered by a guard.
-3. At most 4 guards answer one criminal. A fifth guard in range does nothing.
-4. Below the cap, the guard runs the Alarm package and pursues the criminal.
+3. The criminal has a [count of answers](#the-count-of-answers). When it is 4, the guard does
+   nothing.
+4. Below 4, the guard runs the Alarm package and pursues the criminal, and the count goes up by 1.
 5. The guard attacks at once when the criminal is the player and the guard's faction
    [seeks the arrest](violent-crimes.md#when-guards-seek-the-arrest). A reported assault or murder
-   starts that state, and so does a refused arrest.
+   starts that state, and so does a refused arrest. Such an attack does not raise the count.
+
+### The count of answers
+
+The count belongs to the criminal. Each accepted call raises it by 1, also a second call of the same
+guard. So 4 is the number of answers, and not of guards. The 4 is the program's default; no plugin
+sets it.
+
+| What happens | The count |
+| --- | --- |
+| The player's update, each time the player is not in combat | 0. Only for the player |
+| A guard stops its fight with the player, who is an enemy of the guard's crime faction | 1 lower. Only for the player |
+| The alarm on the criminal is called off: an arrest, jail, serving the time, yielding, or `StopCombatAlarm` | 0 |
+| The criminal is reset, or rises to the High process level | 0 |
+
+Example: outside combat the player can be chased by six guards, because the count starts at 0 again
+at each update. In a fight only four answers are accepted until the fight ends.
 
 ### The crimes a guard takes
 
@@ -322,8 +339,8 @@ joins the criminal's list of threats, also a fifth one that does not join the pu
 with the guards as its threats. The criminal has no Confidence test. Combat with the guard replaces
 the flight. Below the High level it ends after 30 s without a threat.
 
-Example: a thief outdoors has no door near. It makes a run of at least 2,500 units. The guard follows
-and is 3,000 units away, which is nearer than 5,000, so the thief runs again.
+Example: a thief outdoors has no door near. It makes a run of at least 2,500 units. The guard
+follows and is 3,000 units away, which is nearer than 5,000, so the thief runs again.
 
 ```mermaid
 sequenceDiagram

@@ -12,7 +12,7 @@ to [combat behaviour](../combat/behavior.md), and the check that starts it to
 [detection](detection.md).
 
 The AI Data tab has an Aggro Radius Behavior box with three distances: Warn, Warn/Attack, and
-Attack (<https://ck.uesp.net/wiki/AI_Data_Tab>). A vanilla skeever is unaggressive and uses
+Attack. A vanilla skeever is unaggressive and uses
 this rule, with 2,048 and 1,024 units for the two outer distances. So it attacks a player who
 stays near it, although its faction reaction to the player is neutral.
 
@@ -20,6 +20,9 @@ The game runs the rule on each [detection](detection.md) result of 0 or more, so
 actor must at least have noticed the target. The rule starts a warning when all of these hold:
 
 - the box is ticked;
+- the actor's current package has [interrupt flag](../formats/packages.md#interrupt-override-and-interrupt-flags)
+  `0x40`, or the actor has no package;
+- the actor is not taking an order from the player;
 - the target is nearer than the largest of the three distances, measured in 3D;
 - the target is alive and is not already a target of the actor's combat group;
 - the actor would attack the target by the reaction test below;
@@ -40,7 +43,10 @@ player in its place. Apart from that, the rule is the same for an NPC target as 
 so a warning actor also warns a stranger NPC that comes near.
 
 An actor already in combat uses the Attack distance alone and starts combat at once. The
-target can be the player or an NPC.
+target can be the player or an NPC. The box, the package flag, and the order count here too.
+
+The package flag and the order are tested only at the start. A warning that runs goes on without
+them. They do not stop normal hostility either: an enemy still attacks.
 
 Every start of combat, from this rule, a hit, an alarm, a script, or a rider's attack order,
 passes one gate for a ridden mount. A ridden mount with the `ActorTypeHorse` keyword never

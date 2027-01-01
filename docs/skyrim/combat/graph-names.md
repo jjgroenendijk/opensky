@@ -21,13 +21,13 @@ split below says which way the game uses each name. It is not a property of the 
 
 | Raised into the graph | Meaning |
 | --- | --- |
-| `weaponDraw`, `weaponSheathe` | Draw and sheath requests. In the game the graph fires `weaponDraw` from the equip clip; the request itself is an idle |
+| `weaponDraw`, `weaponSheathe` | Draw and sheath requests. In the game the graph fires `weaponDraw`, from the equip clip of a humanoid or from a [rule](../animation/actor-state-graph.md#how-icombatstance-is-encoded) of an animal; the request itself is an idle |
 | `WeapEquip`, `Magic_Equip`, `Unequip` | The equip events the graph moves on |
 | `attackStart`, `attackRelease`, `attackStop` | Swing start, release of a held power attack, swing end |
 | `attackPowerStartInPlace` and the `Forward`, `Backward`, `Left`, `Right` variants | A power attack, by movement direction |
 | `bashStart`, `bashPowerStart` | A bash and a power bash with the guard up |
 | `blockStart`, `blockStop` | Guard up and down |
-| `staggerStart`, `staggerStop` | The stagger a hit causes, on the target's graph |
+| `staggerStart`, `staggerStop` | The stagger a hit causes, on the target's graph. A graph with no active state that takes it refuses it, and the actor is then not marked as staggered ([hits on a flying dragon](../world/dragon-hits.md)) |
 
 | Fired back by the graph | Meaning |
 | --- | --- |
@@ -47,10 +47,11 @@ Variables written: `IsAttacking`, `IsBlocking`, `IsStaggering`, `staggerMagnitud
 
 `weaponDraw` is odd. The graph declares it, but no transition in any file under
 `meshes\actors\character\behaviors\` names it. In the game the draw request plays the idle of the
-Action Draw default object, and the vanilla idle `DefaultDrawWeapon` sends `WeapEquip`. The graph
+Action Draw default object
+([the draw idle](../animation/actor-state-graph.md#the-draw-idle)). The graph
 fires `weaponDraw` back during the equip clip, and at the clip's attach moment the game moves the
 weapon to the hand and writes the drawn hands. `Magic_Equip` replaces `WeapEquip` when the right
-hand holds a readied spell. `Unequip` covers both on the way back.
+hand holds a readied spell or a staff. `Unequip` covers both on the way back.
 
 `Magic_Behavior_State` has no transition on `WeapEquip`; only `Unequip` leaves it (read by raising
 events on `0_master.hkx`). Every weapon, the bow included, readies inside

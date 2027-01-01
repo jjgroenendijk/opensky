@@ -258,23 +258,8 @@ hold, then the release clip up to `arrowRelease`.
 
 ### The aim
 
-The aim follows these rules:
-
-1. **Lead.** The aim starts from a [body point](#body-points) of the target. Flight time is distance
-   divided by the projectile speed, and the aim moves by the target's velocity times that time. This
-   repeats up to 10 times and stops once the flight time changes by less than 0.05 s. There is no
-   lead under 1 unit or over 8192 units. The target's velocity is its movement over the last combat
-   step.
-2. **Noise.** Each axis of the aim point moves by a random amount up to ± variance × 16 units. The
-   variance is 0.9. Both are program defaults with no record in the masters.
-3. **Arc.** The launch solves the low ballistic arc for the projectile's speed and gravity, so no
-   archery tilt-up is added. A point out of range is shot at 45 degrees.
-4. **Spread.** The shot leaves the aim line by up to `fBowNPCSpreadAngle` × clamp((100 − Archery) /
-   100, 0, 1) degrees. The setting defaults to 5 in the program, and `Skyrim.esm` sets 4. The angle
-   is uniform from 0 to that maximum, not uniform over the cone's area, so shots cluster near the
-   centre. The direction around the line is uniform. The sine part goes to pitch and the cosine part
-   to heading. Example: an NPC with Archery 40 shoots within 4 × 0.6 = 2.4 degrees of its aim. At
-   Archery 100 there is no spread.
+[How an NPC aims](npc-aim.md) has its own page, with the lead, the noise, the spread, and the tests
+before the release.
 
 ### Range and timing
 
@@ -311,69 +296,17 @@ setting that the masters do not override.
   target is the player and the style's group offensive multiplier is below 1, the offense is scaled
   down by the number of the player's attackers. The hold is picked at the first update after full
   draw, and counts from then.
-- **Release.** Once the hold has passed, the archer releases when two checks pass. The aim must lie
-  within 15 degrees to each side of the launch direction, which is
-  `fCombatRangedProjectileFiringArc` (30 degrees) in all. And the arrow's path to the aim point must
-  be clear: a hit on the target is fine, and an ally in the way blocks it. Either check failing, or
-  a failed release, tries again 0.25 s later. That time is fixed, not a setting. So an archer whose
-  target leaves the arc, goes out of range, or is lost stays at full draw. A line blocked for more
-  than 1.5 s starts the search for an [attack location](ranged-movement.md#find-an-attack-location).
+- **Release.** Once the hold has passed, the archer releases when the [four
+  tests](npc-aim.md#the-tests-before-the-release) pass. A failed test or a failed release tries again
+  0.25 s later. That time is fixed, not a setting. So an archer whose target leaves the arc, goes out
+  of range, or is lost stays at full draw. A line blocked for more than 1.5 s starts the search for
+  an [attack location](ranged-movement.md#find-an-attack-location).
 - **Longest hold.** More than `fCombatRangedAttackMaximumHoldTime` (10 s) after full draw, facing or
   not, the archer interrupts its attack. The same interrupt follows when its ranged behaviour ends
   or aborts during the draw. The interrupt reaches no bow state of the vanilla graphs (below), so
   the archer stays at full draw, picks a new hold, and starts a new 10 seconds.
-- The aim updates every `fCombatAimProjectileUpdateTime` (0.25 s).
 - `fCombatProjectileMaxRangeOptimalMult` (0.85) and `fCombatRangedStandoffTimer` (6) exist as
   settings, but nothing reads them.
-
-The lead and the noise above also hold for spells: a fire-and-forget spell has a variance of 0.5,
-and a concentration spell 0.
-
-The aim point replaces the launch direction only when the `PROJ` lacks the No Combat Aim Correction
-flag (`0x400`). With the flag, the shot keeps the direction the shooter's own aim gave it. Both
-weapon shots and spells check the flag. More rules of the aim point:
-
-- A beam or a flame projectile has infinite speed for the aim, so it gets no lead.
-- The aim plans a lobber's arc with gravity 1 times world gravity, whatever its `PROJ` gravity says.
-  Every other kind uses its `PROJ` gravity.
-- With gravity, the flight time for the lead is the horizontal distance divided by the speed times
-  the cosine of the launch angle, not the straight distance divided by the speed.
-- The explosion radius for the aim is the larger of the `PROJ` explosion's radius and the spell's
-  area times 22. Above `fCombatAimProjectileGroundMinRadius` (128), and while the line of fire
-  is not blocked, the aim point is the lower body point.
-- The noise also moves the point toward a second [body point](#body-points), by a random share (0 to
-  1) of the variance times the gap between the two points. This step is left out for a large blast,
-  and when the last check of the target had no clear line.
-
-### The line of fire
-
-The line is tested each time the shot asks whether it may fire, so also while it is held, and only
-after the angle test passed. The path runs from the start point of the shot to the aim point:
-
-- With gravity it is the arc, cut into 4 straight pieces of equal horizontal length. The drop is 0.5
-  × gravity × (horizontal distance / (speed × cos pitch))². Without gravity it is one straight line.
-- A ball with the projectile's collision radius moves along it. Below a radius of 5 a thin ray is
-  tested too. The projectile's own collision layers count, without triggers, traps, zones, and wards.
-
-The first hit decides:
-
-| First hit | Line |
-| --- | --- |
-| Nothing, or the target | Clear |
-| Another actor that is also a target of the shooter's combat group | Clear |
-| Any other actor | Blocked |
-| The world or an object, no blast | Blocked |
-| The world or an object, with a blast | Clear when the hit point is nearer to the aim point than the blast radius, and a ray from just before it to the target's middle is free |
-
-The blast radius is the explosion radius for the aim, above. A line that is blocked for more than
-1.5 s without a break sets the blocked state, and one clear test ends it. The state belongs to one
-shot, and each new shot starts without it. A change of target does not reset it.
-
-### Body points
-
-The upper, middle, and lower points, and which one an NPC aims at, are on [body
-points](../ai/body-points.md#the-aim-point-of-an-npc). The second point of the noise is the upper or
-the lower one, at even odds, from the middle. From the other two it is the middle.
 
 ### Ammunition
 

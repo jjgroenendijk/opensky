@@ -64,7 +64,9 @@ loaded makes no difference.
 - `IsInFaction` is true for a rank of 0 or more.
 - `GetFactionRank` returns the rank, and -2 when the actor was never a member. After a removal, an
   actor that is not Unique returns -1, and a Unique one -2. The player also gets -2 from a faction
-  that expelled the player.
+  that expelled the player. The [condition](condition-functions.md#factions-and-crime) follows the
+  same rule.
+- `GetFactionRankDifference` ignores the ranks that scripts gave to an actor that is not Unique.
 - With a rank of -2 or lower `IsInFaction` is false, but the reaction rules still count the
   membership. Only exactly -1 is left out. The crime rules treat the factions of the actor that
   would report the same way. To own a door, an actor needs rank 0 or more.

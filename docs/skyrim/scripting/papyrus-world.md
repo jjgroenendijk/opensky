@@ -47,8 +47,7 @@ with the game hours the trip took.
 An actor that a package seats in furniture gets `OnSit(akFurniture)`, and `OnGetUp(akFurniture)`
 when it stands up. Every completed
 cast, fire-and-forget or the start of a concentration spell,
-queues `OnSpellCast(akSpell)` on the caster's scripts. Sources: the Creation Kit wiki pages
-"OnSit - Actor", "OnGetUp - Actor", and "OnSpellCast - ObjectReference".
+queues `OnSpellCast(akSpell)` on the caster's scripts.
 
 ### Change of location
 
@@ -58,19 +57,30 @@ actor's aliases and magic effects hear it too. Objects do not get it.
 - The game compares the location before and after each time it changes the actor's cell or
   worldspace. There is no timer, and no test for loaded, disabled, dead, or flying. So an unloaded
   actor that a package moves gets the event, and so does an actor that `MoveTo` moves.
-- The location is that of the cell. An exterior cell with none of its own uses the location that the
-  worldspace gives for that place. An actor with no cell uses its last position in its worldspace,
-  and else the [`XLCN`](../formats/placed-references.md#other-refr-and-achr-fields) of its record.
+- The location is that of an [alias on the
+  reference](../quests/alias-fills.md#location-of-a-reference-alias).
 - Any two different `LCTN` records count, so a move from a location to its parent or child sends the
   event.
 - `None` means the wilderness.
 - The first cell of an actor that `PlaceAtMe` makes sends no event.
 
-A teleport of an actor other than the player, such as by `MoveTo`, sends the event twice, with the
-same arguments, when all of these hold: the actor has a loaded cell, the start and the target are in
-the same outdoor worldspace, and their locations differ. The second event comes directly after the
-first. A move of an actor in an unloaded place, or between worldspaces, or into, out of, or between
-interiors sends one.
+When the location differs, the number of events depends on the move:
+
+| Move | Events |
+| --- | --- |
+| An NPC with a loaded cell, inside one worldspace, by `MoveTo`, `MoveToPackageLocation`, or the direct placement of a package | Two equal ones, directly after each other |
+| The same NPC, by a load door, also one on its path: it activates the door | One |
+| An NPC at the High level that the game places because its path failed | Two equal ones [likely] |
+| Any move to another worldspace, or into, out of, or between interiors | One |
+| An NPC with no loaded cell, inside one worldspace | One, but none through a load door [likely] |
+| The player, by any move | One |
+| Walking, for the player and for an NPC at the High [process level](../ai/ai-process-levels.md) | One |
+| Walking, for an NPC below the High level with a loaded cell, inside one worldspace | Two equal ones, because it walks by small placements [likely] |
+
+- An unloaded outdoor NPC that moves to another space can report a wrong old location, because the
+  game looks up its new coordinates in the old worldspace.
+- A flyer that takes off gets one event, from its location to that of the worldspace, and another at
+  the landing. In the air it gets none.
 
 ## Combat events
 

@@ -308,7 +308,7 @@ asks for a knock-down, so the push can only come from the projectile. Dawnguard'
   `SetRace`, and it works on an NPC too. `SetRace` does nothing on a dead actor or for the same race.
   It changes the race of the base actor, which remembers its first race, and the save keeps both. A
   cell reset or a respawn does not give the first race back. Only a levelled NPC gets the race of its
-  new roll then. `SetRace` without a race sets the first one again.
+  new roll then. `SetRace` without a race changes nothing.
   For the player, the effect also blocks some controls and menus and puts the display in its beast
   form state. Its end only takes these two away: a script must set the race back.
 - Werewolf Feed: "When cast on a dead actor, sets the HasBeenEaten property on actor from 0 to

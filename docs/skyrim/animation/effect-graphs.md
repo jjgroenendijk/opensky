@@ -107,7 +107,8 @@ stateDiagram-v2
     mIdleState --> DualRightHandIdle: DualMagic_ start
 ```
 
-- `mIdleState` plays `mIdle`, or `mIdleStaff` as `iHandType` picks.
+- `mIdleState` plays `mIdleStaff` when `iHandType` is 8, a staff, and `mIdle` for every other value
+  from 0 to 11.
 - `mCastConcentration` plays `mReady`. It leaves only on the hand's `Equipped` event. Whether
   the actor's graph raises that event when a concentration cast stops is not confirmed.
 - On a dual cast, one hand's art goes to `DualRightHandIdle`, which plays `mIdleStaff` with every

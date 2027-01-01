@@ -143,14 +143,26 @@ reaches the renderer as an override on the scene item, and the layout code lays 
 
 A multiline field that wraps shows only the lines that fit its bounds, from `scroll` on.
 `maxscroll`, `bottomScroll`, and the GFx `numLines` come from the same layout, so CLIK's `TextArea`
-and `ScrollBar` scroll it. A field with the `AutoSize` flag, or with GFx `textAutoSize` set by
-script, sizes its text to fit instead, so it draws every line. A field with GFx `verticalAutoSize`
-set to `top`, `center`, or `bottom` grows to hold its lines, so it draws every line too. Its height
-becomes the lines' height plus a 2-pixel gutter at the top and bottom. `top` keeps the top edge in
-place, `bottom` the bottom edge, and `center` the middle, and `_height` reports the new size. The
-journal's quest description is one. The dialogue topic rows are another: a row that wraps to two
-lines pushes the next row down. When the bottom edge cuts the next line, that line is drawn too,
-clipped at the edge. It does not count for `bottomScroll` or `maxscroll`.
+and `ScrollBar` scroll it. A field whose height grows with its text draws every line. When the
+bottom edge cuts the next line, that line is drawn too, clipped at the edge. It does not count for
+`bottomScroll` or `maxscroll`.
+
+### Field size
+
+[Fitting text and field](../../skyrim/formats/swf-text.md#fitting-text-and-field) has the rules for
+`autoSize`, `verticalAutoSize`, `verticalAlign`, and `textAutoSize`. In OpenSky:
+
+- Each field keeps its own size state from the first time a script writes one of the four. A write
+  only changes the state. The box is worked out at the next read or draw.
+- The grown box replaces the field's box, so drawing, the mouse, `_width`, `getBounds`, and the
+  size of the parent clip all use it.
+- The box is worked out again only when the text, the format, the state, or the box itself changed,
+  so a menu that stands still costs one comparison per field and frame.
+- The renderer gets the field with its box and its scale, and lays the text out with the same code
+  that measured it.
+
+Example: the message box sets `autoSize` to `center` on its text and on each button label, reads
+their sizes, and draws its window around them.
 
 `createTextField` makes a field with the given name, depth, position, and size, and the runtime
 keeps its definition under a character id counted down from 65535. As in the game, the field asks

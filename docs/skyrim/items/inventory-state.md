@@ -23,14 +23,12 @@ hand of each input, and which copy leaves on a removal, are on their [own page](
 ## Script item natives
 
 Papyrus scripts change inventories through `AddItem`, `RemoveItem`, `RemoveAllItems`,
-`GetItemCount`, `EquipItem`, `UnequipItem`, and `SetOutfit`. The behaviour follows the Creation Kit
-wiki pages for `ObjectReference Script` and `Actor Script`.
+`GetItemCount`, `EquipItem`, `UnequipItem`, and `SetOutfit`.
 
 A change to the player shows a HUD notice unless the call passes `abSilent` (`AddSpell` passes
 `abVerbose = false` instead). The words come from `sAddItemtoInventory`,
 `sRemoveItemfromInventory`, `sEquipItemOnPlayer`, `sUnequipItemOnPlayer`, and
-`sAddItemtoSpellList`. The wiki pages do not give the full line. A change to an NPC
-shows nothing, as the `AddSpell` page states for spells.
+`sAddItemtoSpellList`. A change to an NPC shows nothing.
 
 Scripts read equipment through `IsEquipped`, `GetEquippedWeapon`, and `GetEquippedShield`,
 and take everything off with `UnequipAll`. `UnequipItemSlot(aiSlot)` takes off every worn item
@@ -44,8 +42,8 @@ of a kind that can have no world object. An item whose record names no model sti
 [dropped items](dropped-items.md) page.
 
 - `EquipItem` gives the actor one copy first when it holds none. This is the one place an item is
-  equipped "from nowhere". The wiki page says the game does the same, and the opening relies on
-  it: stage 10 of `MQ101` removes all the player's items, then equips the prisoner clothes.
+  equipped "from nowhere". The opening relies on it: stage 10 of `MQ101` removes all the player's
+  items, then equips the prisoner clothes.
 - `EquipItem` on an item that is already worn changes only the lock. Otherwise it takes a plain copy
   first, and then the first separate copy that is not worn. A plain copy has
   [no script instance](../scripting/script-lifetime.md#stacks), so no script on the item hears
@@ -90,10 +88,7 @@ moves all 5 arrows into the chest, and they still belong to the shopkeeper. `Che
 - A base form: plain copies go first. Then come the separate copies, the newest first. For the
   player, a worn copy is passed over while there are enough other copies. Otherwise it is unequipped
   and taken. A drop by base form and a crafting recipe use the same order.
-- A sale in the barter menu takes the first, newest copy of the row, before the plain units. A
-  number of a [scripted item](../scripting/script-lifetime.md#a-scripted-item) does not split a row.
-  When the first copy is smaller than the amount, or is worn while the row has more units, the order
-  of a base form counts instead.
+- A menu has [its own rule](#the-copy-a-menu-takes).
 
 Items that move to another container keep their owner, enchantment, and quest item status. Gold
 keeps its owner too. Arrows and bolts (`AMMO`) that move to the player lose their owner. A copy that
@@ -107,6 +102,33 @@ the world does. A pick-up of free gold, or of the player's own, clears its owner
 One move sends `OnContainerChanged` on the item, then `OnItemRemoved` on the old container, then
 `OnItemAdded` on the new one. When the items are destroyed, only the container's `OnItemRemoved` is
 sent.
+
+### The copy a menu takes
+
+The barter menu, the container menu (give and take), and a drop from the inventory menu share one
+rule:
+
+1. The first, newest copy of the chosen row goes, before the plain units, when it holds at least the
+   amount. The number of a [scripted item](../scripting/script-lifetime.md#a-scripted-item) does not
+   split a row.
+2. When that copy is smaller, or is worn while the row has more units, the order of a base form
+   counts instead.
+3. A worn copy that is needed is unequipped first. Only a take from another container leaves that to
+   the move itself.
+
+Some items are refused:
+
+| Action | Refused | Message |
+| --- | --- | --- |
+| Drop | A quest item | `sDropQuestItemWarning`, "Quest Items cannot be removed from your Inventory." |
+| Drop | A key. This test comes second | `sNoKeyDropWarning`, "You cannot drop keys." |
+| Give to a container or an actor | A quest item. Keys can be given | `sDropQuestItemWarning` |
+| Barter | Quest items and items that cannot be sold are not in the list | None |
+
+A quest item can be given when the receiver itself fills a "Quest Object" alias of the same quest.
+
+Example: a row holds a numbered ring and 2 plain rings. Giving 1 takes the numbered ring. Giving 2
+takes the 2 plain rings, because the numbered copy holds only 1.
 
 ### What RemoveAllItems does
 

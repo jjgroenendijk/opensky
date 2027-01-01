@@ -104,6 +104,8 @@ chunk cannot read into the next.
 | `PSCR` | Papyrus script instance state | [script](save-script-chunks.md) |
 | `PTMR` | pending Papyrus update timers | [script](save-script-chunks.md) |
 | `PCAL` | Papyrus calls that were running or waiting | [script](save-script-chunks.md) |
+| `PFNC` | the code of the functions that the calls run | [script](save-script-chunks.md) |
+| `PTYP` | declared types of script variables | [script](save-script-chunks.md) |
 | `PVAR` | objects and arrays in script variables, and scripts of magic effects | [script](save-script-chunks.md) |
 | `SCRS` | form changes a script made through natives | world |
 | `INVN` | inventories | world |
@@ -157,6 +159,7 @@ chunk cannot read into the next.
 | `CRIM` | crime gold and crime counts | actors |
 | `STOL` | stolen item counts | actors |
 | `CRVG` | violent part of crime gold | actors |
+| `GDCR` | the crimes each guard chases the player for | world |
 | `TMPR` | tempered quality of each copy | actors |
 | `ICPY` | every distinct item copy | actors |
 | `CPOT` | brewed potions and poisons | actors |

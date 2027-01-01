@@ -101,8 +101,9 @@ The rules for a Sky Marker at the High and Middle-high levels:
 - The test runs on each package update once the path exists. So a dragon that starts on the first
   marker reaches it on the first update after its path is there.
 - The marker's wait time is ignored. The next marker's path is asked for in the same update.
-  Until it is ready, the dragon follows the old curve. The new curve starts where the dragon is
-  then, along its heading and pitch, so there is no sharp corner.
+  Until it is ready, the dragon follows the old curve. A plan that fails removes the old curve too,
+  and the dragon [flies straight on](dragon-flight.md#the-flight-path). The new curve starts where
+  the dragon is then, along its heading and pitch, so there is no sharp corner.
 - At the last marker of a patrol that does not repeat, the package is done, and its end event is
   sent once. The step goes on: it asks for a path to the last marker again, and tests it again.
   So the dragon keeps cruising and steers back to that marker until another package gives an

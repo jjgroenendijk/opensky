@@ -272,6 +272,19 @@ lands by the landing order. A dragon that cannot fly walks.
 The graph slows down from `DistToGoal` and `TweenSpeed`: it goes to the feather stop when the
 tween speed is below 5, the goal is within 2,048 units, and the speed is above 500.
 
+### The events of a landing
+
+| Moment | Event | Phase |
+| --- | --- | --- |
+| The approach clip starts | `FlightLanding` | 4 |
+| The approach ends, in a hasty landing after about 1.3 s | `FlightLanded` | 0 |
+| The feet hit the ground | `DragonForcefulLandEffect` | 0 |
+| The touchdown clip ends, and `ST_Ground` starts | `FlightLandEnd` | 0 |
+
+A perch landing sends `FlightPerching` at its end, which sets 5, and no `FlightLanded`. A hit cannot
+cut off a landing ([hits on a flying dragon](dragon-hits.md)). `TakeOff` during the touchdown is
+lost, although the phase is 0 by then.
+
 ## Take-off
 
 The order itself needs no 3D and no graph, and it does not change the phase: `FlightTakeOff` and
