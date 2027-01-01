@@ -79,7 +79,8 @@ struct ConditionFactionRealDataTests {
         let harness = try Self.harness(root: root)
         let membership = try #require(harness.memberships.first)
         let key = ReferenceKey(resolved: membership.id)
-        let rank = try #require(harness.seam.rank(of: harness.guardKey, in: key))
+        let profile = try #require(harness.seam.profile(of: harness.guardKey))
+        let rank = try #require(harness.seam.rank(of: profile, in: key))
 
         let result = try Self.evaluate(
             Self.condition(
