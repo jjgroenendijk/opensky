@@ -63,7 +63,7 @@ extension PapyrusNativeFunctions.MenusNatives {
             return .returned(.string(name ?? ""))
         }
         withReference("ObjectReference", "GetVoiceType", into: &registry) { _, world, menus, key in
-            let base = key == .player ? FormID(0x7) : world.baseObject(of: key)
+            let base = world.baseObject(of: key)
             return formResult(
                 world.leveledBase(of: key)?.voiceType ?? base.flatMap(menus.voiceType(ofBase:)),
                 in: world
@@ -74,8 +74,7 @@ extension PapyrusNativeFunctions.MenusNatives {
     private static func baseHandle(
         of key: ReferenceKey, in world: PapyrusWorldStateBridge
     ) -> PapyrusNativeResult {
-        let base = key == .player
-            ? world.referenceKey(forFormID: FormID(0x7)) : world.placedBase(of: key)
+        let base = world.placedBase(of: key)
         return .returned(base.flatMap(world.objectHandle(for:)).map { .object($0) } ?? .none)
     }
 

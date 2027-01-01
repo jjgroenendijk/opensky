@@ -16,8 +16,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
     public func actorFlags(
         of key: ReferenceKey, record: ActorBase.Flags? = nil
     ) -> ActorBase.Flags? {
-        let base = key == .player ? Self.playerBase : bridge.baseObject(of: key)
-        guard let base else { return nil }
+        guard let base = bridge.baseObject(of: key) else { return nil }
         let flags = record ?? bridge.menus?.recordFlags(ofBase: base) ?? []
         return actorFlagOverrides(of: key, base: base).applied(to: flags)
     }
