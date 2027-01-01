@@ -70,11 +70,16 @@ nonisolated public final class SWFDisplayObject {
     /// The styles of the last `htmlText`, and that HTML as assigned, which `htmlText` reads back.
     public var textStyles = SWFTextStyles.none
     public var textHTML: String?
-    /// A text field's own box after a script set `_width` or `_height`; nil keeps the
-    /// character's bounds.
+    /// A text field's own box after a script sized it or it grew with its text; nil keeps
+    /// the character's bounds.
     public var textBounds: SWFRect?
-    /// The format a script set on a text node; nil keeps the character's.
+    /// The formats of the text that is there and of later text; nil keeps the character's.
     public var textFormat: SWFTextFormat?
+    public var newTextFormat: SWFTextFormat?
+    /// What the field's size follows; nil until a script writes it.
+    var textSizing: SWFTextSizing?
+    var textBoxInputs: SWFTextBoxInputs?
+    var textCorner = SWFTextCorner()
     /// `TextField.scroll`: the one-based first line shown.
     var textScroll = 1
     /// CLIPACTIONS handlers the placement attached, if any.

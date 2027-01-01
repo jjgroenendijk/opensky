@@ -130,20 +130,20 @@ struct SWFRuntimeTextScrollTests {
         #expect(listener.lookup("heard")?.property.value == .object(field.object))
     }
 
-    /// GFx `textAutoSize` fits the text to the field instead, so every line is drawn.
-    @Test func aSelfSizingFieldDrawsEveryLine() throws {
+    /// `shrink` fits the four lines into the field, so there is nothing to scroll.
+    @Test func aShrunkTextHasNoLineToScrollTo() throws {
         let (runtime, field) = try Self.started()
-        field.object.assign(.string("shrink"), for: "textAutoSize")
+        _ = runtime.setMember("textAutoSize", of: field, to: .string("shrink"))
         #expect(runtime.member("maxscroll", of: field) == .number(1))
-        #expect(firstLine(runtime) == nil)
+        #expect(firstLine(runtime) == 0)
     }
 
     /// GFx `verticalAutoSize` grows the field to its lines; "none" keeps the window.
     @Test func aVerticallyAutoSizedFieldDrawsEveryLine() throws {
         let (runtime, field) = try Self.started()
-        field.object.assign(.string("none"), for: "verticalAutoSize")
+        _ = runtime.setMember("verticalAutoSize", of: field, to: .string("none"))
         #expect(firstLine(runtime) != nil)
-        field.object.assign(.string("top"), for: "verticalAutoSize")
+        _ = runtime.setMember("verticalAutoSize", of: field, to: .string("top"))
         #expect(firstLine(runtime) == nil)
     }
 
@@ -152,7 +152,7 @@ struct SWFRuntimeTextScrollTests {
     @Test func aVerticallyAutoSizedFieldReportsItsGrownHeight() throws {
         let (runtime, field) = try Self.started()
         #expect(runtime.displayProperty(.height, of: field) == .number(104))
-        field.object.assign(.string("top"), for: "verticalAutoSize")
+        _ = runtime.setMember("verticalAutoSize", of: field, to: .string("top"))
         #expect(runtime.displayProperty(.height, of: field) == .number(204))
         #expect(runtime.displayProperty(.positionY, of: field) == .number(0))
     }

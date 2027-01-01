@@ -27,56 +27,6 @@ nonisolated public struct SWFTextRun: Equatable, Sendable {
     public var font: SWFStyledFont?
 }
 
-nonisolated public struct SWFTextLayoutResult: Equatable, Sendable {
-    public let runs: [SWFTextRun]
-    /// Characters with no glyph in the font (skipped, never fatal).
-    public let missingGlyphs: Int
-    /// Lines after wrapping, and how many of them fit the field from the first shown one.
-    public var lineCount = 0
-    public var visibleLineCount = 0
-    /// Set when a line shows only in part: the field's bottom edge, in text-local twips,
-    /// where the renderer cuts the glyphs.
-    public var clipBottom: Float?
-    /// The `<img>` pictures of an HTML field, placed in their lines.
-    public var images: [SWFInlineImagePlacement] = []
-    /// Every line, from the first, scrolled off or not.
-    public var lines: [SWFTextLine] = []
-    /// Each drawn character's box, from the first line, when the caller asked for them.
-    public var characterBoxes: [SWFCharacterBox] = []
-
-    /// Every line's first character index, in UTF-16 units.
-    public var lineStarts: [Int] {
-        lines.map(\.start)
-    }
-
-    /// The line `offset` twips below the top of line `first`, nil past the last line.
-    public func line(atOffset offset: Float, from first: Int) -> Int? {
-        guard lines.indices.contains(first), offset >= 0 else { return nil }
-        let target = lines[first].top + offset
-        guard let last = lines.last, target < last.top + last.advance else { return nil }
-        return lines[first...].lastIndex { $0.top <= target }
-    }
-}
-
-/// One laid-out line, in twips. `top` counts from the first line's top. The height is the
-/// line's largest ascent plus its largest descent; the advance adds the leading.
-nonisolated public struct SWFTextLine: Equatable, Sendable {
-    public let start: Int
-    public let top: Float
-    public let ascent: Float
-    public let height: Float
-    public let advance: Float
-}
-
-/// One character's box in a laid-out field: its line, and its left edge and width in twips
-/// from the field's left edge.
-nonisolated public struct SWFCharacterBox: Equatable, Sendable {
-    public let character: Int
-    public let line: Int
-    public let x: Float
-    public let width: Float
-}
-
 nonisolated public enum SWFTextLayout: Sendable {
     /// The glyphs of one style span, nil for the field's own style.
     private typealias SpanGlyphs = (span: Int?, glyphs: [SWFGlyphPlacement])
@@ -140,8 +90,11 @@ nonisolated public enum SWFTextLayout: Sendable {
         measuresCharacters: Bool = false
     ) -> SWFTextLayoutResult {
         let content = override ?? text.plainText
-        guard let content, !content.isEmpty, !font.glyphs.isEmpty else {
+        guard let content, !font.glyphs.isEmpty else {
             return SWFTextLayoutResult(runs: [], missingGlyphs: 0)
+        }
+        guard !content.isEmpty else {
+            return emptyResult(text, font: font)
         }
         let authored = override == nil ? text.htmlContent : nil
         let styles = authored?.styles ?? styles
@@ -156,47 +109,82 @@ nonisolated public enum SWFTextLayout: Sendable {
         var shaper = LineShaper(
             metrics: metrics, images: images, styles: styles, spanMetrics: spanMetrics
         )
-        let lines = shapeLines(content, text: text, shaper: &shaper)
-        let boxes = measure(lines, text: text, shaper: shaper)
-        var shown = lines.indices
-        var drawn = lines.indices
-        var clipBottom: Float?
-        if let firstLine {
-            let start = min(max(0, firstLine), max(0, lines.count - 1))
-            let fitting = fittingLineCount(boxes, from: start, text: text)
-            shown = start ..< min(lines.count, start + fitting)
-            drawn = shown
-            // Flash draws the next line too when its top is inside the field, cut by
-            // the bottom edge. It does not count as a shown line for scrolling.
-            if
-                shown.endIndex < lines.count,
-                textTop(text) + boxes[shown.endIndex].top - boxes[start].top
-                < Float(text.bounds.yMax) - gutter
-            {
-                drawn = start ..< shown.endIndex + 1
-                clipBottom = Float(text.bounds.yMax)
-            }
+        var lines = shapeLines(content, text: text, shaper: &shaper)
+        var boxes = measure(lines, text: text, shaper: shaper)
+        let scale = text.fitScale(of: boxes, content: content)
+        if scale != 1 {
+            lines = lines.map { $0.scaled(by: scale) }
+            boxes = boxes.map { $0.scaled(by: scale, in: text.innerSize.x) }
         }
+        let size = text.size(of: boxes, content: content, scale: scale)
+        let lead = text.verticalLead(textHeight: size.y)
+        let window = lineWindow(of: boxes, from: firstLine, text: text, lead: lead)
         let placed = place(
-            lines: Array(zip(lines[drawn], boxes[drawn])), text: text, shaper: shaper
+            lines: Array(zip(lines[window.drawn], boxes[window.drawn])), text: text, lead: lead,
+            shaper: shaper
         )
         let color = text.color ?? SWFColor(red: 0, green: 0, blue: 0, alpha: 255)
         let runs = placed.glyphs.map { span, glyphs in
             SWFTextRun(
-                fontID: nil, emTwips: span.map { spanMetrics[$0].emTwips } ?? metrics.emTwips,
-                color: span.flatMap { styles.spans[$0].color } ?? color, glyphs: glyphs,
+                fontID: nil,
+                emTwips: scaledEm(
+                    span.map { spanMetrics[$0].emTwips } ?? metrics.emTwips, by: scale
+                ),
+                color: span.map { styles.spans[$0].color(over: color) } ?? color, glyphs: glyphs,
                 font: span.flatMap { faces[$0] }
             )
         }
         var result = SWFTextLayoutResult(runs: runs, missingGlyphs: shaper.missingGlyphs)
         result.lineCount = lines.count
-        result.visibleLineCount = shown.count
-        result.clipBottom = clipBottom
+        result.visibleLineCount = window.shown.count
+        result.clipBottom = window.clipBottom
         result.images = placed.images
         result.lines = boxes
+        (result.textWidth, result.textHeight) = (size.x, size.y)
         if measuresCharacters {
-            result.characterBoxes = characterBoxes(lines: lines, text: text, styles: styles)
+            result.characterBoxes = characterBoxes(lines: lines)
         }
+        return result
+    }
+
+    /// The lines a field shows from its scroll position, and the ones it draws.
+    private struct LineWindow {
+        var shown: Range<Int>
+        var drawn: Range<Int>
+        var clipBottom: Float?
+    }
+
+    private static func lineWindow(
+        of lines: [SWFTextLine], from firstLine: Int?, text: SWFEditText, lead: Float
+    ) -> LineWindow {
+        guard let firstLine else {
+            return LineWindow(shown: lines.indices, drawn: lines.indices)
+        }
+        let start = min(max(0, firstLine), max(0, lines.count - 1))
+        let fitting = fittingLineCount(lines, from: start, text: text)
+        let shown = start ..< min(lines.count, start + fitting)
+        // Flash draws the next line too when its top is inside the field, cut by
+        // the bottom edge. It does not count as a shown line for scrolling.
+        guard
+            shown.endIndex < lines.count,
+            textTop(text) + lead + lines[shown.endIndex].top - lines[start].top
+            < Float(text.bounds.yMax) - gutter
+        else { return LineWindow(shown: shown, drawn: shown) }
+        return LineWindow(
+            shown: shown, drawn: start ..< shown.endIndex + 1,
+            clipBottom: Float(text.bounds.yMax)
+        )
+    }
+
+    /// An empty field has no size but its margins. One the player types in keeps one line.
+    private static func emptyResult(
+        _ text: SWFEditText, font: SWFFontDefinition
+    ) -> SWFTextLayoutResult {
+        var result = SWFTextLayoutResult(runs: [], missingGlyphs: 0)
+        let metrics = FontScaledMetrics(font: font, emTwips: Float(text.fontHeight ?? 240))
+        let isPlacedByWidth = [1, 2].contains(text.layout?.align ?? 0)
+        result.textWidth = text.leftInset + (isPlacedByWidth ? text.rightMargin : 0)
+        result.textHeight = text.isInput ? (metrics.ascent + metrics.descent).rounded() : 0
         return result
     }
 
@@ -258,32 +246,11 @@ nonisolated public enum SWFTextLayout: Sendable {
         return max(1, fitting.count)
     }
 
-    /// Where a line starts after the margins and the alignment. A paragraph's `<p align>`
-    /// overrides the field's.
-    private static func lineStartX(
-        _ line: ShapedLine, text: SWFEditText, styles: SWFTextStyles
-    ) -> Float {
-        let availableWidth = text.availableWidth
-        var startX = Float(text.bounds.xMin) + gutter + text.leftInset
-        guard availableWidth > 0 else { return startX }
-        switch styles.alignments[line.paragraph] ?? text.layout?.align ?? 0 {
-        case 1: startX += availableWidth - line.width
-        case 2: startX += (availableWidth - line.width) / 2
-        default: break
-        }
-        return startX
-    }
-
-    private static func characterBoxes(
-        lines: [ShapedLine],
-        text: SWFEditText,
-        styles: SWFTextStyles
-    ) -> [SWFCharacterBox] {
+    private static func characterBoxes(lines: [ShapedLine]) -> [SWFCharacterBox] {
         lines.enumerated().flatMap { index, line in
-            let startX = lineStartX(line, text: text, styles: styles) - Float(text.bounds.xMin)
-            return line.glyphs.map {
+            line.glyphs.map {
                 SWFCharacterBox(
-                    character: $0.character, line: index, x: startX + $0.x, width: $0.advance
+                    character: $0.character, line: index, x: $0.x, width: $0.advance
                 )
             }
         }
@@ -295,15 +262,16 @@ nonisolated public enum SWFTextLayout: Sendable {
     private static func place(
         lines: [(ShapedLine, SWFTextLine)],
         text: SWFEditText,
+        lead: Float,
         shaper: LineShaper
     ) -> (glyphs: [SpanGlyphs], images: [SWFInlineImagePlacement]) {
-        let images = shaper.images, styles = shaper.styles
+        let images = shaper.images
         var placed: [SpanGlyphs] = []
         var placedImages: [SWFInlineImagePlacement] = []
         let firstTop = lines.first?.1.top ?? 0
         for (line, box) in lines {
-            let startX = lineStartX(line, text: text, styles: styles)
-            let baseline = textTop(text) + box.top - firstTop + box.ascent
+            let startX = Float(text.bounds.xMin) + gutter + box.x
+            let baseline = textTop(text) + lead + box.top - firstTop + box.ascent
             for glyph in line.glyphs {
                 if let index = glyph.imageIndex {
                     let image = images[index]
@@ -359,10 +327,14 @@ nonisolated extension SWFTextLayout {
             }
             let height = (ascent + descent).rounded()
             let leading = text.layout.map { Float($0.leading) } ?? fontLeading
-            let box = SWFTextLine(
+            var box = SWFTextLine(
                 start: line.start, top: top, ascent: ascent, height: height,
                 advance: (height + leading).rounded()
             )
+            box.width = line.width
+            box.trailingSpace = line.trailingSpace
+            box.align = shaper.styles.alignments[line.paragraph] ?? text.layout?.align ?? 0
+            box.x = text.leftInset + box.shift(in: text.availableWidth)
             top += box.advance
             return box
         }
@@ -418,7 +390,7 @@ nonisolated private struct FontScaledMetrics {
 nonisolated private struct ShapedGlyph {
     let glyphIndex: Int
     var x: Float
-    let advance: Float
+    var advance: Float
     /// Character is breakable whitespace (wrap point).
     let isSpace: Bool
     /// The character's index in the whole text, in UTF-16 units, as ActionScript counts.
@@ -440,6 +412,25 @@ nonisolated private struct ShapedLine {
 
     var width: Float {
         glyphs.last.map { $0.x + $0.advance } ?? 0
+    }
+
+    var trailingSpace: Float {
+        glyphs.reversed().prefix(while: \.isSpace).reduce(0) { $0 + $1.advance }
+    }
+
+    /// The same line with each letter's advance scaled and cut down to a whole twip.
+    func scaled(by scale: Float) -> ShapedLine {
+        var line = self
+        var penX: Float = 0
+        for index in line.glyphs.indices {
+            // The pen step holds the kerning, which the advance alone does not.
+            let next = index + 1 < glyphs.count
+                ? glyphs[index + 1].x : glyphs[index].x + glyphs[index].advance
+            line.glyphs[index].x = penX
+            line.glyphs[index].advance = (glyphs[index].advance * scale).rounded(.down)
+            penX += ((next - glyphs[index].x) * scale).rounded(.down)
+        }
+        return line
     }
 }
 
@@ -559,18 +550,5 @@ nonisolated private struct LineShaper {
             result.append(current)
         }
         return result
-    }
-}
-
-nonisolated extension SWFEditText {
-    /// The left margin and the first-line indent, in twips.
-    fileprivate var leftInset: Float {
-        Float(layout.map { Int($0.leftMargin) + Int($0.indent) } ?? 0)
-    }
-
-    /// The width between the margins, where lines wrap and align.
-    fileprivate var availableWidth: Float {
-        Float(bounds.xMax - bounds.xMin) - 2 * SWFTextLayout.gutter - leftInset
-            - Float(layout?.rightMargin ?? 0)
     }
 }

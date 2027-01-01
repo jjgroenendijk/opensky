@@ -10,17 +10,29 @@ nonisolated extension SWFMovieRuntime {
         movie.editText(id) ?? scriptEditTexts[id]
     }
 
-    /// A text node's field with the node's own box: `_width` resizes one field, not
-    /// the character every instance shares.
+    /// A text node's field with the node's own box, format, and sizing, which one field
+    /// has apart from the character every instance shares. A field that sizes itself has
+    /// its grown box.
     public func textField(of node: SWFDisplayObject) -> SWFEditText? {
         guard case let .editText(id) = node.content, let field = editText(id) else { return nil }
-        let sized = node.textBounds.map(field.withBounds) ?? field
-        return node.textFormat.map(sized.withFormat) ?? sized
+        var own = node.textBounds.map(field.withBounds) ?? field
+        if let format = text(of: node)?.isEmpty == false ? node.textFormat : node.newTextFormat {
+            own = own.withFormat(format)
+        }
+        guard node.textSizing != nil || field.flags.autoSize else { return own }
+        let sizing = node.textSizing ?? SWFTextSizing(flags: field.flags)
+        own.flags.wordWrap = sizing.wordWrap
+        own.flags.multiline = sizing.multiline
+        own.placing = sizing.placing
+        if sizing.grows {
+            TextBoxGrowth(owner: self).grow(&own, sizing: sizing, node: node)
+        }
+        return own
     }
 
     /// `createTextField(name, depth, x, y, width, height)`, with `frame` in parent twips. The
     /// field asks for the default font, which draws only through a font library, as in the
-    /// game; a script's `setTextFormat` names another.
+    /// game; a script's `setNewTextFormat` names another.
     func createTextField(
         named name: String,
         in parent: SWFDisplayObject,
@@ -57,13 +69,16 @@ extension SWFMovieRuntime {
         ) -> SWFDisplayObject {
             let textFieldPrototype = owner.textFieldPrototype
             let characterId = owner.nextScriptCharacterID()
+            // A script's field is dynamic: the player cannot type in it.
+            var flags = SWFEditTextFlags()
+            flags.readOnly = true
             owner.scriptEditTexts[characterId] = SWFEditText(
                 characterId: characterId,
                 bounds: SWFRect(
                     xMin: 0, xMax: frame.xMax - frame.xMin,
                     yMin: 0, yMax: frame.yMax - frame.yMin
                 ),
-                flags: SWFEditTextFlags(), fontID: nil, fontClass: SWFMovieRuntime.defaultTextFont,
+                flags: flags, fontID: nil, fontClass: SWFMovieRuntime.defaultTextFont,
                 fontHeight: 240,
                 color: nil, maxLength: nil, layout: nil, variableName: "", initialText: nil,
                 htmlParse: SWFHTMLParse()

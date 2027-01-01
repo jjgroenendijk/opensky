@@ -1,52 +1,14 @@
 // `TextField.scroll`, `maxscroll`, and `bottomScroll`. A multiline field that wraps and
-// does not size itself shows only the lines that fit its bounds, from `scroll` on.
+// does not grow with its text shows only the lines that fit its bounds, from `scroll` on.
 // See docs/skyrim/ui/as2-display-runtime.md#text.
 
 import Foundation
 
 nonisolated extension SWFMovieRuntime {
-    /// Whether the field shows a window of its lines. GFx `textAutoSize` resizes the text
-    /// to fit, and GFx `verticalAutoSize` grows the field to its lines, so a field with
-    /// either set draws every line.
+    /// Whether the field shows a window of its lines. A field whose height grows with its
+    /// text draws every line.
     func windowsLines(_ node: SWFDisplayObject) -> Bool {
         TextScrolling(owner: self).windowsLines(node)
-    }
-
-    /// The field's box. GFx `verticalAutoSize` fits the height to the laid-out lines plus
-    /// the 2-pixel gutter at each edge, keeping the named edge (or the centre) in place, so
-    /// `_height` reports a wrapped row's real size and a list can stack its rows.
-    func autoSizedBounds(of node: SWFDisplayObject, field: SWFEditText) -> SWFBoundsBox {
-        var box = SWFBoundsBox(rect: field.bounds)
-        guard
-            case let .string(mode) = node.object.lookup("verticalAutoSize")?.property.value
-            ?? .undefined,
-            ["top", "center", "bottom"].contains(mode),
-            let layout = measuredLayout(of: node, characters: false),
-            let last = layout.lines.last
-        else {
-            return box
-        }
-        let height = last.top + last.height + 2 * SWFTextLayout.gutter
-        switch mode {
-        case "top":
-            box.maxY = box.minY + height
-        case "bottom":
-            box.minY = box.maxY - height
-        default:
-            let centre = (box.minY + box.maxY) / 2
-            box.minY = centre - height / 2
-            box.maxY = centre + height / 2
-        }
-        return box
-    }
-
-    /// An auto-size mode that is unset or "none".
-    private func isOff(_ mode: AS2Value?) -> Bool {
-        switch mode ?? .undefined {
-        case .undefined, .null: true
-        case let .string(mode): mode == "none"
-        default: false
-        }
     }
 
     /// `scroll`, clamped to `maxscroll` because the text may have shrunk since it was set.
@@ -56,8 +18,13 @@ nonisolated extension SWFMovieRuntime {
 
     func scrollMember(_ name: String, of node: SWFDisplayObject) -> AS2Value? {
         guard textField(of: node) != nil else { return nil }
-        if name == "length" {
-            return textLength(of: node).map { .integer($0) }
+        switch name {
+        case "length": return textLength(of: node).map { .integer($0) }
+        case "textWidth", "textHeight":
+            guard let layout = measuredLayout(of: node, characters: false) else { return nil }
+            let twips = name == "textWidth" ? layout.textWidth : layout.textHeight
+            return .integer(Int(twips / Self.twipsPerPixel))
+        default: break
         }
         let scroll = textScroll(of: node)
         switch name {
@@ -108,13 +75,11 @@ extension SWFMovieRuntime {
 
         func windowsLines(_ node: SWFDisplayObject) -> Bool {
             guard
-                let field = owner.textField(of: node), field.flags.multiline, field.flags.wordWrap,
-                !field.flags.autoSize
+                let field = owner.textField(of: node), field.flags.multiline, field.flags.wordWrap
             else {
                 return false
             }
-            return owner.isOff(node.object.lookup("textAutoSize")?.property.value)
-                && owner.isOff(node.object.lookup("verticalAutoSize")?.property.value)
+            return owner.textSizing(of: node)?.growsHeight == false
         }
 
         func setTextScroll(_ value: AS2Value, of node: SWFDisplayObject) -> Bool {

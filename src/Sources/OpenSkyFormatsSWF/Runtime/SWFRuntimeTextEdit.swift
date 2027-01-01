@@ -66,7 +66,9 @@ nonisolated extension SWFMovieRuntime {
             paragraph: Self.paragraphs(in: current[..<cut.lowerBound])
         )
         let result = Array(current[..<cut.lowerBound]) + added + Array(current[cut.upperBound...])
+        let format = node.textFormat
         setText(String(decoding: result, as: UTF16.self), of: node)
+        node.textFormat = format
         node.textImages = images
         node.textStyles = styles
     }

@@ -117,6 +117,7 @@ nonisolated extension SWFMovieRuntime {
                     clipCount: state.clipCount
                 )
             case let .editText(id):
+                let field = runtime.textField(of: node)
                 append(
                     SWFSceneItem(
                         content: .editText(id),
@@ -125,8 +126,8 @@ nonisolated extension SWFMovieRuntime {
                         textOverride: runtime.text(of: node),
                         textFirstLine: runtime.windowsLines(node) ? runtime
                             .textScroll(of: node) - 1 : nil,
-                        textBounds: node.textBounds,
-                        textField: runtime.textField(of: node),
+                        textBounds: field?.bounds,
+                        textField: field,
                         textImages: runtime.textImages(of: node),
                         textStyles: runtime.textStyles(of: node)
                     ),
