@@ -70,6 +70,8 @@ nonisolated public enum WeaponDrawClip: Equatable, Sendable {
 /// of the equip clip (docs/skyrim/animation/actor-graphs.md#when-an-attack-may-start).
 nonisolated public struct NPCWeaponDraw: Equatable, Sendable {
     public private(set) var state = WeaponDrawState.sheathed
+    /// What the graph was sent last; nil when no idle passed.
+    public var event: String?
     private var isFinished = false
 
     public init() {}
@@ -79,6 +81,12 @@ nonisolated public struct NPCWeaponDraw: Equatable, Sendable {
         switch state {
         case .drawing where Self.drawMarks.contains(event),
              .sheathing where Self.sheatheMarks.contains(event):
+            isFinished = true
+        // The graph put the weapon away by itself, as a new graph does in its first update.
+        case .drawn where event == Self.putAway, .drawing where event == Self.putAway:
+            state = .sheathed
+            isFinished = false
+        case .sheathing where event == Self.putAway:
             isFinished = true
         default:
             break
@@ -112,6 +120,7 @@ nonisolated public struct NPCWeaponDraw: Equatable, Sendable {
         return true
     }
 
+    private static let putAway = "weaponSheathe"
     private static let drawMarks: Set = ["weaponDraw", "WeapEquip_Out", "Magic_Equip_Out"]
     private static let sheatheMarks: Set = [
         "BeginWeaponSheathe", "Unequip_Out", "Magic_Unequip_Out"

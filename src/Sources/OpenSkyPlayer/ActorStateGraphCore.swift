@@ -82,10 +82,6 @@ nonisolated public enum ActorStateGraphCore: Sendable {
             (ActorStateGraphNames.wantCastRight, .bool(inputs.castingRight)),
             (ActorStateGraphNames.wantCastVoice, .bool(inputs.wantsVoice)),
             (ActorStateGraphNames.inCastState, .real(casting ? 1 : 0)),
-            (
-                ActorStateGraphNames.combatStance,
-                .int(MountGraphNames.combatStanceValue(inputs.weaponDrawn))
-            ),
             (ActorStateGraphNames.rightHandEquipped, .int(drawn(inputs.heldRightHandType))),
             (ActorStateGraphNames.leftHandEquipped, .int(drawn(inputs.heldLeftHandType))),
             (ActorStateGraphNames.isBeastRace, .bool(inputs.isBeastRace)),

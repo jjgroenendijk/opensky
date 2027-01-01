@@ -60,7 +60,7 @@ extension MagicHeldMagicAdapter {
         if key == .player {
             game.combat.melee?.setWeaponDrawn(false)
         } else {
-            _ = game.actorGraphs.raise(AggroRadiusRule.sheatheEvent, on: key)
+            _ = game.actorGraphs.raise(CombatGraphNames.unequip, on: key)
         }
     }
 

@@ -531,7 +531,9 @@ extension ActorWorldAdapter.Observation {
             .flatMap { owner.game.actorValues.runtime?.baseline(of: $0) }
         observation.unarmedReach = baseline?.unarmedReach
         observation.isSwimming = streamer.npcMovement.isSwimming(entry.key)
+        let graphWorld = owner.stance.actorGraphWorld
         observation.refusesDraw = observation.isSwimming && baseline?.drawsInWater == false
+            || graphWorld.graphs.isStarting(entry.key) && graphWorld.canRunGraph(entry.key)
         return observation
     }
 }

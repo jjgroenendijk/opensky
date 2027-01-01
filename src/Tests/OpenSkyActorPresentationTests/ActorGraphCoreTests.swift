@@ -31,13 +31,12 @@ struct ActorGraphCoreTests {
         #expect(ActorGraphCore.events(from: .still, to: .still).isEmpty)
     }
 
-    @Test func theCombatStanceIsAnIntAndAChangeRaisesItsEvent() {
+    @Test func onlyTheGraphSetsItsCombatStance() {
         let drawn = ActorGraphMotion(isInCombatStance: true)
         #expect(ActorGraphCore.events(from: .still, to: drawn) == ["combatStanceStart"])
         #expect(ActorGraphCore.events(from: drawn, to: .still) == ["combatStanceStop"])
         let input = ActorGraphStepInput(motion: drawn, speed: 0, turnDelta: 0, deltaTime: 0.1)
-        let stance = ActorGraphCore.variables(input).first { $0.name == "iCombatStance" }?.value
-        #expect(stance == .int(1))
+        #expect(!ActorGraphCore.variables(input).contains { $0.name == "iCombatStance" })
     }
 
     @Test func aStandingActorWritesNoSpeed() {

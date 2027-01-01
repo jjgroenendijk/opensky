@@ -240,10 +240,7 @@ final class GraphBackedMeleeWorld: BareMeleeWorld {
     func damageMeleeDestructible(_: ReferenceKey, amount _: Float) {}
 
     func meleeDrawClip(after event: String) -> WeaponDrawClip {
-        CombatGraphNames.drawClip(
-            after: event, isTaken: bridge.graph?.handledEvent(named: event),
-            flag: { bridge.graph?.variable(named: $0)?.boolValue }
-        )
+        bridge.drawClip(after: event)
     }
 
     func meleeGraphTook(_ event: String) -> Bool? {

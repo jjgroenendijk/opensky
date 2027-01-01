@@ -70,7 +70,7 @@ extension CombatFightJoining {
                 if watch.target != seen.target.key {
                     watch = AggroWatch()
                     watch.target = seen.target.key
-                    world.raiseCombatEvent(AggroRadiusRule.drawEvent, on: actor.key)
+                    raise(CombatGraphNames.drawAction, on: actor.key, world: world)
                 }
                 let step = advance(watch, of: actor, at: seen, world: world)
                 if step.outcome == .attacks {
@@ -89,7 +89,7 @@ extension CombatFightJoining {
             }
             for (key, watch) in owner.aggroWatches where live[key] == nil {
                 if hostility[key] == .neutral, !attackers.contains(key) {
-                    world.raiseCombatEvent(AggroRadiusRule.sheatheEvent, on: key)
+                    raise(CombatGraphNames.sheatheAction, on: key, world: world)
                     world.resumeCombatPackage(for: key)
                 }
                 world.lookCombatActor(

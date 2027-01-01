@@ -7,7 +7,7 @@ nonisolated public struct ActorGraphMotion: Equatable, Sendable {
     public var isMoving: Bool
     public var isSprinting: Bool
     public var isSneaking: Bool
-    /// The horse graphs' `iCombatStance`: the actor, or its rider, has a weapon out.
+    /// The mount's rider has a weapon out. A change raises the horse graphs' stance events.
     public var isInCombatStance: Bool
 
     /// The way the actor moves, as the share of a turn clockwise from its facing, 0 up to 1:

@@ -83,12 +83,16 @@ nonisolated public enum CombatGraphNames: Sendable {
     public static let isEquipping = "IsEquipping"
     public static let isUnequipping = "IsUnequipping"
 
-    /// The clip answer for the equip or unequip `event` an actor's graph was sent last. The
+    /// The default objects whose idles draw the weapon and put it away.
+    public static let drawAction = "ActionDraw"
+    public static let sheatheAction = "ActionSheath"
+
+    /// The clip answer for the draw or the sheathe an actor's graph was sent last. The
     /// graph's own flag tells whether the clip still plays after it was taken.
     public static func drawClip(
-        after event: String, isTaken: Bool?, flag: (String) -> Bool?
+        isSheathing: Bool, isTaken: Bool?, flag: (String) -> Bool?
     ) -> WeaponDrawClip {
-        guard let plays = flag(event == unequip ? isUnequipping : isEquipping) else {
+        guard let plays = flag(isSheathing ? isUnequipping : isEquipping) else {
             return .missing
         }
         guard let isTaken else { return .playing }

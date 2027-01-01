@@ -166,4 +166,19 @@ struct ActorRecordsTests {
         host.fakeStreamer.actors.npcMovement.isSwimmingResult = true
         #expect(actors.combatActor(key: key)?.refusesDraw == true)
     }
+
+    /// The draw event of an actor whose graph still loads would be lost.
+    @Test func anActorWhoseGraphStillLoadsRefusesADraw() {
+        host.fakeStreamer.residents.residentActorPlacementResult = ResidentActorPlacement(
+            base: FormID(0x30), cell: nil
+        )
+        let actors = ActorWorldAdapter(game: host, stage: nil)
+        let key = PackageRuntimeFixture.key(0x20)
+        let graphs = FakeActorGraphPort()
+        graphs.isStartingResult = true
+        host.fakeActorGraphWorld.graphs = graphs
+        #expect(actors.combatActor(key: key)?.refusesDraw == false, "it has no graph to wait for")
+        host.fakeActorGraphWorld.canRunGraphResult = true
+        #expect(actors.combatActor(key: key)?.refusesDraw == true)
+    }
 }

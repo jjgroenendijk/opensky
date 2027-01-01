@@ -21,9 +21,7 @@ nonisolated extension LocomotionBridge {
             sprintAllowed: isSprintAllowed,
             wantsBlock: meleeIntent.block
         )
-        for (name, value) in writes where name != ActorStateGraphNames.combatStance
-            || declaresCombatStance
-        {
+        for (name, value) in writes {
             write(value, to: name)
         }
         wasCombatStance = actorState.weaponDrawn
@@ -39,13 +37,6 @@ nonisolated extension LocomotionBridge {
         actorState.isDrunk = graph?.isTaggingState(ActorGraphState.npcDrunk.variableName) ?? false
         actorState.taggedPerkState = ActorGraphState.perkStates.first {
             graph?.isTaggingState($0.variableName) ?? false
-        }
-    }
-
-    /// Only the horse graphs read `iCombatStance`; a character graph is not told it.
-    private var declaresCombatStance: Bool {
-        [graph, firstPersonGraph].contains {
-            $0?.variable(named: ActorStateGraphNames.combatStance) != nil
         }
     }
 

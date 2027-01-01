@@ -24,7 +24,9 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     }
 
     func meleeDrawClip(after event: String) -> WeaponDrawClip {
-        drawClip(after: event, of: .player)
+        drawClip(
+            after: event, isSheathing: event == CombatGraphNames.unequip, of: .player
+        )
     }
 
     func meleeGraphTook(_ event: String) -> Bool? {

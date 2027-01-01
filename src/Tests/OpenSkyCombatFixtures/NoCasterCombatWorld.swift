@@ -160,7 +160,9 @@ extension NoCasterCombatWorld {
         false
     }
 
-    public func combatDrawClip(of _: ReferenceKey, isSheathing _: Bool) -> WeaponDrawClip {
+    public func combatDrawClip(
+        of _: ReferenceKey, isSheathing _: Bool, after _: String?
+    ) -> WeaponDrawClip {
         .missing
     }
 

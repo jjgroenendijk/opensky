@@ -130,6 +130,7 @@ struct ConditionActorActionFunctionTests {
         let health = ActorValues(repeating: 100)
         var fighter = ActorConditionState(current: health, maximums: health)
         fighter.combatTarget = target
+        fighter.combatTargets = [target]
         var dragon = ActorConditionState(current: health, maximums: health)
         dragon.raceKeywords = [FormID(0x35D59)]
         var context = try ConditionEvaluatorFixture.populatedContext()
@@ -145,6 +146,35 @@ struct ConditionActorActionFunctionTests {
         #expect(try evaluator.evaluate(ConditionEvaluatorFixture.comparing(
             functionIndex: 707, 0, 1, parameter1: 0x35D59
         )) == .true)
+    }
+
+    /// The first target has no such keyword; another one of the group has it.
+    @Test func anyTargetOfTheGroupGivesTheKeyword() throws {
+        let file = try KeywordFixture.plugin(keywords: [
+            KeywordFixture.recordBytes(formID: 0x35D59, editorID: "ActorTypeDragon")
+        ])
+        let keys = [UInt32(0xA1), 0xA2].map { ConditionEvaluatorFixture.key($0) }
+        let health = ActorValues(repeating: 100)
+        var fighter = ActorConditionState(current: health, maximums: health)
+        fighter.combatTarget = keys[0]
+        fighter.combatTargets = Set(keys)
+        var human = ActorConditionState(current: health, maximums: health)
+        human.raceKeywords = []
+        var dragon = human
+        dragon.actorKeywords = [FormID(0x35D59)]
+        var context = try ConditionEvaluatorFixture.populatedContext()
+        context.data = ConditionDataResolution(
+            keywords: KeywordStore(plugins: [("Skyrim.esm", file)]), sourcePlugin: "Skyrim.esm"
+        )
+        for (second, expected) in [(dragon, true), (human, false)] {
+            context.actors = ActorStateResolution(
+                states: [Self.subject: fighter, keys[0]: human, keys[1]: second]
+            )
+            var evaluator = ConditionEvaluator(context: context.using(.standard))
+            #expect(try evaluator.evaluate(ConditionEvaluatorFixture.comparing(
+                functionIndex: 707, 0, 1, parameter1: 0x35D59
+            )).isTrue == expected)
+        }
     }
 
     @Test func hasKeywordOnAnActorAlsoTestsItsRace() throws {
@@ -211,5 +241,22 @@ struct ConditionActorActionFunctionTests {
         #expect(draw.state == .drawing)
         _ = draw.advance(wantsDrawn: true, clip: .missing)
         #expect(draw.state == .drawn, "a graph without the clip has nothing to wait for")
+    }
+
+    /// A new graph puts the weapon away in its first update, so the actor must draw again.
+    @Test func aGraphThatPutsTheWeaponAwayIsAskedToDrawAgain() {
+        var draw = NPCWeaponDraw()
+        _ = draw.advance(wantsDrawn: true, clip: .missing)
+        _ = draw.advance(wantsDrawn: true, clip: .missing)
+        #expect(draw.state == .drawn)
+        draw.hear("weaponSheathe")
+        #expect(draw.state == .sheathed)
+        let asks = draw.advance(wantsDrawn: true, clip: .playing)
+        #expect(asks)
+        #expect(draw.state == .drawing)
+        _ = draw.advance(wantsDrawn: false, clip: .playing)
+        draw.hear("weaponSheathe")
+        _ = draw.advance(wantsDrawn: false, clip: .playing)
+        #expect(draw.state == .sheathed)
     }
 }
