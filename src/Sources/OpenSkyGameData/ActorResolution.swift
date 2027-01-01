@@ -153,6 +153,8 @@ nonisolated public struct ResolvedActorFactions: Equatable {
     }
 
     public let crimeFactionField: ActorSourcedField<FormID?>
+    /// The placed base has the Unique flag and no leveled list picked it.
+    public var isUnique = false
 }
 
 /// Resolves template chains against pre-built single-plugin record indexes
@@ -358,7 +360,10 @@ nonisolated public struct ActorTemplateResolver: Sendable {
     /// A local empty list stays authoritative unless `useFactions` delegates it; the
     /// AIDT delegates on `useAIData`.
     public func resolveFactions(base: FormID) throws -> ResolvedActorFactions {
-        let (npcs, _) = try resolveChain(base: base)
+        let (npcs, chain) = try resolveChain(base: base)
+        let isLeveled = chain.contains {
+            if case .leveled = $0 { true } else { false }
+        }
         return ResolvedActorFactions(
             factions: resolveField(in: npcs, flag: .useFactions) {
                 ActorSourcedField(value: $0.factions, source: $0.formID)
@@ -368,7 +373,8 @@ nonisolated public struct ActorTemplateResolver: Sendable {
             },
             crimeFactionField: resolveField(in: npcs, flag: .useFactions) {
                 ActorSourcedField(value: $0.crimeFaction, source: $0.formID)
-            }
+            },
+            isUnique: !isLeveled && npcs.first?.flags.contains(.unique) == true
         )
     }
 

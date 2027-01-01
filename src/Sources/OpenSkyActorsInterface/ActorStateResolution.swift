@@ -27,6 +27,8 @@ nonisolated public struct ActorConditionState: ActorValueReadable, Equatable, Se
     public var weaponDrawState: WeaponDrawState?
     /// Who this actor is fighting, or nil when it is fighting nobody.
     public var combatTarget: ReferenceKey?
+    /// Every target of its combat group.
+    public var combatTargets: Set<ReferenceKey> = []
     /// How many members its combat group has, itself included. 0 outside a group.
     public var groupMemberCount = 0
     /// Non-primary actor values this actor has moved off its baseline, so

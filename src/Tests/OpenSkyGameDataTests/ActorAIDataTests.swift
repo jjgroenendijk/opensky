@@ -92,6 +92,25 @@ struct ActorAIDataTests {
         #expect(try actor(aiData: clear).aiData?.usesAggroRadiusBehavior == false)
     }
 
+    /// The `ACBS` unique flag reaches the faction rules through the baseline.
+    @Test
+    func theBaselineSaysWhetherAnActorIsUnique() throws {
+        let actors = try [(UInt32(0x600), ActorBase.Flags.unique.rawValue), (0x601, 0)].map {
+            try ActorBase(
+                record: FactionFixture.decode(FactionFixture.actor(
+                    formID: $0.0, editorID: "Actor\($0.0)", flags: $0.1
+                )),
+                localized: false
+            )
+        }
+        let baselines = ActorFactionBaselineResolver(templates: ActorTemplateResolver(
+            actors: Dictionary(uniqueKeysWithValues: actors.map { ($0.formID.rawValue, $0) }),
+            leveledActors: [:]
+        ))
+        #expect(baselines.baseline(for: FormID(0x600)).isUnique)
+        #expect(!baselines.baseline(for: FormID(0x601)).isUnique)
+    }
+
     /// The AI data delegates on its own flag, independently of the SNAM run.
     @Test
     func aiDataInheritsThroughItsOwnTemplateFlag() throws {

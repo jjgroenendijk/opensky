@@ -24,13 +24,17 @@ struct ConditionRelationshipRecordTests {
         parameter1: UInt32 = ConditionEvaluatorFixture.targetFormID, parameter2: UInt32 = 0,
         pairs: [Fixture.Pair] = [], subjectBase: UInt32 = parent, targetBase: UInt32 = child,
         crimeFactions: (ReferenceKey?, ReferenceKey?) = (nil, nil),
-        playerMemberships: [(faction: UInt32, rank: Int8)] = []
+        playerMemberships: [(faction: UInt32, rank: Int8)] = [],
+        prepare: (inout ActorSocialProfile, inout ActorSocialProfile) -> Void = { _, _ in },
+        helpers: FoeHelperResolution = .empty
     ) throws -> ConditionOutcome {
         var context = try ConditionEvaluatorFixture.populatedContext()
         var subjectProfile = Fixture.profile(actor: subjectBase, key: subject)
         subjectProfile.crimeFaction = crimeFactions.0
         var targetProfile = Fixture.profile(actor: targetBase, key: target)
         targetProfile.crimeFaction = crimeFactions.1
+        prepare(&subjectProfile, &targetProfile)
+        context[resolution: FoeHelperResolution.self] = helpers
         context.factions = try FactionConditionResolution(
             factions: Fixture.factionStore(),
             sourcePlugin: Fixture.pluginName,
@@ -61,7 +65,7 @@ struct ConditionRelationshipRecordTests {
         ) == .true)
     }
 
-    @Test func familyAndParentFollowTheAssociationType() throws {
+    @Test func familyFollowsTheAssociationTypeAndParentTheSide() throws {
         #expect(try Self.evaluate(259, equals: 1, pairs: Self.family) == .true)
         #expect(try Self.evaluate(261, equals: 1, pairs: Self.family) == .true)
         // The child is not the parent of the parent.
@@ -72,6 +76,8 @@ struct ConditionRelationshipRecordTests {
             Self.parent, Self.child, .friend, association: Fixture.Associations.courier
         )]
         #expect(try Self.evaluate(259, equals: 0, pairs: courier) == .true)
+        // The parent side of any record counts, whatever its association type.
+        #expect(try Self.evaluate(261, equals: 1, pairs: courier) == .true)
     }
 
     @Test func lowestRankIsTheWorstRecord() throws {
@@ -99,5 +105,48 @@ struct ConditionRelationshipRecordTests {
 
     @Test func friendStateNeedsAFriendlyRankToThePlayer() throws {
         #expect(try Self.evaluate(638, equals: 0) == .true)
+    }
+
+    /// A bribe or a threat makes a friend for a while, and so does a rank of 1 on a Unique base.
+    @Test func aDealMakesAFriend() throws {
+        #expect(try Self.evaluate(638, equals: 1, prepare: { actor, _ in
+            actor.hasDealWithPlayer = true
+        }) == .true)
+    }
+
+    @Test func aCommandedActorSharesNoCrimeFaction() throws {
+        let hold = Fixture.key(Fixture.Factions.town)
+        #expect(try Self.evaluate(652, equals: 0, crimeFactions: (hold, hold), prepare: {
+            $0.followerBond = .commanded
+            _ = $1
+        }) == .true)
+    }
+
+    @Test func shouldAttackIsZeroForAHelperOfAFoe() throws {
+        let frenzied: (inout ActorSocialProfile, inout ActorSocialProfile) -> Void = { actor, _ in
+            actor = Fixture.profile(
+                actor: Self.parent, aggression: .frenzied, key: Self.subject
+            )
+        }
+        #expect(try Self.evaluate(66, equals: 100, prepare: frenzied) == .true)
+        #expect(try Self.evaluate(
+            66, equals: 0, prepare: frenzied,
+            helpers: FoeHelperResolution(helpers: [Self.target: [Self.subject]])
+        ) == .true)
+    }
+
+    /// `IsHostileToActor` counts a running fight and an aggro radius against a stranger.
+    @Test func hostileToActorCountsFightsAndAggroRadii() throws {
+        #expect(try Self.evaluate(719, equals: 0) == .true)
+        #expect(try Self.evaluate(719, equals: 1, prepare: { actor, _ in
+            actor.combatTargets = [Self.target]
+        }) == .true)
+        #expect(try Self.evaluate(719, equals: 1, prepare: { actor, _ in
+            actor.warnsStrangers = true
+        }) == .true)
+        let friends = [Fixture.Pair(Self.parent, Self.child, .ally)]
+        #expect(try Self.evaluate(719, equals: 0, pairs: friends, prepare: { actor, _ in
+            actor.warnsStrangers = true
+        }) == .true)
     }
 }

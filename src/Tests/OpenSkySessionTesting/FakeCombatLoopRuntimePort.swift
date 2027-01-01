@@ -32,6 +32,8 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var isDodgingResult = false
     public var combatTargetsCalls: [ReferenceKey] = []
     public var combatTargetsResult: Set<ReferenceKey> = []
+    public var foeHelpersCallCount = 0
+    public var foeHelpersResult: [ReferenceKey: Set<ReferenceKey>] = [:]
     public var groupReadouts: [CombatGroupReadout] = []
     public var commanders: [ReferenceKey: ReferenceKey] = [:]
     public var commandCalls: [CommandCall] = []
@@ -167,6 +169,11 @@ nonisolated extension FakeCombatLoopRuntimePort {
     public func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey> {
         combatTargetsCalls.append(key)
         return combatTargetsResult
+    }
+
+    public func foeHelpers() -> [ReferenceKey: Set<ReferenceKey>] {
+        foeHelpersCallCount += 1
+        return foeHelpersResult
     }
 
     public func command(_ actor: ReferenceKey, by commander: ReferenceKey, isRaised: Bool) {

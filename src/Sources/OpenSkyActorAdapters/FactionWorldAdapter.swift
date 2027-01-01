@@ -13,6 +13,7 @@ public import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 public import OpenSkyWorld
 import OpenSkyWorldInterface
+public import OpenSkyWorldState
 
 /// What the faction adapter reads. The streamer is a closure, because a reload
 /// replaces it; the coordinators are, because they are built after this adapter.
@@ -22,6 +23,8 @@ public struct FactionWorldDependencies {
     public let magic: () -> any MagicPort
     public let combat: () -> any CombatPort
     public let actorValues: () -> any ActorValuePort
+    public let packages: () -> any PackagePort
+    public let clock: () -> GameClock?
     public let actors: any ActorWorldPort
     public let streamer: () -> CellStreamer?
 
@@ -31,6 +34,8 @@ public struct FactionWorldDependencies {
         magic: @escaping () -> any MagicPort,
         combat: @escaping () -> any CombatPort,
         actorValues: @escaping () -> any ActorValuePort,
+        packages: @escaping () -> any PackagePort,
+        clock: @escaping () -> GameClock?,
         actors: any ActorWorldPort,
         streamer: @escaping () -> CellStreamer?
     ) {
@@ -39,6 +44,8 @@ public struct FactionWorldDependencies {
         self.magic = magic
         self.combat = combat
         self.actorValues = actorValues
+        self.packages = packages
+        self.clock = clock
         self.actors = actors
         self.streamer = streamer
     }
@@ -125,6 +132,16 @@ extension FactionWorldAdapter: FactionWorld {
     public func isChild(_ key: ReferenceKey) -> Bool {
         guard let holder = actorValueHolder(for: key) else { return false }
         return dependencies.actorValues().runtime?.baseline(of: holder).isChild ?? false
+    }
+
+    public func packageStopsWarnings(of key: ReferenceKey) -> Bool {
+        guard let package = dependencies.packages().runtime?.currentPackage(for: key)
+        else { return false }
+        return package.package.general.interruptFlags & Package.warnsStrangersFlag == 0
+    }
+
+    public var gameClock: GameClock? {
+        dependencies.clock()
     }
 
     public func detectAgain(_ observer: ReferenceKey) {

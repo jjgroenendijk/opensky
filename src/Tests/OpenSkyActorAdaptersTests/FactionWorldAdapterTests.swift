@@ -17,7 +17,8 @@ struct FactionWorldAdapterTests {
             perception: { perception }, magic: { magic },
             combat: { preconditionFailure("detection needs no combat") },
             actorValues: { preconditionFailure("detection needs no actor values") },
-            actors: FakeActorWorldPort(), streamer: { nil }
+            packages: { preconditionFailure("detection needs no packages") },
+            clock: { nil }, actors: FakeActorWorldPort(), streamer: { nil }
         ))
         let actor = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x20)
         adapter.detectAgain(actor)
@@ -38,7 +39,8 @@ struct FactionWorldAdapterTests {
             perception: { preconditionFailure("these reads need no detection") },
             magic: { preconditionFailure("these reads need no magic") },
             combat: { combat }, actorValues: { actorValues },
-            actors: actors, streamer: { nil }
+            packages: { preconditionFailure("these reads need no packages") },
+            clock: { nil }, actors: actors, streamer: { nil }
         ))
         let actor = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x20)
         #expect(adapter.combatTargets(of: actor).isEmpty)

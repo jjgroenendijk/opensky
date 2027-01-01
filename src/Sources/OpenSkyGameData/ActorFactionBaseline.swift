@@ -14,6 +14,8 @@ nonisolated public struct ActorFactionBaseline: Equatable, Sendable {
     /// The authored `CRIF`, as a raw link in the resolver's plugin. Nil for an actor
     /// that reports crimes to nobody.
     public var crimeFaction: FormID?
+    /// The base record has the Unique flag. A base from a leveled list is never Unique.
+    public var isUnique = false
 
     /// An actor no record describes: the player, and any generated actor.
     public static let none = ActorFactionBaseline(memberships: [], aiData: .absent)
@@ -49,7 +51,8 @@ nonisolated public struct ActorFactionBaselineResolver: Sendable {
         return ActorFactionBaseline(
             memberships: resolved.factions.value,
             aiData: resolved.aiData.value ?? .absent,
-            crimeFaction: resolved.crimeFaction
+            crimeFaction: resolved.crimeFaction,
+            isUnique: resolved.isUnique
         )
     }
 

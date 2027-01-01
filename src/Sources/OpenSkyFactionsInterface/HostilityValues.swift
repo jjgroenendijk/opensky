@@ -13,13 +13,12 @@ public import OpenSkyGameData
 /// memberships in hand does not pay for them twice.
 nonisolated public struct ActorSocialProfile: Equatable, Sendable {
     public let key: ReferenceKey
-    /// The actor's NPC_ base identity, which is what a RELA record names. Nil
-    /// for the player, who has no base record in this engine, and for a
+    /// The actor's NPC_ base identity, which is what a RELA record names. Nil for a
     /// generated actor no plugin describes.
     public let base: ResolvedFormID?
     public let memberships: ActorFactionState
     /// Relationship ranks a script has set on this actor. Consulted ahead of the
-    /// `RELA` records, and the only layer that can name the player.
+    /// `RELA` records.
     public let relationshipOverrides: ActorRelationshipState
     /// The AI attributes behind the aggression check. `ActorAIData.absent` for
     /// an actor whose record authors no AIDT, which never attacks unprovoked.
@@ -38,6 +37,16 @@ nonisolated public struct ActorSocialProfile: Equatable, Sendable {
     public var adultCombatTargets: Set<ReferenceKey> = []
     /// The mark of `Actor.SetAttackActorOnSight`: an unaggressive enemy attacks it too.
     public var isAttackedOnSight = false
+    /// Only a Unique base lets a relationship rank count toward the player.
+    public var isUnique = true
+    /// The ranks on the base record. Nil when they are `memberships`, as for a Unique base.
+    public var baseMemberships: ActorFactionState?
+    /// A bribe or an intimidation by the player that still holds.
+    public var hasDealWithPlayer = false
+    /// The target list of this actor, a child's included.
+    public var combatTargets: Set<ReferenceKey> = []
+    /// Its aggro radius is on now.
+    public var warnsStrangers = false
 
     public init(
         key: ReferenceKey,

@@ -1,6 +1,7 @@
 @testable import OpenSkyFactions
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyWorldState
 
 /// A world with the player and the actors a test puts in it.
 @MainActor
@@ -10,6 +11,8 @@ final class FakeFactionWorld: FactionWorld {
     var combatTargets: [ReferenceKey: Set<ReferenceKey>] = [:]
     var children: Set<ReferenceKey> = []
     var detections: [ReferenceKey] = []
+    var quietPackages: Set<ReferenceKey> = []
+    var gameClock: GameClock?
 
     func actorValueHolder(for key: ReferenceKey) -> ActorValueHolder? {
         if key == .player {
@@ -42,6 +45,10 @@ final class FakeFactionWorld: FactionWorld {
 
     func isChild(_ key: ReferenceKey) -> Bool {
         children.contains(key)
+    }
+
+    func packageStopsWarnings(of key: ReferenceKey) -> Bool {
+        quietPackages.contains(key)
     }
 
     func detectAgain(_ observer: ReferenceKey) {

@@ -10,8 +10,7 @@ import OpenSkyFormatsESM
 
 nonisolated public enum ConditionFunctionsActor {
     public static func installActor(_ registry: inout ConditionFunctionRegistry) {
-        // "Returns the current, modified value of the specified stat."
-        // (<https://ck.uesp.net/wiki/GetActorValue>)
+        // The current value, with its modifiers.
         registry.register(ConditionFunction(
             index: 14,
             name: "GetActorValue",
@@ -20,9 +19,7 @@ nonisolated public enum ConditionFunctionsActor {
             Self.actorValue(call, index: 14) { state, value in state.value(at: value) }
         })
 
-        // "Returns the current value of the indicated Actor Value as a
-        // percentage of its maximum. The return value will be between 0 and 1."
-        // (<https://ck.uesp.net/wiki/GetActorValuePercent>) A zero or negative
+        // The current value as a share of its maximum, 0 to 1. A zero or negative
         // maximum reads as 0 rather than dividing, which is the same rule
         // `ActorValues.fractions(of:)` already applies to the HUD meters.
         registry.register(ConditionFunction(
@@ -35,12 +32,7 @@ nonisolated public enum ConditionFunctionsActor {
             }
         })
 
-        // "Returns 1 if the object reference is dead." The same page records
-        // why this is the reliable question: "This is more accurate than
-        // checking the actor's health because there are circumstances when the
-        // actor can die without losing all of their health."
-        // (<https://ck.uesp.net/wiki/GetDead>) OpenSky reads the death latch
-        // rather than health for exactly that reason.
+        // Reads the death latch rather than health, because an actor can die with health left.
         registry.register(ConditionFunction(
             index: 46,
             name: "GetDead"
@@ -87,9 +79,7 @@ nonisolated public enum ConditionFunctionsActor {
     /// Vanilla perk requirements use these: `Armsman20` reads
     /// `GetBaseActorValue One-Handed >= 20` (`openskycli record show Armsman20`).
     public static func installLevelAndBaseValue(_ registry: inout ConditionFunctionRegistry) {
-        // "Returns the current, unmodified value of the specified stat", the
-        // base rather than the total (<https://ck.uesp.net/wiki/GetActorValue>
-        // contrasts the two). What the actor's records author plus whatever an
+        // The base rather than the total. What the actor's records author plus whatever an
         // explicit base write has moved it by, and never a fortify modifier —
         // which is what makes a perk requirement something a potion cannot buy.
         registry.register(ConditionFunction(

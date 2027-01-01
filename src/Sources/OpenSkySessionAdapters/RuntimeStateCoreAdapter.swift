@@ -163,6 +163,7 @@ extension RuntimeStateCoreAdapter {
         }
         for key in states.keys where states[key]?.isDead == false {
             states[key]?.combatTarget = loop.combatTarget(of: key)
+            states[key]?.combatTargets = loop.combatTargets(of: key)
         }
     }
 

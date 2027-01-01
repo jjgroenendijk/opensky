@@ -23,19 +23,27 @@ nonisolated public struct ActorConditionFacts<Store: ConditionParameterStore, Fa
     public let sourcePlugin: String?
 
     private let facts: [ReferenceKey: Fact]
+    /// Reads the fact of an actor that `facts` lacks, such as one in an unloaded cell.
+    private let elsewhere: (@MainActor @Sendable (ReferenceKey) -> Fact?)?
 
     public init(
         store: Store? = nil,
         sourcePlugin: String? = nil,
-        facts: [ReferenceKey: Fact] = [:]
+        facts: [ReferenceKey: Fact] = [:],
+        elsewhere: (@MainActor @Sendable (ReferenceKey) -> Fact?)? = nil
     ) {
         self.store = store
         self.sourcePlugin = sourcePlugin
         self.facts = facts
+        self.elsewhere = elsewhere
     }
 
     public var isAvailable: Bool {
         store != nil
+    }
+
+    public var allFacts: [ReferenceKey: Fact].Values {
+        facts.values
     }
 
     /// The parameter as a runtime key, whether or not a record exists for it.
@@ -59,7 +67,18 @@ nonisolated public struct ActorConditionFacts<Store: ConditionParameterStore, Fa
 
     /// The fact stored for `actor`, whether or not the store is wired.
     public func fact(of actor: ReferenceKey) -> Fact? {
-        facts[actor]
+        if let fact = facts[actor] {
+            return fact
+        }
+        guard let elsewhere else { return nil }
+        return MainActor.assumeIsolated { elsewhere(actor) }
+    }
+
+    /// The same facts, with a lookup that goes on in `find`. Only for main-actor reads.
+    public func lookingElsewhere(
+        _ find: @escaping @MainActor @Sendable (ReferenceKey) -> Fact?
+    ) -> Self {
+        Self(store: store, sourcePlugin: sourcePlugin, facts: facts, elsewhere: find)
     }
 }
 

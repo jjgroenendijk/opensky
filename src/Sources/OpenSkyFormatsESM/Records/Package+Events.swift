@@ -8,6 +8,8 @@ nonisolated extension Package {
     /// `PKDT` interrupt flags (docs/skyrim/formats/packages.md): observe combat, greet corpse.
     public static let watchesFightsFlag: UInt16 = 0x04
     public static let greetsCorpsesFlag: UInt16 = 0x08
+    /// A clear bit switches off the aggro radius (docs/skyrim/ai/aggro-radius.md).
+    public static let warnsStrangersFlag: UInt16 = 0x40
 
     public enum EventKind: Equatable, Sendable {
         case begin

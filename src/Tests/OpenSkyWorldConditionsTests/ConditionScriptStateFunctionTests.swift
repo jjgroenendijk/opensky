@@ -158,6 +158,15 @@ struct ConditionScriptStateFunctionTests {
         }
     }
 
+    @Test func theDealFunctionsReadTheirOwnKind() throws {
+        let key = ConditionEvaluatorFixture.key(ConditionEvaluatorFixture.subjectFormID)
+        var state = ScriptedReferenceState()
+        state.setDeal(.intimidated, on: nil)
+        let set = Self.states([key: state])
+        #expect(try Self.evaluate(116, equals: 1, set) == .true)
+        #expect(try Self.evaluate(402, equals: 0, set) == .true)
+    }
+
     /// The enemy mark ends 24 game hours after it was set.
     @Test func theEnemyMarkEndsAfterADay() {
         var state = ScriptedReferenceState()
