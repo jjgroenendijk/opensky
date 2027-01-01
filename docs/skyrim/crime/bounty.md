@@ -52,9 +52,9 @@ lives there. A door in the same house does not.
   but gold and ammunition do not. One theft is reported for the total when the menu closes. Putting
   an item back does not lower the total. The total is the value of each copy without a mark, or with
   the container's owner as its mark. A copy marked with another owner, or with the player, adds
-  nothing, but each take adds at least 1. When the player may take from it, nothing in it is a theft,
-  also an item that is marked as somebody else's. One friend in the owner faction is [enough for
-  that](#friends-let-the-player-take-cheap-things).
+  nothing, but each take adds at least 1. When the player may take from it, nothing in it is a
+  theft, also an item that is marked as somebody else's. One friend in the owner faction is [enough
+  for that](#friends-let-the-player-take-cheap-things).
 - **From the world.** The player may take a thing that is the player's own, that belongs to a
   faction the player is in, or that a friend in the owner faction allows. An allowed take removes
   the owner.
@@ -155,7 +155,8 @@ later call can charge again. The faction is the one a script set on the witness,
 `NPC_` record. A witness with neither gives the charge to the owner of its own placed reference
 (`XOWN`), which is almost never set on an actor:
 
-- a faction: the crime faction of its living, loaded member nearest to the player;
+- a faction: the crime faction of its first living, conscious member with full AI processing, less
+  than 10,000 units from the player;
 - an NPC: that actor's crime faction, else the one of its `NPC_` record.
 
 The owner of the cell is not used. With no owner either, no faction gets a bounty and no message
@@ -163,9 +164,18 @@ shows. The call still ends at that witness: it asks no other one, even when one 
 stands near, and the crime still counts. The "Werewolf
 Transformations" stat is the change script's own count. See [beast forms](../actors/beast-forms.md).
 
-A crime by the player that costs gold shows a HUD notice: the gold, the `sAddCrimeGold` words
-"bounty added to", and the crime faction's name. A paid fine or a served sentence shows the cleared
-bounty with `sRemoveCrimeGold`, "bounty removed from". The settings hold only the words.
+### The notice
+
+A crime by the player that costs gold shows a HUD notice in the same step: the gold of this crime,
+the `sAddCrimeGold` words "bounty added to", and the crime faction's name. Example: "40 bounty added
+to Whiterun". A paid fine or a served sentence shows the cleared bounty with `sRemoveCrimeGold`,
+"bounty removed from". The settings hold only the words.
+
+- The same text does not show again within 5 seconds. The gold is still added.
+- A faction without a name leaves the end of the text empty.
+- `ModCrimeGold`, `SetCrimeGold` and `SetCrimeGoldViolent` show no notice.
+
+### The prices
 
 The prices come from the record, not from game settings. On the local install the settings that
 start with `iCrime` are two, `iCrimeGoldStealHorse` (100) and `iCrimeGoldWerewolf` (1000), and
@@ -193,7 +203,8 @@ faction also cannot be chosen as the faction of a witness that charges a theft. 
 `CRVA` charges 0 for every crime, a pickpocket too, but the crime is still counted. Such a faction
 still arrests and attacks on sight. In vanilla only `MS08AlikrFaction` has no `CRVA`.
 
-Faction flags control the charge. `trackCrime` must be set. The ignore bit for the crime
+Faction flags control the charge. `trackCrime` must be set, but the
+[script alarms](script-alarms.md) do not test it. The ignore bit for the crime
 (`ignoreStealing`, `ignoreAssault`, `ignoreMurder`, `ignoreTrespass`) must be clear. A faction
 with `doNotReportCrimesAgainstMembers` does not charge a crime against one of its members: a placed
 actor in the faction, the faction itself, or an `NPC_` base whose own `SNAM` list (through its

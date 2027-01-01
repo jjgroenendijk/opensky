@@ -90,7 +90,7 @@ struct CrimeAlarmTests {
         let world = FakeCrimeSessionWorld()
         let tolerant = CrimeFixture.key(CrimeFixture.Factions.tolerant)
         world.living = [CrimeObserver(key: Self.guardKey, feet: SIMD3(500, 0, 0))]
-        let coordinator = try Self.coordinator(world, witnesses: [Self.owner])
+        let coordinator = try Self.coordinator(world, witnesses: [Self.owner, Self.guardKey])
         world.profiles[Self.guardKey] = ActorSocialProfile(
             key: Self.guardKey,
             memberships: CrimeFixture.state([(CrimeFixture.Factions.guards, 0)]),
@@ -279,6 +279,9 @@ struct CrimeAlarmTests {
         let thief = CrimeFixture.key(0x7C0)
         world.living = [CrimeObserver(key: thief, feet: .zero)]
         let coordinator = try Self.coordinator(world, witnesses: [])
+        coordinator.reporter?.witnesses = FixedCrimeWitnesses(
+            watching: thief, by: [Self.guardKey]
+        )
         coordinator.alarm.answers[thief] = 4
         coordinator.raiseAlarm(
             CrimeEvent(kind: .assault, perpetrator: thief, witnessed: true),

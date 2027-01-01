@@ -52,6 +52,9 @@ extension ScriptActorBindingsAdapter {
             game?.streamer.actors.navmeshTilt(of: actor, at: position, heading: heading) ?? .zero
         }
         bridge.natives.actor.combatRuntime = { [weak game = self.game] in game?.combat.loop }
+        bridge.natives.crime.noteAttackSeen = { [weak game = self.game] victim in
+            game?.combat.loop?.noteAttackSeen(by: .player, on: victim)
+        }
         bridge.natives.actor.stopPlayerRest = { [weak game = self.game] in
             game?.menuScreens.sleepWait.stopRest()
         }

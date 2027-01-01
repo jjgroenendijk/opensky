@@ -40,6 +40,12 @@ struct CrimeWorldTests {
         #expect(bridge.setPlayerEnemyCalls.map(\.isEnemy) == [true])
     }
 
+    @Test func aKillMoveIsReadFromTheCombat() {
+        #expect(!adapter.isInKillMove(Self.guardKey))
+        host.fakeCombat.isInKillMoveResult = true
+        #expect(adapter.isInKillMove(Self.guardKey))
+    }
+
     @Test func noticesStatsAndPickpocketsReachTheirPorts() {
         adapter.run([
             .showNotice("Caught"),

@@ -41,6 +41,9 @@ struct CrimeCoordinatorTests {
         world.currentCellLocation = Self.shop
         world.references = FakeCrimeReferences(cell: Self.shop)
         world.cellLinks[Self.shop] = FormID(CrimeFixture.Locations.shop)
+        world.profiles[Self.victim] = ActorSocialProfile(
+            key: Self.victim, crimeFaction: CrimeFixture.key(CrimeFixture.Factions.hold)
+        )
         return coordinator
     }
 
@@ -284,7 +287,9 @@ struct CrimeCoordinatorTests {
         expectFresh()
         #expect(coordinator.conditionResolution().currentCrimeFaction == nil)
     }
+}
 
+extension CrimeCoordinatorTests {
     @Test func anAttackIsReportedOnce() throws {
         let world = FakeCrimeSessionWorld()
         let coordinator = try Self.coordinator(world)

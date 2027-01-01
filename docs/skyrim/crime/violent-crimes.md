@@ -77,7 +77,8 @@ the attack. Nobody is asked when the attacker is dead or disabled.
 ### What it does
 
 A witness acts at its next AI update. It "cares" about a faction when that is its own crime faction,
-or is in the shared crime list of its own.
+or is in the shared crime list of its own. A witness to a theft, a trespass, or a murder takes the
+same steps. The branch "Detects the victim" works only when the victim is an actor.
 
 ```mermaid
 flowchart TD
@@ -122,10 +123,14 @@ An assault is reported in one of two cases:
   the victim;
 - the victim lives and detects the attacker.
 
+An [assault alarm from a script](script-alarms.md) follows the same rule without a blow. When a guard
+starts to fight only because it detects the victim, and the crime has no gold yet, the gold is
+charged at the guard's next update.
+
 When the attacker is the player and the assault is reported:
 
 - the gold is charged;
-- the victim becomes angry;
+- the victim becomes angry, also when it is a guard;
 - the crime faction becomes an enemy of the player;
 - every loaded guard of that faction that detects the player starts to fight at once.
 

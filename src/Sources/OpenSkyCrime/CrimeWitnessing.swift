@@ -186,3 +186,24 @@ struct StealthTestWitnesses: CrimeWitnessSource {
         seeing.isOffStealthMeter(witness)
     }
 }
+
+/// The actor that calls a trespass alarm, then the others that detect the criminal. The caller
+/// stays a witness as long as it lives, also when it detects nobody.
+@MainActor
+struct CallerWitnesses: CrimeWitnessSource {
+    let seeing: any CrimeWitnessSource
+    let caller: ReferenceKey?
+
+    func witnesses(of perpetrator: ReferenceKey) -> [ReferenceKey] {
+        (caller.map { [$0] } ?? [])
+            + seeing.witnesses(of: perpetrator).filter { $0 != caller }
+    }
+
+    func raisesAlarm(_ witness: ReferenceKey) -> Bool {
+        seeing.raisesAlarm(witness)
+    }
+
+    func isOffStealthMeter(_ witness: ReferenceKey) -> Bool {
+        seeing.isOffStealthMeter(witness)
+    }
+}

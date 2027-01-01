@@ -92,6 +92,10 @@ public struct PapyrusProgressionNatives {
 /// Crime, arrest, and barter.
 public struct PapyrusCrimeNatives {
     public var crimeReporter: (() -> (any CrimeReporting)?)?
+    /// The four alarms. Nil without a crime runtime.
+    public var scriptAlarms: (() -> (any CrimeScriptAlarms)?)?
+    /// The player is about to be known as the one that attacked an actor.
+    public var noteAttackSeen: ((ReferenceKey) -> Void)?
     /// Arrest outcomes for `CanPayCrimeGold`, `PlayerPayCrimeGold` and `SendPlayerToJail`.
     /// The session owns them, because a sentence moves the clock and the player.
     public var arrestSession: (() -> (any CrimeArrestSession)?)?

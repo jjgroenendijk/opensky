@@ -8,7 +8,6 @@ import OpenSkyGameData
 import OpenSkyScriptingInterface
 import OpenSkyWorldInterface
 import OpenSkyWorldState
-import simd
 
 extension PapyrusNativeFunctions.FactionRelationsNatives {
     /// `PlayerFaction`, Skyrim.esm `000DB1`, which `SetPlayerEnemy` pairs with.
@@ -68,42 +67,21 @@ extension PapyrusNativeFunctions.FactionRelationsNatives {
             )
             return .returned(.none)
         }
-        // `SendAssaultAlarm()` "finds a nearby member of this faction" and has it react as
-        // if the player assaulted it. The member is the resident actor nearest the player.
-        scriptState("Faction", "SendAssaultAlarm", into: &registry) { call, bridge, faction in
-            guard let members = residentMembers(of: faction, bridge) else {
-                return failure(call, "SendAssaultAlarm needs a session with a faction runtime")
+        // See docs/skyrim/crime/script-alarms.md#factionsendassaultalarm.
+        registry.register(PapyrusNativeFunction(
+            scriptName: "Faction", functionName: "SendAssaultAlarm"
+        ) { call, context in
+            guard
+                let bridge = context.world as? PapyrusWorldStateBridge,
+                let faction = call.receiver.flatMap(bridge.referenceKey(for:))
+            else { return needsWorld(call) }
+            guard let isRaised = bridge.crime.sendAssaultAlarm(fromMemberOf: faction) else {
+                return failure(call, "SendAssaultAlarm needs a session with a crime runtime")
             }
-            guard let witness = members.first else { return .returned(.none) }
-            guard bridge.crime.sendAssaultAlarm(witness: witness, criminal: bridge.playerKey) != nil
-            else { return failure(call, "SendAssaultAlarm needs a session with a crime runtime") }
+            if !isRaised {
+                context.logBook.write("No nearby NPC found to sound alarm, alarm aborted.")
+            }
             return .returned(.none)
-        }
-    }
-
-    /// Resident actors in `faction`, nearest the player first; nil without a faction runtime.
-    private static func residentMembers(
-        of faction: ReferenceKey, _ bridge: PapyrusWorldStateBridge
-    ) -> [ReferenceKey]? {
-        let actors = (bridge.ports.references?.residentEntries() ?? []).compactMap { entry in
-            entry.placedActor == nil ? nil : entry.key
-        }
-        var members: [ReferenceKey] = []
-        for actor in actors {
-            guard let isMember = bridge.isInFaction(actor, faction: faction)
-            else { return nil }
-            if isMember {
-                members.append(actor)
-            }
-        }
-        let centre = PapyrusNativeFunctions.WorldPlaceNatives.position(of: bridge.playerKey, bridge)
-        let distance = { (key: ReferenceKey) -> Float in
-            guard let centre, let here = PapyrusNativeFunctions.WorldPlaceNatives.position(
-                of: key,
-                bridge
-            ) else { return .infinity }
-            return simd_distance(centre, here)
-        }
-        return members.sorted { (distance($0), $0) < (distance($1), $1) }
+        })
     }
 }

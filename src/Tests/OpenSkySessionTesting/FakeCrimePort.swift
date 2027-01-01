@@ -83,6 +83,12 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var canPayCrimeGoldResult: Bool?
     public var settleArrestCalls: [(faction: ReferenceKey, outcome: ArrestOutcome)] = []
     public var settleArrestResult: Result<ArrestSettlement, ArrestRefusal>?
+    public var sendAssaultAlarmCalls: [ReferenceKey] = []
+    public var sendAssaultAlarmResult = false
+    public var assaultAlarmMemberCalls: [ReferenceKey] = []
+    public var assaultAlarmMemberResult: ReferenceKey?
+    public var sendTrespassAlarmCalls: [(actor: ReferenceKey, criminal: ReferenceKey)] = []
+    public var sendStealAlarmCalls: [(object: AlarmedObject, thief: ReferenceKey)] = []
 
     public init() {}
 }
@@ -312,5 +318,23 @@ nonisolated extension FakeCrimePort {
     ) -> Result<ArrestSettlement, ArrestRefusal>? {
         settleArrestCalls.append((faction: faction, outcome: outcome))
         return settleArrestResult
+    }
+
+    public func sendAssaultAlarm(from actor: ReferenceKey) -> Bool {
+        sendAssaultAlarmCalls.append(actor)
+        return sendAssaultAlarmResult
+    }
+
+    public func assaultAlarmMember(of faction: ReferenceKey) -> ReferenceKey? {
+        assaultAlarmMemberCalls.append(faction)
+        return assaultAlarmMemberResult
+    }
+
+    public func sendTrespassAlarm(from actor: ReferenceKey, against criminal: ReferenceKey) {
+        sendTrespassAlarmCalls.append((actor: actor, criminal: criminal))
+    }
+
+    public func sendStealAlarm(of object: AlarmedObject, by thief: ReferenceKey) {
+        sendStealAlarmCalls.append((object: object, thief: thief))
     }
 }

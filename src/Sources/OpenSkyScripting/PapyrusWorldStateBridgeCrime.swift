@@ -6,6 +6,8 @@ import Foundation
 import OpenSkyCrimeInterface
 import OpenSkyFormatsESM
 import OpenSkyScriptingInterface
+import OpenSkyWorldInterface
+import OpenSkyWorldState
 
 extension PapyrusWorldStateBridge.Crime {
     func showBarterMenu(for actor: ReferenceKey) -> (opened: Bool, text: String)? {
@@ -39,14 +41,42 @@ extension PapyrusWorldStateBridge.Crime {
         ))
     }
 
+    /// `Actor.SendAssaultAlarm`, with the order to fight. Nil without a crime runtime.
     @discardableResult
-    public func sendAssaultAlarm(witness: ReferenceKey, criminal: ReferenceKey) -> Int? {
-        alarm(.assault, witness: witness, criminal: criminal)
+    public func sendAssaultAlarm(from actor: ReferenceKey) -> Bool? {
+        guard let alarms = bridge.natives.crime.scriptAlarms?() else { return nil }
+        bridge.natives.crime.noteAttackSeen?(actor)
+        guard alarms.sendAssaultAlarm(from: actor), !isRestrained(actor) else { return false }
+        return bridge.startActorCombat(actor, target: bridge.playerKey)
     }
 
+    /// `Faction.SendAssaultAlarm`: false when no member can sound the alarm.
     @discardableResult
-    public func sendTrespassAlarm(witness: ReferenceKey, criminal: ReferenceKey) -> Int? {
-        alarm(.trespass, witness: witness, criminal: criminal)
+    func sendAssaultAlarm(fromMemberOf faction: ReferenceKey) -> Bool? {
+        guard let alarms = bridge.natives.crime.scriptAlarms?() else { return nil }
+        guard let member = alarms.assaultAlarmMember(of: faction) else { return false }
+        sendAssaultAlarm(from: member)
+        return true
+    }
+
+    /// False without a crime runtime.
+    @discardableResult
+    public func sendTrespassAlarm(from actor: ReferenceKey, against criminal: ReferenceKey)
+        -> Bool
+    {
+        guard let alarms = bridge.natives.crime.scriptAlarms?() else { return false }
+        if
+            criminal == bridge.playerKey
+            || bridge.scriptedState(of: criminal).flag(ScriptedStateName.playerTeammate) == true
+        {
+            bridge.natives.crime.noteAttackSeen?(actor)
+        }
+        alarms.sendTrespassAlarm(from: actor, against: criminal)
+        return true
+    }
+
+    private func isRestrained(_ actor: ReferenceKey) -> Bool {
+        bridge.scriptedState(of: actor).flag(ScriptedStateName.restrained) == true
     }
 
     /// The first actor that detects the player calls the werewolf crime
@@ -61,47 +91,20 @@ extension PapyrusWorldStateBridge.Crime {
         return Int(reporter.reportWerewolfTransformation(by: bridge.playerKey)?.gold ?? 0)
     }
 
-    /// The thief taking `reference` as a witnessed theft. The player answers for a
-    /// teammate. Zero when the thief may take it, or is any other NPC.
+    /// False without a crime runtime.
     @discardableResult
-    func sendStealAlarm(on reference: ReferenceKey, thief: ReferenceKey) -> Int? {
-        guard
-            let reporter = bridge.natives.crime.crimeReporter?(),
-            let world = reporter.world else { return nil }
-        let isCharged = thief == bridge.playerKey
-            || bridge.scriptedState(of: thief).flag(ScriptedStateName.playerTeammate) == true
-        guard
-            isCharged,
-            case let .forbidden(owner) = reporter.verdict(on: reference, by: bridge.playerKey)
-        else { return 0 }
-        let cell = world.crimeCell(of: reference)
-        return Int(reporter.report(CrimeEvent(
-            kind: .theft, perpetrator: bridge.playerKey, victim: owner.key,
-            crimeFaction: world.crimeFaction(in: cell), cell: cell, witnessed: true,
-            stolenValue: bridge.baseObject(of: reference).map(world.crimeItemValue(of:)) ?? 0
-        )).gold)
-    }
-
-    /// Both alarms are one operation with a different crime kind. They count as
-    /// witnessed without asking perception, because the script asserts the witness
-    /// saw it.
-    private func alarm(
-        _ kind: CrimeKind,
-        witness: ReferenceKey,
-        criminal: ReferenceKey
-    ) -> Int? {
-        guard
-            let reporter = bridge.natives.crime.crimeReporter?(),
-            let world = reporter.world else { return nil }
-        let cell = world.crimeCell(of: witness)
-        return Int(reporter.report(CrimeEvent(
-            kind: kind,
-            perpetrator: criminal,
-            victim: witness,
-            crimeFaction: world.crimeFaction(in: cell),
-            cell: cell,
-            witnessed: true
-        )).gold)
+    func sendStealAlarm(on reference: ReferenceKey, thief: ReferenceKey) -> Bool {
+        guard let alarms = bridge.natives.crime.scriptAlarms?() else { return false }
+        let references = bridge.ports.references
+        let placed = references?.referenceEntry(key: reference)?.placedReference
+            ?? references?.pluginPlacement(of: reference)?.entry.placedReference
+        alarms.sendStealAlarm(
+            of: AlarmedObject(reference: reference, stack: placed.map {
+                StolenStack(item: $0.base, count: max(1, $0.itemCount ?? 1))
+            }),
+            by: thief
+        )
+        return true
     }
 }
 

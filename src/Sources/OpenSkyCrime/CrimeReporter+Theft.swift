@@ -88,6 +88,12 @@ extension CrimeReporter {
     public func reportHorseTheft(
         of horse: ReferenceKey, owner: ReferenceOwner?, by actor: ReferenceKey = .player
     ) -> CrimeOutcome {
+        recordTheft(horseTheftEvent(of: horse, owner: owner, by: actor), owner: owner)
+    }
+
+    private func horseTheftEvent(
+        of horse: ReferenceKey, owner: ReferenceOwner?, by actor: ReferenceKey
+    ) -> CrimeEvent {
         let cell = world?.crimeCell(of: horse)
         var event = CrimeEvent(
             kind: .theft, perpetrator: actor, victim: owner.map(\.key), cell: cell,
@@ -95,7 +101,7 @@ extension CrimeReporter {
         )
         event.stolenCount = 1
         event.isHorseTheft = true
-        return recordTheft(event, owner: owner)
+        return event
     }
 
     private func theftEvent(
@@ -114,6 +120,22 @@ extension CrimeReporter {
         event.stolenCount = stacks.reduce(0) { $0 + $1.count }
         event.stolenStacks = stacks
         return event
+    }
+
+    /// A theft that a script reports. A whole stack is worth at least 1.
+    func reportScriptedTheft(
+        of object: AlarmedObject, by actor: ReferenceKey
+    ) -> CrimeOutcome {
+        let owner = world?.crimeOwner(of: object.reference)
+        var event: CrimeEvent
+        if let stack = object.stack {
+            event = theftEvent([stack], from: object.reference, by: actor, owner: owner)
+            event.stolenValue = max(1, event.stolenValue)
+        } else {
+            event = horseTheftEvent(of: object.reference, owner: owner, by: actor)
+        }
+        event.isScripted = true
+        return recordTheft(event, owner: owner)
     }
 
     private func recordTheft(
@@ -139,21 +161,16 @@ extension CrimeReporter {
             || event.stolenStacks.first.map { world?.isAmmunition($0.item) == true } == true
         let level = (runtime.witnesses.highestDetection(of: event.perpetrator) ?? -1000)
             - (isLight ? 1 : 0)
-        let charge = TheftCharge(
+        let charge = CrimeCharge(
             victim: owner.flatMap {
                 world?.theftVictim(of: event, owner: $0, ownersCount: level > 0)
             },
             witnesses: source?.witnesses(of: event.perpetrator)
-                .compactMap { world?.theftWitness($0) } ?? []
+                .compactMap { world?.crimeParty($0, for: .theft) } ?? []
         )
-        var charged = CrimeEvent(
-            kind: event.kind, perpetrator: event.perpetrator, victim: event.victim,
-            crimeFaction: charge.faction, cell: event.cell, witnessed: charge.isDetected,
-            stolenValue: event.stolenValue
-        )
-        charged.stolenCount = event.stolenCount
-        charged.isHorseTheft = event.isHorseTheft
-        charged.stolenStacks = event.stolenStacks
+        var charged = event
+        charged.crimeFaction = charge.faction
+        charged.witnessed = charge.isDetected
         charged.placeFaction = event.cell.flatMap { world?.crimeFaction(in: $0) }
         return charged
     }

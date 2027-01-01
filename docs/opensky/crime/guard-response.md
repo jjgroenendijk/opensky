@@ -84,11 +84,10 @@ no plugin defines, and a null parameter for an actor with no crime faction outsi
 
 ## Papyrus natives
 
-`Faction.SendAssaultAlarm` picks the resident member nearest the player, and charges the assault as
-`Actor.SendAssaultAlarm` does. With no resident member nothing happens.
-
 A refused payment, or a sentence with no bounty, fails with a reason, so the script log says why
 nothing happened.
 
-The three alarms count as seen, without asking perception. Asking detection would let a scripted
-alarm fail silently because the witness faced away. Nothing warns first before a trespass alarm.
+The four [alarms from scripts](../../skyrim/crime/script-alarms.md) go to `CrimeScriptAlarms`, which
+`CrimeCoordinator` answers. It makes a `CrimeEvent` marked `isScripted`, so the notice, the
+witnesses, and the guards come from the same code as for a crime in play. The order to fight is the
+bridge's own `startActorCombat`.

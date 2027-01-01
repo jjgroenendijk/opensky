@@ -20,20 +20,25 @@ This page gives the game's rules for what happens after a crime is seen.
 - The [cause of a trap body or an explosion](../physics/traps.md#the-cause-of-a-trap) is charged
   with the assault, and never with the murder.
 - A theft is charged to the victim's crime faction, but a witness can move it to its own faction
-  ([theft](theft.md#the-faction-that-is-charged)). A pickpocket or an assault is charged to the
-  crime faction of the first guard among the witnesses, else of the first other witness. That
-  faction must have a non-zero price for the crime.
+  ([theft](theft.md#the-faction-that-is-charged)).
+- A pickpocket is charged to the crime faction of the first guard among the witnesses, else of the
+  first other witness. That faction must have a non-zero price for the crime.
+- An assault starts with the victim's crime faction, and a witness can move it to its own
+  ([the rule](script-alarms.md#actorsendassaultalarm)). The last guard that fits wins, else the
+  first other witness.
 
 ## Witnesses
 
-An actor joins the crime's witness list when it has full AI processing and sees or detects the
-criminal. These never join:
+An actor joins the witness list of an assault when it has full AI processing and detects the
+criminal. For a theft, a murder, and a [trespass alarm](script-alarms.md) every actor with full AI
+processing joins. At its next update, one that does not detect the criminal leaves the list again.
+These never join:
 
 - the criminal, the player's teammates, and summoned or commanded actors;
-- dead, disabled, or unconscious actors;
+- dead, disabled, unconscious, or paralysed actors;
 - a ridden or a controlled actor, in some special cases;
-- an actor whose faction ignores the crime;
-- a unique friend, for a [small crime](bounty.md#witnesses).
+- for an assault, an actor whose faction ignores the crime, and a unique friend for a
+  [small crime](bounty.md#witnesses). In the other crimes they join, and leave at their next update.
 
 More rules about witnesses:
 
@@ -61,9 +66,9 @@ spell. The start of combat does not, and a missed swing does not. All of these m
 
 The victim fights after the first blow, so in practice only the first blow is reported. The same
 attacker and victim are not reported twice while the record of the crime exists. Two other things
-report an attack too: an assault alarm from a script or a package, and being caught while using
-something that is owned. The [violent crimes](violent-crimes.md#a-witness-to-an-attack) page gives
-what each witness does.
+report an attack too: an assault alarm from a [script](script-alarms.md) or a package, and being
+caught while using something that is owned. The [violent
+crimes](violent-crimes.md#a-witness-to-an-attack) page gives what each witness does.
 
 ### A beast change
 
@@ -111,7 +116,10 @@ other actor must pass two tests:
 2. It is hostile to the criminal by the hostility test below.
 
 So a bystander that does not care about the faction, or that would not be hostile, does nothing.
-The victim and the direct witnesses of the crime get the alarm directly, without these tests.
+A witness on the crime's list gets the alarm at its next update, at any distance. It must detect the
+criminal and care about the faction, and its faction must not ignore the crime. The victim of a theft
+gets the alarm at once when it detects the thief. The victim of an assault gets no Alarm package: it
+becomes angry and fights.
 
 Each actor that hears the alarm joins the witness list. When the crime is the player's ongoing
 assault, it goes straight into combat. Otherwise it gets an Alarm package aimed at the criminal. If
@@ -130,6 +138,9 @@ a reaction R: Neutral, Enemy, Ally, or Friend.
 2. When C is an NPC that is in combat with W as its target and is not fleeing, W is hostile,
    unless R is Ally or Friend.
 3. When C is the player, W is hostile if W is angry with the player (see the Alarm package below).
+   This also holds for a guard. The step is skipped while the player has the "being arrested" mark
+   or the [attack on sight mark](#the-attack-on-sight-mark). Without the latter, a guard is also
+   hostile when its faction seeks the arrest, or when the player has escaped from jail.
 4. Otherwise the table decides:
 
 | Aggression | Hostile when |
@@ -251,6 +262,8 @@ stateDiagram-v2
 ```
 
 - A crime is not checked until it is more than 1 second old.
+- The list is the one of that moment, without the actors that left it. A crime stays while a living
+  witness still has to look at it.
 - When every witness on its list is dead inside the window, or the crime has no witness, the crime
   is removed, and the criminal's crime gold with that faction drops by the crime's value. If the
   crime had witnesses, or was an assault, the HUD shows the last-witness-killed notice, the gold

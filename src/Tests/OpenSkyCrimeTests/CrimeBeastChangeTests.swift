@@ -125,11 +125,13 @@ struct CrimeBeastChangeTests {
         )
     }
 
-    /// The witness belongs to a faction, whose member nearest to the player has the hold as
-    /// its crime faction. A farther member has another one.
-    @Test func aFactionThatOwnsTheWitnessAnswersThroughItsNearestMember() throws {
+    /// The witness belongs to a faction. Of its members near the player, the first one in the
+    /// game's list names the crime faction, not the nearest one.
+    @Test func aFactionThatOwnsTheWitnessAnswersThroughItsFirstMemberNear() throws {
         let coordinator = try coordinator()
-        try place(ownedBy: Self.companions)
+        try place(
+            ownedBy: Self.companions, others: [(id: 0x710, base: 0x72), (id: 0x711, base: 0x73)]
+        )
         world.playerFeet = .zero
         for (id, distance, faction) in [
             (UInt32(0x710), Float(300), Self.tolerant), (0x711, 100, Self.hold)
@@ -139,7 +141,7 @@ struct CrimeBeastChangeTests {
             world.memberships[member] = CrimeFixture.state([(Self.companions, 0)])
             world.profiles[member] = ActorSocialProfile(key: member, crimeFaction: faction)
         }
-        #expect(change(coordinator)?.faction == Self.hold)
+        #expect(change(coordinator)?.faction == Self.tolerant)
         world.living = []
         #expect(change(coordinator)?.faction == nil)
     }

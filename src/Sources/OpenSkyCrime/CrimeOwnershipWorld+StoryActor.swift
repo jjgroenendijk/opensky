@@ -33,15 +33,20 @@ extension CrimeOwnershipWorld {
 
     /// The first conscious, living actor whose own record puts it in `faction`.
     private func authoredMember(of faction: ReferenceKey) -> ReferenceKey? {
-        guard let runtime, let authored = runtime.authoredFactions else { return nil }
         updateFullAIActors()
         return fullAIActors.actors.first { actor in
-            guard !world.isDead(actor), !world.isUnconscious(actor) else { return false }
-            let rank = (rolledBase(of: actor) ?? actorBaseKey(of: actor)).flatMap {
-                authored.memberships(ofBase: $0, factions: runtime.factions).rank(in: faction)
-            }
-            return (rank ?? -1) >= 0
+            !world.isDead(actor) && !world.isUnconscious(actor)
+                && isAuthoredMember(actor, of: faction)
         }
+    }
+
+    /// Whether the record of `actor` gives it a rank of 0 or more in `faction`.
+    func isAuthoredMember(_ actor: ReferenceKey, of faction: ReferenceKey) -> Bool {
+        guard let runtime, let authored = runtime.authoredFactions else { return false }
+        let rank = (rolledBase(of: actor) ?? actorBaseKey(of: actor)).flatMap {
+            authored.memberships(ofBase: $0, factions: runtime.factions).rank(in: faction)
+        }
+        return (rank ?? -1) >= 0
     }
 
     /// The first unique actor in the faction now, dead ones too, in data order.

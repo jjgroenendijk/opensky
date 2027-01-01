@@ -123,17 +123,6 @@ public final class CrimeReporter: CrimeReporting {
 
     // MARK: - Reporting
 
-    /// Reports the first blow against an actor that was not already hostile
-    /// (<https://en.uesp.net/wiki/Skyrim:Crime>). The combat runtime knows both
-    /// facts, so this records what it is told.
-    @discardableResult
-    public func reportAssault(
-        on victim: ReferenceKey,
-        by actor: ReferenceKey = .player
-    ) -> CrimeOutcome {
-        record(event(.assault, victim: victim, by: actor))
-    }
-
     /// Reports a non-hostile actor dying.
     @discardableResult
     public func reportMurder(
@@ -244,7 +233,7 @@ public final class CrimeReporter: CrimeReporting {
     ) -> CrimeOutcome {
         let outcome = runtime.report(event)
         onCrimeRecorded?(event, outcome)
-        if event.kind == .assault, let victim = event.victim {
+        if event.kind == .assault, event.hasStoryEvent, let victim = event.victim {
             storyEvents?.reportStoryEvent(.assault(
                 attacker: event.perpetrator, victim: victim, location: nil
             ))
@@ -279,19 +268,16 @@ public final class CrimeReporter: CrimeReporting {
             .filter { $0 != target }
     }
 
-    /// An event against one actor, located by where that actor stands. A pickpocket or
-    /// an assault is charged to a witness's crime faction, the victim's first for a pickpocket.
+    /// An event against one actor, located by where that actor stands. A pickpocket
+    /// is charged to a witness's crime faction, the victim's first.
     private func event(
         _ kind: CrimeKind,
         victim: ReferenceKey,
         by actor: ReferenceKey
     ) -> CrimeEvent {
         let cell = world?.crimeCell(of: victim) ?? world?.crimeCell(of: actor)
-        let witnesses: [ReferenceKey]? = switch kind {
-        case .pickpocket: [victim] + runtime.witnesses.witnesses(of: actor)
-        case .assault: runtime.witnesses.witnesses(of: actor)
-        default: nil
-        }
+        let witnesses = kind == .pickpocket
+            ? [victim] + runtime.witnesses.witnesses(of: actor) : nil
         let witnessFaction = witnesses.flatMap { world?.crimeFaction(ofWitnesses: $0) }
         return CrimeEvent(
             kind: kind,

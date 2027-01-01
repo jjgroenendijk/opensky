@@ -43,6 +43,9 @@ struct CrimeReportingTests {
         world.currentCellLocation = Self.shop
         world.references = FakeCrimeReferences(cell: Self.shop)
         world.cellLinks[Self.shop] = FormID(CrimeFixture.Locations.shop)
+        world.profiles[Self.victim] = ActorSocialProfile(
+            key: Self.victim, crimeFaction: CrimeFixture.key(CrimeFixture.Factions.hold)
+        )
         world.profiles[Self.guardKey] = ActorSocialProfile(
             key: Self.guardKey,
             memberships: CrimeFixture.state([(CrimeFixture.Factions.guards, 0)]),
@@ -166,7 +169,7 @@ struct CrimeReportingTests {
         #expect(coordinator.pendingReports.first?.age == 0)
     }
 
-    @Test func anAssaultIsChargedToTheWitnesssCrimeFaction() throws {
+    @Test func aWitnessThatDoesNotCareChargesNoAssault() throws {
         let world = FakeCrimeSessionWorld()
         let townsman = CrimeFixture.key(0x5F0)
         let tolerant = CrimeFixture.key(CrimeFixture.Factions.tolerant)
@@ -177,7 +180,7 @@ struct CrimeReportingTests {
         coordinator.reportAssault(on: Self.victim, wasHostile: false)
 
         #expect(coordinator.crimeGold(of: Self.hold) == 0)
-        #expect(coordinator.crimeGold(of: tolerant) > 0)
+        #expect(coordinator.crimeGold(of: tolerant) == 0)
     }
 
     @Test func aGuardAmongTheWitnessesTakesTheAssaultFirst() throws {

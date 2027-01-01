@@ -29,6 +29,33 @@ struct PapyrusNativeCrimeTests {
         let actor: PapyrusObjectHandle
         let reporter: CrimeReporter
         let world: FakeCrimeWorld
+        let alarms: Alarms
+    }
+
+    /// Records the alarms the natives send.
+    private final class Alarms: CrimeScriptAlarms {
+        var ordersFight = true
+        var member: ReferenceKey?
+        private(set) var assaults: [ReferenceKey] = []
+        private(set) var criminals: [ReferenceKey] = []
+        private(set) var stolen: [AlarmedObject] = []
+
+        func sendAssaultAlarm(from actor: ReferenceKey) -> Bool {
+            assaults.append(actor)
+            return ordersFight
+        }
+
+        func assaultAlarmMember(of _: ReferenceKey) -> ReferenceKey? {
+            member
+        }
+
+        func sendTrespassAlarm(from _: ReferenceKey, against criminal: ReferenceKey) {
+            criminals.append(criminal)
+        }
+
+        func sendStealAlarm(of object: AlarmedObject, by _: ReferenceKey) {
+            stolen.append(object)
+        }
     }
 
     /// The session facts a crime needs, answered by hand: the witness stands in
@@ -98,6 +125,7 @@ struct PapyrusNativeCrimeTests {
         )
         PapyrusWorldFixture.drain(session.world)
         let world = FakeCrimeWorld()
+        let alarms = Alarms()
         let reporter = try CrimeReporter(
             runtime: CrimeRuntime(
                 store: session.worldState, factions: CrimeFixture.factionStore()
@@ -106,13 +134,15 @@ struct PapyrusNativeCrimeTests {
         )
         if wireReporter {
             session.bridge.natives.crime.crimeReporter = { reporter }
+            session.bridge.natives.crime.scriptAlarms = { alarms }
         }
         return try Fixture(
             session: session,
             registry: PapyrusWorldFixture.registry(for: session),
             actor: #require(session.bridge.objectHandle(for: entry.key)),
             reporter: reporter,
-            world: world
+            world: world,
+            alarms: alarms
         )
     }
 
@@ -253,108 +283,84 @@ struct PapyrusNativeCrimeTests {
             "Actor", "SendAssaultAlarm", fixture, receiver: fixture.actor
         )))
     }
+}
 
-    // MARK: - The alarms
+// MARK: - The alarms
 
-    /// `SendAssaultAlarm()` takes no arguments and charges the assault price
-    /// with the crime faction of the place the witness stands in.
-    @Test func theAssaultAlarmChargesTheAssaultPrice() throws {
+extension PapyrusNativeCrimeTests {
+    /// The actor calls the alarm, its witnesses are asked, and an order to fight follows only
+    /// when the alarm gives one.
+    @Test func theAssaultAlarmComesFromTheActor() throws {
         let fixture = try Self.fixture()
-
-        call("Actor", "SendAssaultAlarm", fixture, receiver: fixture.actor)
-
-        #expect(
-            fixture.reporter.runtime
-                .crimeGold(of: CrimeFixture.key(CrimeFixture.Factions.hold)) == 40
-        )
-    }
-
-    /// `Faction.SendAssaultAlarm()` finds a resident member of the faction and charges
-    /// the assault price; a faction with no resident member charges nothing.
-    @Test func theFactionAssaultAlarmUsesAResidentMember() throws {
-        let fixture = try Self.fixture()
-        let hold = CrimeFixture.key(CrimeFixture.Factions.hold)
-        let store = try CrimeFixture.factionStore()
-        let factions = try FactionRuntime(
-            store: fixture.session.worldState,
-            factions: store,
-            derivation: HostilityDerivation(
-                relations: FactionRelationIndex(store: store),
-                relationships: RelationshipStore(
-                    plugins: [(CrimeFixture.pluginName, CrimeFixture.file())]
-                )
-            )
-        )
-        fixture.session.bridge.natives.faction.runtime = { _ in factions }
-        let faction = try factionHandle(fixture)
-
-        call("Faction", "SendAssaultAlarm", fixture, receiver: faction)
-        #expect(fixture.reporter.runtime.crimeGold(of: hold) == 0)
-
         let actor = try #require(fixture.session.bridge.referenceKey(for: fixture.actor))
-        factions.join(actor, to: hold, rank: 0, in: nil)
-        call("Faction", "SendAssaultAlarm", fixture, receiver: faction)
-        #expect(fixture.reporter.runtime.crimeGold(of: hold) == 40)
+        var asked: [ReferenceKey] = []
+        fixture.session.bridge.natives.crime.noteAttackSeen = { asked.append($0) }
+
+        #expect(!isFailure(call("Actor", "SendAssaultAlarm", fixture, receiver: fixture.actor)))
+        #expect(fixture.alarms.assaults == [actor])
+        #expect(asked == [actor])
+        // No combat runtime runs here, so the order starts no fight.
+        #expect(fixture.session.bridge.crime.sendAssaultAlarm(from: actor) == false)
+        fixture.alarms.ordersFight = false
+        #expect(fixture.session.bridge.crime.sendAssaultAlarm(from: actor) == false)
     }
 
-    /// `SendTrespassAlarm(Actor akCriminal)` names its criminal, and the alarm
-    /// is credited as witnessed outright — the script is asserting that this
-    /// actor caught them.
-    @Test func theTrespassAlarmNamesItsCriminalAndIsAlwaysWitnessed() throws {
+    @Test func theFactionAssaultAlarmComesFromAMember() throws {
         let fixture = try Self.fixture()
-        let player = try #require(fixture.session.bridge.objectHandle(for: .player))
-        let hold = CrimeFixture.key(CrimeFixture.Factions.hold)
+        let faction = try factionHandle(fixture)
+        #expect(!isFailure(call("Faction", "SendAssaultAlarm", fixture, receiver: faction)))
+        #expect(fixture.alarms.assaults.isEmpty)
 
-        call(
-            "Actor", "SendTrespassAlarm", fixture,
-            receiver: fixture.actor, arguments: [.object(player)]
-        )
-
-        #expect(fixture.reporter.runtime.crimeGold(of: hold) == 5)
-        #expect(fixture.reporter.runtime.crimeCounts(of: hold).trespass == 1)
+        fixture.alarms.member = .generated(7)
+        #expect(!isFailure(call("Faction", "SendAssaultAlarm", fixture, receiver: faction)))
+        #expect(fixture.alarms.assaults == [.generated(7)])
     }
 
-    /// `SendStealAlarm(Actor akThief)` charges a witnessed theft only when the object
-    /// belongs to someone else.
-    @Test func theStealAlarmChargesAForbiddenTakeOnly() throws {
+    @Test func theTrespassAlarmNamesItsCriminal() throws {
+        let fixture = try Self.fixture()
+        let bridge = fixture.session.bridge
+        let player = try #require(bridge.objectHandle(for: .player))
+        var asked = 0
+        bridge.natives.crime.noteAttackSeen = { _ in asked += 1 }
+        for criminal in [player, fixture.actor] {
+            call(
+                "Actor", "SendTrespassAlarm", fixture,
+                receiver: fixture.actor, arguments: [.object(criminal)]
+            )
+        }
+        let actor = try #require(bridge.referenceKey(for: fixture.actor))
+        #expect(fixture.alarms.criminals == [.player, actor])
+        #expect(asked == 1, "an ordinary NPC is no criminal of the player")
+        #expect(isFailure(call("Actor", "SendTrespassAlarm", fixture, receiver: fixture.actor)))
+    }
+
+    @Test func theStealAlarmNamesTheObjectAndTheThief() throws {
         let fixture = try Self.fixture()
         let player = try #require(fixture.session.bridge.objectHandle(for: .player))
-        let hold = CrimeFixture.key(CrimeFixture.Factions.hold)
-
+        let actor = try #require(fixture.session.bridge.referenceKey(for: fixture.actor))
         call(
             "ObjectReference", "SendStealAlarm", fixture,
             receiver: fixture.actor, arguments: [.object(player)]
         )
-        #expect(fixture.reporter.runtime.crimeGold(of: hold) == 0)
-
-        fixture.world.owner = .actor(CrimeFixture.key(0x0004_0002))
-        fixture.world.itemValue = 50
-        call(
-            "ObjectReference", "SendStealAlarm", fixture,
-            receiver: fixture.actor, arguments: [.object(player)]
-        )
-        #expect(fixture.reporter.runtime.crimeGold(of: hold) > 0)
-    }
-
-    /// A trespass alarm with no criminal argument is refused rather than
-    /// charged to nobody.
-    @Test func theTrespassAlarmNeedsACriminal() throws {
-        let fixture = try Self.fixture()
-
+        #expect(fixture.alarms.stolen == [AlarmedObject(reference: actor, stack: nil)])
         #expect(isFailure(call(
-            "Actor", "SendTrespassAlarm", fixture, receiver: fixture.actor
+            "ObjectReference", "SendStealAlarm", fixture, receiver: fixture.actor
         )))
     }
 
-    /// An alarm raised where no crime faction answers charges nothing, which is
-    /// the wilderness case rather than an error.
-    @Test func anAlarmOutsideAnyHoldChargesNothing() throws {
-        let fixture = try Self.fixture()
-        fixture.world.faction = nil
-
-        call("Actor", "SendAssaultAlarm", fixture, receiver: fixture.actor)
-
-        #expect(fixture.reporter.runtime.ledger().isEmpty)
+    @Test func theAlarmsNeedACrimeRuntime() throws {
+        let fixture = try Self.fixture(wireReporter: false)
+        let player = try #require(fixture.session.bridge.objectHandle(for: .player))
+        let faction = try factionHandle(fixture)
+        #expect(isFailure(call("Faction", "SendAssaultAlarm", fixture, receiver: faction)))
+        for (script, name) in [
+            ("Actor", "SendTrespassAlarm"),
+            ("ObjectReference", "SendStealAlarm")
+        ] {
+            #expect(isFailure(call(
+                script, name, fixture, receiver: fixture.actor, arguments: [.object(player)]
+            )))
+        }
     }
 }
 
@@ -395,30 +401,5 @@ extension PapyrusNativeCrimeTests {
     @Test func theWerewolfTransformationNeedsACrimeRuntime() throws {
         let fixture = try Self.fixture(wireReporter: false)
         #expect(isFailure(fixture.registry.invoke(Self.werewolfCall)))
-    }
-}
-
-extension PapyrusNativeCrimeTests {
-    /// The player answers for a teammate's theft. Another NPC's theft is no crime.
-    @Test func theStealAlarmChargesATeammatesTheftToThePlayer() throws {
-        let fixture = try Self.fixture()
-        let hold = CrimeFixture.key(CrimeFixture.Factions.hold)
-        fixture.world.owner = .actor(CrimeFixture.key(0x0004_0009))
-        fixture.world.itemValue = 50
-        let thief = try #require(fixture.session.bridge.referenceKey(for: fixture.actor))
-        call(
-            "ObjectReference", "SendStealAlarm", fixture,
-            receiver: fixture.actor, arguments: [.object(fixture.actor)]
-        )
-        #expect(fixture.reporter.runtime.crimeGold(of: hold) == 0)
-
-        fixture.session.bridge.updateScriptedState(of: thief) {
-            $0.setFlag(ScriptedStateName.playerTeammate, true)
-        }
-        call(
-            "ObjectReference", "SendStealAlarm", fixture,
-            receiver: fixture.actor, arguments: [.object(fixture.actor)]
-        )
-        #expect(fixture.reporter.runtime.crimeGold(of: hold) > 0)
     }
 }

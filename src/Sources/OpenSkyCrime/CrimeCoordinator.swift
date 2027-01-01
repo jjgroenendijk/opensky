@@ -88,6 +88,9 @@ public final class CrimeCoordinator {
     /// The player's assault charge on each victim, and how many blows landed since.
     var assaultBlows: [ReferenceKey: AssaultBlows] = [:]
 
+    /// The victims whose assault raised the "Assaults" stat.
+    var countedAssaults: Set<ReferenceKey> = []
+
     /// Each murder's outcome, so a death reports once and `KILL` can read it.
     var murders: [ReferenceKey: CrimeOutcome] = [:] {
         didSet { conditionRevision &+= 1 }
@@ -313,7 +316,7 @@ public final class CrimeCoordinator {
             let reporter
         else { return }
         if let assault = assaultBlows.removeValue(forKey: victim), assault.blows == 1 {
-            withdraw(assault.outcome)
+            withdraw(assault.outcome, against: victim)
         }
         let outcome = reporter.reportMurder(of: victim)
         murders[victim] = outcome
@@ -382,10 +385,10 @@ public final class CrimeCoordinator {
 
     func showBountyNotice(gold: Int32, added: Bool, faction: ReferenceKey) {
         guard gold > 0 else { return }
+        let name = reporter?.runtime.factions.faction(key: faction)?.gameName ?? ""
         pendingCommands.append(.showNotice(
             crimeTexts.bountyNotice(gold: gold, added: added, faction: name)
         ))
-        let name = reporter?.runtime.factions.faction(key: faction)?.gameName ?? ""
     }
 }
 

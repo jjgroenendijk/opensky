@@ -112,6 +112,7 @@ extension CrimeActorsAdapter {
         )
         terms.witnessHasAI = bridge.scriptedState(of: witness)
             .flag(ScriptedStateName.aiDisabled) != true
+        terms.witnessIsSimple = flags.contains(.noFacialAnimation)
         return terms
     }
 }

@@ -1,17 +1,18 @@
-// Which crime faction a theft is charged to, from its victim and the witnesses that detect
-// the thief. See docs/skyrim/crime/theft.md#the-faction-that-is-charged.
+// Which crime faction a theft or an assault is charged to, from its victim and the witnesses
+// that detect the criminal. See docs/skyrim/crime/theft.md#the-faction-that-is-charged and
+// docs/skyrim/crime/script-alarms.md#actorsendassaultalarm.
 
 public import OpenSkyFormatsESM
 
-/// The victim or one witness of a theft.
-nonisolated public struct TheftParty: Equatable, Sendable {
+/// The victim or one witness of a crime.
+nonisolated public struct CrimeParty: Equatable, Sendable {
     public let key: ReferenceKey
     public var crimeFaction: ReferenceKey?
     public var isGuard = false
     /// The factions in the `CRGR` list of its crime faction.
     public var sharedCrimeFactions: Set<ReferenceKey> = []
-    /// The steal multiplier of its crime faction is above 0.
-    public var chargesThefts = true
+    /// Its crime faction has a price for this kind of crime.
+    public var charges = true
     /// The crime faction of the owner on its own placed reference.
     public var ownersCrimeFaction: ReferenceKey?
 
@@ -25,13 +26,13 @@ nonisolated public struct TheftParty: Equatable, Sendable {
     }
 }
 
-nonisolated public struct TheftCharge: Equatable, Sendable {
+nonisolated public struct CrimeCharge: Equatable, Sendable {
     public var faction: ReferenceKey?
-    /// The victim, or a witness that cares, detects the thief.
+    /// The victim, or a witness that cares, detects the criminal.
     public var isDetected = false
 
-    /// `witnesses` detect the thief, in the order the game asks them.
-    public init(victim: TheftParty?, witnesses: [TheftParty]) {
+    /// `witnesses` detect the criminal, in the order the game asks them.
+    public init(victim: CrimeParty?, witnesses: [CrimeParty]) {
         guard let victim else { return }
         let victimDetects = witnesses.contains { $0.key == victim.key }
         guard var faction = victim.crimeFaction else {
@@ -42,10 +43,10 @@ nonisolated public struct TheftCharge: Equatable, Sendable {
         }
         isDetected = victimDetects
         var guardCame = false
-        for witness in witnesses where witness.chargesThefts && witness.cares(about: faction) {
-            guard let own = witness.crimeFaction else { continue }
+        for witness in witnesses where witness.cares(about: faction) {
             isDetected = true
-            guard own != faction else { continue }
+            guard witness.charges, let own = witness.crimeFaction, own != faction
+            else { continue }
             if witness.isGuard {
                 guardCame = true
                 faction = own

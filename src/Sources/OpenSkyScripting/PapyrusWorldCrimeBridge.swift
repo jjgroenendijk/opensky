@@ -33,17 +33,14 @@ public protocol PapyrusWorldCrimeBridge {
     @discardableResult
     func setCrimeGold(of faction: ReferenceKey, to gold: Int, violent: Bool) -> Int?
 
-    /// Makes `witness` act as if `criminal` assaulted it
-    /// (<https://ck.uesp.net/wiki/SendAssaultAlarm_-_Actor>). The bounty goes to the
-    /// crime faction of the witness's location.
-    /// - Returns: the bounty accrued, or nil without a crime runtime.
+    /// Makes `actor` act as if the player assaulted it
+    /// (docs/skyrim/crime/script-alarms.md#actorsendassaultalarm).
+    /// - Returns: whether `actor` started to fight, or nil without a crime runtime.
     @discardableResult
-    func sendAssaultAlarm(witness: ReferenceKey, criminal: ReferenceKey) -> Int?
+    func sendAssaultAlarm(from actor: ReferenceKey) -> Bool?
 
-    /// Makes `witness` act as if it caught `criminal` trespassing
-    /// (<https://ck.uesp.net/wiki/SendTrespassAlarm_-_Actor>). No warning comes
-    /// first, as the page says.
-    /// - Returns: the bounty accrued, or nil without a crime runtime.
+    /// Makes `actor` act as if it caught `criminal` trespassing, with no warning first.
+    /// - Returns: false without a crime runtime.
     @discardableResult
-    func sendTrespassAlarm(witness: ReferenceKey, criminal: ReferenceKey) -> Int?
+    func sendTrespassAlarm(from actor: ReferenceKey, against criminal: ReferenceKey) -> Bool
 }

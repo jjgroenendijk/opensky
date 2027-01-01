@@ -107,6 +107,12 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
         unconscious.contains(key)
     }
 
+    var killMoves: Set<ReferenceKey> = []
+
+    func isInKillMove(_ key: ReferenceKey) -> Bool {
+        killMoves.contains(key)
+    }
+
     func enterJail(through _: ReferenceKey) -> Bool {
         jailCell != nil
     }

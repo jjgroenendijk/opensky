@@ -64,8 +64,10 @@ extension CrimeCoordinator {
     }
 
     /// Takes back an assault charge: its gold, its open report, and its count.
-    func withdraw(_ assault: CrimeOutcome) {
-        pendingCommands.append(.incrementStat("Assaults", by: -1))
+    func withdraw(_ assault: CrimeOutcome, against victim: ReferenceKey) {
+        if countedAssaults.remove(victim) != nil {
+            pendingCommands.append(.incrementStat("Assaults", by: -1))
+        }
         guard let faction = assault.faction, assault.gold > 0, let reporter else { return }
         reporter.modifyCrimeGold(by: -assault.gold, violent: true, of: faction)
         if let open = pendingReports.firstIndex(where: {
@@ -228,20 +230,27 @@ extension CrimeCoordinator {
             guard event.perpetrator == .player else { return }
             switch event.kind {
             case .theft where event.stolenCount > 0:
-                owner.pendingCommands.append(
-                    event.isHorseTheft
-                        ? .incrementStat("Horses Stolen", by: 1)
-                        : .incrementStat("Items Stolen", by: event.stolenCount)
-                )
+                if event.isHorseTheft {
+                    owner.pendingCommands.append(.incrementStat("Horses Stolen", by: 1))
+                } else if !event.isScripted {
+                    owner.pendingCommands.append(
+                        .incrementStat("Items Stolen", by: event.stolenCount)
+                    )
+                }
                 let faction = event.witnessed ? event.crimeFaction : event.placeFaction
                 if let faction, event.stolenValue > 0 {
                     owner.pendingCommands.append(.stoleFromFaction(
                         faction, value: event.stolenValue, witnessed: event.witnessed
                     ))
                 }
-            case .assault: owner.pendingCommands.append(.incrementStat("Assaults", by: 1))
+            case .assault where event.witnessed:
+                owner.pendingCommands.append(.incrementStat("Assaults", by: 1))
+                if let victim = event.victim {
+                    owner.countedAssaults.insert(victim)
+                }
             case .murder: owner.pendingCommands.append(.incrementStat("Murders", by: 1))
-            case .trespass: owner.pendingCommands.append(.incrementStat("Trespasses", by: 1))
+            case .trespass where !event.isScripted:
+                owner.pendingCommands.append(.incrementStat("Trespasses", by: 1))
             default: break
             }
         }
