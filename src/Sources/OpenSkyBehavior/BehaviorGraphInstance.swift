@@ -29,8 +29,8 @@ nonisolated extension BehaviorObjectSource {
 nonisolated public final class BehaviorFileCaches {
     /// The global wildcards below a root, listed by the first graph that needs them.
     var globalWildcards: [BehaviorGlobalWildcardKey: BehaviorGlobalWildcardList] = [:]
-    /// The lowercased event names of every file this one references, found once.
-    var referencedEventNames: Set<String>?
+    /// The names of every file this one references, found once.
+    var referencedNames: BehaviorReferencedNames?
     /// The nodes at and below a node, found once.
     var subtrees: [HKXPointerTarget: Set<HKXPointerTarget>] = [:]
 
@@ -135,7 +135,7 @@ nonisolated public final class BehaviorGraphInstance {
     /// Child instances by reference key, built on first reach. The optional is
     /// stored so a name that will not resolve is looked up once.
     var referencedGraphs: [String: BehaviorGraphInstance?] = [:]
-    var referencedEventNames: Set<String>?
+    var referencedNames: BehaviorReferencedNames?
     /// What each referenced graph produced during the update in progress, so a
     /// reference reached twice advances its child's clock once.
     public var referencedResults: [String: BehaviorUpdateResult] = [:]
@@ -148,10 +148,8 @@ nonisolated public final class BehaviorGraphInstance {
     /// hand a child its own event a second time (see
     /// BehaviorReferenceResolution.swift).
     public var pulledEventNames: [String: Set<String>] = [:]
-    /// Reference keys of this instance and everything above it, so a modded
-    /// graph that references its own ancestor is refused by name rather than
-    /// recursed into.
-    var referenceAncestry: Set<String> = []
+    /// The graphs above this one, and the values of the names the root does not declare.
+    var links = BehaviorReferenceLinks()
 
     /// The clip source, shared with any graph this one references.
     public var clipSource: any BehaviorClipSource {
@@ -436,20 +434,6 @@ nonisolated public final class BehaviorGraphInstance {
 
 nonisolated extension BehaviorGraphInstance {
     // MARK: - External input
-
-    /// Sets a graph variable by name. False when the graph declares no such variable, so a
-    /// caller learns an input has no home instead of losing it silently.
-    @discardableResult
-    public func setVariable(_ value: BehaviorVariableValue, named name: String) -> Bool {
-        clipSets?.takes(value, named: name, in: self) == true
-            || variables.setValue(value, of: name)
-    }
-
-    /// Puts every variable back to `store`, such as a copy taken before the first update.
-    /// `deactivate()` keeps the variables, as Havok does.
-    public func restoreVariables(_ store: BehaviorVariableStore) {
-        variables = store
-    }
 
     /// Writes a variable by index from inside the graph. A non-negative `bit`
     /// sets or clears that bit of the stored word.
