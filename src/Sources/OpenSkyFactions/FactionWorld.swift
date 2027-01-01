@@ -4,6 +4,7 @@
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+public import OpenSkyWorldState
 
 /// What `FactionCoordinator` reads from the running world.
 @MainActor
@@ -20,6 +21,9 @@ public protocol FactionWorld: AnyObject {
     /// The target list of `key`. Empty when it is not in combat.
     func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey>
     func isChild(_ key: ReferenceKey) -> Bool
+    /// Whether the package `key` runs switches its aggro radius off.
+    func packageStopsWarnings(of key: ReferenceKey) -> Bool
+    var gameClock: GameClock? { get }
     /// Makes `observer` detect again at its next detection update.
     func detectAgain(_ observer: ReferenceKey)
 }

@@ -7,6 +7,7 @@ import OpenSkyCombatInterface
 public import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyDialogueInterface
+import OpenSkyFactionsInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
@@ -65,14 +66,7 @@ extension RuntimeStateLiveSeamsAdapter {
         context.setDeferred { [surroundings] in surroundings.weatherResolution() }
         context.setDeferred { [game] in game.idleWorld.idles.furnitureResolution }
         context.setDeferred { [game] in game.actorGraphWorld.graphVariableResolution() }
-        context.transform(CrimeConditionResolution.self) { [game] crime in
-            let watches = (game.combat.loop?.aggroWatches ?? [:]).mapValues(\.warnings)
-            let warnings = game.packages.trespassWarnings
-            guard !warnings.isEmpty || !watches.isEmpty else { return crime }
-            var crime = crime
-            crime.situation?.note(guardWarnings: warnings, aggroWarnings: watches)
-            return crime
-        }
+        addCombatSeams(to: &context)
         let magicSource = context
         context.setDeferred { [inventoryFacts] in
             inventoryFacts.inventoryResolution(context: magicSource) ?? .empty
@@ -112,6 +106,20 @@ extension RuntimeStateLiveSeamsAdapter {
             ServicesConditionResolution { [game] actor in
                 game.inventory.vendors?.offersServices(actor) ?? false
             }
+        }
+    }
+
+    private func addCombatSeams(to context: inout ConditionContext) {
+        context.setDeferred { [game] in
+            FoeHelperResolution(helpers: game.combat.loop?.foeHelpers() ?? [:])
+        }
+        context.transform(CrimeConditionResolution.self) { [game] crime in
+            let watches = (game.combat.loop?.aggroWatches ?? [:]).mapValues(\.warnings)
+            let warnings = game.packages.trespassWarnings
+            guard !warnings.isEmpty || !watches.isEmpty else { return crime }
+            var crime = crime
+            crime.situation?.note(guardWarnings: warnings, aggroWarnings: watches)
+            return crime
         }
     }
 

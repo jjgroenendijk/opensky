@@ -372,6 +372,8 @@ extension GameSessionScopeFactories {
             magic: { [unowned scope] in scope.magic },
             combat: { [unowned scope] in scope.combat },
             actorValues: { [unowned scope] in scope.actorValues },
+            packages: { [unowned scope] in scope.packages },
+            clock: { [unowned scope] in scope.gameSession?.gameClock },
             actors: scope.actorWorld,
             streamer: { [unowned scope] in scope.streamer }
         ))

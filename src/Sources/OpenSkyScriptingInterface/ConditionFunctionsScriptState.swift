@@ -69,7 +69,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     /// The value `Actor.SetAlpha` stores, and whether it asked for a fade.
     public static let alpha = "SetAlpha"
     public static let alphaFades = "alphaFades"
-    public static let bribed = "bribed"
+    /// The last date of the bribed or intimidated mark, as one number.
+    public static let dealLastDate = "dealLastDate"
     /// The caster that commands a summoned or raised actor, and the effect that holds it: the
     /// actor it runs on, and the two halves of its sequence.
     public static let commander = "commander"
@@ -171,7 +172,6 @@ nonisolated public enum ConditionFunctionsScriptState {
         let flags: [String: (index: UInt16, flag: String)] = [
             "GetIsAlerted": (91, ScriptedStateName.alerted),
             "GetRestrained": (244, ScriptedStateName.restrained),
-            "IsBribedbyPlayer": (402, ScriptedStateName.bribed),
             "GetPlayerTeammate": (453, ScriptedStateName.playerTeammate),
             "IsAllowedToFly": (698, ScriptedStateName.allowFlying),
             "IsInFavorState": (635, ScriptedStateName.doingFavor),
@@ -202,6 +202,7 @@ nonisolated public enum ConditionFunctionsScriptState {
         installKeywordData(&registry)
         installShout(&registry)
         installPlayerMarks(&registry)
+        installPlayerDeals(&registry)
         ConditionFunctionsScriptState.ConditionFunctionsRecordedEvents
             .installRecordedEvents(&registry)
     }

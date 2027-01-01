@@ -173,19 +173,39 @@ public struct FactionRuntime: FactionAccess {
     /// Everything the derivation needs to know about one actor, assembled from
     /// the component, the records and the session's override.
     public func profile(of holder: ActorValueHolder) -> ActorSocialProfile {
-        ActorSocialProfile(
+        let baseline = baseline(for: holder)
+        var profile = ActorSocialProfile(
             key: holder.key,
             base: resolvedBase(of: holder.subject),
             memberships: state(of: holder.key),
             relationshipOverrides: worldState
                 .component(ActorRelationshipState.self, for: holder.key)
                 ?? ActorRelationshipState(),
-            aiData: baseline(for: holder).aiData,
+            aiData: baseline.aiData,
             hostilityOverride: worldState
                 .component(ActorCombatState.self, for: holder.key)?
                 .hostility,
             crimeFaction: crimeFaction(of: holder)
         )
+        profile.isUnique = holder.key == .player || baseline.isUnique
+        if !profile.isUnique {
+            profile.baseMemberships = ActorFactionState(memberships: authored(baseline.memberships))
+        }
+        return profile
+    }
+
+    /// The factions of the record that this load order carries.
+    private func authored(
+        _ memberships: [ActorBase.FactionMembership]
+    ) -> [ActorFactionMembership] {
+        guard let pluginName else { return [] }
+        return memberships.compactMap { membership in
+            factions.resolve(membership.faction, fromPlugin: pluginName).map {
+                ActorFactionMembership(
+                    faction: ReferenceKey(resolved: $0.id), rank: membership.rank
+                )
+            }
+        }
     }
 
     /// The crime faction `holder` reports crimes to: what a script set, else its `CRIF`
@@ -270,7 +290,7 @@ public struct FactionRuntime: FactionAccess {
     /// relationship store's own index so it matches the keys that store built
     /// its pair table with.
     private func resolvedBase(of subject: ActorValueSubject) -> ResolvedFormID? {
-        guard case let .actor(base) = subject, let pluginName else { return nil }
+        guard let base = Self.baseRecord(of: subject), let pluginName else { return nil }
         return derivation.relationships.resolvedID(base, fromPlugin: pluginName)
     }
 

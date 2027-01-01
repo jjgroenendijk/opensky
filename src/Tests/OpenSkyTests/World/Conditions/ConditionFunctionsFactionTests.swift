@@ -7,8 +7,11 @@ import Foundation
 import OpenSkyFactionsFixtures
 @testable import OpenSkyFactionsInterface
 import OpenSkyFeaturesTesting
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyWorldConditions
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -70,8 +73,6 @@ struct ConditionFunctionsFactionTests {
         #expect(result.tally.unavailableFactions == 1)
     }
 
-    /// "Returns the actor's rank in the faction."
-    /// (<https://ck.uesp.net/wiki/GetFactionRank>)
     @Test func getFactionRankReadsTheStoredRank() throws {
         let context = try Self.context(
             subjectMemberships: [(Fixture.Factions.guards, 3)]
@@ -86,16 +87,13 @@ struct ConditionFunctionsFactionTests {
         ).outcome.isTrue)
     }
 
-    /// "If the actor isn't in the faction ... this returns -1."
-    /// (<https://ck.uesp.net/wiki/GetFactionRank>) Note that this is *not* the
-    /// -2 the Papyrus native of the same name answers with.
-    @Test func getFactionRankAnswersMinusOneForANonMember() throws {
+    /// Minus 2, as the Papyrus native of the same name answers.
+    @Test func getFactionRankAnswersMinusTwoForANonMember() throws {
         let result = try Self.evaluate(
             Index.rank,
             parameter1: Fixture.Factions.bandit,
             context: Self.context(subjectMemberships: [(Fixture.Factions.guards, 3)]),
-            comparison: 0, // equal to
-            value: -1
+            value: -2
         )
 
         #expect(result.outcome == .true)
@@ -103,7 +101,7 @@ struct ConditionFunctionsFactionTests {
     }
 
     /// A rank of 0 is a real rank vanilla authors freely, so a member at rank 0
-    /// must not read as the -1 a non-member gets.
+    /// must not read as what a non-member gets.
     @Test func rankZeroIsNotTheNonMemberValue() throws {
         let context = try Self.context(
             subjectMemberships: [(Fixture.Factions.guards, 0)]
@@ -118,9 +116,6 @@ struct ConditionFunctionsFactionTests {
         ).outcome == .true)
     }
 
-    /// "Returns the difference in rank between the current actor and target
-    /// actor in the specified faction."
-    /// (<https://ck.uesp.net/wiki/GetFactionRankDifference>)
     @Test func rankDifferenceSubtractsTheParameterActorFromTheRunOn() throws {
         let context = try Self.context(
             subjectMemberships: [(Fixture.Factions.guards, 4)],
@@ -131,23 +126,27 @@ struct ConditionFunctionsFactionTests {
         #expect(try !Self.evaluateRankDifference(context: context, value: 4).outcome.isTrue)
     }
 
-    /// A non-member on either side counts as the same -1 `GetFactionRank`
-    /// reports, so an outsider is three ranks below a rank-2 member.
-    @Test func rankDifferenceTreatsANonMemberAsMinusOne() throws {
-        let context = try Self.context(
-            subjectMemberships: [(Fixture.Factions.guards, 2)]
-        )
+    /// An outsider counts as -2, so it is four ranks below a rank-2 member.
+    @Test func rankDifferenceTreatsANonMemberAsMinusTwo() throws {
+        let context = try Self.context(subjectMemberships: [(Fixture.Factions.guards, 2)])
+        #expect(try Self.evaluateRankDifference(context: context, value: 4).outcome == .true)
+    }
 
-        #expect(try Self.evaluateRankDifference(
-            context: context, comparison: 0, value: 3
-        ).outcome == .true)
+    /// Rank -1 on either side gives 0.
+    @Test func rankDifferenceWithAPotentialMemberIsZero() throws {
+        let potential: (UInt32, Int8) = (Fixture.Factions.guards, -1)
+        let member: (UInt32, Int8) = (Fixture.Factions.guards, 3)
+        for (mine, theirs) in [(potential, member), (member, potential)] {
+            let context = try Self.context(
+                subjectMemberships: [mine], targetMemberships: [theirs]
+            )
+            #expect(try Self.evaluateRankDifference(context: context, value: 0).outcome == .true)
+        }
     }
 
     // MARK: - Pairs
 
-    /// "0 = Neutral, 1 = Enemy, 2 = Ally, 3 = Friend"
-    /// (<https://ck.uesp.net/wiki/GetFactionRelation>) — deliberately not the
-    /// `XNAM` numbering, which puts Ally at 0.
+    /// Not the `XNAM` numbering, which puts Ally at 0.
     @Test func factionRelationUsesTheCreationKitNumbering() throws {
         let cases: [(Faction.CombatReaction, Float)] = [
             (.neutral, 0), (.enemy, 1), (.ally, 2), (.friend, 3)
@@ -172,8 +171,7 @@ struct ConditionFunctionsFactionTests {
     }
 
     /// Two actors whose factions say nothing about each other are Neutral, the
-    /// relation the Creation Kit calls the default "even if you don't specify
-    /// it" — and the function has no fifth value to report "unrelated" with.
+    /// default, and the function has no fifth value to report "unrelated" with.
     @Test func anUnrelatedPairIsNeutral() throws {
         let context = try Self.context(
             subjectMemberships: [(Fixture.Factions.guards, 0)],
@@ -191,7 +189,6 @@ struct ConditionFunctionsFactionTests {
         #expect(result.tally.isClean)
     }
 
-    /// "4 Lover ... -4 Archnemesis" (<https://ck.uesp.net/wiki/GetRelationshipRank>).
     /// The record is authored parent-toward-child and the lookup has to find it
     /// from either side.
     @Test func relationshipRankReadsTheRecordInBothOrders() throws {
@@ -237,19 +234,14 @@ struct ConditionFunctionsFactionTests {
         ).outcome == .true)
     }
 
-    /// A pair nothing names is a gap rather than 0, because 0 is Acquaintance —
-    /// a rank a record authors deliberately.
-    @Test func anUnnamedPairIsAGapRatherThanAcquaintance() throws {
+    @Test func anUnnamedPairHasRankZero() throws {
         let result = try Self.evaluate(
             Index.relationshipRank,
             parameter1: ConditionEvaluatorFixture.targetFormID,
-            context: Self.context(),
-            comparison: 0,
-            value: 0
+            context: Self.context(), value: 0
         )
-
-        #expect(!result.outcome.isTrue)
-        #expect(result.outcome.failures == [.unavailableFactions])
+        #expect(result.outcome == .true)
+        #expect(result.tally.isClean)
     }
 
     /// A Very Aggressive actor attacks Neutrals, so an unrelated stranger is
@@ -271,8 +263,8 @@ struct ConditionFunctionsFactionTests {
         ).outcome == .false)
     }
 
-    /// An actor no cell has streamed carries no profile, and every function
-    /// about it reports that rather than answering "belongs to nothing".
+    /// An actor with no profile reports the gap rather than "belongs to nothing". A
+    /// reference that is no actor is in no faction.
     @Test func anActorWithNoProfileIsAGap() throws {
         var context = try ConditionEvaluatorFixture.populatedContext()
         context.factions = try FactionConditionResolution(
@@ -281,11 +273,31 @@ struct ConditionFunctionsFactionTests {
             derivation: Fixture.derivation(),
             profiles: [:]
         )
+        let thing = try Self.evaluate(
+            Index.inFaction, parameter1: Fixture.Factions.guards, context: context, value: 0
+        )
+        #expect(thing.outcome == .true)
+        #expect(thing.tally.isClean)
 
-        let result = try Self.evaluate(
+        context.references = try RuntimeReferenceIndex(entries: [Self.placedSubject()])
+        let actor = try Self.evaluate(
             Index.inFaction, parameter1: Fixture.Factions.guards, context: context
         )
-        #expect(result.outcome.failures == [.unavailableFactions])
+        #expect(actor.outcome.failures == [.unavailableFactions])
+    }
+
+    private static func placedSubject() throws -> RuntimeReferenceEntry {
+        let formID = ConditionEvaluatorFixture.subjectFormID
+        var name = Data()
+        name.appendUInt32(ConditionEvaluatorFixture.subjectBase)
+        let fields = ESMFixture.field("NAME", name) + ESMFixture.field("DATA", Data(count: 24))
+        let record = try ESMFixture.parseRecord(
+            ESMFixture.record("ACHR", formID: formID, data: fields)
+        )
+        return try RuntimeReferenceEntry(
+            key: subject, formID: FormID(formID), isPersistent: false,
+            record: .actor(PlacedActor(record: record))
+        )
     }
 
     /// An empty seam — every synthetic scene — reports the gap rather than

@@ -2,6 +2,7 @@
 // functions. See docs/skyrim/ai/hostility.md and docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
+import OpenSkyActorsInterface
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
@@ -9,12 +10,14 @@ public import OpenSkyGameData
 /// Every actor's social profile plus the FACT store a faction parameter resolves
 /// against and the derivation that answers about a pair.
 nonisolated public struct FactionConditionResolution: Sendable {
-    public let facts: ActorConditionFacts<FactionStore, ActorSocialProfile>
+    public private(set) var facts: ActorConditionFacts<FactionStore, ActorSocialProfile>
     /// The same derivation the combat loop uses, so a condition and combat
     /// never disagree about hostility.
     public let derivation: HostilityDerivation?
     /// The loaded actor a Disguise makes others judge the player as.
     private let playerDisguise: ReferenceKey?
+    /// The factions that expelled the player.
+    public var playerExpelledFrom: Set<ReferenceKey> = []
 
     public static let empty = FactionConditionResolution()
 
@@ -38,55 +41,60 @@ nonisolated public struct FactionConditionResolution: Sendable {
         facts.key(of: formID)
     }
 
-    /// Nil for an actor no cell has streamed, or a key that names no actor.
+    /// The same resolution, with a lookup that goes on in `find`. Only for main-actor reads.
+    public func lookingElsewhere(
+        _ find: @escaping @MainActor @Sendable (ReferenceKey) -> ActorSocialProfile?
+    ) -> Self {
+        var copy = self
+        copy.facts = facts.lookingElsewhere(find)
+        return copy
+    }
+
+    /// Nil for an actor that nothing places, or a key that names no actor.
     func profile(of key: ReferenceKey) -> ActorSocialProfile? {
         guard isAvailable else { return nil }
         return facts.fact(of: key)
     }
 
-    func isMember(_ actor: ReferenceKey, of faction: ReferenceKey) -> Bool? {
-        profile(of: actor)?.memberships.countsAsMember(of: faction)
+    /// Every actor with a profile.
+    var profiles: some Sequence<ActorSocialProfile> {
+        facts.allFacts
     }
 
-    /// Nil when `actor` is not a member. The condition function and the Papyrus
-    /// native spell that case as different numbers.
-    func rank(of actor: ReferenceKey, in faction: ReferenceKey) -> Int8? {
-        profile(of: actor)?.memberships.rank(in: faction)
+    /// Others judge a disguised player by the factions of the actor whose place they took.
+    func isMember(_ actor: ActorSocialProfile, of faction: ReferenceKey) -> Bool {
+        let judged = actor.key == .player ? playerDisguise.flatMap(profile(of:)) ?? actor : actor
+        return judged.memberships.countsAsMember(of: faction)
     }
 
-    /// Nil when either actor has no profile. No declared relation reads as
-    /// `.neutral`, the Creation Kit default, because `GetFactionRelation` has
-    /// no value for "unrelated".
-    func factionReaction(
-        of observer: ReferenceKey,
-        toward target: ReferenceKey
-    ) -> ActorReaction? {
-        guard
-            let derivation,
-            let mine = profile(of: observer),
-            let theirs = profile(of: target)
-        else { return nil }
-        return derivation.factionReaction(of: mine, toward: theirs) ?? .neutral
+    /// Nil for an actor that was never a member, and for a player the faction expelled.
+    func rank(of actor: ActorSocialProfile, in faction: ReferenceKey) -> Int? {
+        isExpelled(actor, from: faction) ? nil : actor.memberships.rank(in: faction).map(Int.init)
     }
 
-    /// The signed relationship rank, from a script first and a `RELA` record
-    /// second. Nil when neither names the pair.
-    func relationshipRank(of observer: ReferenceKey, toward target: ReferenceKey) -> Int8? {
-        guard
-            let derivation,
-            let mine = profile(of: observer),
-            let theirs = profile(of: target)
-        else { return nil }
-        if let scripted = derivation.scriptedRank(of: mine, toward: theirs) {
-            return scripted
+    /// The same, from the ranks on the base record alone.
+    func baseRank(of actor: ActorSocialProfile, in faction: ReferenceKey) -> Int? {
+        guard !isExpelled(actor, from: faction) else { return nil }
+        return (actor.baseMemberships ?? actor.memberships).rank(in: faction).map(Int.init)
+    }
+
+    private func isExpelled(_ actor: ActorSocialProfile, from faction: ReferenceKey) -> Bool {
+        actor.key == .player && playerExpelledFrom.contains(faction)
+    }
+
+    /// The whole reaction: the marks against the player, then the rank and the factions.
+    func reaction(
+        of observer: ActorSocialProfile, toward target: ActorSocialProfile
+    ) -> ActorReaction {
+        guard let derivation else { return .neutral }
+        guard target.key == .player
+        else { return derivation.reaction(of: observer, toward: target) }
+        if let disguise = playerDisguise.flatMap(profile(of:)) {
+            return disguise.key == observer.key
+                ? .ally : derivation.reaction(of: observer, toward: disguise)
         }
-        guard
-            let base = mine.base,
-            let otherBase = theirs.base,
-            let signed = derivation.relationships.rank(between: base, and: otherBase)?
-                .signedRank
-        else { return nil }
-        return Int8(clamping: signed)
+        return observer.hostilityOverride == .hostile
+            ? .enemy : derivation.reaction(of: observer, toward: target)
     }
 
     func isHostile(_ observer: ReferenceKey, toward target: ReferenceKey) -> Bool? {
@@ -120,6 +128,17 @@ nonisolated public struct FactionConditionResolution: Sendable {
 }
 
 nonisolated extension FactionConditionResolution: ConditionResolution {}
+
+/// For each actor in a fight, the actors that would join its foes, for `GetShouldAttack`.
+nonisolated public struct FoeHelperResolution: ConditionResolution {
+    public static let empty = FoeHelperResolution()
+
+    let helpers: [ReferenceKey: Set<ReferenceKey>]
+
+    public init(helpers: [ReferenceKey: Set<ReferenceKey>] = [:]) {
+        self.helpers = helpers
+    }
+}
 
 nonisolated extension ConditionContext {
     /// Empty when no faction runtime is wired, so every faction and

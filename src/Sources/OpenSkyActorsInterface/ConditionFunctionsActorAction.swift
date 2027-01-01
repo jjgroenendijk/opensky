@@ -83,33 +83,22 @@ nonisolated public enum ConditionFunctionsActorAction {
             }
             return call.actorState().map { ConditionFunctions.isTrue($0.combatTarget == other) }
         })
-        // The target's base `KWDA` or its race's keywords, as `HasKeyword` on an actor.
+        // Any target of the run-on's combat group counts.
         registry.register(ConditionFunction(
             index: 707, name: "GetCombatTargetHasKeyword", parameter1: .formID
         ) { call in
             guard
                 let store = call.context.data.keywords,
-                let plugin = call.context.data.sourcePlugin,
-                let keyword = call.parameter1.flatMap({ store.resolvedID(
-                    $0.asFormID,
-                    fromPlugin: plugin
-                ) })
+                let keyword = ConditionFunctionsActorBody.keywordParameter(call)
             else { return .failure(.unavailableData(.keyword)) }
-            return call.actorState().flatMap { state in
-                guard let target = state.combatTarget else { return .success(0) }
-                let race = call.context.actors.state(for: target)?.raceKeywords ?? []
-                if race.contains(where: { store.resolvedID($0, fromPlugin: plugin) == keyword }) {
-                    return .success(1)
-                }
-                guard let entry = call.context.references[target] else { return .success(0) }
-                let base = store.resolvedID(
-                    ConditionFunctions.baseForm(of: entry),
-                    fromPlugin: ConditionFunctions.ConditionFunctionsData.basePlugin(of: entry.key)
-                )
-                return .success(
-                    ConditionFunctions
-                        .isTrue(base.flatMap { store.hasKeyword(keyword, on: $0) } == true)
-                )
+            return call.actorState().map { state in
+                ConditionFunctions.isTrue(state.combatTargets.contains { target in
+                    ConditionFunctionsActorBody
+                        .actorHasKeyword(target, keyword: keyword, call: call)
+                        ?? (ConditionFunctions.referenceHasKeyword(
+                            target, keyword: keyword, store: store, call: call
+                        ) == .success(1))
+                })
             }
         })
     }

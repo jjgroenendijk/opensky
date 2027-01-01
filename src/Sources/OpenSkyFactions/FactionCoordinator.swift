@@ -119,10 +119,26 @@ public final class FactionCoordinator {
 
     /// Nil without faction data or for an actor that is not resident.
     public func profile(of key: ReferenceKey) -> ActorSocialProfile? {
-        guard let holder = world.actorValueHolder(for: key) else { return nil }
+        world.actorValueHolder(for: key).flatMap(profile(of:))
+    }
+
+    private func profile(of holder: ActorValueHolder) -> ActorSocialProfile? {
         seed(holder)
         var profile = runtime?.profile(of: holder)
-        profile?.followerBond = followerBond(of: key)
+        profile?.followerBond = followerBond(of: holder.key)
+        return profile
+    }
+
+    /// The profile a condition reads, also for an actor outside the loaded cells.
+    public func conditionProfile(of holder: ActorValueHolder) -> ActorSocialProfile? {
+        let key = holder.key
+        var profile = profile(of: holder)
+        profile?.leader = leader(of: key)
+        profile?.adultCombatTargets = adultCombatTargets(of: key)
+        profile?.isAttackedOnSight = isAttackedOnSight(key)
+        profile?.combatTargets = world.combatTargets(of: key)
+        profile?.warnsStrangers = warnsStrangers(key)
+        profile?.hasDealWithPlayer = hasDealWithPlayer(key)
         return profile
     }
 
@@ -205,24 +221,25 @@ public final class FactionCoordinator {
         )
     }
 
-    /// The player and every resident actor, seeded. An unstreamed actor has
-    /// no profile, so the condition functions report the gap.
+    /// The player and every resident actor, seeded. An actor outside the
+    /// loaded cells has its profile built when a condition asks.
     public func conditionResolution() -> FactionConditionResolution {
         guard let runtime else { return .empty }
         var profiles: [ReferenceKey: ActorSocialProfile] = [:]
         for key in [ReferenceKey.player] + world.residentActorKeys() {
-            profiles[key] = profile(of: key)
-            profiles[key]?.leader = leader(of: key)
-            profiles[key]?.adultCombatTargets = adultCombatTargets(of: key)
-            profiles[key]?.isAttackedOnSight = isAttackedOnSight(key)
+            profiles[key] = world.actorValueHolder(for: key).flatMap(conditionProfile(of:))
         }
-        return FactionConditionResolution(
+        var resolution = FactionConditionResolution(
             factions: runtime.factions,
             sourcePlugin: runtime.pluginName,
             derivation: runtime.derivation,
             profiles: profiles,
             playerDisguise: disguise(of: .player)
         )
+        resolution.playerExpelledFrom = Set(
+            (profiles[.player]?.memberships.factions ?? []).filter(expelledPlayer)
+        )
+        return resolution
     }
 
     /// The `NPC_` identity a `RELA` record would name for `key`, resolved
@@ -230,7 +247,8 @@ public final class FactionCoordinator {
     public func relationshipBase(of key: ReferenceKey) -> ResolvedFormID? {
         guard
             let runtime,
-            let base = world.placedActorBase(of: key),
+            let base = key == .player
+            ? MenuRecordData.playerBase : world.placedActorBase(of: key),
             let plugin = runtime.pluginName
         else { return nil }
         return runtime.derivation.relationships.resolvedID(base, fromPlugin: plugin)

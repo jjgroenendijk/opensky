@@ -28,6 +28,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func isDodging(_ key: ReferenceKey) -> Bool
     /// The target list of `key`. Empty when it is not in combat.
     func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey>
+    /// For each actor in a fight, the actors that would join one of its foes.
+    func foeHelpers() -> [ReferenceKey: Set<ReferenceKey>]
     /// Every combat group with its search, for the state read.
     var groupReadouts: [CombatGroupReadout] { get }
     /// Whom each summoned or commanded actor follows.

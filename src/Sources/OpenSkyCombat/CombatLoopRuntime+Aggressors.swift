@@ -3,7 +3,7 @@
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 
 extension CombatFightJoining {
     /// Marks `key`, which starts a fight with `target`, unless it fights back
@@ -116,5 +116,37 @@ extension CombatFightJoining {
                 facts: CombatFightJoining(owner: owner).helpView(world: world)
             )
         }
+    }
+}
+
+extension CombatLoopRuntime {
+    /// For each actor in a fight, the actors that would join one of its foes: they help that
+    /// foe, help nobody the foe fights, and attack nobody in the foe's group
+    /// (docs/skyrim/scripting/condition-functions-world.md#relationships).
+    public func foeHelpers() -> [ReferenceKey: Set<ReferenceKey>] {
+        guard let world, !groups.isEmpty else { return [:] }
+        let facts = CombatFightJoining(owner: self).helpView(world: world)
+        let candidates = [world.combatPlayer.key] + world.combatActors().map(\.key)
+        var joiners: [ReferenceKey: Set<ReferenceKey>] = [:]
+        func joining(_ foe: ReferenceKey) -> Set<ReferenceKey> {
+            if let known = joiners[foe] {
+                return known
+            }
+            let opponents = facts.opponents(of: foe)
+            let allies = groups.group(of: foe)?.members ?? [foe]
+            let found = Set(candidates.filter { helper in
+                CombatHelpRule.helps(helper, foe, facts: facts)
+                    && !opponents.contains { CombatHelpRule.helps(helper, $0, facts: facts) }
+                    && !allies.contains { $0 != helper && facts.opposes(helper, $0) }
+            })
+            joiners[foe] = found
+            return found
+        }
+        var helpers: [ReferenceKey: Set<ReferenceKey>] = [:]
+        for target in Set(groups.ordered.flatMap { $0.members + $0.targets }) {
+            helpers[target] = facts.opponents(of: target)
+                .reduce(into: []) { $0.formUnion(joining($1)) }
+        }
+        return helpers
     }
 }

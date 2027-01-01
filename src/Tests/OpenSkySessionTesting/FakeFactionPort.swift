@@ -12,6 +12,8 @@ nonisolated public final class FakeFactionPort: FactionPort {
     public typealias RelationshipRuntime = FakeRelationshipRuntimePort
     public var conditionResolutionCallCount = 0
     public var conditionResolutionResult: FactionConditionResolution?
+    public var conditionProfileCalls: [ActorValueHolder] = []
+    public var conditionProfileResult: ActorSocialProfile?
     public var hostilityCalls: [ReferenceKey] = []
     public var hostilityResult: ActorHostility?
     public var joinCalls: [JoinCall] = []
@@ -77,6 +79,11 @@ nonisolated extension FakeFactionPort {
             preconditionFailure("FakeFactionPort.conditionResolution has no result")
         }
         return conditionResolutionResult
+    }
+
+    public func conditionProfile(of holder: ActorValueHolder) -> ActorSocialProfile? {
+        conditionProfileCalls.append(holder)
+        return conditionProfileResult
     }
 
     public func hostility(of key: ReferenceKey) -> ActorHostility {

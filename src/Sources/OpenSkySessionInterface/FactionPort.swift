@@ -8,6 +8,8 @@ public protocol FactionPort: AnyObject {
     associatedtype FactionRuntime: FactionRuntimePort
     associatedtype RelationshipRuntime: RelationshipRuntimePort
     func conditionResolution() -> FactionConditionResolution
+    /// The profile a condition reads, also for an actor outside the loaded cells.
+    func conditionProfile(of holder: ActorValueHolder) -> ActorSocialProfile?
     func hostility(of key: ReferenceKey) -> ActorHostility
     @discardableResult func join(
         _ faction: ReferenceKey,

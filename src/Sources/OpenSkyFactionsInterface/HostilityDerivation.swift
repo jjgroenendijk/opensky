@@ -94,12 +94,13 @@ nonisolated public struct HostilityDerivation: Sendable {
     }
 
     /// The reaction for the pair's relationship rank, or nil when nothing names it.
-    /// A scripted rank beats the record, and it is the only layer that can name
-    /// the player, who has no `NPC_` base for a `RELA` record.
+    /// A scripted rank beats the record. Toward the player, only a Unique base counts
+    /// (docs/skyrim/ai/hostility.md#how-the-game-combines-rank-and-factions).
     public func relationshipReaction(
         of observer: ActorSocialProfile,
         toward target: ActorSocialProfile
     ) -> ActorReaction? {
+        guard target.key != .player || observer.isUnique else { return nil }
         let rank: RelationshipRank? = if let scripted = scriptedRank(of: observer, toward: target) {
             RelationshipRank(signedRank: Int(scripted))
         } else if let mine = observer.base, let theirs = target.base {
@@ -112,6 +113,18 @@ nonisolated public struct HostilityDerivation: Sendable {
             return .ally
         }
         return rank.flatMap(ActorReaction.init)
+    }
+
+    /// The pair's signed rank, from a script first and a `RELA` record second. Nil when
+    /// neither names the pair.
+    func signedRank(
+        of observer: ActorSocialProfile, toward target: ActorSocialProfile
+    ) -> Int? {
+        if let scripted = scriptedRank(of: observer, toward: target) {
+            return Int(scripted)
+        }
+        guard let mine = observer.base, let theirs = target.base else { return nil }
+        return relationships.rank(between: mine, and: theirs)?.signedRank
     }
 
     /// The scripted rank between the pair, from either actor's component. Both

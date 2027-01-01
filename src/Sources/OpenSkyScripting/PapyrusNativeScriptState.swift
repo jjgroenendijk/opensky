@@ -45,8 +45,6 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
         ScriptedFlag("Actor", "SetAlert", "IsAlerted", ScriptedStateName.alerted),
         ScriptedFlag("Actor", "SetAllowFlying", "IsAllowedToFly", ScriptedStateName.allowFlying),
         ScriptedFlag("Actor", "SetAllowFlyingEx", ScriptedStateName.allowFlying),
-        ScriptedFlag("Actor", "SetIntimidated", "IsIntimidated", "intimidated"),
-        ScriptedFlag("Actor", "SetBribed", "IsBribed", ScriptedStateName.bribed),
         ScriptedFlag("Actor", "SetUnconscious", "IsUnconscious", ScriptedStateName.unconscious),
         ScriptedFlag("Actor", "SetRestrained", ScriptedStateName.restrained),
         ScriptedFlag(
@@ -104,6 +102,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
             }
             return .returned(.none)
         }
+        registerPlayerDeals(&registry)
         for flag in scriptedFlags {
             scriptState(flag.script, flag.setter, into: &registry) { call, bridge, key in
                 let isSet = boolean(call, at: 0, default: true)
