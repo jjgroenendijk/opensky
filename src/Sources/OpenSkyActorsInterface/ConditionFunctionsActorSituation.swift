@@ -51,6 +51,8 @@ nonisolated enum ConditionFunctionsActorSituation {
                 let parameter = call.parameter1,
                 let keyword = store.resolve(parameter.asFormID, fromPlugin: plugin)
             else { return .failure(.unavailableData(.keyword)) }
+            // The one actor function that answers without an object.
+            guard case .success = call.referenceKey() else { return .success(0) }
             return ConditionFunctionsActorAction.action(call) { action in
                 let raceAttack = action.attackType.flatMap {
                     store.resolve($0, fromPlugin: FormIDResolver.loadOrderSpaceName)

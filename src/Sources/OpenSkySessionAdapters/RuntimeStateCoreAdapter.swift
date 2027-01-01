@@ -82,6 +82,7 @@ struct ActorConditionReads {
             ?? record
         state.action = actionFacts(of: holder.key, isDead: isDead)
         state.isCommanded = game.magic.commanded.contains { $0.actor == holder.key }
+        state.isReanimated = game.magic.reanimatedActors.contains(holder.key)
         state.isOverEncumbered = holder.key == .player ? inventoryFacts
             .playerIsOverEncumbered() : false
         state.holdsWeapon = equipment.map { facts in
