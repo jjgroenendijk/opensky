@@ -10,13 +10,23 @@ nonisolated public struct ResolvedFaction: Equatable, Sendable {
     public let id: ResolvedFormID
     public let faction: Faction
     public let sourcePlugin: String
+    /// The `FULL` text of a localized plugin, from its string table.
+    var localizedName: String?
 
     var editorID: String? {
         faction.editorID
     }
 
     public var displayName: String {
-        faction.displayName
+        localizedName ?? faction.displayName
+    }
+
+    /// The name the game shows, empty for a faction without one.
+    public var gameName: String {
+        if case let .inline(name) = faction.name {
+            return name
+        }
+        return localizedName ?? ""
     }
 }
 
@@ -75,14 +85,19 @@ nonisolated public struct FactionStore: Sendable {
         sortedFactions.filter(\.faction.tracksCrime)
     }
 
-    public init(index: RecordIndex) {
+    public init(index: RecordIndex, names: RecordNameLookup = .none) {
         self.index = index
         let table = ResolvedRecordTable(
             index: index,
             types: ["FACT"],
             decode: { try Faction(record: $0.record, localized: $0.localized) },
             editorID: \.editorID,
-            resolve: { ResolvedFaction(id: $0, faction: $1, sourcePlugin: $2) }
+            resolve: { id, faction, sourcePlugin in
+                ResolvedFaction(
+                    id: id, faction: faction, sourcePlugin: sourcePlugin,
+                    localizedName: names.text(faction.name, plugin: sourcePlugin)
+                )
+            }
         )
         self.table = table
         factionsByKey = Dictionary(
@@ -99,11 +114,13 @@ nonisolated public struct FactionStore: Sendable {
         guardFaction.map { ReferenceKey(resolved: $0.id) }
     }
 
-    public init(plugins: [(name: String, file: ESMFile)]) {
+    public init(
+        plugins: [(name: String, file: ESMFile)], names: RecordNameLookup = .none
+    ) {
         self.init(index: RecordIndex(
             plugins: plugins,
             recordTypes: RecordIndex.referenceRecordTypes
-        ))
+        ), names: names)
     }
 
     public func faction(_ id: ResolvedFormID) -> ResolvedFaction? {
