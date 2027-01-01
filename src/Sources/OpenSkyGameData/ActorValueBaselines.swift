@@ -268,6 +268,7 @@ nonisolated public struct ActorValueBaselineResolver: Sendable {
         baseline.unarmedReach = race.details.properties?.unarmedReach
         baseline.drawsInWater = race.flags.drawsInWater
         let record = resolver.templates.actors[Self.playerRecord.rawValue]
+        baseline.actorKeywords = record?.details.keywords ?? []
         baseline.soundLevel = Self.soundLevel(record?.details.soundLevel)
         baseline.footprintRadius = record?.details.bounds?.radius2D ?? 0
         return baseline

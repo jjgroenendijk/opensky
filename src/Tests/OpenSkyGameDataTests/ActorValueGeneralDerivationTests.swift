@@ -275,7 +275,7 @@ extension ActorValueGeneralDerivationTests {
     /// RACE DATA, 128 bytes (UESP RACE): seven skill pairs + 2 pad, four
     /// height/weight floats, flags at 0x20, starting attributes at 0x24, carry
     /// weight at 0x30, mass at 0x34, regen at 0x54, unarmed damage at 0x60.
-    private static func raceRecord(
+    static func raceRecord(
         bonuses: [(actorValue: UInt8, bonus: UInt8)] = [
             (actorValue: 7, bonus: 10), (actorValue: 9, bonus: 5)
         ],

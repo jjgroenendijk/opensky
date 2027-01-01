@@ -24,8 +24,6 @@ nonisolated extension ConditionFunctions {
             _ registry: inout ConditionFunctionRegistry
         ) {
             // xEdit index 560, `HasKeyword`, parameter 1 `ptKeyword`.
-            // "Returns 1 if the calling ref's base object has the specified
-            // keyword." (<https://ck.uesp.net/wiki/HasKeyword>)
             registry.register(ConditionFunction(
                 index: 560,
                 name: "HasKeyword",
@@ -43,17 +41,15 @@ nonisolated extension ConditionFunctions {
                 if let form = call.formSubject() {
                     return ConditionFunctions.formHasKeyword(form, keyword: keyword, store: store)
                 }
-                return call.reference().flatMap { entry in
+                return call.referenceKey().flatMap { key in
                     ConditionFunctions.referenceHasKeyword(
-                        entry, keyword: keyword, store: store, aliases: call.context.aliasResolver
+                        key, keyword: keyword, store: store, call: call
                     )
                 }
             })
 
             // xEdit index 372, `IsInList`, parameter 1 `ptFormList`.
-            // Returns 1 when the reference's base object is a member of the list.
-            // (<https://ck.uesp.net/wiki/IsInList>) Nested lists are flattened by
-            // `FormListStore`, so membership has the same semantics at every depth.
+            // It tests the record the reference was placed with, a leveled actor's too.
             registry.register(ConditionFunction(
                 index: 372,
                 name: "IsInList",
@@ -69,17 +65,20 @@ nonisolated extension ConditionFunctions {
                     store.formList(listID) != nil
                 else { return .failure(.unavailableData(.formList)) }
                 if let form = call.formSubject() {
-                    return .success(ConditionFunctions.isTrue(store.contains(form.id, in: listID)))
+                    return .success(ConditionFunctions.isTrue(ConditionFunctions.isListed(
+                        form.id, in: listID, store: store, data: call.context.data
+                    )))
                 }
-                return call.reference().flatMap { entry in
+                return call.referenceKey().flatMap { key in
+                    guard let placed = call.placedBase(of: key) else {
+                        return .failure(.unresolvedReference(call.condition.runOn))
+                    }
                     guard
-                        let base = store.resolvedID(
-                            ConditionFunctions.baseForm(of: entry),
-                            fromPlugin: ConditionFunctions.ConditionFunctionsData
-                                .basePlugin(of: entry.key)
-                        )
+                        let base = store.resolvedID(placed.form, fromPlugin: placed.plugin)
                     else { return .failure(.unavailableData(.formList)) }
-                    return .success(ConditionFunctions.isTrue(store.contains(base, in: listID)))
+                    return .success(ConditionFunctions.isTrue(ConditionFunctions.isListed(
+                        base, in: listID, store: store, data: call.context.data
+                    )))
                 }
             })
         }

@@ -28,6 +28,9 @@ struct FormListStoreTests {
         #expect(!flattened.hitDepthCap)
         #expect(store.contains(id("Base.esm", 2), in: outer))
         #expect(!store.contains(id("Base.esm", 0x10), in: outer))
+        #expect(!store.containsDirectly(id("Base.esm", 2), in: outer))
+        #expect(store.containsDirectly(id("Base.esm", 0x10), in: outer))
+        #expect(!store.containsDirectly(id("Base.esm", 2), in: id("Base.esm", 0x99)))
     }
 
     @Test

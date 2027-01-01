@@ -47,4 +47,14 @@ struct ActorKeywordTemplateTests {
         #expect(ActorValueBaselineResolver
             .keywords(base: FormID(0x600), resolver: resolver) == [FormID(0x900)])
     }
+
+    @Test func thePlayerHasTheKeywordsOfItsRecordAndItsRace() throws {
+        let player = try Self.actor(0x7, keywords: [0x900])
+        let race = try ActorValueGeneralDerivationTests.raceRecord(flags: 0)
+        let baselines = ActorValueBaselineResolver(resolver: ActorValueResolver(
+            templates: ActorTemplateResolver(actors: [0x7: player], leveledActors: [:]),
+            races: [race.formID.rawValue: race]
+        ))
+        #expect(baselines.playerBaseline(race: race.formID).actorKeywords == [FormID(0x900)])
+    }
 }
