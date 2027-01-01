@@ -32,7 +32,8 @@ nonisolated public struct LoadOrderPlugin: Sendable {
             translate = { raw in translation.translate(raw) }
         }
         return try RecordDecodeScope.decoding(
-            translate: translate, stringPlugin: position > 0 ? name : nil, body
+            translate: translate, stringPlugin: position > 0 ? name : nil,
+            conditions: translation.isIdentity ? nil : translation, body
         )
     }
 }

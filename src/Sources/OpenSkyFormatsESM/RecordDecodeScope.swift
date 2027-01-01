@@ -13,6 +13,7 @@ nonisolated public enum RecordDecodeScope {
     private struct Context: Sendable {
         let translate: Translate?
         let stringPlugin: String?
+        let conditions: FormIDTranslation?
     }
 
     @TaskLocal private static var context: Context?
@@ -20,17 +21,21 @@ nonisolated public enum RecordDecodeScope {
     private static let openScopes = Atomic<Int>(0)
 
     /// Runs `body` with FormIDs read through `translate` and table IDs tagged
-    /// with `stringPlugin`. Nil for either leaves that part as written.
+    /// with `stringPlugin`. Each condition list remembers `conditions`, because only the
+    /// evaluator knows which of its words are FormIDs. Nil leaves that part as written.
     public static func decoding<Value>(
         translate: Translate?,
         stringPlugin: String?,
+        conditions: FormIDTranslation? = nil,
         _ body: () throws -> Value
     ) rethrows -> Value {
-        guard translate != nil || stringPlugin != nil else { return try body() }
+        guard translate != nil || stringPlugin != nil || conditions != nil else {
+            return try body()
+        }
         openScopes.add(1, ordering: .relaxed)
         defer { openScopes.subtract(1, ordering: .relaxed) }
         return try $context.withValue(
-            Context(translate: translate, stringPlugin: stringPlugin)
+            Context(translate: translate, stringPlugin: stringPlugin, conditions: conditions)
         ) {
             try body()
         }
@@ -47,5 +52,10 @@ nonisolated public enum RecordDecodeScope {
     static var stringPlugin: String? {
         guard openScopes.load(ordering: .relaxed) != 0 else { return nil }
         return context?.stringPlugin
+    }
+
+    static var conditions: FormIDTranslation? {
+        guard openScopes.load(ordering: .relaxed) != 0 else { return nil }
+        return context?.conditions
     }
 }

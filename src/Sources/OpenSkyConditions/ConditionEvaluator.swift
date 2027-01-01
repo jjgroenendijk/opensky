@@ -218,9 +218,13 @@ nonisolated public struct ConditionEvaluator: Sendable {
         return ConditionOutcome(isTrue: true, failures: failures)
     }
 
-    /// Convenience over a decoded `ConditionList`.
+    /// Reads the FormIDs of a decoded list in the plugin that wrote it.
     public mutating func evaluate(_ list: ConditionList) -> ConditionOutcome {
-        evaluate(list.conditions)
+        guard let translation = list.translation else { return evaluate(list.conditions) }
+        let outer = context.formIDTranslation
+        context.formIDTranslation = translation
+        defer { context.formIDTranslation = outer }
+        return evaluate(list.conditions)
     }
 
     // MARK: - One condition
