@@ -37,6 +37,8 @@ nonisolated public enum DragonFlightGraphNames {
     public static let forcefulLandStart = "FlightForcefulLandStart"
     /// The body touches the ground in a long crash landing.
     public static let crashLandStart = "FlightCrashLandStart"
+    /// The take-off clip started (phase 1).
+    public static let takingOff = "FlightTakeOff"
     /// The take-off clip ended: the dragon cruises (phase 2).
     public static let cruising = "FlightCruising"
     /// The touchdown ended: the dragon is on the ground (phase 0).

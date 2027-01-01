@@ -9,9 +9,9 @@ extension DragonFlightCoordinator {
     /// The first take-off clip whose way is clear, or else the last. A clip with no flat
     /// travel climbs in place (docs/skyrim/world/dragon-landing.md#take-off).
     func takeOffClip(
-        for candidate: DragonFlightCandidate, stopsHover: Bool, world: any DragonFlightWorld
+        for candidate: DragonFlightCandidate, from state: DragonFlightState, stopsHover: Bool,
+        world: any DragonFlightWorld
     ) -> DragonLandingClip? {
-        guard let state = flights[candidate.key] else { return nil }
         let action = stopsHover
             ? DragonFlightGraphNames.hoverStopAction : DragonFlightGraphNames.takeOffAction
         let clearance = DragonLandingClearance(radius: candidate.flightRadius) { [weak world] in
