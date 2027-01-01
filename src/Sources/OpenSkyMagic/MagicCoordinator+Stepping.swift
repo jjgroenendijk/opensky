@@ -35,6 +35,7 @@ extension MagicCoordinator.FrameStep {
             if
                 seconds >= Self.heldPressCastSeconds, weaponsDrawn != false,
                 coordinator.itemUse.hasReadiedSpell(in: hand)
+                || coordinator.heldStaves.heldStaff(of: .player, in: hand) != nil
             {
                 coordinator.castingState.sheathedPress[hand] = nil
                 continue

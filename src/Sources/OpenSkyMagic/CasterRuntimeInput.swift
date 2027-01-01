@@ -1,7 +1,7 @@
 // Cast input: held buttons become begin and release edges. A spell or staff in the right
 // hand takes the attack button, one in the left the block button, like `ArcheryIntent`; an
-// empty hand leaves its button to melee. Held levels, because casting is a hold
-// (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>). See docs/skyrim/magic/spellcasting.md.
+// empty hand leaves its button to melee. Held levels, because casting is a hold.
+// See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 public import OpenSkyGameData
@@ -21,6 +21,12 @@ extension CasterRuntime {
             guard readied.spell(in: hand) != nil || staff != nil else {
                 releaseIfHeld(hand, on: caster)
                 continue
+            }
+            if
+                let cast = state(of: hand, on: caster.key).spell,
+                cast != staff?.key ?? readied.spell(in: hand)
+            {
+                cancel(hand, on: caster)
             }
             let held = intent.isHeld(hand)
             if held, !wasHeld(hand, on: caster.key) {
