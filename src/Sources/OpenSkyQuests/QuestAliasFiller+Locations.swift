@@ -59,8 +59,8 @@ nonisolated extension QuestAliasFillPass {
             fail(alias, .unresolvedReference)
             return
         }
-        let passes = admits(location, for: alias, testsCleared: true)
-            && conditionsPass(alias, standingIn: location)
+        let passes = conditionsPass(alias, standingIn: location)
+            && admits(location, for: alias, testsCleared: true)
         settle(alias, with: passes ? location : nil)
     }
 
@@ -70,12 +70,14 @@ nonisolated extension QuestAliasFillPass {
         scope?.admits(location, for: alias, testsCleared: testsCleared) ?? true
     }
 
-    /// The conditions with a stand-in object whose location is `location`.
+    /// The conditions with a stand-in object at the map marker of `location`.
     private func conditionsPass(
         _ alias: Quest.Alias, standingIn location: ResolvedFormID
     ) -> Bool {
         guard let scope, !alias.matchConditions.conditions.isEmpty else { return true }
-        return scope.match(alias, quest: quest, filled: state).conditionsPass(in: location)
+        return scope.match(alias, quest: quest, filled: state).conditionsPass(
+            in: location, at: scope.search.marker(of: location) ?? .zero
+        )
     }
 
     /// The location of the reference `ALFA` holds, or with a `KNAM` keyword the nearest of
@@ -94,12 +96,16 @@ nonisolated extension QuestAliasFillPass {
     }
 
     /// Find Matching Location: a random match that is not cleared. The cleared matches count
-    /// only when no other match exists before the reuse rule.
+    /// only when no other match exists before the reuse rule. All candidates share one
+    /// stand-in, so one without a marker is tested at the last marker before it.
     private mutating func matchingLocation(_ alias: Quest.Alias) -> ResolvedFormID? {
         guard let scope, let locations else { return nil }
         let match = scope.match(alias, quest: quest, filled: state)
-        let found = locations.orderedLocations.filter {
-            scope.admits($0, for: alias, testsCleared: true) && match.conditionsPass(in: $0)
+        var position = SIMD3<Float>.zero
+        let found = locations.orderedLocations.filter { candidate in
+            guard scope.admits(candidate, for: alias, testsCleared: true) else { return false }
+            position = scope.search.marker(of: candidate) ?? position
+            return match.conditionsPass(in: candidate, at: position)
         }
         let open = found.filter { !scope.search.clears($0) }
         let pool = open.isEmpty ? found : open

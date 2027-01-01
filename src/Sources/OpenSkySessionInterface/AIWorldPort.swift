@@ -12,6 +12,9 @@ public protocol AIWorldPort: AnyObject, PapyrusFurnitureBridge {
     func furnitureActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>?
     func furnitureSeats(of furniture: ReferenceKey) -> [FurnitureSeat]?
     func isAIDisabled(_ actor: ReferenceKey) -> Bool
+    /// Whether a quest alias takes a dead or deleted actor because it is due to respawn.
+    /// `asListEntry` asks by the rule for an entry of a location's ref type list.
+    func isDueToRespawn(_ actor: ReferenceKey, asListEntry: Bool) -> Bool
     func isWithin(_ location: Package.Location, actor: ReferenceKey) -> Bool
     /// Where the body points of a loaded actor or the player are now.
     func bodyPoints(of actor: ReferenceKey) -> ActorBodyPoints?

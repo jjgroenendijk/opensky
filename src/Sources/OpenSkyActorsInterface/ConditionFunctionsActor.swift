@@ -45,7 +45,8 @@ nonisolated public enum ConditionFunctionsActor {
             index: 46,
             name: "GetDead"
         ) { call in
-            call.actorState().map { ConditionFunctions.isTrue($0.isDead) }
+            guard call.subjectStandIn == nil else { return .success(0) }
+            return call.actorState().map { ConditionFunctions.isTrue($0.isDead) }
         })
 
         // "0 - no weapon drawn. 1 - only fists out. 2 - a weapon in either hand."

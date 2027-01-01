@@ -1,7 +1,7 @@
 // The alias half of `QuestRuntime`: when a quest's alias table is filled,
 // cleared, and read. `QuestAliasFiller` derives the table at a start, and
 // `ForceRefTo` and `Clear` change one alias. Aliases fill when the quest starts and
-// clear when it stops (<https://ck.uesp.net/wiki/Alias>). See docs/skyrim/quests/state.md.
+// clear when it stops. See docs/skyrim/quests/state.md.
 
 import Foundation
 public import OpenSkyConditions
@@ -204,6 +204,38 @@ extension QuestRuntime {
             key: ReferenceKey,
             event: StoryEventData?
         ) throws -> QuestAliasFillResult {
+            owner.aliasFills.dropWaitingFill(of: key)
+            return try settledFill(of: quest, key: key)
+                ?? finish(search(quest, key: key, event: event), of: quest, key: key)
+        }
+
+        /// Fills until the time is used up. Returns false when the fill waits for a later call.
+        func goOnFilling(
+            _ quest: Quest, key: ReferenceKey, event: StoryEventData?, hasTime: () -> Bool
+        ) throws -> Bool {
+            guard try settledFill(of: quest, key: key) == nil else { return true }
+            let (store, memo) = (owner.store, owner.aliasFills)
+            var job: QuestAliasFillJob
+            if let waiting = memo.waitingFill(of: key, store: store) {
+                job = waiting
+                let tables = owner.aliasTables()
+                job.refresh(scope: scope(of: quest, key: key, tables: tables), running: tables)
+            } else {
+                job = self.job(quest, key: key, event: event)
+            }
+            memo.dropWaitingFill()
+            guard job.run(hasTime: hasTime) else {
+                memo.keepWaiting(job, of: key, store: store)
+                return false
+            }
+            _ = try finish(job.pass.result, of: quest, key: key)
+            return true
+        }
+
+        /// The fill this run already has, or nil when the quest must search.
+        private func settledFill(
+            of quest: Quest, key: ReferenceKey
+        ) throws -> QuestAliasFillResult? {
             let store = owner.store
             if let existing = store.component(QuestAliasState.self, for: key), !existing.isEmpty {
                 return QuestAliasFillResult(
@@ -217,9 +249,16 @@ extension QuestRuntime {
                     state: .empty, skipped: QuestAliasTally(), unfilledRequired: []
                 )
             case let .failure(error): throw error
-            case nil: break
+            case nil: return nil
             }
-            let result = search(quest, key: key, event: event)
+        }
+
+        /// Stores the table of a fill that is over, or throws when the quest may not start.
+        private func finish(
+            _ result: QuestAliasFillResult, of quest: Quest, key: ReferenceKey
+        ) throws -> QuestAliasFillResult {
+            let store = owner.store
+            let current = try owner.state(of: quest.formID)
             guard result.canStartQuest else {
                 let error = QuestError.aliasFillFailed(
                     quest: quest.formID, aliases: result.unfilledRequired
@@ -243,9 +282,16 @@ extension QuestRuntime {
         func search(
             _ quest: Quest, key: ReferenceKey, event: StoryEventData?
         ) -> QuestAliasFillResult {
+            var job = job(quest, key: key, event: event)
+            _ = job.run { true }
+            return job.pass.result
+        }
+
+        private func scope(
+            of quest: Quest, key: ReferenceKey, tables: [ReferenceKey: QuestAliasState]
+        ) -> QuestAliasSearchScope? {
             let quests = owner.quests
-            let tables = owner.aliasTables()
-            let scope = owner.referenceSearch?().map { found in
+            return owner.referenceSearch?().map { found in
                 let search = owner.withSavedState(found)
                 return QuestAliasSearchScope(
                     search: search, questKey: key, quests: quests, otherTables: tables,
@@ -253,15 +299,21 @@ extension QuestRuntime {
                     ignoresReserved: owner.aliasFills.isNewGamePass
                 )
             }
-            return QuestAliasFiller.fill(
-                quest,
+        }
+
+        private func job(
+            _ quest: Quest, key: ReferenceKey, event: StoryEventData?
+        ) -> QuestAliasFillJob {
+            let (quests, tables) = (owner.quests, owner.aliasTables())
+            return QuestAliasFillJob(aliases: quest.aliases, pass: QuestAliasFillPass(
                 resolver: quests.sourceResolver(of: quest.formID),
                 locations: owner.locations,
                 event: event,
-                scope: scope,
+                scope: scope(of: quest, key: key, tables: tables),
+                quest: quest.formID,
                 translation: quests.translation(of: quest.formID),
                 running: tables
-            )
+            ))
         }
 
         func withSavedState(_ search: QuestReferenceSearch) -> QuestReferenceSearch {

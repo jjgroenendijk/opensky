@@ -19,6 +19,8 @@ nonisolated public final class FakeAIWorldPort: AIWorldPort {
     public var furnitureSeatsResult: [FurnitureSeat]?
     public var isAIDisabledCalls: [ReferenceKey] = []
     public var isAIDisabledResult = false
+    public var isDueToRespawnCalls: [(actor: ReferenceKey, asListEntry: Bool)] = []
+    public var isDueToRespawnResult = false
     public var isWithinCalls: [(location: Package.Location, actor: ReferenceKey)] = []
     public var isWithinResult = false
     public var bodyPointsCalls: [ReferenceKey] = []
@@ -113,6 +115,11 @@ nonisolated extension FakeAIWorldPort {
     public func isAIDisabled(_ actor: ReferenceKey) -> Bool {
         isAIDisabledCalls.append(actor)
         return isAIDisabledResult
+    }
+
+    public func isDueToRespawn(_ actor: ReferenceKey, asListEntry: Bool) -> Bool {
+        isDueToRespawnCalls.append((actor: actor, asListEntry: asListEntry))
+        return isDueToRespawnResult
     }
 
     public func isWithin(_ location: Package.Location, actor: ReferenceKey) -> Bool {

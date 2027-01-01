@@ -12,6 +12,7 @@ import OpenSkyQuests
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension StoryWorldAdapter {
@@ -133,16 +134,33 @@ final class SearchedOutside {
     }
 }
 
+/// What references of plugins after the master files change in the ref type lists. It changes
+/// only with the load order, so it is read once per session.
+@MainActor
+final class SpecialReferenceChanges {
+    private var found: [SpecialReferenceChange]?
+
+    func changes(in lookup: PlacedRecordLookup?) -> [SpecialReferenceChange] {
+        if let found {
+            return found
+        }
+        found = lookup?.specialReferenceChanges()
+        return found ?? []
+    }
+}
+
 /// What the load order says about references that no loaded cell holds. Built once per
 /// session.
 nonisolated struct OutsideMemory: Sendable {
     /// Stand-ins for the unique actors that only the location lists know.
     let listedActors: RuntimeReferenceIndex
+    /// The location whose list holds each of them.
+    let listedActorLocations: [ReferenceKey: ResolvedFormID]
     /// The base of each persistent or listed actor.
     let actorBases: [ReferenceKey: ReferenceKey]
     private let placements: [ReferenceKey: PersistentPlacement]
     private let cells: LocationCellMap
-    private let worldspaceLocations: [ResolvedFormID: ResolvedFormID]
+    private let locations: LocationStore
 
     init(locations: LocationStore) {
         let placements = Dictionary(
@@ -160,22 +178,73 @@ nonisolated struct OutsideMemory: Sendable {
                 ))
             )
         })
+        listedActorLocations = Dictionary(
+            listed.map { ($0.reference, $0.location) }, uniquingKeysWith: { first, _ in first }
+        )
         actorBases = placements.compactMapValues(\.actorBase).merging(
             listed.map { ($0.reference, $0.base) }, uniquingKeysWith: { placed, _ in placed }
         )
         self.placements = placements
         cells = LocationCellMap(store: locations)
-        worldspaceLocations = locations.worldspaceLocations
+        self.locations = locations
     }
 
-    /// Outdoors the location at the reference's position, else its own `XLCN`
+    /// Gives `search` the references that no loaded cell holds.
+    @MainActor
+    func apply(to search: inout QuestReferenceSearch, in store: WorldStateStore) {
+        search.savedDead = StoryWorldAdapter.savedDead(in: store)
+        search.deadBases = StoryWorldAdapter.SceneAndDeathReads
+            .deadBases(in: store) { actorBases[$0] }
+        search.listedActors = listedActors
+        search.listedActorBases = actorBases
+        search.listedActorLocations = listedActorLocations
+        search.locationOutside = { location(of: $0, in: store) }
+        search.markerPosition = { markerPosition(of: $0, in: store) }
+    }
+
+    /// Outdoors the location at the reference's present position, else that of the worldspace
+    /// or of its encounter zone, else the reference's own `XLCN`
     /// (docs/skyrim/quests/alias-fills.md#location-of-a-reference-alias).
-    func location(of key: ReferenceKey) -> ResolvedFormID? {
+    @MainActor
+    func location(of key: ReferenceKey, in store: WorldStateStore) -> ResolvedFormID? {
         guard let placement = placements[key] else { return nil }
-        guard let worldspace = placement.worldspace else { return placement.location }
-        let cell = CellCoordinate(containing: placement.position)
+        guard let worldspace = worldspace(of: placement, in: store) else {
+            return placement.location
+        }
+        let cell = CellCoordinate(containing: position(of: placement, in: store))
         return cells.location(worldspace: worldspace, x: cell.x, y: cell.y)
-            ?? worldspaceLocations[worldspace] ?? placement.location
+            ?? locations.worldspaceLocations[worldspace]
+            ?? locations.worldspaceZoneLocations[worldspace] ?? placement.location
+    }
+
+    /// Where the world map marker of a location stands now.
+    @MainActor
+    func markerPosition(
+        of location: ResolvedFormID, in store: WorldStateStore
+    ) -> SIMD3<Float>? {
+        locations.worldMarker(of: location).flatMap { placements[$0] }
+            .map { position(of: $0, in: store) }
+    }
+
+    @MainActor
+    private func position(
+        of placement: PersistentPlacement, in store: WorldStateStore
+    ) -> SIMD3<Float> {
+        store.component(ReferenceTransformOverride.self, for: placement.key)?
+            .placement.position ?? placement.position
+    }
+
+    /// The worldspace the reference is in after its moves; nil in an interior.
+    @MainActor
+    private func worldspace(
+        of placement: PersistentPlacement, in store: WorldStateStore
+    ) -> ResolvedFormID? {
+        guard let moved = store.component(ReferenceRelocation.self, for: placement.key) else {
+            return placement.worldspace
+        }
+        guard case .exterior = moved.location else { return nil }
+        guard let name = moved.worldspace else { return placement.worldspace }
+        return locations.worldspaceCellRanges.worldspace(editorID: name)
     }
 }
 

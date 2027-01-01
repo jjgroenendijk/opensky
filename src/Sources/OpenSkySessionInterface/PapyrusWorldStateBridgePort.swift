@@ -22,6 +22,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     /// `ObjectReference.Activate`. False when the use is refused or blocked.
     func scriptActivate(_ target: ReferenceKey, by activator: ReferenceKey) -> Bool
     func actorFlags(of key: ReferenceKey, record: ActorBase.Flags?) -> ActorBase.Flags?
+    /// Whether the base an actor uses now is Unique; nil when no record of it is known.
+    func isUnique(_ key: ReferenceKey) -> Bool?
     @discardableResult func addSpell(_ spell: ReferenceKey, to actor: ReferenceKey) -> Bool
     @discardableResult func equipSpell(
         _ spell: ReferenceKey, source: CastingSource, on actor: ReferenceKey

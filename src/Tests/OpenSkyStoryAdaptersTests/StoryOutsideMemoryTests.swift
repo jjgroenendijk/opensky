@@ -65,10 +65,69 @@ struct StoryOutsideMemoryTests {
             Self.placement(0x21, x: 9000, location: Self.hold, worldspace: world),
             Self.placement(0x22, x: 100, location: Self.hold, worldspace: nil)
         ]))
-        #expect(memory.location(of: Self.key(0x20)) == Self.village)
-        #expect(memory.location(of: Self.key(0x21)) == Self.hold)
-        #expect(memory.location(of: Self.key(0x22)) == Self.hold)
-        #expect(memory.location(of: Self.key(0x99)) == nil)
+        let store = WorldStateStore()
+        #expect(memory.location(of: Self.key(0x20), in: store) == Self.village)
+        #expect(memory.location(of: Self.key(0x21), in: store) == Self.hold)
+        #expect(memory.location(of: Self.key(0x22), in: store) == Self.hold)
+        #expect(memory.location(of: Self.key(0x99), in: store) == nil)
+    }
+
+    /// The saved move decides, not the place the plugin gives.
+    @Test func aMovedReferenceIsInTheLocationOfItsPresentPlace() throws {
+        let memory = try OutsideMemory(locations: Self.store([
+            Self.placement(0x21, x: 9000, location: Self.hold, worldspace: Self.id(0x3C))
+        ]))
+        let store = WorldStateStore()
+        store.set(ReferenceTransformOverride(
+            placement: PlacedReference.Placement(position: SIMD3(100, 0, 0), rotation: .zero),
+            scale: 1
+        ), for: Self.key(0x21))
+        #expect(memory.location(of: Self.key(0x21), in: store) == Self.village)
+        store.set(
+            ReferenceRelocation(location: .interior(FormID(0x77))), for: Self.key(0x21)
+        )
+        #expect(memory.location(of: Self.key(0x21), in: store) == Self.hold)
+        store.set(
+            ReferenceRelocation(
+                location: .exterior(CellCoordinate(x: 0, y: 0)), worldspace: "Unknown"
+            ),
+            for: Self.key(0x21)
+        )
+        #expect(memory.location(of: Self.key(0x21), in: store) == Self.hold)
+    }
+
+    /// The zone of the worldspace comes after the cell and the worldspace's own location.
+    @Test func aWorldspaceGivesTheLocationOfItsEncounterZone() throws {
+        let zone = ESMFixture.record(
+            "ECZN", formID: 0x900, data: ESMFixture.field(
+                "DATA", ESMFixture.words([0, 0x501]) + Data([0xFF, 30, 0, 0])
+            )
+        )
+        let world = ESMFixture.record(
+            "WRLD", formID: 0x3C, data: ESMFixture.field("EDID", ESMFixture.zstring("Wild"))
+                + ESMFixture.field("XEZN", ESMFixture.words([0x900]))
+        )
+        let marked = ESMFixture.record(
+            "LCTN", formID: 0x501, data: ESMFixture.field("EDID", ESMFixture.zstring("Camp"))
+                + ESMFixture.field("MNAM", ESMFixture.words([0x21]))
+        )
+        let file = try ESMFile(
+            data: ESMFixture.tes4() + ESMFixture.topGroup("LCTN", contents: marked)
+                + ESMFixture.topGroup("ECZN", contents: zone)
+                + ESMFixture.topGroup("WRLD", contents: world)
+        )
+        let memory = try OutsideMemory(locations: LocationStore(
+            index: RecordIndex(
+                plugins: [("test.esm", file)], recordTypes: ["LCTN", "ECZN", "WRLD"]
+            ),
+            persistentPlacements: [
+                Self.placement(0x21, x: 9000, location: Self.hold, worldspace: Self.id(0x3C))
+            ]
+        ))
+        let store = WorldStateStore()
+        #expect(memory.location(of: Self.key(0x21), in: store) == Self.village)
+        #expect(memory.markerPosition(of: Self.village, in: store) == SIMD3(9000, 0, 0))
+        #expect(memory.markerPosition(of: Self.hold, in: store) == nil)
     }
 
     @Test func aListedUniqueActorHasABaseAndAStandIn() throws {
@@ -78,6 +137,7 @@ struct StoryOutsideMemoryTests {
         #expect(memory.actorBases[Self.key(0x20)] == Self.key(0x40))
         #expect(memory.actorBases[Self.key(0x200)] == Self.key(0x50))
         #expect(memory.listedActors[Self.key(0x200)]?.placedActor?.base == FormID(0x50))
+        #expect(memory.listedActorLocations[Self.key(0x200)] == Self.hold)
         #expect(memory.listedActors[Self.key(0x20)] == nil)
     }
 

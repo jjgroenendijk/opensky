@@ -9,6 +9,11 @@ import OpenSkyQuestsInterface
 import OpenSkyWorldState
 
 nonisolated extension QuestAliasFillPass {
+    /// Whether a Find Matching Reference search fills this reference alias.
+    func searchesMatches(_ alias: Quest.Alias) -> Bool {
+        alias.fillType == .none && scope != nil && !alias.matchConditions.conditions.isEmpty
+    }
+
     mutating func fillReference(_ alias: Quest.Alias) {
         switch alias.fillType {
         case .specificReference:
@@ -28,8 +33,6 @@ nonisolated extension QuestAliasFillPass {
             noteCreation(alias)
         case .nearAlias:
             fillNear(alias)
-        case .none where scope != nil && !alias.matchConditions.conditions.isEmpty:
-            fillMatching(alias)
         default:
             // Filled by script, or nothing here can answer it: never a start failure.
             skipped.note(.unsupportedFillType(alias.fillType))
@@ -44,7 +47,10 @@ nonisolated extension QuestAliasFillPass {
             fail(alias, .unresolvedReference)
             return
         }
-        let isFree = scope.map { !isReserved(key, for: alias) && !$0.search.deletes(key) } ?? true
+        let isFree = alias.flags.contains(.allowReserved) || scope.map {
+            !isReserved(key, for: alias)
+                && (!$0.search.deletes(key) || $0.search.respawnIsDue(key))
+        } ?? true
         settle(alias, with: isFree && conditionsPass(alias, on: key) ? key : nil)
     }
 
@@ -59,18 +65,21 @@ nonisolated extension QuestAliasFillPass {
         settle(alias, with: passes ? key : nil)
     }
 
-    /// `ALUA`: the actor in memory first, then the first location list entry with that base,
+    /// `ALUA`: the actor in memory first, when its base is Unique, then the first location list
+    /// entry with that base,
     /// which decides also when a rule refuses it.
     private func uniqueActor(of alias: Quest.Alias) -> ReferenceKey? {
         guard
             let locations, conditionsPass(alias, on: .player),
-            let base = alias.uniqueActor.flatMap({ ReferenceKey.resolve($0, using: resolver) }),
-            let key = locations.persistentActorReferences[base]
-            ?? scope?.search.loadedActor(ofBase: base)
-            ?? locations.listedUniqueActorReferences[base]
+            let base = alias.uniqueActor.flatMap({ ReferenceKey.resolve($0, using: resolver) })
         else { return nil }
+        let inMemory = (locations.persistentActorReferences[base]
+            ?? scope?.search.loadedActor(ofBase: base))
+            .flatMap { scope?.search.hasUniqueBase($0) == false ? nil : $0 }
+        guard let key = inMemory ?? locations.listedUniqueActorReferences[base] else { return nil }
         guard let scope else { return key }
-        guard !scope.search.deletes(key), !isReserved(key, for: alias) else { return nil }
+        guard inMemory == nil || !scope.search.deletes(key), !isReserved(key, for: alias)
+        else { return nil }
         return admitsState(of: key, for: alias) ? key : nil
     }
 
@@ -82,15 +91,16 @@ nonisolated extension QuestAliasFillPass {
             let place = state.location(forAlias: UInt32(raw)),
             let type = alias.referenceType.flatMap({ ReferenceKey.resolve($0, using: resolver) })
         else { return nil }
-        let candidates = locations.specialReferences(ofType: type, in: place).filter { key in
+        let changes = scope?.search.listChangesInMemory() ?? []
+        let candidates = locations.specialReferences(
+            ofType: type, in: place, changes: changes
+        ).filter { key in
             guard alias.flags.contains(.allowReuseInQuest) || !state.holds(key) else {
                 return false
             }
             guard let search = scope?.search else { return true }
-            if search.references[key] != nil, search.deletes(key) {
-                return false
-            }
-            return admitsState(of: key, for: alias) && !isReserved(key, for: alias)
+            return admits(search.listEntryState(of: key), for: alias)
+                && !isReserved(key, for: alias)
                 && (alias.flags.contains(.allowDestroyed) || !search.destroys(key))
         }
         return randomPick(from: candidates)
@@ -103,8 +113,13 @@ nonisolated extension QuestAliasFillPass {
     /// The dead and disabled rules, for a reference that may be loaded or not.
     private func admitsState(of key: ReferenceKey, for alias: Quest.Alias) -> Bool {
         guard let scope else { return true }
-        let state = scope.search.state(of: key)
-        return (!state.isDead || alias.flags.contains(.allowDead))
+        return admits(scope.search.state(of: key), for: alias)
+    }
+
+    private func admits(
+        _ state: (isDead: Bool, isDisabled: Bool), for alias: Quest.Alias
+    ) -> Bool {
+        (!state.isDead || alias.flags.contains(.allowDead))
             && (!state.isDisabled || alias.flags.contains(.allowDisabled))
     }
 
@@ -141,38 +156,67 @@ nonisolated extension QuestAliasFillPass {
 nonisolated extension QuestAliasFillPass {
     /// Find Matching Reference. The steps and their order are in
     /// docs/skyrim/quests/alias-search.md#find-matching-reference. A miss fails a required
-    /// alias only when every step that applies has run.
-    private mutating func fillMatching(_ alias: Quest.Alias) {
-        guard let scope else { return }
+    /// alias only when every step that applies has run. Returns false when the time ran out.
+    mutating func fillMatching(_ alias: Quest.Alias, hasTime: () -> Bool) -> Bool {
+        guard let scope else { return true }
         let loaded = loadedCandidates ?? scope.search.searchedReferences()
         loadedCandidates = loaded
-        let match = scope.match(alias, quest: quest, filled: state)
-        var placed = matches(of: match, in: loaded)
-        var outside: QuestReferenceSearch?
-        var stored: [ReferenceKey] = []
-        if !alias.flags.contains(.matchInLoadedArea) {
-            outside = scope.search.outsideLoadedArea()
-            if let outside {
-                placed += outsideMatches(
-                    alias, outside: outside, candidates: outside.searchedReferences(),
-                    loaded: Set(placed)
-                )
+        let isLimited = alias.flags.contains(.matchInLoadedArea)
+        let outside = isLimited ? nil : scope.search.outsideLoadedArea()
+        let listed = isLimited ? nil : scope.search.listedOutsideMemory()
+        var search = progress ?? QuestAliasSearchProgress(candidates: loaded)
+        progress = nil
+        while search.step != .done {
+            let place = switch search.step {
+            case .loaded: scope.search
+            case .outside: outside
+            case .listed, .done: listed
             }
-            if let listed = scope.search.listedOutsideMemory() {
-                let match = scope.searching(listed).match(alias, quest: quest, filled: state)
-                stored = matches(of: match, in: listed.searchedReferences())
+            guard test(alias, in: &search, of: place, hasTime: hasTime) else {
+                progress = search
+                return false
+            }
+            switch search.step {
+            case .loaded:
+                search.advance(to: .outside, candidates: outside?.searchedReferences() ?? [])
+            case .outside:
+                search.advance(to: .listed, candidates: listed?.searchedReferences() ?? [])
+                if listed != nil, !hasTime() {
+                    progress = search
+                    return false
+                }
+            case .listed, .done:
+                search.advance(to: .done)
             }
         }
         let found: ReferenceKey? = if alias.flags.contains(.matchClosest) {
-            match.closest(of: placed, outside: outside)
+            scope.match(alias, quest: quest, filled: state)
+                .closest(of: search.placed, outside: outside)
         } else {
-            randomPick(from: placed + stored)
+            randomPick(from: search.placed + search.stored)
         }
-        if found == nil, outside == nil, !alias.flags.contains(.matchInLoadedArea) {
+        if found == nil, outside == nil, !isLimited {
             skipped.note(.noMatch)
-            return
+        } else {
+            settle(alias, with: found)
         }
-        settle(alias, with: found)
+        return true
+    }
+
+    /// Tests the candidates of one search step in its part of the world, `place`. Returns
+    /// false when the time ran out.
+    private func test(
+        _ alias: Quest.Alias, in search: inout QuestAliasSearchProgress,
+        of place: QuestReferenceSearch?, hasTime: () -> Bool
+    ) -> Bool {
+        guard let scope, let place else { return true }
+        let (held, inMemory, matched) = (state, scope.search.references, search.loaded)
+        let isOutside = search.step == .outside
+        return scope.searching(place).match(alias, quest: quest, filled: state).search(
+            &search.round, held: { held.holds($0) },
+            known: { isOutside && inMemory[$0] != nil ? matched.contains($0) : nil },
+            hasTime: hasTime
+        )
     }
 
     /// Near alias: a random reference whose untagged linked reference is the near alias's

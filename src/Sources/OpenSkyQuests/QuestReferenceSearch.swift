@@ -1,6 +1,5 @@
 // The Find Matching Reference fill: the alias's match conditions run on each
-// candidate reference, with the candidate as subject. Rules from the Creation Kit's
-// Quest Alias Tab (<https://ck.uesp.net/wiki/Quest_Alias_Tab>). See
+// candidate reference, with the candidate as subject. See
 // docs/skyrim/quests/alias-search.md.
 
 import Foundation
@@ -47,7 +46,8 @@ nonisolated public struct QuestAliasSearchScope: Sendable {
                 table.locationFills.filter { reserves($0.aliasID) }.map(\.location)
             )
         }
-        reserved = references
+        // The reserved rule never refuses the player.
+        reserved = references.subtracting([.player])
         reservedLocations = locations
     }
 
@@ -80,6 +80,23 @@ nonisolated public struct QuestAliasSearchScope: Sendable {
     }
 }
 
+/// One list of candidates, the place the tests got to, and the matches so far.
+nonisolated struct QuestAliasMatchRound {
+    let candidates: [ReferenceKey]
+    private(set) var index = 0
+    var found: [ReferenceKey] = []
+
+    var isOver: Bool {
+        index >= candidates.count
+    }
+
+    mutating func next() -> ReferenceKey? {
+        guard !isOver else { return nil }
+        defer { index += 1 }
+        return candidates[index]
+    }
+}
+
 /// One alias's match against the search, with the alias table filled so far.
 nonisolated struct QuestAliasMatch {
     let alias: Quest.Alias
@@ -89,33 +106,65 @@ nonisolated struct QuestAliasMatch {
     let aliases: QuestAliasResolution
     let translation: FormIDTranslation?
 
-    /// The candidates that pass the alias flags and its match conditions, in order. One
+    /// The candidates that pass the match conditions and the alias flags, in order. One
     /// evaluator serves the whole list: only the subject changes, so the context is not
-    /// copied per candidate.
+    /// copied per candidate. A stored candidate is tested before its conditions, any other
+    /// one after them (docs/skyrim/quests/alias-search.md#find-matching-reference).
     func matches(_ candidates: [ReferenceKey], held: (ReferenceKey) -> Bool) -> [ReferenceKey] {
+        var round = QuestAliasMatchRound(candidates: candidates)
+        _ = search(&round, held: held) { true }
+        return round.found
+    }
+
+    /// The time is checked after this many candidates.
+    static let candidatesPerCheck = 5
+
+    /// Goes on with `round`. `known` answers a candidate without a test. Returns false when
+    /// the time ran out before the last candidate.
+    func search(
+        _ round: inout QuestAliasMatchRound, held: (ReferenceKey) -> Bool,
+        known: (ReferenceKey) -> Bool? = { _ in nil }, hasTime: () -> Bool
+    ) -> Bool {
         var evaluator = evaluator()
-        let flags = alias.flags
-        return candidates.filter { candidate in
-            if candidate == .player || search.deletes(candidate) {
+        while let candidate = round.next() {
+            if known(candidate) ?? admits(candidate, held: held, with: &evaluator) {
+                round.found.append(candidate)
+            }
+            let isCheckDue = round.index.isMultiple(of: Self.candidatesPerCheck)
+            if isCheckDue, !round.isOver, !hasTime() {
                 return false
             }
-            if !flags.contains(.allowDead), search.countsAsDead(candidate) {
-                return false
-            }
-            if !flags.contains(.allowDisabled), search.disables(candidate) {
-                return false
-            }
-            if !flags.contains(.allowReserved), reserved.contains(candidate) {
-                return false
-            }
-            if !flags.contains(.allowDestroyed), search.destroys(candidate) {
-                return false
-            }
-            if held(candidate), !flags.contains(.allowReuseInQuest) {
-                return false
-            }
-            return conditionsPass(on: candidate, with: &evaluator)
         }
+        return true
+    }
+
+    private func admits(
+        _ candidate: ReferenceKey, held: (ReferenceKey) -> Bool,
+        with evaluator: inout ConditionEvaluator
+    ) -> Bool {
+        guard candidate != .player, !search.deletes(candidate) else { return false }
+        let passes = search.isOutsideMemory
+            ? isAllowedOutsideMemory(candidate) && conditionsPass(on: candidate, with: &evaluator)
+            : conditionsPass(on: candidate, with: &evaluator) && isAllowed(candidate)
+        return passes && (alias.flags.contains(.allowReuseInQuest) || !held(candidate))
+    }
+
+    /// The flag rules of a reference in memory: reserved, dead, disabled, destroyed.
+    private func isAllowed(_ candidate: ReferenceKey) -> Bool {
+        let flags = alias.flags
+        return (flags.contains(.allowReserved) || !reserved.contains(candidate))
+            && (flags.contains(.allowDead) || !search.countsAsDead(candidate)
+                || search.respawnIsDue(candidate))
+            && (flags.contains(.allowDisabled) || !search.disables(candidate))
+            && (flags.contains(.allowDestroyed) || !search.destroys(candidate))
+    }
+
+    /// The flag rules of a stored reference: dead, disabled, reserved.
+    private func isAllowedOutsideMemory(_ candidate: ReferenceKey) -> Bool {
+        let flags = alias.flags
+        return (flags.contains(.allowDead) || !search.countsAsDead(candidate))
+            && (flags.contains(.allowDisabled) || !search.disables(candidate))
+            && (flags.contains(.allowReserved) || !reserved.contains(candidate))
     }
 
     func conditionsPass(on candidate: ReferenceKey) -> Bool {
@@ -123,11 +172,11 @@ nonisolated struct QuestAliasMatch {
         return conditionsPass(on: candidate, with: &evaluator)
     }
 
-    /// The conditions with a stand-in object in `location` as subject.
-    func conditionsPass(in location: ResolvedFormID) -> Bool {
+    /// The conditions with a stand-in object in `location`, at `position`, as subject.
+    func conditionsPass(in location: ResolvedFormID, at position: SIMD3<Float>) -> Bool {
         var evaluator = evaluator()
-        evaluator.context.data.standInLocation = location
-        return conditionsPass(on: ConditionDataResolution.standIn, with: &evaluator)
+        evaluator.context.data.standIn = ConditionStandIn(location: location, position: position)
+        return conditionsPass(on: ConditionStandIn.blankKey, with: &evaluator)
     }
 
     private func conditionsPass(
@@ -136,6 +185,11 @@ nonisolated struct QuestAliasMatch {
         let conditions = alias.matchConditions.conditions
         guard !conditions.isEmpty else { return true }
         evaluator.context.subject = candidate
+        if search.isOutsideMemory {
+            evaluator.context.data.standIn = ConditionStandIn(
+                key: candidate, location: search.listedActorLocations[candidate]
+            )
+        }
         return evaluator.evaluate(conditions).isTrue
     }
 

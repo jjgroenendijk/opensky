@@ -61,6 +61,11 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return actorFlagsResult
     }
 
+    public func isUnique(_ key: ReferenceKey) -> Bool? {
+        isUniqueCalls.append(key)
+        return isUniqueResult
+    }
+
     @discardableResult
     public func addSpell(_ spell: ReferenceKey, to actor: ReferenceKey) -> Bool {
         addSpellCalls.append((spell: spell, actor: actor))

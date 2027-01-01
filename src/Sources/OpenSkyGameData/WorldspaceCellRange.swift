@@ -38,6 +38,7 @@ nonisolated public struct WorldspaceCellRange: Equatable, Sendable {
 nonisolated public struct WorldspaceCellRanges: Sendable {
     public private(set) var byWorldspace: [ResolvedFormID: WorldspaceCellRange] = [:]
     private var byEditorID: [String: WorldspaceCellRange] = [:]
+    private var identities: [String: ResolvedFormID] = [:]
 
     /// The minimum of every plugin's `NAM0` and the maximum of every `NAM9`. A worldspace
     /// with no bounds in any plugin has no range.
@@ -64,6 +65,9 @@ nonisolated public struct WorldspaceCellRanges: Sendable {
             joined[id] = entry
         }
         for (id, entry) in joined {
+            if let name = entry.name {
+                identities[name.lowercased()] = id
+            }
             guard let low = entry.low, let high = entry.high else { continue }
             let range = WorldspaceCellRange(boundsMin: low, boundsMax: high)
             byWorldspace[id] = range
@@ -77,6 +81,11 @@ nonisolated public struct WorldspaceCellRanges: Sendable {
         var low: SIMD2<Float>?
         var high: SIMD2<Float>?
         var name: String?
+    }
+
+    /// The worldspace with this editor ID, with a range or not.
+    public func worldspace(editorID: String) -> ResolvedFormID? {
+        identities[editorID.lowercased()]
     }
 
     public func range(editorID: String) -> WorldspaceCellRange? {

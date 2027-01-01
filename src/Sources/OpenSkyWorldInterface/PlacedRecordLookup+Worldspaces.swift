@@ -69,9 +69,7 @@ nonisolated extension PlacedRecordLookup {
 
     /// The winning `WRLD` with this editor ID; nil when no plugin of the load order has it.
     public func worldspace(editorID: String) -> Worldspace? {
-        let wanted = editorID.lowercased()
-        return LoadOrderMaps(index: index).worldspaces
-            .first { $0.record.editorID?.lowercased() == wanted }?.record
+        worldspacesByName.value[editorID.lowercased()]
     }
 
     /// The door's own `XOWN`, or else the `XOWN` of the interior cell it stands in.
@@ -240,6 +238,13 @@ nonisolated extension PlacedRecordLookup.LoadOrderMaps {
             }
         }
         return winners.map { ($0.key, $0.value) }
+    }
+
+    func worldspacesByName() -> [String: Worldspace] {
+        let named = worldspaces.compactMap { world in
+            world.record.editorID.map { ($0.lowercased(), world.record) }
+        }
+        return Dictionary(named) { first, _ in first }
     }
 
     func worldspaceTree() -> WorldspaceTree {

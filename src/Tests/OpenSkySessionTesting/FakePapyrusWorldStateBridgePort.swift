@@ -23,6 +23,8 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var scriptActivateResult = false
     public var actorFlagsCalls: [(key: ReferenceKey, record: ActorBase.Flags?)] = []
     public var actorFlagsResult: ActorBase.Flags?
+    public var isUniqueCalls: [ReferenceKey] = []
+    public var isUniqueResult: Bool?
     public var addSpellCalls: [(spell: ReferenceKey, actor: ReferenceKey)] = []
     public var addSpellResult = false
     public var equipSpellCalls: [EquipSpellCall] = []

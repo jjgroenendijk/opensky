@@ -8,6 +8,8 @@ import simd
 nonisolated public struct PlacedRecordLookup: Sendable {
     let index: LoadOrderRecordIndex
     private let templates: ActorTemplateResolver?
+    /// Every worldspace by its editor ID in lower case, decoded once.
+    let worldspacesByName: FirstUseValue<[String: Worldspace]>
 
     var resolver: FormIDResolver {
         index.space
@@ -16,6 +18,7 @@ nonisolated public struct PlacedRecordLookup: Sendable {
     public init(index: LoadOrderRecordIndex, templates: ActorTemplateResolver? = nil) {
         self.index = index
         self.templates = templates
+        worldspacesByName = FirstUseValue { LoadOrderMaps(index: index).worldspacesByName() }
     }
 
     /// The winning record behind `key`, or nil for a key of a plugin outside the
