@@ -36,7 +36,10 @@ extension ScriptNodeBindingsAdapter {
                 walkRunBlend: ScriptPathWaits.walkRunBlend(ofWalkShare: speed)
             )
             guard started == .started else { return false }
-            self.state.pathWaits.wait(token, for: actor)
+            self.state.pathWaits.wait(
+                token, for: actor,
+                readout: streamer.npcMovementReadouts().first { $0.actor == actor }
+            )
             return true
         }
     }

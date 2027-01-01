@@ -1,4 +1,4 @@
-// The `Actor.PathToReference` calls that wait for their actor to stop walking
+// The `Actor.PathToReference` calls that wait for the walk they started to end
 // (docs/skyrim/scripting/papyrus-actor-natives.md#pathtoreference). Pure: the caller passes
 // the movement readouts each frame.
 
@@ -6,7 +6,13 @@ public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 
 nonisolated public struct ScriptPathWaits: Equatable, Sendable {
-    private var actors: [UInt64: ReferenceKey] = [:]
+    /// One call's walk, told from the actor's later ones by its command counts.
+    private struct Walk: Equatable {
+        let actor: ReferenceKey
+        let commands: NPCMoveCommandCounts?
+    }
+
+    private var walks: [UInt64: Walk] = [:]
 
     public init() {}
 
@@ -16,39 +22,45 @@ nonisolated public struct ScriptPathWaits: Equatable, Sendable {
         share - 1
     }
 
-    public mutating func wait(_ token: UInt64, for actor: ReferenceKey) {
-        actors[token] = actor
+    /// `readout` is the actor's right after its walk started.
+    public mutating func wait(
+        _ token: UInt64, for actor: ReferenceKey, readout: NPCMovementReadout?
+    ) {
+        walks[token] = Walk(actor: actor, commands: readout?.commands)
     }
 
-    /// Drops the waits whose walk ended. True when the actor arrived; false when it
-    /// gave up, was stopped or pushed, or left the loaded cells.
+    /// Drops the waits whose walk ended: true when the actor arrived, and false when its path
+    /// failed. A walk that was stopped or replaced is dropped with no answer, so its call never
+    /// returns.
     public mutating func settle(_ readouts: [NPCMovementReadout]) -> [UInt64: Bool] {
-        let states = Dictionary(readouts.map { ($0.actor, $0.state) }) { first, _ in first }
+        let actors = Dictionary(readouts.map { ($0.actor, $0) }) { first, _ in first }
         var answers: [UInt64: Bool] = [:]
-        for (token, actor) in actors {
-            guard let arrived = Self.outcome(of: states[actor]) else { continue }
+        for (token, walk) in walks {
+            guard let readout = actors[walk.actor] else { continue }
+            guard readout.commands == walk.commands else {
+                walks[token] = nil
+                continue
+            }
+            guard let arrived = Self.outcome(of: readout.state) else { continue }
             answers[token] = arrived
-            actors[token] = nil
+            walks[token] = nil
         }
         return answers
     }
 
     var count: Int {
-        actors.count
+        walks.count
     }
 
     public var isEmpty: Bool {
-        actors.isEmpty
+        walks.isEmpty
     }
 
-    private static func outcome(of state: NPCMovementState?) -> Bool? {
+    private static func outcome(of state: NPCMovementState) -> Bool? {
         switch state {
-        case .moving, .awaitingRepath, .turning:
-            nil
-        case .arrived:
-            true
-        case nil, .gaveUp, .halted, .facing, .ridden, .knockedBack:
-            false
+        case .arrived: true
+        case .gaveUp: false
+        case .moving, .awaitingRepath, .turning, .halted, .facing, .ridden, .knockedBack: nil
         }
     }
 }
