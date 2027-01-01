@@ -316,6 +316,7 @@ std::string Snapshot(const std::string &lastBatch)
     auto *player = RE::PlayerCharacter::GetSingleton();
     if (player && !mainMenu && !loading) {
         json += Place(player);
+        json += SneakState();
         json += View();
         json += Selection();
         json += Scenes();
