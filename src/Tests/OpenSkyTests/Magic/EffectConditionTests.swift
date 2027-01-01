@@ -64,6 +64,44 @@ struct EffectConditionTests {
         #expect(landed.count == 1)
     }
 
+    /// The subject is the receiver and the target the caster, in the live world.
+    @Test func aListReadsTheLiveWorldWithTheCasterAsItsTarget() throws {
+        var runtime = try runtime(firstPerson: false)
+        let caster = ReferenceKey.plugin(name: ActiveEffectFixture.pluginName, objectID: 0x9001)
+        var bound: [[ReferenceKey]] = []
+        runtime.liveConditions = { references in
+            bound.append(references)
+            var live = ConditionContext(functions: Self.registry)
+            live.cameraRoom.playerIsFirstPerson = true
+            return live
+        }
+        runtime.conditions = ConditionContext(functions: Self.registry)
+        let list = try firstPersonList()
+        let fromCaster = runtime.allows(list, on: .player, from: caster)
+        #expect(fromCaster)
+        #expect(bound == [[.player, caster]])
+        let fromNobody = runtime.allows(list, on: .player, from: nil)
+        #expect(fromNobody)
+        #expect(bound.last == [.player], "a trap is nobody")
+        let reanimates = runtime.entryAllows(list, of: .reanimate, on: .player, from: caster)
+        #expect(reanimates)
+        #expect(bound.last == [caster, caster])
+    }
+
+    /// What an actor drinks or has by itself comes from it, and a spell of an object from nobody.
+    @Test func anEffectWithoutACasterHasItsReceiverAsTargetOnlyWhenItIsItsOwn() {
+        let record = ReferenceKey.plugin(name: ActiveEffectFixture.pluginName, objectID: 0x9002)
+        func target(_ kind: ActiveEffectSourceKind, constant: Bool = false) -> ReferenceKey? {
+            ActiveEffectSource(kind: kind, record: record)
+                .conditionTarget(caster: nil, on: .player, isConstant: constant)
+        }
+        #expect(target(.potion) == .player)
+        #expect(target(.ability) == .player)
+        #expect(target(.spell) == nil)
+        #expect(target(.enchantment) == nil)
+        #expect(target(.enchantment, constant: true) == .player)
+    }
+
     /// A failing entry check gives the slot back; a passing one takes it again.
     @Test func aFailingEntryConditionSuspendsTheEffectEachSecond() throws {
         var runtime = try runtime(firstPerson: true)

@@ -57,13 +57,10 @@ struct MagicMenuSpellCardTests {
         #expect(cards["Healing"] == Self.heals("10", over: "1"))
     }
 
-    @Test func anEntryWhoseConditionsFailIsLeftOut() throws {
-        let cards = try Self.cards(Self.wired(effects: true))
-        #expect(cards["WardedHeal"] == Self.heals("15", over: "3"))
-    }
-
-    @Test func withoutAnEffectRuntimeEveryEntryShows() throws {
-        let cards = try Self.cards(Self.wired(effects: false))
+    /// No menu tests conditions.
+    @Test(arguments: [true, false])
+    func anEntryShowsWhateverItsConditionsSay(hasRuntime: Bool) throws {
+        let cards = try Self.cards(Self.wired(effects: hasRuntime))
         #expect(
             cards["WardedHeal"]
                 == Self.heals("15", over: "3") + " FortifyResistFire " + Self.marked("25")

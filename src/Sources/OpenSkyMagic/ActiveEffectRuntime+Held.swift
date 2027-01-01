@@ -28,6 +28,27 @@ struct HeldEffectOrigin {
     let effect: ResolvedMagicEffect
     let source: ActiveEffectSource
     let caster: ReferenceKey?
+
+    /// Whom the effect's conditions have as their target.
+    func conditionTarget(on receiver: ActorValueHolder, isConstant: Bool) -> ReferenceKey? {
+        source.conditionTarget(caster: caster, on: receiver, isConstant: isConstant)
+    }
+}
+
+extension ActiveEffectSource {
+    /// The caster, or the receiver for what an actor drinks, wears, or has by itself. Nobody
+    /// for a trap and for a spell that an object casts.
+    func conditionTarget(
+        caster: ReferenceKey?, on receiver: ActorValueHolder, isConstant: Bool
+    ) -> ReferenceKey? {
+        if let caster {
+            return caster
+        }
+        return switch kind {
+        case .potion, .ingredient, .ability, .equipAbility, .perk: receiver.key
+        case .spell, .enchantment: isConstant ? receiver.key : nil
+        }
+    }
 }
 
 extension ActiveEffectRuntime {
@@ -73,7 +94,10 @@ extension ActiveEffectRuntime {
                 && (!countsHand || held.hand == mark.hand)
         }
         guard let running else { return nil }
-        let accepted = allows(origin.effect.effect.conditions, on: target)
+        let accepted = allows(
+            origin.effect.effect.conditions, on: target,
+            from: origin.conditionTarget(on: target, isConstant: false)
+        )
         var renewed = running.renewed(accepted: accepted)
         if accepted {
             renewed = matchingDualCast(renewed, recovers: recovers(origin.effect))

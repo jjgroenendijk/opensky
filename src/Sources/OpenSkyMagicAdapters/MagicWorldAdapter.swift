@@ -36,6 +36,7 @@ public protocol MagicWorldHost: AnyObject, SendableMetatype {
     var mapWorld: any MapWorldPort { get }
     var mountWorld: any MountWorldPort { get }
     var packages: any PackagePort { get }
+    var runtimeState: any RuntimeStatePort { get }
     var scripts: any ScriptPort { get }
 }
 
@@ -171,9 +172,14 @@ public struct MagicSessionBuilder {
             let store = provider.magicEffectStore,
             let pluginName = provider.magicItemPluginName
         {
-            data.effects = MagicEffectsData(
+            var effects = MagicEffectsData(
                 values: values, store: store, pluginName: pluginName, conditionRegistry: .standard
             )
+            effects.items = game.inventory.itemDefinitions
+            effects.liveConditions = { [weak game] references in
+                game?.runtimeState.conditionContext(indexing: references) ?? ConditionContext()
+            }
+            data.effects = effects
         }
         if
             let values = game.actorValues.runtime,

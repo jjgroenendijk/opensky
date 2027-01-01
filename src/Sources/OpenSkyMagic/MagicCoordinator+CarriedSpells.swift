@@ -121,8 +121,21 @@ extension MagicCoordinator.CarriedSpells: CarriedSpellControl {
 
     /// The `CTDA` list of the entry `effect` came from, read again from its source.
     func entryConditions(of effect: ActiveEffect) -> ConditionList? {
-        guard let entries = sourceEntries(of: effect.source) else { return nil }
+        guard let entries = sourceEntries(of: effect.source) else {
+            return itemConditions(of: effect)
+        }
         return entries.first { $0.effect?.id == effect.effect.resolvedID }?.item.conditions
+    }
+
+    private func itemConditions(of effect: ActiveEffect) -> ConditionList? {
+        guard
+            [.potion, .ingredient].contains(effect.source.kind),
+            let effects = coordinator.effects?.effects,
+            let item = effects.loadOrderFormID(effect.source.record)
+        else { return nil }
+        return coordinator.itemStore?.magicItemUse(item)?.effects.first {
+            effects.resolve($0, fromPlugin: coordinator.pluginName)?.key == effect.effect
+        }?.conditions
     }
 
     /// The resolved effect list of a source record, where this session knows it.

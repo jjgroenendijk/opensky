@@ -12,6 +12,10 @@ import Testing
 
 @MainActor
 struct ItemUseStatsTests {
+    private final class Camera {
+        var isFirstPerson = true
+    }
+
     private static let potion = FormID(0x0700)
     private static let ingredient = FormID(0x0701)
 
@@ -60,6 +64,52 @@ struct ItemUseStatsTests {
         _ = coordinator.itemUse.consumeMagicItem(Self.ingredient)
         let stats = try #require(coordinator.effects?.store.miscStats)
         #expect(stats.values == ["Potions Used": 1, "Ingredients Eaten": 1])
+    }
+
+    /// The entry list of a potion is asked again each second while its effect runs.
+    @Test func aPotionRunsOnlyWhileItsEntryConditionsHold() throws {
+        let file = try ActiveEffectFixture.plugin(records: ActiveEffectFixture.effectRecords + [
+            ActiveEffectFixture.ingestible(
+                formID: Self.potion.rawValue, editorID: "TestPotion",
+                effects: [.init(
+                    ActiveEffectFixture.fortifyResistFire, magnitude: 20, duration: 30,
+                    conditions: ActiveEffectFixture.firstPersonCondition
+                )]
+            )
+        ])
+        let inventory = FakeInventory(baselines: InventoryBaselineResolver.build(from: file))
+        try inventory.add(Self.potion, count: 1, to: .player)
+        let world = FakeMagicWorld()
+        world.inventory = inventory
+        var registry = ConditionFunctionRegistry()
+        ConditionFunctions.ConditionFunctionsCamera.installCamera(&registry)
+        var effects = MagicEffectsData(
+            values: FixedActorValues(),
+            store: MagicEffectStore(plugins: [(ActiveEffectFixture.pluginName, file)]),
+            pluginName: ActiveEffectFixture.pluginName,
+            conditionRegistry: registry
+        )
+        effects.items = ItemDefinitionStore(file: file)
+        let camera = Camera()
+        effects.liveConditions = { _ in
+            var live = ConditionContext(functions: registry)
+            live.cameraRoom.playerIsFirstPerson = camera.isFirstPerson
+            return live
+        }
+        var data = MagicSessionData()
+        data.effects = effects
+        let coordinator = MagicCoordinator(world: world, data: data)
+        _ = coordinator.itemUse.consumeMagicItem(Self.potion)
+        let drunk = try #require(coordinator.effects?.active(on: .player).first)
+        #expect(!drunk.isSuspended)
+
+        for holds in [false, true] {
+            camera.isFirstPerson = holds
+            for _ in 0 ..< Int(1 / ActiveEffectRuntime.fixedStepSeconds) + 1 {
+                coordinator.withEffects { $0.step(over: [.player]) }
+            }
+            #expect(coordinator.effects?.active(on: .player).first?.isSuspended == !holds)
+        }
     }
 
     /// An actor's own meal costs its item and counts for no statistic of the player.

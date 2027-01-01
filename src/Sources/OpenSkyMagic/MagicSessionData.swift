@@ -3,6 +3,7 @@
 
 public import OpenSkyActorsInterface
 public import OpenSkyConditions
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMagicInterface
 
@@ -29,6 +30,10 @@ public struct MagicEffectsData {
     /// The plugin every magic item's EFID links are relative to.
     public let pluginName: String
     public let conditionRegistry: ConditionFunctionRegistry
+    /// The potions and ingredients, whose entry conditions are checked again each second.
+    public var items: ItemDefinitionStore?
+    /// The live world an effect's conditions read. Nil without one.
+    public var liveConditions: (@MainActor ([ReferenceKey]) -> ConditionContext)?
 
     public init(
         values: any ActorValueAccess,
