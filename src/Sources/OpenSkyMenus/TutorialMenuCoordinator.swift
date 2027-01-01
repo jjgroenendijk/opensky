@@ -1,5 +1,5 @@
 // The help topic screen. A topic is a MESG record whose editor ID starts with "Help"
-// and ends with "Long", such as `HelpAlchemyLong` (CK wiki "Message").
+// and ends with "Long", such as `HelpAlchemyLong`.
 // See docs/skyrim/ui/messages.md#help-topics.
 
 import Foundation
@@ -55,10 +55,11 @@ public final class TutorialMenuCoordinator: MenuScreen<Never> {
     @discardableResult
     func open(topic editorID: String) -> Bool {
         guard !isOpen else { return false }
-        guard let topic = world?.helpTopic(editorID) else {
+        guard var topic = world?.helpTopic(editorID) else {
             lastResult = "Not opened: no topic \(editorID)"
             return false
         }
+        topic.text = MenuBodyText.withoutCarriageReturns(topic.text)
         self.topic = topic
         panelLine = 0
         lastResult = "Topic: \(topic.title)"

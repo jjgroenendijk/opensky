@@ -14,20 +14,13 @@ public protocol SystemMenuTopicSource: AnyObject {
 }
 
 nonisolated extension SystemMenuTopic {
-    /// One topic per help message, titled by its `FULL`, with its `DESC` as the text.
-    public static func help(_ messages: [BuiltMessage]) -> [SystemMenuTopic] {
+    /// One topic per help message or Creation message, titled by its `FULL`, with its `DESC`
+    /// as the text.
+    public static func topics(_ messages: [BuiltMessage]) -> [SystemMenuTopic] {
         messages.compactMap { message in
             guard let title = message.title, !title.isEmpty else { return nil }
-            return SystemMenuTopic(title: title, text: message.text)
-        }
-    }
-
-    /// One topic per Creation message. The game shows each carriage return in the
-    /// text as a space.
-    public static func installedContent(_ messages: [BuiltMessage]) -> [SystemMenuTopic] {
-        help(messages).map { topic in
-            SystemMenuTopic(
-                title: topic.title, text: topic.text.replacingOccurrences(of: "\r", with: " ")
+            return SystemMenuTopic(
+                title: title, text: MenuBodyText.withoutCarriageReturns(message.text)
             )
         }
     }
