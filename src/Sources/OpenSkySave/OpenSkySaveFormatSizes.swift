@@ -67,6 +67,8 @@ nonisolated extension OpenSkySaveFormat {
     /// Smallest `SMST` event: the number (8), the code (4), four empty member flags (4), four
     /// forms (16), and two values (8).
     static let minimumStoryEventSize = 40
+    /// Smallest `GDCR` entry: a plugin key with an empty name (7), no cell (1), a zero count (4).
+    static let minimumGuardCrimesEntrySize = 12
     /// Smallest `PFRG` call mark: the call index (4) and the flag byte (1).
     static let minimumFragmentMarkSize = 5
     /// Smallest `PFRG` queued fragment: a plugin key with an empty name (1 + 2 + 4), two empty

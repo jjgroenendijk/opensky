@@ -5,6 +5,7 @@ import Foundation
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsPEX
 import OpenSkyFormatsTesting
+@testable import OpenSkyGameData
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 @testable import OpenSkyScriptingInterface
@@ -82,7 +83,7 @@ struct PapyrusWorldSessionEventsTests {
         let coordinator = ScriptCoordinator(world: fake, runtime: world, bridge: nil)
         let town = ResolvedFormID(plugin: Fixture.pluginName, objectID: 0x20)
 
-        // The first location is only recorded, also after a time away.
+        // The first location is only recorded. A time away does not hide a change.
         for location in [town, nil, nil, town] {
             fake.locations = [guardKey: location] as [ReferenceKey: ResolvedFormID?]
             coordinator.advance(delta: 0)
@@ -92,7 +93,7 @@ struct PapyrusWorldSessionEventsTests {
         fake.locations = [guardKey: nil] as [ReferenceKey: ResolvedFormID?]
         coordinator.advance(delta: 0)
         Fixture.drain(world)
-        #expect(probe.notes == ["onlocationchange", "onlocationchange"])
+        #expect(probe.notes == Array(repeating: "onlocationchange", count: 3))
     }
 
     @Test func playerScriptsHearLoadGameAndLocationChanges() throws {
@@ -155,10 +156,16 @@ private final class FakePlayerWorld: ScriptWorld {
     var crosshairReference: FormID?
     var gameClock: GameClock?
     var playerLocation: ResolvedFormID??
+    var playerPlacements = 0
     var locations: [ReferenceKey: ResolvedFormID?] = [:]
+    var cells: [CellSceneLocation: ResolvedFormID?] = [:]
 
     func actorLocations() -> [ReferenceKey: ResolvedFormID?] {
         locations
+    }
+
+    func location(ofCell cell: CellSceneLocation, worldspace _: String?) -> ResolvedFormID?? {
+        cells[cell]
     }
 
     func referenceKey(formID _: FormID) -> ReferenceKey? {

@@ -40,15 +40,14 @@ public protocol QuestAccess {
     @discardableResult
     func stopQuest(_ id: FormID) throws -> QuestRuntimeState
 
-    /// Flags the quest completed and leaves it running, as `CompleteQuest()` does
-    /// (<https://ck.uesp.net/wiki/CompleteQuest_-_Quest>).
+    /// Flags the quest completed and leaves it running, as `CompleteQuest()` does.
     /// - Throws: `QuestError.questNotRunning` for a quest that is not running.
     /// - Returns: the state as stored afterwards.
     @discardableResult
     func completeQuest(_ id: FormID) throws -> QuestRuntimeState
 
     /// Records `index` as reached. Setting a lower stage marks it done but keeps the
-    /// current stage (<https://ck.uesp.net/wiki/GetStageDone_-_Quest>). A stopped quest
+    /// current stage. A stopped quest
     /// starts. The first time, the passing stage
     /// `items` write the log entry and apply Complete Quest and Fail Quest.
     /// - Throws: `QuestError.unknownStage`, `QuestError.aliasFillFailed`.
@@ -112,7 +111,7 @@ public protocol QuestAccess {
     func fillAliases(of quest: Quest, key: ReferenceKey) throws -> QuestAliasFillResult
 
     /// Puts `reference` in one reference alias, or empties the alias for nil, as
-    /// `ForceRefTo` and `Clear` do (<https://ck.uesp.net/wiki/ForceRefTo_-_ReferenceAlias>).
+    /// `ForceRefTo` and `Clear` do.
     /// - Throws: `QuestError.unknownQuest`, `QuestError.unknownAlias`.
     @discardableResult
     func forceAlias(_ aliasID: UInt32, to reference: ReferenceKey?, on id: FormID) throws
@@ -149,6 +148,13 @@ public protocol QuestAccess {
     /// - Throws: `QuestError.aliasFillFailed`.
     @discardableResult
     func prepareStart(_ id: FormID, event: StoryEventData?) throws -> QuestRuntimeState
+    /// The place behind everything in the priority line of the quest queue.
+    var nextQueueOrder: UInt32 { get }
+    /// The same with a time budget. False when the time ran out; the next call goes on from
+    /// the same place (docs/skyrim/quests/start-and-stop.md#the-time-budget).
+    func continueStart(
+        _ id: FormID, event: StoryEventData?, hasTime: () -> Bool
+    ) throws -> Bool
 
     /// Whether a quest that holds no alias would fail its fill now. Nothing is stored.
     func fillWouldFail(_ id: FormID) -> Bool

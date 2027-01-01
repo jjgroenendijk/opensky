@@ -3,6 +3,27 @@ public import OpenSkyConditions
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
+/// The events that wait for their walk (docs/skyrim/quests/start-and-stop.md#the-queue).
+public protocol PapyrusStoryQueue: AnyObject {
+    /// The queue starts its work of this frame, so its time budget runs from here.
+    func beginQueueFrame()
+    /// False once this frame's work on the queue has used its time.
+    var queueHasTime: Bool { get }
+    var queuedEventCount: Int { get }
+    /// The place of the first priority event in the line that it shares with script starts;
+    /// nil with none.
+    var nextPriorityOrder: UInt32? { get }
+    /// Walks the first priority event. False when the walk waits for a later frame.
+    func walkPriorityEvent() -> Bool
+    /// Walks the events that wait, until the time is used up.
+    func walkQueue()
+    /// Throws away the waiting fill of an event that is no priority event, when a priority
+    /// entry waits.
+    func dropOutrankedWalk()
+    /// Runs `body` with no time budget. A fill that waits starts again in it.
+    func withoutBudget(_ body: () -> Void)
+}
+
 /// What the story and scene natives reach. The app answers it.
 public protocol PapyrusStoryBridge: AnyObject {
     /// Puts one event in the story queue. `answer` hears after the walk whether the event
@@ -12,12 +33,8 @@ public protocol PapyrusStoryBridge: AnyObject {
     var newestStoryEventNumber: UInt64 { get }
     /// Hears the walk of an event that a save brought back.
     func awaitStoryEvent(_ number: UInt64, answer: @escaping (Bool) -> Void)
-    /// The story queue starts its work of this frame, so its time budget runs from here.
-    func beginStoryQueueFrame()
-    /// False once this frame's work on the queue has used its time.
-    var storyQueueHasTime: Bool { get }
-    /// Walks the events that wait, until the time is used up.
-    func walkQueuedStoryEvents()
+    /// The queue of story events, which shares its time budget and its order with script starts.
+    var storyQueue: any PapyrusStoryQueue { get }
     /// `speaker` says the first line of the `DIAL` that passes. A speaker that is not an
     /// actor picks the line as `speakAs`. `inPlayersHead` plays the line of a speaker that
     /// is not near without a place. False when no line passed

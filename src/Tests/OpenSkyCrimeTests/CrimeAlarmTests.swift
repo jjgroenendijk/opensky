@@ -272,13 +272,14 @@ struct CrimeAlarmTests {
         }
     }
 
-    /// Four guards pursue one criminal, and the fifth still counts as a threat it flees from.
+    /// Four answers are enough for one criminal, and the fifth guard still counts as a threat it
+    /// flees from.
     @Test func aGuardPastTheCapIsStillAThreat() throws {
         let world = FakeCrimeSessionWorld()
         let thief = CrimeFixture.key(0x7C0)
         world.living = [CrimeObserver(key: thief, feet: .zero)]
         let coordinator = try Self.coordinator(world, witnesses: [])
-        coordinator.alarm.answering[thief] = Set((1 ... 4).map(ReferenceKey.generated))
+        coordinator.alarm.answers[thief] = 4
         coordinator.raiseAlarm(
             CrimeEvent(kind: .assault, perpetrator: thief, witnessed: true),
             faction: Self.hold, gold: 0, direct: [Self.guardKey]

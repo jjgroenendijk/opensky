@@ -18,8 +18,17 @@ extension QuestRuntime {
     public func queueStart(
         _ id: FormID, stage: UInt16?
     ) throws -> QuestRuntimeState {
-        let next = (pendingStarts().map(\.start.order).max() ?? 0) &+ 1
+        let next = nextQueueOrder
         return try change(id) { $0.queueingStart(order: next, stage: stage) }
+    }
+
+    /// The place behind every script start and priority event that waits. Both kinds share
+    /// one line (docs/skyrim/quests/start-and-stop.md#the-queue).
+    public var nextQueueOrder: UInt32 {
+        let events = store.component(StoryManagerState.self, for: .player)?.priorityEvents ?? []
+        return max(
+            pendingStarts().map(\.start.order).max() ?? 0, events.map(\.order).max() ?? 0
+        ) &+ 1
     }
 
     public func pendingStarts() -> [QuestPendingStart] {
@@ -28,12 +37,26 @@ extension QuestRuntime {
 
     @discardableResult
     public func prepareStart(_ id: FormID, event: StoryEventData?) throws -> QuestRuntimeState {
+        aliasFills.dropWaitingFill(of: quests.key(for: id))
+        _ = try continueStart(id, event: event) { true }
+        return try state(of: id)
+    }
+
+    public func continueStart(
+        _ id: FormID, event: StoryEventData?, hasTime: () -> Bool
+    ) throws -> Bool {
         guard let quest = quests.quest(id) else { throw QuestError.unknownQuest(id) }
         guard let key = quests.key(for: id) else { throw QuestError.unresolvedQuestKey(id) }
         let wasCompleted = try state(of: id).isCompleted
-        WorldEffects(owner: self).keepRun(of: quest)
+        if aliasFills.waitingFill(of: key, store: store) == nil {
+            WorldEffects(owner: self).keepRun(of: quest)
+        }
         do {
-            try fillAliases(of: quest, key: key, event: event)
+            guard
+                try AliasFill(owner: self).goOnFilling(
+                    quest, key: key, event: event, hasTime: hasTime
+                )
+            else { return false }
         } catch {
             clearAliases(key: key)
             _ = try change(id) { $0.cancellingStart() }
@@ -42,7 +65,19 @@ extension QuestRuntime {
         if wasCompleted {
             uncountCompletion(of: quest)
         }
-        return try change(id) { $0.preparedForStart(event: event) }
+        _ = try change(id) { $0.preparedForStart(event: event) }
+        return true
+    }
+
+    /// Fills the aliases of a quest that then starts at once. False when the fill waits.
+    func fillForStart(
+        _ id: FormID, event: StoryEventData, hasTime: () -> Bool
+    ) throws -> Bool {
+        guard let quest = quests.quest(id) else { throw QuestError.unknownQuest(id) }
+        guard let key = quests.key(for: id) else { throw QuestError.unresolvedQuestKey(id) }
+        return try AliasFill(owner: self).goOnFilling(
+            quest, key: key, event: event, hasTime: hasTime
+        )
     }
 
     public func fillWouldFail(_ id: FormID) -> Bool {

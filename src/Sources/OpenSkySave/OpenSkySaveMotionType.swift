@@ -97,6 +97,8 @@ nonisolated extension OpenSkySaveDecoder {
         tag: String, payload: Data, to body: inout Body
     ) throws -> Bool {
         switch tag {
+        case OpenSkySaveFormat.ChunkTag.guardCrimes:
+            body.side.guardCrimes = try OpenSkySaveGuardCrimes.decode(payload)
         case OpenSkySaveFormat.ChunkTag.handMemory:
             body.side.handMemories = try OpenSkySaveHandMemory.decode(payload)
         case OpenSkySaveFormat.ChunkTag.placedRunes:

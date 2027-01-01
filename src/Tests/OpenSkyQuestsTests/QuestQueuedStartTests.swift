@@ -104,6 +104,29 @@ struct QuestQueuedStartTests {
         #expect(try quests.finishStart(first).start.event == nil)
     }
 
+    /// A frame with no time left still fills one alias, and the next goes on from there.
+    @Test func aFillGoesOnInALaterFrame() throws {
+        let aliases = [0x0800, 0x0801, 0x0802].enumerated().map { index, actor in
+            QuestFixture.alias(
+                id: UInt32(index), name: "Actor", fill: QuestFixture.word("ALFR", UInt32(actor))
+            )
+        }.reduce(Data(), +)
+        let quests = try QuestRuntime(store: WorldStateStore(), quests: QuestFixture.store(
+            QuestFixture.record(
+                formID: 0x0100,
+                fields: QuestFixture.editorID("First") + QuestFixture.marker("ANAM") + aliases
+            )
+        ))
+        try quests.queueStart(first, stage: nil)
+        #expect(try !quests.continueStart(first, event: nil) { false })
+        #expect(try !quests.continueStart(first, event: nil) { false })
+        #expect(try quests.state(of: first).start.phase == .queued)
+        #expect(try quests.aliasState(of: first).isEmpty)
+        #expect(try quests.continueStart(first, event: nil) { false })
+        #expect(try quests.state(of: first).start.phase == .prepared)
+        #expect(try quests.aliasState(of: first).fills.count == 3)
+    }
+
     @Test func aRequiredAliasThatStaysEmptyDropsTheRequest() throws {
         let alias = QuestFixture.alias(
             id: 0, name: "Missing", fill: QuestFixture.word("ALFR", 0)

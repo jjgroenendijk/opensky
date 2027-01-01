@@ -15,6 +15,11 @@ public import OpenSkyWorldState
 @MainActor
 public protocol QuestStarting: AnyObject {
     func startQuest(_ quest: FormID, event: StoryEventData?) throws
+    /// Starts a quest for an event within a time budget. False when its fill must go on in
+    /// a later call.
+    func continueQuestStart(
+        _ quest: FormID, event: StoryEventData, hasTime: () -> Bool
+    ) throws -> Bool
 }
 
 @MainActor
@@ -49,12 +54,8 @@ public struct StoryManagerRuntime {
     @discardableResult
     public func fire(_ event: StoryEventData) -> StoryManagerWalk {
         var walk = Walk(runtime: self, event: event)
-        _ = story.roots(forEvent: event.event).contains { walk.visit($0.id) }
-        return StoryManagerWalk(
-            steps: walk.steps,
-            startedQuests: walk.started,
-            tally: walk.evaluator.tally
-        )
+        _ = walk.run { true }
+        return walk.result
     }
 
     /// The quest-store FormID of a quest entry, or nil outside the quest store's plugin.
@@ -110,15 +111,24 @@ public struct StoryManagerRuntime {
     }
 
     /// Starts one quest, and records the time for its node once the aliases have filled.
-    func start(_ quest: FormID, by node: ResolvedFormID, event: StoryEventData) throws {
+    /// False when the fill waits for a later frame.
+    func start(
+        _ quest: FormID, by node: ResolvedFormID, event: StoryEventData, hasTime: () -> Bool
+    ) throws -> Bool {
         if let starter {
-            try starter.startQuest(quest, event: event)
+            guard try starter.continueQuestStart(quest, event: event, hasTime: hasTime) else {
+                return false
+            }
         } else {
+            guard try quests.fillForStart(quest, event: event, hasTime: hasTime) else {
+                return false
+            }
             try quests.startQuestWithStartUpStage(quest, event: event)
         }
-        guard let key = quests.quests.key(for: quest) else { return }
+        guard let key = quests.quests.key(for: quest) else { return true }
         let previous = store.component(StoryManagerQuestState.self, for: key)
             ?? StoryManagerQuestState(starts: [:])
         store.set(previous.started(by: node, at: now), for: key)
+        return true
     }
 }

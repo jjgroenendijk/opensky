@@ -30,6 +30,7 @@ final class CrimeOwnershipWorld: CrimeWorld {
     let locations: LocationStore?
     /// The unique member of a faction that has an actor in the world, once looked up.
     var uniqueMembers: [ReferenceKey: ReferenceKey?] = [:]
+    var fullAIActors = FullAIActorList()
     /// Whether the owner opened the cell `key`, or a script made it public.
     var scriptedCellOpened: ((ReferenceKey) -> Bool)?
 

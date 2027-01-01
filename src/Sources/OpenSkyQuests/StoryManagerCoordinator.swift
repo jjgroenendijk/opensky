@@ -43,6 +43,18 @@ public final class StoryManagerCoordinator {
     /// The real time one frame's work on the queue may take.
     static let queueBudgetSeconds = 0.002
     private var queueFrameStart = 0.0
+    /// The queue runs without a budget, for a move of the player.
+    private var hasNoBudget = false
+
+    /// An event whose walk waits inside an alias fill. The event stays in the queue, so a
+    /// save keeps it and the walk starts again after the load.
+    private struct WaitingWalk {
+        let number: UInt64
+        let restoreRevision: UInt64
+        var walk: StoryManagerRuntime.Walk
+    }
+
+    private var waitingWalk: WaitingWalk?
 
     public init(
         world: any StoryManagerWorld, social: SocialEventCoordinator, story: StoryManagerStore?
@@ -73,8 +85,9 @@ public final class StoryManagerCoordinator {
         var state = state
         // Wraps, because a damaged save can hold any number.
         state.newestNumber &+= 1
-        let queued = QueuedStoryEvent(number: state.newestNumber, event: event)
-        if event.event == "AFAV" {
+        var queued = QueuedStoryEvent(number: state.newestNumber, event: event)
+        if Self.isPriority(event) {
+            queued.order = nextOrder(in: state)
             state.priorityEvents.append(queued)
         } else {
             state.events.append(queued)
@@ -119,7 +132,7 @@ public final class StoryManagerCoordinator {
     }
 
     public var queueHasTime: Bool {
-        world.queueClockSeconds - queueFrameStart < Self.queueBudgetSeconds
+        hasNoBudget || world.queueClockSeconds - queueFrameStart < Self.queueBudgetSeconds
     }
 
     /// Events that wait for their walk.
@@ -127,31 +140,133 @@ public final class StoryManagerCoordinator {
         state.priorityEvents.count + state.events.count
     }
 
+    /// Runs `body` with no budget for the queue. A fill that waits starts again in it.
+    public func withoutBudget(_ body: () -> Void) {
+        waitingWalk = nil
+        world.questRuntime?.aliasFills.dropWaitingFill()
+        hasNoBudget = true
+        defer { hasNoBudget = false }
+        body()
+    }
+
+    /// The game tests this once, at the start of the queue's work in a frame. The event goes
+    /// to the back of the priority line (docs/skyrim/quests/start-and-stop.md#the-time-budget).
+    public func dropOutrankedWalk() {
+        var state = state
+        guard
+            let waiting = waitingWalk,
+            let event = (state.priorityEvents + state.events)
+                .first(where: { $0.number == waiting.number })?.event,
+            !Self.isPriority(event),
+            state.priorityEvents.contains(where: { $0.number != waiting.number })
+            || world.questRuntime?.pendingStarts()
+            .contains(where: { $0.start.phase == .queued }) == true
+        else { return }
+        waitingWalk = nil
+        world.questRuntime?.aliasFills.dropWaitingFill()
+        state.sendToBack(waiting.number, order: nextOrder(in: state))
+        self.state = state
+    }
+
+    public var nextPriorityOrder: UInt32? {
+        state.priorityEvents.first?.order
+    }
+
+    public func walkPriorityEvent() -> Bool {
+        guard let next = state.priorityEvents.first else { return true }
+        return finishWalk(of: next)
+    }
+
     /// Walks the events that wait now, one after the other, until the time of this frame is
     /// used up. An event sent by a walk waits for the next frame.
     public func walkQueue() {
         var left = queuedEventCount
-        while left > 0, queueHasTime {
-            var state = state
-            let next = state.priorityEvents.isEmpty
-                ? state.events.removeFirst() : state.priorityEvents.removeFirst()
-            self.state = state
-            let walk = fire(next.event)
-            answers.removeValue(forKey: next.number)?(walk?.startedQuests.isEmpty == false)
+        while left > 0, queueHasTime, let next = nextEvent() {
+            guard finishWalk(of: next) else { return }
             left -= 1
         }
+    }
+
+    /// Takes the event out of the queue once its walk is over. False when the walk waits.
+    private func finishWalk(of next: QueuedStoryEvent) -> Bool {
+        guard let walk = goOnWalking(next) else { return false }
+        var state = state
+        state.remove(next.number)
+        self.state = state
+        answers.removeValue(forKey: next.number)?(walk.startedQuests.isEmpty == false)
+        return true
+    }
+
+    private static func isPriority(_ event: StoryEventData) -> Bool {
+        event.event == "AFAV"
+    }
+
+    private func nextOrder(in state: StoryManagerState) -> UInt32 {
+        world.questRuntime?.nextQueueOrder
+            ?? (state.priorityEvents.map(\.order).max() ?? 0) &+ 1
+    }
+
+    /// The event whose walk waits, else the first of the priority line, else of the other.
+    private func nextEvent() -> QueuedStoryEvent? {
+        let state = state
+        if let waiting = waitingWalk {
+            let event = (state.priorityEvents + state.events).first {
+                $0.number == waiting.number
+            }
+            if let event, waiting.restoreRevision == restoreRevision {
+                return event
+            }
+            waitingWalk = nil
+        }
+        return state.priorityEvents.first ?? state.events.first
+    }
+
+    private var restoreRevision: UInt64 {
+        world.questRuntime?.store.revision(of: []) ?? 0
+    }
+
+    /// Nil when the walk waits for a later frame.
+    private func goOnWalking(_ queued: QueuedStoryEvent) -> StoryManagerWalk? {
+        var walk: StoryManagerRuntime.Walk
+        if let waiting = waitingWalk, waiting.number == queued.number {
+            guard let runtime else { return .empty }
+            walk = waiting.walk
+            walk.refresh(runtime)
+        } else {
+            count(queued.event)
+            guard let runtime else { return .empty }
+            walk = StoryManagerRuntime.Walk(runtime: runtime, event: queued.event)
+        }
+        waitingWalk = nil
+        guard walk.run(hasTime: { self.queueHasTime }) else {
+            waitingWalk = WaitingWalk(
+                number: queued.number, restoreRevision: restoreRevision, walk: walk
+            )
+            return nil
+        }
+        keepRejections(of: walk.result, event: queued.event)
+        return walk.result
     }
 
     /// Walks one event at once. Nil without a runtime, and for `QSTR`, whose quest starts with
     /// no walk of the event nodes.
     @discardableResult
     public func fire(_ event: StoryEventData) -> StoryManagerWalk? {
+        count(event)
+        guard event.event != "QSTR", let walk = runtime?.fire(event) else { return nil }
+        keepRejections(of: walk, event: event)
+        return walk
+    }
+
+    private func count(_ event: StoryEventData) {
         firedCounts[event.event, default: 0] += 1
         recentEvents.append(event)
         if recentEvents.count > Self.recentEventLimit {
             recentEvents.removeFirst(recentEvents.count - Self.recentEventLimit)
         }
-        guard event.event != "QSTR", let walk = runtime?.fire(event) else { return nil }
+    }
+
+    private func keepRejections(of walk: StoryManagerWalk, event: StoryEventData) {
         for step in walk.steps {
             guard case let .questRejected(quest, reason) = step.outcome else { continue }
             recentRejections.append(StoryRejectedQuest(
@@ -163,7 +278,6 @@ public final class StoryManagerCoordinator {
         if recentRejections.count > Self.recentEventLimit {
             recentRejections.removeFirst(recentRejections.count - Self.recentEventLimit)
         }
-        return walk
     }
 
     /// Starts every start-game quest that has no state yet, or whose start failed. The events

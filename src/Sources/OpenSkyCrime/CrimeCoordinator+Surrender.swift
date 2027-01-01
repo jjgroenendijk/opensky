@@ -24,6 +24,7 @@ extension CrimeCoordinator {
         guard !seeking.isEmpty else { return false }
         self.guards.surrender(to: seeking)
         alarm.answering[.player] = nil
+        alarm.answers[.player] = nil
         for key in guards.sorted() {
             _ = alarm.endAlert(of: key)
             takeUpViolence(key)
@@ -176,7 +177,9 @@ extension CrimeCoordinator {
         guards.clearSurrender()
         hasEscapedJail = false
         alarm.answering[.player] = nil
+        alarm.answers[.player] = nil
         isBeingArrested = true
+        reporter?.runtime.dropGuardCrimes { _ in true }
         GuardSteps(owner: self).releasePursuers(except: nil)
     }
 

@@ -173,6 +173,10 @@ extension ScriptWorldAdapter: ScriptWorld {
         playerNatives.gameClock
     }
 
+    public var playerPlacements: Int {
+        hosts.gameSession.map { $0.playerPlacements - $0.loadPlacements } ?? 0
+    }
+
     public var playerLocation: ResolvedFormID?? {
         playerNatives.playerLocation
     }

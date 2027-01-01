@@ -22,6 +22,9 @@ public protocol ScriptWorld: AnyObject {
     /// The location of the player's cell, `.some(nil)` in the wilderness. Nil while the
     /// cell is not resident, so a cell that streams in is not a move.
     var playerLocation: ResolvedFormID?? { get }
+    /// How often the player was put at a new place. A walk over a cell border and a load do
+    /// not count.
+    var playerPlacements: Int { get }
     /// The location of each loaded actor's cell but the player's, nil in the wilderness.
     func actorLocations() -> [ReferenceKey: ResolvedFormID?]
     /// The location of a cell, loaded or not, `.some(nil)` in the wilderness. Nil for a cell
@@ -169,11 +172,21 @@ public final class ScriptCoordinator {
     /// the frame's time without a slowed world, which the script clock counts.
     public func advance(delta: Float, realTime: Float? = nil) {
         queueLocationChanges()
+        emptyQuestQueueAfterMove()
         bridge?.advanceFrame(by: delta)
         _ = runtime?.scriptEvents.advance(
             delta: PapyrusWaitRules.clockSeconds(frame: realTime ?? delta),
             gameClock: world?.gameClock
         )
+    }
+
+    /// The quest queue has no time budget after a move of the player
+    /// (docs/skyrim/quests/start-and-stop.md#the-time-budget).
+    private func emptyQuestQueueAfterMove() {
+        guard let placements = world?.playerPlacements, placements != seenPlacements
+        else { return }
+        seenPlacements = placements
+        bridge?.questScripts.emptyQueue()
     }
 
     /// One script step after a rest ended, so game-time timers and `WaitGameTime` see the
@@ -195,6 +208,8 @@ public final class ScriptCoordinator {
         instances: [PapyrusInstanceState], timers: [PapyrusTimerState],
         calls: PapyrusCallSnapshot = .empty
     ) {
+        // The placement of the player by a load is no move.
+        seenPlacements = world?.playerPlacements ?? 0
         runtime?.lifecycle.resetSession()
         attachPersistentReferences()
         bridge?.attachRunningQuestScripts()

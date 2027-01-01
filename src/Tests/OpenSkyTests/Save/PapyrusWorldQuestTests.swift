@@ -7,6 +7,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsPEX
 import OpenSkyFormatsTesting
+@testable import OpenSkyGameData
 @testable import OpenSkyQuestsInterface
 @testable import OpenSkySave
 import OpenSkySaveFixtures
@@ -364,6 +365,7 @@ final class QuestlessScriptWorld: ScriptWorld {
     let crosshairReference: FormID? = nil
     let gameClock: GameClock? = nil
     let playerLocation: ResolvedFormID?? = nil
+    let playerPlacements = 0
 
     func referenceKey(formID _: FormID) -> ReferenceKey? {
         nil
@@ -371,5 +373,9 @@ final class QuestlessScriptWorld: ScriptWorld {
 
     func actorLocations() -> [ReferenceKey: ResolvedFormID?] {
         [:]
+    }
+
+    func location(ofCell _: CellSceneLocation, worldspace _: String?) -> ResolvedFormID?? {
+        nil
     }
 }

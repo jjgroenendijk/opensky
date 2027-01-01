@@ -9,18 +9,23 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeStoryManagerPort: StoryManagerPort {
     public typealias SocialEventCoordinator = FakeSocialEventPort
     public var sendCalls: [StoryEventData] = []
-    public var beginQueueFrameCallCount = 0
-    public var queueHasTime = false
-    public var queuedEventCount = 0
     public var newestEventNumber: UInt64 = 0
     public var awaitEventCalls: [UInt64] = []
-    public var walkQueueCallCount = 0
     public var firedCounts: [FourCC: Int] = [:]
     public var recentEvents: [StoryEventData] = []
     public var recentRejections: [StoryRejectedQuest] = []
     public var runSessionStartCallCount = 0
     public var runSessionStartResult: SessionStartReport?
     public var social: SocialEventCoordinator = FakeSocialEventPort()
+    public var beginQueueFrameCallCount = 0
+    public var queueHasTime = false
+    public var queuedEventCount = 0
+    public var nextPriorityOrder: UInt32?
+    public var walkPriorityEventCallCount = 0
+    public var walkPriorityEventResult = false
+    public var walkQueueCallCount = 0
+    public var dropOutrankedWalkCallCount = 0
+    public var withoutBudgetCallCount = 0
 
     public init() {}
 }
@@ -30,16 +35,8 @@ nonisolated extension FakeStoryManagerPort {
         sendCalls.append(event)
     }
 
-    public func beginQueueFrame() {
-        beginQueueFrameCallCount += 1
-    }
-
     public func awaitEvent(_ number: UInt64, answer: @escaping (Bool) -> Void) {
         awaitEventCalls.append(number)
-    }
-
-    public func walkQueue() {
-        walkQueueCallCount += 1
     }
 
     @discardableResult
@@ -49,5 +46,26 @@ nonisolated extension FakeStoryManagerPort {
             preconditionFailure("FakeStoryManagerPort.runSessionStart has no result")
         }
         return runSessionStartResult
+    }
+
+    public func beginQueueFrame() {
+        beginQueueFrameCallCount += 1
+    }
+
+    public func walkPriorityEvent() -> Bool {
+        walkPriorityEventCallCount += 1
+        return walkPriorityEventResult
+    }
+
+    public func walkQueue() {
+        walkQueueCallCount += 1
+    }
+
+    public func dropOutrankedWalk() {
+        dropOutrankedWalkCallCount += 1
+    }
+
+    public func withoutBudget(_ body: () -> Void) {
+        withoutBudgetCallCount += 1
     }
 }

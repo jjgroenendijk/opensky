@@ -47,8 +47,7 @@ struct ActorStrike: Hashable {
 extension CrimeCoordinator {
     /// An actor other than the player strikes someone a crime faction protects, and
     /// struck first: each blow raises an alarm, so up to four guards answer. A blow back
-    /// is self-defense. UESP "Skyrim:Crime": "Self-defense against an unprovoked assault
-    /// is legal".
+    /// is self-defence, which is legal.
     func reportActorAssault(on target: ReferenceKey, by aggressor: ReferenceKey) {
         GuardSteps(owner: self).reportActorAssault(on: target, by: aggressor)
     }
@@ -104,11 +103,17 @@ extension CrimeCoordinator {
 
         func stepGuardResponse() {
             let world = owner.world
+            settleAnswers()
             guard let runtime = owner.reporter?.runtime, let now = world.gameSeconds else {
                 return
             }
             finishConversationIfClosed(runtime: runtime, now: now)
             let ledger = runtime.ledger()
+            runtime.dropGuardCrimes { key in
+                world.isInCombat(key) || owner.policedFaction(of: key).map {
+                    ledger.gold(for: $0) <= 0
+                } == true
+            }
             for faction in owner.guards.enemySince.keys where ledger.gold(for: faction) <= 0 {
                 owner.guards.forgive(faction)
             }
@@ -140,6 +145,21 @@ extension CrimeCoordinator {
             }
         }
 
+        /// An actor that gets full AI processing starts with no answers.
+        private func settleAnswers() {
+            for actor in owner.owners.updateFullAIActors() {
+                owner.alarm.answers[actor] = nil
+            }
+            let targets = owner.world.playerCombatTargets()
+            let fighting = Set(targets.filter { owner.policedFaction(of: $0) != nil })
+            let stopped = owner.alarm.guardsInFight.subtracting(fighting).count { key in
+                owner.policedFaction(of: key).map { owner.guards.enemySince[$0] != nil } == true
+            }
+            owner.alarm.settleAnswers(
+                fighting: fighting, isInCombat: !targets.isEmpty, enemies: stopped
+            )
+        }
+
         /// Nothing turns a guard that attacks the marked player back to an arrest.
         private func fightsMarkedPlayer(_ guardKey: ReferenceKey) -> Bool {
             owner.alarm.fighters[guardKey]?.contains(.player) == true
@@ -155,8 +175,7 @@ extension CrimeCoordinator {
                 let near = guards.first(where: { $0.guardKey == guardKey }),
                 near.distance <= GuardResponseState.arrestEventDistance
             else { return }
-            let newest = owner.alarm.witnesses[guardKey]?.crimes.last
-                .flatMap { owner.alarm.crimes[$0]?.kind.storyCrimeType }
+            let newest = owner.reporter?.runtime.newestCrime(of: guardKey)?.storyCrimeType
             owner.isBeingArrested = false
             owner.storyEvents?.reportStoryEvent(.arrest(
                 guardActor: guardKey, criminal: .player, location: nil, crime: newest ?? .steal
@@ -245,7 +264,7 @@ extension CrimeCoordinator {
         }
 
         /// A conversation that closes with the bounty still owed is resisting
-        /// arrest (<https://en.uesp.net/wiki/Skyrim:Crime>). One that closes with it
+        /// arrest. One that closes with it
         /// cleared, without a fine or jail, sent the guard away quietly.
         func finishConversationIfClosed(runtime: CrimeRuntime, now: Double) {
             let world = owner.world
@@ -259,7 +278,7 @@ extension CrimeCoordinator {
                 owner.guards.end(settled: true, now: now)
                 world.resumePackage(for: guardKey)
                 // A bribe, a Thane's status, or the Thieves Guild sent the guard away
-                // quietly, so the victims forget the catch (UESP "Skyrim:Pickpocket").
+                // quietly, so the victims forget the catch.
                 owner.pendingCommands.append(.settlePickpocketCatches(faction, forgotten: true))
             }
         }

@@ -60,7 +60,9 @@ struct StorySaveTests {
         var kill = StoryEventData(event: "KILL")
         kill.actor2 = .generated(5)
         kill.value1 = 2
-        state.priorityEvents = [QueuedStoryEvent(number: 4, event: StoryEventData(event: "AFAV"))]
+        state.priorityEvents = [QueuedStoryEvent(
+            number: 4, event: StoryEventData(event: "AFAV"), order: 7
+        )]
         state.events = [QueuedStoryEvent(number: 3, event: kill)]
         state.newestNumber = 4
         state.isNewGamePassDone = true

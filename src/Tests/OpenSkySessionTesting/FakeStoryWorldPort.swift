@@ -7,6 +7,7 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMenusInterface
 public import OpenSkyQuestsInterface
+public import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 public import OpenSkyWorldState
 
@@ -38,9 +39,7 @@ nonisolated public final class FakeStoryWorldPort: StoryWorldPort {
     public var sendStoryEventCalls: [StoryEventData] = []
     public var newestStoryEventNumber: UInt64 = 0
     public var awaitStoryEventCalls: [UInt64] = []
-    public var beginStoryQueueFrameCallCount = 0
-    public var storyQueueHasTime = false
-    public var walkQueuedStoryEventsCallCount = 0
+    public var storyQueueValue: any PapyrusStoryQueue?
     public var sayTopicLineCalls: [SayTopicLineCall] = []
     public var sayTopicLineResult = false
     public var dialogueTargetCalls: [ReferenceKey] = []
@@ -207,12 +206,13 @@ nonisolated extension FakeStoryWorldPort {
         awaitStoryEventCalls.append(number)
     }
 
-    public func beginStoryQueueFrame() {
-        beginStoryQueueFrameCallCount += 1
-    }
-
-    public func walkQueuedStoryEvents() {
-        walkQueuedStoryEventsCallCount += 1
+    public var storyQueue: any PapyrusStoryQueue {
+        get {
+            guard let storyQueueValue
+            else { preconditionFailure("FakeStoryWorldPort.storyQueue is unset") }
+            return storyQueueValue
+        }
+        set { storyQueueValue = newValue }
     }
 
     @discardableResult

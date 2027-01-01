@@ -16,15 +16,28 @@ extension CrimeOwnershipWorld {
     }
 
     func storyActor(sharingBaseOf actor: ReferenceKey) -> ReferenceKey? {
-        actorBaseKey(of: actor).flatMap(residentActor(placedFrom:))
+        (rolledBase(of: actor) ?? actorBaseKey(of: actor)).flatMap(residentActor(placedFrom:))
+    }
+
+    /// The base of an actor after the roll of a leveled one.
+    func rolledBase(of actor: ReferenceKey) -> ReferenceKey? {
+        world.socialProfile(of: actor)?.base.map(ReferenceKey.init(resolved:))
+    }
+
+    /// - Returns: the actors that got full AI processing since the last call.
+    @discardableResult
+    func updateFullAIActors() -> Set<ReferenceKey> {
+        let present = world.references?.residentActorEntries().map(\.key) ?? []
+        return fullAIActors.update(to: Set(present).subtracting([.player]))
     }
 
     /// The first conscious, living actor whose own record puts it in `faction`.
     private func authoredMember(of faction: ReferenceKey) -> ReferenceKey? {
         guard let runtime, let authored = runtime.authoredFactions else { return nil }
-        return residents.first { actor in
+        updateFullAIActors()
+        return fullAIActors.actors.first { actor in
             guard !world.isDead(actor), !world.isUnconscious(actor) else { return false }
-            let rank = actorBaseKey(of: actor).flatMap {
+            let rank = (rolledBase(of: actor) ?? actorBaseKey(of: actor)).flatMap {
                 authored.memberships(ofBase: $0, factions: runtime.factions).rank(in: faction)
             }
             return (rank ?? -1) >= 0
@@ -36,7 +49,9 @@ extension CrimeOwnershipWorld {
         residents
             .filter { world.crimeFavourTerms(of: $0, target: nil)?.witnessIsUnique == true }
             .filter { world.factionMemberships(of: $0)?.isMember(of: faction) == true }
-            .compactMap { actor in actorBaseKey(of: actor).map { (base: $0, actor: actor) } }
+            .compactMap { actor in
+                (rolledBase(of: actor) ?? actorBaseKey(of: actor)).map { (base: $0, actor: actor) }
+            }
             .min { $0.base < $1.base }?.actor
     }
 

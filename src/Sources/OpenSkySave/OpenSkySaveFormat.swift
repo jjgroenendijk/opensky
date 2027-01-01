@@ -132,7 +132,7 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let trainingSessions = "PTRN"
 
         /// Crime ledgers: per faction, the bounty and four crime counts. An unwitnessed
-        /// crime moves a count but not the gold (<https://en.uesp.net/wiki/Skyrim:Crime>).
+        /// crime moves a count but not the gold.
         static let crimeLedgers = "CRIM"
 
         /// Stolen goods: per owner, one row per item with its stolen count. A sibling of
@@ -221,6 +221,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let storyManagerNodes = "SMNS"
         /// The story events that wait for their walk, and the mark of the start-game pass.
         static let storyManagerState = "SMST"
+        /// The crimes each guard chases the player for.
+        static let guardCrimes = "GDCR"
         /// The story events of quests whose start-up has not run yet.
         static let questStartEvents = "QSEV"
         /// Speakers in an exclusive dialogue branch.

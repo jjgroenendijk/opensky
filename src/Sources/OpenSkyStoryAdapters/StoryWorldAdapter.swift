@@ -149,6 +149,12 @@ extension StoryWorldAdapter: QuestStarting {
     public func startQuest(_ quest: FormID, event: StoryEventData?) throws {
         try quests.startQuest(quest, event: event)
     }
+
+    public func continueQuestStart(
+        _ quest: FormID, event: StoryEventData, hasTime: () -> Bool
+    ) throws -> Bool {
+        try quests.continueQuestStart(quest, event: event, hasTime: hasTime)
+    }
 }
 
 extension StoryWorldAdapter: StoryEventReporting {
@@ -180,12 +186,8 @@ extension StoryWorldAdapter: PapyrusStoryBridge {
         storyManager.send(event, answer: answer)
     }
 
-    public func beginStoryQueueFrame() {
-        storyManager.beginQueueFrame()
-    }
-
-    public var storyQueueHasTime: Bool {
-        storyManager.queueHasTime
+    public var storyQueue: any PapyrusStoryQueue {
+        storyManager
     }
 
     public var newestStoryEventNumber: UInt64 {
@@ -194,10 +196,6 @@ extension StoryWorldAdapter: PapyrusStoryBridge {
 
     public func awaitStoryEvent(_ number: UInt64, answer: @escaping (Bool) -> Void) {
         storyManager.awaitEvent(number, answer: answer)
-    }
-
-    public func walkQueuedStoryEvents() {
-        storyManager.walkQueue()
     }
 
     public func sayTopicLine(
@@ -338,9 +336,20 @@ final class StoryQuestStarts {
 
     /// A start by a story event only fills the aliases here. The scripting world runs its
     /// start-up on the next step.
+    func continueQuestStart(
+        _ quest: FormID, event: StoryEventData, hasTime: () -> Bool
+    ) throws -> Bool {
+        guard let runtime = questRuntime else { throw QuestError.unknownQuest(quest) }
+        guard game.scripts.bridge != nil else {
+            try startQuest(quest, event: event)
+            return true
+        }
+        return try runtime.continueStart(quest, event: event, hasTime: hasTime)
+    }
+
     func startQuest(_ quest: FormID, event: StoryEventData?) throws {
         guard let runtime = questRuntime else { throw QuestError.unknownQuest(quest) }
-        if let event, game.scripts.bridge != nil {
+        if event != nil, game.scripts.bridge != nil {
             try runtime.prepareStart(quest, event: event)
             return
         }

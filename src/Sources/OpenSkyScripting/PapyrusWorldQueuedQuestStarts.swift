@@ -60,20 +60,64 @@ extension PapyrusWorldStateBridge.QuestScripts {
     /// before its start-up stages run.
     func advanceQueuedStarts() {
         guard let runtime = bridge.questRuntime else { return }
-        let story = bridge.ports.story
-        story?.beginStoryQueueFrame()
+        let queue = bridge.ports.story?.storyQueue
+        queue?.beginQueueFrame()
         beginPhases(runtime: runtime)
         refuseHopelessStarts(runtime: runtime)
-        for entry in runtime.pendingStarts() where entry.start.phase == .queued {
-            do {
-                try runtime.prepareStart(entry.quest.formID, event: nil)
-            } catch {
-                bridge.runState.questAliasFillFailures += 1
-                bridge.world?.questRuns.answerStartWaits(of: entry.key, started: false)
-            }
-            guard story?.storyQueueHasTime ?? true else { return }
+        queue?.dropOutrankedWalk()
+        runQueue(queue, runtime: runtime)
+    }
+
+    /// Runs the whole queue with no time budget, after the player was placed
+    /// (docs/skyrim/quests/start-and-stop.md#the-time-budget).
+    func emptyQueue() {
+        guard let runtime = bridge.questRuntime else { return }
+        guard let queue = bridge.ports.story?.storyQueue else {
+            runQueue(nil, runtime: runtime)
+            return
         }
-        story?.walkQueuedStoryEvents()
+        queue.withoutBudget {
+            repeat {
+                runQueue(queue, runtime: runtime)
+            } while queue.queuedEventCount > 0 || firstQueuedStart(runtime) != nil
+        }
+    }
+
+    private func firstQueuedStart(_ runtime: any QuestAccess) -> QuestPendingStart? {
+        runtime.pendingStarts().first { $0.start.phase == .queued }
+    }
+
+    /// Script starts and priority events go first, by age. Entries that this work adds wait.
+    private func runQueue(_ queue: (any PapyrusStoryQueue)?, runtime: any QuestAccess) {
+        let end = runtime.nextQueueOrder
+        while true {
+            let start = firstQueuedStart(runtime).flatMap { $0.start.order < end ? $0 : nil }
+            let event = queue?.nextPriorityOrder.flatMap { $0 < end ? $0 : nil }
+            if let start, event.map({ start.start.order < $0 }) ?? true {
+                guard goOn(with: start, queue: queue, runtime: runtime) else { return }
+            } else if event != nil, let queue {
+                guard queue.walkPriorityEvent() else { return }
+            } else {
+                break
+            }
+            guard queue?.queueHasTime ?? true else { return }
+        }
+        queue?.walkQueue()
+    }
+
+    /// Fills the aliases of a queued start. False when the fill waits for a later frame.
+    private func goOn(
+        with entry: QuestPendingStart, queue: (any PapyrusStoryQueue)?, runtime: any QuestAccess
+    ) -> Bool {
+        do {
+            return try runtime.continueStart(entry.quest.formID, event: nil) {
+                queue?.queueHasTime ?? true
+            }
+        } catch {
+            bridge.runState.questAliasFillFailures += 1
+            bridge.world?.questRuns.answerStartWaits(of: entry.key, started: false)
+            return true
+        }
     }
 
     /// Starts and stops go on while a menu pauses the game; the queue does not
