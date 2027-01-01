@@ -14,11 +14,8 @@ final class GamepadMonitor {
     private var input = GamepadMenuInput()
     private var gameplay = GamepadGameplayInput()
     private(set) var count = 0
-    private var realCount = 0
     private var menuHeld: Set<GamepadButton> = []
     private var lastPoll: Double?
-    /// The last real gamepad went away.
-    var onDisconnect: (() -> Void)?
     /// Set by `openskycli game debug gamepad`: gamepads to report when none is real.
     var simulatedCount = 0
     /// Buttons `debug gamepad --press` holds for one frame.
@@ -49,10 +46,6 @@ final class GamepadMonitor {
         lastPoll = now
         let enabled = isEnabled()
         let pads = enabled ? GCController.controllers().compactMap(\.extendedGamepad) : []
-        if pads.count < realCount, pads.isEmpty, enabled {
-            onDisconnect?()
-        }
-        realCount = pads.count
         let connected = enabled ? max(pads.count, simulatedCount) : 0
         if connected != count {
             count = connected

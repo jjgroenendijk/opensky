@@ -41,6 +41,8 @@ nonisolated let neverReadTextSettings = [
     "sEnterName",
     "sExitGameAffirm",
     "sFor",
+    "sGamepadDisconnectedMessage",
+    "sGamepadDisconnectedTitle",
     "sGold",
     "sGotAwayWithStealing",
     "sHandToHandIcon",

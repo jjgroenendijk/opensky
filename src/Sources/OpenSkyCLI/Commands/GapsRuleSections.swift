@@ -183,7 +183,6 @@ extension GapsGatherer {
             _ = GameSettingTexts<GenderText>.resolve(store: store)
             _ = GameSettingTexts<PlayerNameText>.resolve(store: store)
             _ = GameSettingTexts<PlayerDeathText>.resolve(store: store)
-            _ = GameSettingTexts<GamepadNoticeText>.resolve(store: store)
             _ = GameSettingTexts<ActivationRefusalText>.resolve(store: store)
             _ = GameSettingTexts<ItemRefusalText>.resolve(store: store)
             _ = GameSettingTexts<WorldNoticeText>.resolve(store: store)
