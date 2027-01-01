@@ -17,7 +17,9 @@ extension CombatFightJoining {
         hostility: [ReferenceKey: ActorHostility],
         world: any CombatLoopWorld
     ) {
-        AggroWatches(owner: owner).watchAggroRadii(actors, hostility: hostility, world: world)
+        let watches = AggroWatches(owner: owner)
+        watches.provokeFighters(actors, world: world)
+        watches.watchAggroRadii(actors, hostility: hostility, world: world)
     }
 }
 
@@ -99,6 +101,45 @@ extension CombatFightJoining {
             owner.aggroWatches = live
         }
 
+        /// A fighting actor takes the nearest stranger it noticed inside its Attack distance
+        /// as one more target, without a warning.
+        func provokeFighters(
+            _ actors: [CombatActorObservation], world: any CombatLoopWorld
+        ) {
+            let player = world.combatPlayer
+            let standing = [(key: player.key, feet: player.feet)]
+                + actors.filter { !$0.isDead }.map { (key: $0.key, feet: $0.feet) }
+            for actor in actors where !actor.isDead && owner.groups.id(of: actor.key) != nil {
+                guard
+                    let radius = world.combatAggroRadius(of: actor.key), radius.isOn,
+                    radius.attack > 0
+                else { continue }
+                let listed = owner.combatTargets(of: actor.key)
+                let nearest = standing
+                    .filter { other in
+                        other.key != actor.key && !listed.contains(other.key)
+                            && simd_distance(actor.feet, other.feet) < radius.attack
+                            && owner.wouldAttack(other.key, observer: actor.key)
+                            && awareness(of: actor.key, toward: other.key, world: world) != .unaware
+                    }
+                    .min {
+                        simd_distance_squared(actor.feet, $0.feet)
+                            < simd_distance_squared(actor.feet, $1.feet)
+                    }
+                if let nearest {
+                    owner.groupSteps?.startFight(actor.key, against: nearest.key, cause: .sight)
+                }
+            }
+        }
+
+        /// Draws the weapon or puts it away with the event that the idles of `action` pick.
+        private func raise(
+            _ action: String, on key: ReferenceKey, world: any CombatLoopWorld
+        ) {
+            guard let event = world.combatActionEvent(action, of: key) else { return }
+            world.raiseCombatEvent(event, on: key)
+        }
+
         private func advance(
             _ watch: AggroWatch, of actor: CombatActorObservation,
             at seen: (target: AggroTarget, zone: AggroZone), world: any CombatLoopWorld
@@ -177,8 +218,9 @@ extension CombatFightJoining {
         ) -> (target: AggroTarget, zone: AggroZone)? {
             guard let radius = world.combatAggroRadius(of: actor.key) else { return nil }
             let playerReaction = world.combatReaction(toPlayerOf: actor.key) ?? .neutral
+            let warned = owner.aggroWatches[actor.key]?.target
             let noticed = targets.filter { target in
-                target.key != actor.key
+                target.key != actor.key && (radius.isOn || target.key == warned)
                     && AggroRadiusRule.zone(
                         distance: simd_distance(actor.feet, target.feet), radius: radius
                     ) != .outside

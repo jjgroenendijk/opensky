@@ -95,7 +95,7 @@ struct AggroRadiusTests {
         world.awareness[Fixture.opponent] = .detected(at: .zero)
 
         Fixture.run(runtime, seconds: AggroRadiusRule.warnInterval + 0.5)
-        #expect(world.raised.contains(AggroRadiusRule.drawEvent))
+        #expect(world.raised.contains(CombatGraphNames.weapEquip))
         #expect(world.warningLines == [[Fixture.opponent, .player]])
         #expect(runtime.aggroWatches[Fixture.opponent]?.warnings == 1)
         #expect(runtime.aggroWatches[Fixture.opponent]?.target == .player)
@@ -103,7 +103,36 @@ struct AggroRadiusTests {
         world.player = MeleeAttacker(key: .player, feet: SIMD3(-5000, 0, 0), facing: 0)
         Fixture.run(runtime, seconds: 0.5)
         #expect(runtime.aggroWatches.isEmpty)
-        #expect(world.raised.contains(AggroRadiusRule.sheatheEvent))
+        #expect(world.raised.contains(CombatGraphNames.unequip))
+    }
+
+    /// The switch keeps a warning from its start and does not stop one that runs.
+    @Test func aRadiusThatIsOffStartsNoWarning() {
+        let (runtime, world) = Fixture.session(feet: SIMD3(500, 0, 0))
+        world.awareness[Fixture.opponent] = .detected(at: .zero)
+        world.aggroRadii[Fixture.opponent] = AggroRadius(
+            warn: 2048, warnOrAttack: 1024, attack: 256, isOn: false
+        )
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.aggroWatches.isEmpty)
+        world.aggroRadii[Fixture.opponent]?.isOn = true
+        Fixture.run(runtime, seconds: 1)
+        world.aggroRadii[Fixture.opponent]?.isOn = false
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.aggroWatches[Fixture.opponent]?.target == .player)
+    }
+
+    /// A fighting actor takes a stranger inside its Attack distance as one more target.
+    @Test(arguments: [Float(200), 500])
+    func aFighterTakesAStrangerInsideItsAttackDistance(distance: Float) {
+        let (runtime, world) = Fixture.session(feet: SIMD3(distance, 0, 0))
+        let foe = Fixture.second
+        world.actors.append(CombatActorObservation(key: foe, feet: SIMD3(900, 0, 0), name: "Foe"))
+        world.aggroRadii[Fixture.opponent] = radius
+        world.awareness[Fixture.opponent] = .detected(at: .zero)
+        _ = runtime.groups.start(Fixture.opponent, against: foe)
+        runtime.driveBehaviors(world: world)
+        #expect(runtime.combatTargets(of: Fixture.opponent).contains(.player) == (distance < 256))
     }
 
     @Test func theWarningTimerSettingSpacesTheWarnings() {
@@ -126,7 +155,7 @@ struct AggroRadiusTests {
         #expect(runtime.aggroWatches[Fixture.opponent] != nil)
         Fixture.run(runtime, seconds: 1)
         #expect(runtime.aggroWatches.isEmpty)
-        #expect(world.raised.contains(AggroRadiusRule.sheatheEvent))
+        #expect(world.raised.contains(CombatGraphNames.unequip))
     }
 
     @Test func anActorThatFacesAwayGivesAndCountsNoWarning() {

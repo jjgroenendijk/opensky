@@ -118,7 +118,7 @@ struct AggroRadiusLookTests {
         Fixture.run(runtime, seconds: AggroRadiusRule.warnInterval * 4)
         #expect(runtime.combatTarget(of: Fixture.opponent) == stranger)
         #expect(runtime.hostility(of: Fixture.opponent) == .neutral)
-        #expect(!world.raised.contains(AggroRadiusRule.sheatheEvent), "it fights on")
+        #expect(!world.raised.contains(CombatGraphNames.unequip), "it fights on")
         #expect(world.looks[Fixture.opponent]?.seconds == CombatFightJoining.aggroLookSeconds)
     }
 
