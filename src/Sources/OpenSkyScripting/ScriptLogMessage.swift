@@ -25,6 +25,8 @@ nonisolated enum ScriptLogSeverity: String, Sendable {
 nonisolated enum ScriptLogMessage {
     static let unknownSelf = "<unknown self>"
     static let nativeFile = "<native>"
+    /// Stands for the file of a function that runs from the copy in a save.
+    static let savedFile = "<savegame>"
     private static let emptyStack = "<empty stack>"
     private static let truncatedStack = "<truncated stack>"
     /// A longer message ends its stack lines.

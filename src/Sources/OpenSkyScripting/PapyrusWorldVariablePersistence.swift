@@ -5,22 +5,100 @@
 import Foundation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsPEX
 import OpenSkyScriptingInterface
 
-/// The saved scripts of magic effects, until the effect's scripts attach again.
-struct PapyrusHeldEffectScripts {
-    struct Key: Hashable {
-        let effect: PapyrusActiveEffectID
+/// What a load learned from the script types of the save.
+struct PapyrusSavedTypeNotes {
+    /// The variables whose type is not the saved one.
+    var retyped: Set<PapyrusWorldRuntime.SavedVariableName> = []
+    /// The names of the scripts as written, by folded name.
+    var names: [String: String] = [:]
+
+    func name(of script: String) -> String {
+        names[PapyrusName.key(script)] ?? script
+    }
+}
+
+extension PapyrusWorldRuntime {
+    /// One script's variable, by folded names.
+    struct SavedVariableName: Hashable {
         let script: String
+        let name: String
+
+        init(script: String, name: String) {
+            self.script = PapyrusName.key(script)
+            self.name = PapyrusName.key(name)
+        }
     }
 
-    struct Saved {
-        let activeState: String
-        let variables: [PapyrusVariableState]
+    /// The declared types of every script that has a live instance.
+    func savedScriptTypes() -> [PapyrusSavedScriptTypes] {
+        let roots = Set(instancesByKey.values.compactMap {
+            runtime.instance(for: $0)?.rootScriptName
+        })
+        var types: [String: PapyrusSavedScriptTypes] = [:]
+        for root in roots {
+            for script in attempt({ try runtime.scriptChain(from: root) }) ?? [] {
+                let key = PapyrusName.key(script.name)
+                guard types[key] == nil else { continue }
+                types[key] = PapyrusSavedScriptTypes(
+                    script: script.name,
+                    variables: script.variables.map {
+                        PexTypedName(name: $0.name, typeName: $0.typeName)
+                    }
+                )
+            }
+        }
+        return types.sorted { $0.key < $1.key }.map(\.value)
     }
 
-    var saved: [Key: Saved] = [:]
-    var registrations: [Key: [PapyrusSavedRegistration.Kind]] = [:]
+    /// Finds the variables whose type is not the saved one. They keep the fresh value
+    /// (docs/skyrim/scripting/script-lifetime.md#a-load).
+    func compareTypes(with saved: [PapyrusSavedScriptTypes]) {
+        savedTypes = PapyrusSavedTypeNotes()
+        for entry in saved {
+            savedTypes.names[PapyrusName.key(entry.script)] = entry.script
+            if let script = runtime.script(named: entry.script) {
+                compare(entry, with: script)
+            } else if scriptAvailability(named: entry.script) == .missing {
+                saveLog.missingType(entry.script)
+            }
+        }
+    }
+
+    private func compare(_ entry: PapyrusSavedScriptTypes, with script: PexObject) {
+        for variable in entry.variables {
+            let now = script.variables.first { PapyrusName.matches($0.name, variable.name) }
+            guard let now else {
+                saveLog.missingVariable(variable.name, of: entry.script)
+                continue
+            }
+            guard !PapyrusName.matches(now.typeName, variable.typeName) else { continue }
+            savedTypes.retyped.insert(.init(script: entry.script, name: variable.name))
+            saveLog.retypedVariable(
+                variable.name, of: entry.script, savedType: variable.typeName,
+                exists: isKnownType(variable.typeName)
+            )
+        }
+    }
+
+    private func isKnownType(_ name: String) -> Bool {
+        var type = PapyrusType(name: name)
+        if case let .array(element) = type {
+            type = element
+        }
+        guard case let .object(script) = type else { return true }
+        return scriptAvailability(named: script) != .missing
+    }
+
+    /// A variable that is gone or has another type is skipped and counted.
+    func restore(_ variable: PapyrusVariableState, in instance: PapyrusInstance) {
+        let name = SavedVariableName(script: variable.declaringScript, name: variable.name)
+        if savedTypes.retyped.contains(name) || !instance.restore(variable) {
+            skips.note(.unknownSaveVariable)
+        }
+    }
 }
 
 extension PapyrusCallSaver {
@@ -55,6 +133,20 @@ extension PapyrusCallSaver {
 }
 
 extension PapyrusValue {
+    /// Whether a variable of `type` can hold this kind of value. The script of an object is
+    /// not looked at, because one handle stands for every script of its form.
+    func fits(_ type: PapyrusType) -> Bool {
+        switch (self, type) {
+        case (.none, .none), (.none, .object), (.none, .array), (.boolean, .boolean),
+             (.integer, .integer), (.float, .float), (.string, .string), (.object, .object):
+            true
+        case let (.array(array), .array(element)):
+            PapyrusName.matches(array.elementType.name, element.name)
+        default:
+            false
+        }
+    }
+
     fileprivate var isObjectOrArray: Bool {
         switch self {
         case .object, .array: true
@@ -68,12 +160,11 @@ extension PapyrusWorldRuntime.Lifecycle.CallRestore {
     /// object that is not found is `None`.
     func restore(scripts: [PapyrusSavedScript], arrays: [PapyrusArray]) {
         let world = owner.world
-        world.heldEffectScripts = PapyrusHeldEffectScripts()
         for script in scripts {
             let variables = script.variables.map {
                 PapyrusVariableState(
                     declaringScript: $0.declaringScript, name: $0.name,
-                    value: runtimeValue($0.value, arrays: arrays)
+                    value: restoredValue($0.value, arrays: arrays) ?? .none
                 )
             }
             if let effect = script.effect {
@@ -91,35 +182,9 @@ extension PapyrusWorldRuntime.Lifecycle.CallRestore {
                 world.skips.note(.unknownSaveScript)
                 continue
             }
-            for variable in variables where !instance.restore(variable) {
-                world.skips.note(.unknownSaveVariable)
+            for variable in variables {
+                world.restore(variable, in: instance)
             }
-        }
-    }
-}
-
-extension PapyrusWorldRuntime.ActiveEffects {
-    /// A load in the session that made the save finds the effect's scripts running.
-    func restoreRunningEffectScripts(of effect: PapyrusActiveEffectID) {
-        for (key, runs) in world.effectScripts.runsByInstance where runs.contains(effect) {
-            restoreEffectScript(key, of: effect)
-        }
-    }
-
-    /// Gives a script of an effect that a save brought back its variables and state.
-    func restoreEffectScript(_ key: PapyrusInstanceKey, of effect: PapyrusActiveEffectID) {
-        let held = PapyrusHeldEffectScripts.Key(effect: effect, script: key.scriptName)
-        guard
-            let saved = world.heldEffectScripts.saved.removeValue(forKey: held),
-            let handle = world.instancesByKey[key],
-            let instance = world.runtime.instance(for: handle)
-        else { return }
-        instance.activeState = saved.activeState
-        for variable in saved.variables where !instance.restore(variable) {
-            world.skips.note(.unknownSaveVariable)
-        }
-        for kind in world.heldEffectScripts.registrations.removeValue(forKey: held) ?? [] {
-            world.register(key, for: kind)
         }
     }
 }

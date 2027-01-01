@@ -13,6 +13,11 @@ nonisolated public struct PexVariable: Equatable, Sendable {
 nonisolated public struct PexTypedName: Equatable, Sendable {
     public let name: String
     public let typeName: String
+
+    public init(name: String, typeName: String) {
+        self.name = name
+        self.typeName = typeName
+    }
 }
 
 nonisolated public struct PexPropertyFlags: OptionSet, Equatable, Sendable {

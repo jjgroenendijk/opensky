@@ -81,6 +81,13 @@ final class PapyrusScriptIndex {
         functionsByOrdinal.indices.contains(ordinal) ? functionsByOrdinal[ordinal] : nil
     }
 
+    func function(at place: PexFunctionPlace) -> PapyrusCompiledFunction? {
+        functionsByOrdinal.first {
+            $0.place.kind == place.kind && PapyrusName.matches($0.place.name, place.name)
+                && PapyrusName.matches($0.place.state, place.state)
+        }
+    }
+
     func function(named name: String, state: String) -> PapyrusCompiledFunction? {
         if let known = functionsBySpelling[state]?[name] {
             return known

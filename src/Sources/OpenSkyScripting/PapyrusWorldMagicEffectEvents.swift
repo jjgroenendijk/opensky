@@ -75,6 +75,7 @@ extension PapyrusWorldStateBridge.EffectEvents {
                 }
             }
         }
+        world.activeEffects.settleHeldInstances()
     }
 
     private static func state(in value: WorldStateComponentValue?) -> ActiveEffectState {
@@ -88,7 +89,7 @@ extension PapyrusWorldStateBridge.EffectEvents {
         guard
             let store = bridge.stores.magicEffectStore,
             let record = store.effect(key: effect.effect),
-            !record.effect.scriptData.scripts.isEmpty
+            !announces || !record.effect.scriptData.scripts.isEmpty
         else { return }
         let resolver = store.sourceResolver(of: record)
             ?? bridge.formIDResolver
@@ -106,7 +107,7 @@ extension PapyrusWorldStateBridge.EffectEvents {
     }
 
     /// `OnMagicEffectApply(ObjectReference akCaster, MagicEffect akEffect)` on the
-    /// target's own scripts (<https://ck.uesp.net/wiki/OnMagicEffectApply_-_ObjectReference>).
+    /// target's own scripts.
     private func queueMagicEffectApply(
         _ effect: ActiveEffect, on target: ReferenceKey, in world: PapyrusWorldRuntime
     ) {

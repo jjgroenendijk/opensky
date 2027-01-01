@@ -13,6 +13,7 @@ nonisolated public struct PapyrusInstanceKey: Hashable, Comparable, Sendable {
     public let reference: ReferenceKey
     public let scriptName: String
     /// The magic effect run an `ActiveMagicEffect` instance serves; each run has its own.
+    /// A saved key holds the effect's number on its actor here, which outlives the session.
     public let effectRun: UInt64?
 
     public init(reference: ReferenceKey, scriptName: String, effectRun: UInt64? = nil) {

@@ -14,8 +14,8 @@ struct PapyrusHeldCallRestores {
 }
 
 extension PapyrusWorldRuntime.Lifecycle {
-    /// Every waiting call, oldest first. A call of a magic effect's script is left
-    /// out, because a load attaches the effect's script again and starts it anew.
+    /// Every waiting call, oldest first. A call of a script whose magic effect has ended is
+    /// left out, because the save has no effect to name it by.
     public func callStates() -> PapyrusCallSnapshot {
         CallRestore(owner: self).callStates()
     }
@@ -54,10 +54,6 @@ extension PapyrusWorldRuntime.Lifecycle {
 
     private func restoreCall(_ state: PapyrusCallState, arrays: [PapyrusArray]) -> Bool {
         CallRestore(owner: self).restoreCall(state, arrays: arrays)
-    }
-
-    private func frame(_ saved: PapyrusFrameState, arrays: [PapyrusArray]) -> PapyrusFrame? {
-        CallRestore(owner: self).frame(saved, arrays: arrays)
     }
 
     private func destination(_ saved: PapyrusSavedReturn) -> PexValue {
@@ -138,9 +134,10 @@ struct PapyrusCallSaver {
     ) -> PapyrusCallState? {
         let owner = world.suspensionTracker.instance(waiting: call.id)
         let interpreter = call.continuation.interpreter
+        let savedOwner = owner.flatMap(world.savedKey)
         guard
-            owner?.effectRun == nil, let pending = interpreter.pendingResume,
-            pending.id == call.id
+            (owner == nil) == (savedOwner == nil),
+            let pending = interpreter.pendingResume, pending.id == call.id
         else { return nil }
         var frames: [PapyrusFrameState] = []
         for frame in interpreter.frames {
@@ -150,7 +147,8 @@ struct PapyrusCallSaver {
         var state = PapyrusCallState(
             wake: savedWake(wake), resume: savedReturn(pending.target), frames: frames
         )
-        state.owner = owner
+        state.number = call.id
+        state.owner = savedOwner
         state.holdsInstance = call.holdsInstance
         state.nativeScript = call.nativeCall.scriptName
         state.nativeFunction = call.nativeCall.functionName
@@ -165,7 +163,7 @@ struct PapyrusCallSaver {
     private mutating func savedFrame(_ frame: PapyrusFrame) -> PapyrusFrameState? {
         var instance: PapyrusInstanceKey?
         if let handle = frame.instanceHandle {
-            guard let key = world.keysByHandle[handle], key.effectRun == nil else { return nil }
+            guard let key = world.keysByHandle[handle].flatMap(world.savedKey) else { return nil }
             instance = key
         }
         let completion: PapyrusSavedReturn = switch frame.completion {
@@ -180,6 +178,7 @@ struct PapyrusCallSaver {
         )
         state.instructionIndex = frame.instructionIndex
         state.slots = frame.slots.map { saved($0) }
+        state.function = PapyrusSavedFunction(place: frame.compiled.place, code: frame.function)
         return state
     }
 
@@ -237,7 +236,7 @@ struct PapyrusCallSaver {
 
     private func savedObject(_ handle: PapyrusObjectHandle) -> PapyrusSavedValue {
         if let key = world.keysByHandle[handle] {
-            return key.effectRun == nil ? .instance(key) : .none
+            return world.savedKey(key).map { .instance($0) } ?? .none
         }
         if let key = world.opaqueKeysByHandle[handle] {
             return .reference(key)
@@ -274,6 +273,7 @@ extension PapyrusWorldRuntime.Lifecycle {
             snapshot.questScripts = world.questRuns.savedQuestScripts()
             snapshot.registrations = world.savedRegistrations()
             snapshot.openUserLogs = world.runtime.scriptLog.book?.openUserLogs ?? []
+            snapshot.scriptTypes = world.savedScriptTypes()
             // An element is never an array, so the list does not grow in this loop.
             for array in saver.arrays {
                 snapshot.arrays.append(PapyrusSavedArray(
@@ -290,10 +290,11 @@ extension PapyrusWorldRuntime.Lifecycle {
             world.suspensionTracker.reset()
             world.latentQuestWaits.removeAll()
             world.runtime.scriptLog.book?.restoreUserLogs(snapshot.openUserLogs)
+            world.activeEffects.makeHeldInstances(of: snapshot.scripts)
             let arrays = snapshot.arrays.map { array in
                 PapyrusArray(
                     elementType: PapyrusType(name: array.elementType),
-                    elements: array.elements.map { owner.runtimeValue($0, arrays: []) }
+                    elements: array.elements.map { restoredValue($0, arrays: []) ?? .none }
                 )
             }
             world.questRuns.restore(questScripts: snapshot.questScripts)
@@ -325,13 +326,20 @@ extension PapyrusWorldRuntime.Lifecycle {
 
         func restoreCall(_ state: PapyrusCallState, arrays: [PapyrusArray]) -> Bool {
             let world = owner.world
-            if let owner = state.owner, world.instancesByKey[owner] == nil {
+            let interpreter = PapyrusRuntime.Interpreter(runtime: world.runtime)
+            for (number, saved) in state.frames.enumerated() {
+                let place = PapyrusSavedCallPlace(frame: number, chain: state.number)
+                guard let frame = frame(saved, at: place, arrays: arrays) else { return false }
+                interpreter.frames.append(frame)
+            }
+            if let owner = state.owner, world.handle(ofSaved: owner) == nil {
                 return false
             }
-            let interpreter = PapyrusRuntime.Interpreter(runtime: world.runtime)
-            for saved in state.frames {
-                guard let frame = owner.frame(saved, arrays: arrays) else { return false }
-                interpreter.frames.append(frame)
+            if
+                case let .realSeconds(_, answer?) = state.wake,
+                restoredValue(answer, arrays: arrays) == nil
+            {
+                return false
             }
             guard !interpreter.frames.isEmpty || state.resume == .root else { return false }
             let returnType = PapyrusType(name: state.returnType)
@@ -352,7 +360,7 @@ extension PapyrusWorldRuntime.Lifecycle {
                 target: state.resume == .root ? .root : .assign(owner.destination(state.resume)),
                 holdsInstance: state.holdsInstance
             )
-            if let owner = state.owner {
+            if let owner = state.owner.flatMap(world.liveKey) {
                 world.suspensionTracker.begin(
                     suspended, instance: owner, fragment: state.fragment
                 )
@@ -366,27 +374,62 @@ extension PapyrusWorldRuntime.Lifecycle {
             of interpreter: PapyrusRuntime.Interpreter
         ) -> PapyrusObjectHandle? {
             guard let root = interpreter.frames.first else { return nil }
-            let isOnInit = root.ownerScript.states.contains { state in
-                root.owner.function(
-                    named: PapyrusEngineEvents.onInit, state: state.name
-                ) === root.compiled
-            }
+            let place = root.compiled.place
+            let isOnInit = place.kind == .method
+                && PapyrusRuntime.matches(place.name, PapyrusEngineEvents.onInit)
             return isOnInit ? root.instanceHandle : nil
         }
 
-        func frame(_ saved: PapyrusFrameState, arrays: [PapyrusArray]) -> PapyrusFrame? {
+        /// The installed function when it is still the saved one, and else the saved copy
+        /// (docs/skyrim/scripting/papyrus-log.md#functions-from-a-save).
+        private func function(
+            of saved: PapyrusFrameState, at place: PapyrusSavedCallPlace,
+            in index: PapyrusScriptIndex
+        ) -> PapyrusCompiledFunction? {
+            guard let copy = saved.function else {
+                return index.function(ordinal: saved.functionOrdinal).flatMap {
+                    $0.function.instructions.count == saved.instructionCount ? $0 : nil
+                }
+            }
+            let installed = index.function(at: copy.place)
+            if let installed, installed.function.runsLike(copy.code) {
+                return installed
+            }
+            owner.world.saveLog.changedFunction(
+                copy.place, of: saved.script, at: place, isInstalled: installed != nil
+            )
+            return PapyrusCompiledFunction(copy.code, place: copy.place, isFromSave: true)
+        }
+
+        /// Nil drops the whole chain of calls, as one value that is lost does in the game
+        /// (docs/skyrim/scripting/papyrus-log.md#a-chain-that-does-not-come-back).
+        private func frame(
+            _ saved: PapyrusFrameState, at place: PapyrusSavedCallPlace, arrays: [PapyrusArray]
+        ) -> PapyrusFrame? {
             let world = owner.world
+            let receiver = saved.instance.map {
+                restoredValue(.instance($0), arrays: arrays)
+            }
+            let slots = saved.slots.map { restoredValue($0, arrays: arrays) }
+            if receiver == .some(nil) || slots.contains(nil) {
+                world.saveLog.droppedChain(at: place)
+                return nil
+            }
             guard
                 let index = world.runtime.index(named: saved.script),
-                let function = index.function(ordinal: saved.functionOrdinal),
-                function.function.instructions.count == saved.instructionCount,
-                function.slotDefaults.count == saved.slots.count,
+                let function = function(of: saved, at: place, in: index),
                 (0 ... saved.instructionCount).contains(saved.instructionIndex)
             else { return nil }
-            var handle: PapyrusObjectHandle?
-            if let instance = saved.instance {
-                guard let live = world.instancesByKey[instance] else { return nil }
-                handle = live
+            let fits = zip(slots, function.slotTypes).map { ($0 ?? .none).fits($1) }
+            let misfit = fits.firstIndex(of: false)
+            guard slots.count == function.slotTypes.count, misfit == nil else {
+                world.saveLog.valuesDoNotFit(
+                    function.place, of: saved.script,
+                    variable: slots.count == function.slotTypes.count
+                        ? misfit.map(function.slotName) : nil,
+                    at: place
+                )
+                return nil
             }
             let completion: PapyrusFrameCompletion = switch saved.completion {
             case .root: .root
@@ -394,13 +437,34 @@ extension PapyrusWorldRuntime.Lifecycle {
             case .assign: .assign(owner.destination(saved.completion))
             }
             let frame = PapyrusFrame(
-                owner: index, compiled: function, instanceHandle: handle, completion: completion
+                owner: index, compiled: function,
+                instanceHandle: saved.instance.flatMap(world.handle(ofSaved:)),
+                completion: completion
             )
             frame.instructionIndex = saved.instructionIndex
-            for (slot, value) in saved.slots.enumerated() {
-                frame.setSlot(slot, to: owner.runtimeValue(value, arrays: arrays))
+            for (slot, value) in slots.enumerated() {
+                frame.setSlot(slot, to: value ?? .none)
             }
             return frame
+        }
+
+        /// Nil when the value names a script or an array that did not come back.
+        func restoredValue(
+            _ saved: PapyrusSavedValue, arrays: [PapyrusArray]
+        ) -> PapyrusValue? {
+            let world = owner.world
+            switch saved {
+            case let .instance(key) where world.handle(ofSaved: key) == nil:
+                if world.scriptAvailability(named: key.scriptName) == .missing {
+                    world.saveLog.unknownValueType(world.savedTypes.name(of: key.scriptName))
+                }
+                return nil
+            case let .array(index) where !arrays.indices.contains(index):
+                world.saveLog.missingArray(number: index + 1)
+                return nil
+            default:
+                return runtimeValue(saved, arrays: arrays)
+            }
         }
 
         func runtimeValue(_ saved: PapyrusSavedValue, arrays: [PapyrusArray]) -> PapyrusValue {
@@ -411,7 +475,7 @@ extension PapyrusWorldRuntime.Lifecycle {
             case let .integer(number): .integer(number)
             case let .float(number): .float(number)
             case let .string(text): .string(text)
-            case let .instance(key): world.instancesByKey[key].map { .object($0) } ?? .none
+            case let .instance(key): world.handle(ofSaved: key).map { .object($0) } ?? .none
             case let .reference(key): .object(world.activationRuns.objectHandle(for: key))
             case let .alias(quest, id):
                 .object(world.questRuns.aliasSlotHandle(PapyrusAliasSlot(

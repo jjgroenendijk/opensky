@@ -64,6 +64,15 @@ nonisolated extension OpenSkySaveFormat {
     /// count (4), the instance flag (1), a return tag (1), the instruction index (4), and
     /// a zero slot count (4).
     static let minimumCallFrameSize = 20
+    /// Smallest `PFNC` function: two empty strings (4), the kind (1), an empty return type (2),
+    /// the flags (1), and three zero counts (12).
+    static let minimumSavedFunctionSize = 20
+    /// Smallest `PFNC` instruction: the opcode (1) and a zero operand count (4).
+    static let minimumSavedInstructionSize = 5
+    /// Smallest typed name of `PFNC` and `PTYP`: two empty strings.
+    static let minimumTypedNameSize = 4
+    /// Smallest `PTYP` script: an empty name (2) and a zero variable count (4).
+    static let minimumScriptTypesSize = 6
     /// Smallest `SMST` event: the number (8), the code (4), four empty member flags (4), four
     /// forms (16), and two values (8).
     static let minimumStoryEventSize = 40

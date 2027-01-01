@@ -136,6 +136,10 @@ public final class PapyrusWorldRuntime {
     /// Saved calls a load could not restore yet, because a script of theirs still loads.
     var heldCallRestores = PapyrusHeldCallRestores()
     var heldEffectScripts = PapyrusHeldEffectScripts()
+    /// The variables that a load skips, because their type is not the saved one.
+    var savedTypes = PapyrusSavedTypeNotes()
+    /// The instances of the loaded save so far, to number the ones that follow.
+    var savedInstanceCount = 0
     /// High, so these tokens never meet the shell's own wait tokens.
     var nextLatentQuestToken: UInt64 = 1 << 62
     /// Quests a script started while they were stopping, in this step.

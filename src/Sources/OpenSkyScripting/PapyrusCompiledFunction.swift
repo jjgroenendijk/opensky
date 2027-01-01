@@ -33,6 +33,8 @@ nonisolated final class PapyrusCompiledFunction: Sendable {
     let place: PexFunctionPlace
     /// This function's place among its script's functions, for `PapyrusCallSites`.
     let ordinal: Int
+    /// The copy a save held, because the installed script has another function or none.
+    let isFromSave: Bool
     let slotTypes: [PapyrusType]
     /// Each slot's starting value, the default of its type.
     let slotDefaults: [PapyrusValue]
@@ -49,8 +51,9 @@ nonisolated final class PapyrusCompiledFunction: Sendable {
 
     init(
         _ function: PexFunction, ordinal: Int = -1,
-        place: PexFunctionPlace = PexFunctionPlace()
+        place: PexFunctionPlace = PexFunctionPlace(), isFromSave: Bool = false
     ) {
+        self.isFromSave = isFromSave
         self.function = function
         self.place = place
         self.ordinal = ordinal
@@ -86,6 +89,12 @@ nonisolated final class PapyrusCompiledFunction: Sendable {
         }
         bindingsBySpelling = bindings
         callNameKeys = function.instructions.map(Self.callNameKeys)
+    }
+
+    /// The declared name of the parameter or local variable in `slot`.
+    func slotName(_ slot: Int) -> String {
+        (function.parameters + function.localVariables)
+            .first { slotsByKey[PapyrusName.key($0.name)] == slot }?.name ?? ""
     }
 
     /// The folded names of the call at `index`, when its function is spelled `spelling`.

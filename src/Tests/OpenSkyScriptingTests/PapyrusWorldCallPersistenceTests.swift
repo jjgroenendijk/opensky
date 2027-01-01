@@ -126,6 +126,7 @@ struct PapyrusWorldCallPersistenceTests {
         var unknownScript = good
         unknownScript.frames[0].script = "NoSuchScript"
         var changedFunction = good
+        changedFunction.frames[0].function = nil
         changedFunction.frames[0].instructionCount += 1
         var unknownOwner = good
         unknownOwner.owner = PapyrusWorldFixture.key(objectID: 77, script: Self.scriptName)
