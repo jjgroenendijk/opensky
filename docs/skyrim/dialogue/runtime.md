@@ -238,9 +238,20 @@ adds 4096.
 | 566 | 4662 | `GetIsAliasRef` | 5,320 |
 | 249 | 4345 | `IsInDialogueWithPlayer` | 428 |
 
-`GetIsVoiceType` reads an actor's `VTCK`. The parameter may also be a form list of voice types
-([GetIsVoiceType](https://ck.uesp.net/wiki/GetIsVoiceType)); most quest dialogue conditions name
-one. An actor with no resolved voice type fails with a reason, instead of a false "no match".
+### GetIsVoiceType
+
+`GetIsVoiceType` compares the voice type of the run-on reference with the parameter. An actor has
+the voice of its record, after its template, else the voice of its race
+([race voices](../formats/actors.md#other-race-fields-in-the-game)). A talking activator has the
+voice of its own record. The parameter may also be a form list of voice types, and most quest
+dialogue conditions name one. Forms that a script added to the list count too. A list inside the
+list is not opened.
+
+The answer is 0 for a reference with no voice type, for a null parameter, and for a parameter of
+another type.
+
+### The other two
+
 `IsInDialogueWithPlayer` reads who the player talks to. Nobody talking is a real 0.
 
 `GetIsAliasRef` compares the run-on reference with the filled alias table of the alias quest.

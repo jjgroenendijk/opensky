@@ -206,16 +206,32 @@ extension DialogueSpeakersAdapter {
 }
 
 extension DialogueSpeakersAdapter.VoiceTypes {
+    /// The default object for the sex, else the voice of the race. Never the `VTCK` of its
+    /// own record (docs/skyrim/formats/actors.md#other-race-fields-in-the-game).
+    private func playersVoice() -> FormID? {
+        guard let identity = owner.game.menuWorld.playerIdentity else { return nil }
+        if
+            let voice = owner.game.combat.items?.playerVoices
+                .voiceType(isFemale: identity.isFemale)
+        {
+            return voice
+        }
+        return owner.game.worldRecords?.actorValueBaselines?.resolver.flatMap {
+            ActorIdentityRecords(resolver: $0)
+                .voiceType(ofRace: identity.race, isFemale: identity.isFemale)
+        }
+    }
+
     func voiceType(of actor: ReferenceKey) -> FormID? {
-        // The player's voice comes from the Default Objects, never from its race.
         if actor == .player {
-            return owner.game.menuWorld.playerIdentity.flatMap { identity in
-                owner.game.combat.items?.playerVoices.voiceType(isFemale: identity.isFemale)
-            }
+            return playersVoice()
         }
         let streamer = owner.game.streamer
         let entry = streamer.referenceEntry(key: actor)
             ?? streamer.pluginPlacement(of: actor)?.entry
+        if let activator = entry?.placedReference?.base {
+            return streamer.placedRecords?.voiceType(ofActivator: activator)
+        }
         guard
             let base = entry?.placedActor?.base,
             let resolver = owner.game.worldRecords?.actorValueBaselines?.resolver
