@@ -59,7 +59,10 @@ struct HUDSneakEyeTests {
                 5, frames: 10, labels: [2: "FadeIn", 5: "FadeOut"],
                 children: [(4, "SneakAnimInstance"), (3, "SneakTextHolder")]
             ),
-            sprite(6, children: [(5, "StealthMeterInstance")]),
+            sprite(
+                6, frames: 2, labels: [0: "Normal", 1: "Alert"],
+                children: [(5, "StealthMeterInstance")]
+            ),
             SWFDisplayFixture.placeObject2Tag(SWFDisplayFixture.Place2(
                 characterId: 6, name: "HUDMovieBaseInstance"
             )),
@@ -74,13 +77,14 @@ struct HUDSneakEyeTests {
         return runtime
     }
 
-    private static func started(eye: Int? = nil) throws -> Started {
+    private static func started(eye: Int? = nil, isAlert: Bool = false) throws -> Started {
         let port = try #require(FakeRendererPort())
         let runtime = try movie()
         port.swfHUDRuntime = runtime
         let world = FakeSWFLayerWorld(renderer: port)
         let hud = try HUDCoordinator(movies: ImmediateMovies(), world: world)
         hud.updateSneakEye(eye)
+        hud.updateAlert(isAlert)
         hud.start()
         #expect(hud.isLoaded)
         return Started(hud: hud, runtime: runtime, world: world)
@@ -121,6 +125,17 @@ struct HUDSneakEyeTests {
         let started = try Self.started(eye: 60)
         #expect(try started.frame(HUDMovieBridge.sneakEyePath) == 2)
         #expect(try started.frame(HUDMovieBridge.sneakEyeAnimationPath) == 59)
+    }
+
+    /// The red look stays through a movie that starts again.
+    @Test func aBadPlaceForACastTurnsTheHUDToItsAlertFrame() throws {
+        let started = try Self.started()
+        started.hud.updateAlert(true)
+        #expect(started.hud.shownAlert)
+        #expect(try started.frame(HUDMovieBridge.targetPath) == 1)
+        started.hud.updateAlert(false)
+        #expect(try started.frame(HUDMovieBridge.targetPath) == 0)
+        #expect(try Self.started(isAlert: true).frame(HUDMovieBridge.targetPath) == 1)
     }
 
     @Test(arguments: [(0, 0), (1, 0), (50, 49), (99, 98), (100, 100)])

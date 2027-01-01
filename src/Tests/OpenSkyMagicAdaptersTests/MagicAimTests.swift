@@ -47,6 +47,24 @@ struct MagicAimTests {
         #expect(host.fakeEffectsWorld.effectBonesCalls == [.player])
     }
 
+    /// The land names no layer. Layer 4 is a loose item.
+    @Test(arguments: [(nil, true), (1, true), (13, true), (17, true), (4, false)]
+        as [(UInt8?, Bool)])
+    func anAimKnowsAFixedSurface(layer: UInt8?, isFixed: Bool) {
+        var hit = ShapeSweepHit(
+            reference: FormID(0x0003_0000), distance: 82, position: SIMD3(82, 0, 120),
+            normal: SIMD3(-1, 0, 0), startsOverlapping: false, material: nil
+        )
+        hit.layer = layer
+        host.fakeCombat.sweepProjectileResult = hit
+        let aiming = MagicSpellDeliveryAdapter.Aiming(owner: MagicSpellDeliveryAdapter(game: host))
+        let aim = aiming.ray(
+            from: [0, 0, 120], reaching: [500, 0, 0], by: .player, landsAtFeet: true
+        )
+        #expect(aim.hitSomething)
+        #expect(aim.hitFixedSurface == isFixed)
+    }
+
     @Test func thePlayerAimsAlongTheCamera() throws {
         let session = FakeGameSessionPort()
         session.freeFlyCameraValue = FreeFlyCamera(position: [0, 0, 120], yaw: 0, pitch: 0)

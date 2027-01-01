@@ -48,6 +48,10 @@ struct ShapeSweepTests {
         )
         let hit = try #require(ShapeSweeper.firstHit(query: query, shapes: [floor]))
         #expect(hit.material == stone)
+        #expect(hit.layer == nil)
+        var layered = floor
+        layered.layer = 13
+        #expect(ShapeSweeper.firstHit(query: query, shapes: [layered])?.layer == 13)
     }
 
     @Test
