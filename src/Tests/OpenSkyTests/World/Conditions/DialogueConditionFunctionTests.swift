@@ -116,6 +116,18 @@ struct DialogueConditionFunctionTests {
         #expect(result.tally.unavailableDialogue == 1)
     }
 
+    /// No voice, and a null parameter, give a real 0.
+    @Test(arguments: [(true, UInt32(0)), (false, 0x0700)])
+    func aMissingVoiceOrParameterAnswersZero(hasVoice: Bool, parameter: UInt32) throws {
+        let context = try populated(
+            dialogue: DialogueResolution(voiceTypes: hasVoice ? [speaker: voiceType] : [:])
+        )
+        let result = try evaluate(ConditionEvaluatorFixture.condition(
+            comparisonValue: 0, functionIndex: 426, parameter1: parameter
+        ), context)
+        #expect(result.outcome == .true)
+    }
+
     // MARK: - GetIsAliasRef (566)
 
     /// True when the run-on reference is the one filling the named alias of the

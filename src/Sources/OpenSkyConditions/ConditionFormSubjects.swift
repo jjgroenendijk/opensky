@@ -102,7 +102,7 @@ nonisolated extension ConditionFunctions {
     }
 
     /// Whether `base` is an entry of the list itself, or one that a script added.
-    static func isListed(
+    public static func isListed(
         _ base: ResolvedFormID, in listID: ResolvedFormID, store: FormListStore,
         data: ConditionDataResolution
     ) -> Bool {

@@ -246,8 +246,11 @@ the count has no effect. `NordRace` stores it before `NAM1`, not in the behaviou
   ([head parts](head-parts.md)).
 - `VTCK`: an NPC without a voice type, after its template, takes the race's for its sex. A zero
   entry, or a 4-byte `VTCK`, becomes voice type `0x2D` for male and `0x2E` for female. The
-  player's voice always comes from the "Player Voice" default objects: `DOBJ` tag `PVMA` for a
-  male player and `PVFA` for a female one.
+  player's voice is the "Player Voice" default object: `DOBJ` tag `PVMA` for a male player and
+  `PVFA` for a female one, or `PVMC` and `PVFC` while the player has the "child" mark. When that
+  object is null, as all four are in the vanilla plugins, it is the voice of the player's race for
+  the sex. The `VTCK` of the player's own `NPC_` record is never used. Example: a male Nord player
+  has `MaleEvenToned`.
 - `NAM4` and `NAM5`: `NAM4` is the material of every hit on an actor of this race, unless a block
   or a bash picks another. `NAM5` is the impact data set of a hit by this race with no weapon or
   the default unarmed weapon, so its claws, bites, and fists

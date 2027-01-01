@@ -91,7 +91,7 @@ mirror through the Wayback Machine.
 | 402 | `IsBribedbyPlayer` | none | 1 while the actor holds the [bribed mark](../dialogue/speech-checks.md#the-mark); 116 `IsIntimidatedbyPlayer` asks about the other kind |
 | 403 | `GetRelationshipRank` | reference | 4 Lover to -4 Archnemesis; 0 without a record and for what is no actor |
 | 407 | `GetVATSValue` | member, value | member 4: units to the target; other members: 1 when equal to the value. The condition is false with no kill camera running |
-| 426 | `GetIsVoiceType` | `VTYP` or `FLST` | 1 when the actor's `VTCK` matches or is in the list |
+| 426 | `GetIsVoiceType` | `VTYP` or `FLST` | 1 when the actor's voice type matches or is in the list ([rules](../dialogue/runtime.md#getisvoicetype)) |
 | 430 | `GetHealthPercentage` | none | health over its maximum, 0 to 1 |
 | 447 | `GetGraphVariableFloat` | variable name (`CIS1`) | the float variable of the run-on's graph ([graph variables](#graph-variables)) |
 | 448 | `HasPerk` | `PERK` | 1 when the actor has the perk |

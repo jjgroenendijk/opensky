@@ -36,12 +36,15 @@ nonisolated public struct ActorIdentityRecords: Sendable {
         if let own = resolved.voiceType.value {
             return own
         }
-        guard
-            let raceID = resolved.race.value,
-            let race = races[raceID.rawValue] else { return nil }
-        let female = resolved.isFemale.value
+        guard let race = resolved.race.value else { return nil }
+        return voiceType(ofRace: race, isFemale: resolved.isFemale.value)
+    }
+
+    /// The voice of a race for the sex; nil for an unknown race.
+    public func voiceType(ofRace id: FormID, isFemale: Bool) -> FormID? {
+        guard let race = races[id.rawValue] else { return nil }
         let voices = race.details.voices
-        return (female ? voices?.female : voices?.male) ?? Self.defaultVoice(female: female)
+        return (isFemale ? voices?.female : voices?.male) ?? Self.defaultVoice(female: isFemale)
     }
 
     /// `MaleEvenToned` (`0x2D`) and `FemaleEvenToned` (`0x2E`) in `Skyrim.esm`.

@@ -95,6 +95,8 @@ struct ActorIdentityRecordsTests {
         #expect(records.voiceType(ofBase: FormID(0x100)) == FormID(0x2E))
         #expect(records.voiceType(ofBase: FormID(0x400)) == nil, "unknown race")
         #expect(records.voiceType(ofBase: FormID(0x999)) == nil, "unknown base")
+        #expect(records.voiceType(ofRace: FormID(0x13746), isFemale: false) == FormID(0x500))
+        #expect(records.voiceType(ofRace: FormID(0x13746), isFemale: true) == FormID(0x2E))
     }
 
     /// No `NAM6` and a race with no heights draw at 1; an unknown base also gives 1.

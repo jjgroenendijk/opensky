@@ -12,30 +12,24 @@ import OpenSkyGameData
 nonisolated public enum ConditionFunctionsDialogue {
     public static func installDialogue(_ registry: inout ConditionFunctionRegistry) {
         ConditionFunctionsDialogueLine.installDialogueLine(&registry)
-        // "Returns true if the actor's voice type matches the specified voice type."
-        // A FormList parameter is true when the voice type is in the list.
-        // (<https://ck.uesp.net/wiki/GetIsVoiceType>) An actor with no resolved voice
-        // type is `.unavailableDialogue`, not 0.
+        // See docs/skyrim/dialogue/runtime.md#getisvoicetype.
         registry.register(ConditionFunction(
             index: 426,
             name: "GetIsVoiceType",
             parameter1: .formID
         ) { call in
-            guard let parameter = call.parameter1 else {
-                return .failure(.unresolvedParameter(426))
-            }
-            return call.referenceKey().flatMap { key in
-                guard let voice = call.context.dialogue.voiceType(of: key) else {
-                    return .failure(.unavailableDialogue)
+            call.referenceKey().flatMap { key in
+                let dialogue = call.context.dialogue
+                guard let voice = dialogue.voiceType(of: key) else {
+                    return dialogue.isAvailable ? .success(0) : .failure(.unavailableDialogue)
                 }
-                if let inList = ConditionFunctionsDialogue.isVoice(
-                    voice,
-                    inList: parameter.asFormID,
-                    call.context
-                ) {
-                    return .success(ConditionFunctions.isTrue(inList))
+                guard let parameter = call.parameter1?.asFormID, !parameter.isNull else {
+                    return .success(0)
                 }
-                return .success(ConditionFunctions.isTrue(voice == parameter.asFormID))
+                let inList = ConditionFunctionsDialogue.isVoice(
+                    voice, inList: parameter, call.context
+                )
+                return .success(ConditionFunctions.isTrue(inList ?? (voice == parameter)))
             }
         })
 
@@ -86,6 +80,8 @@ nonisolated extension ConditionFunctionsDialogue {
             lists.formList(listID) != nil,
             let member = lists.resolvedID(voice, fromPlugin: plugin)
         else { return nil }
-        return lists.contains(member, in: listID)
+        return ConditionFunctions.isListed(
+            member, in: listID, store: lists, data: context.data
+        )
     }
 }
