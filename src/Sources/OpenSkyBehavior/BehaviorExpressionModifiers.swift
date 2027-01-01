@@ -73,7 +73,7 @@ nonisolated extension BehaviorGraphInstance.VariableModifiers {
             graph.writeVariable(.real(value), at: index)
         case let .event(name, condition):
             guard let value = condition.evaluate(lookup) else { return }
-            let truth = value != 0
+            let truth = value > 0
             let send = switch mode {
             case BehaviorExpressionEventMode.sendOnTrue: truth
             case BehaviorExpressionEventMode.sendOnFalseToTrue: truth && !state.flags[slot]

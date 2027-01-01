@@ -97,12 +97,12 @@ struct LocomotionGraphEventFanOutTests {
         #expect(queue.drain(consumer) == ["HitFrame"])
     }
 
-    /// Footsteps, melee, archery, ragdoll, animation, magic, and mount events, registered
+    /// Footsteps, melee, archery, ragdoll, animation, magic, mount, and cast events, registered
     /// at construction: the queue drops what no cursor can read, so a lazy cursor would find
     /// nothing.
     @Test func theBridgeRegistersEveryCursorAtConstruction() {
         let bridge = LocomotionBridge(configuration: .synthetic)
-        #expect(bridge.graphEvents.consumerCount == 7)
+        #expect(bridge.graphEvents.consumerCount == 8)
     }
 
     /// The fourth consumer must not displace the first three either.

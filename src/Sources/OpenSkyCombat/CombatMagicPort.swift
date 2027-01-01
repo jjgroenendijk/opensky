@@ -65,8 +65,10 @@ public protocol CombatMagicReads {
     func caster(of key: ReferenceKey) -> CombatCaster?
     /// Whether an effect of `spell` runs on `key`.
     func isRunning(_ spell: ReferenceKey, on key: ReferenceKey) -> Bool
-    /// Whether the conditions of `effect` pass on `key`.
-    func allows(_ effect: ResolvedSpellEffect, on key: ReferenceKey) -> Bool
+    /// Whether the magic effect's own conditions pass on `key` with `caster` as the target.
+    func allows(
+        _ effect: ResolvedSpellEffect, on key: ReferenceKey, by caster: ReferenceKey
+    ) -> Bool
     /// Whether the conditions of a magic effect record pass, about any object or none.
     func holds(_ conditions: ConditionList, subject: ReferenceKey?, target: ReferenceKey?) -> Bool
     /// The present share of the maximum of the actor value at AVIF `index`.

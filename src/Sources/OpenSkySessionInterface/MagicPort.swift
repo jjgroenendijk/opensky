@@ -82,6 +82,9 @@ public protocol MagicPort: AnyObject {
 public protocol MagicFrameStepPort {
     func elapseRestTime(seconds: Double)
     func takeCommands() -> [MagicCommand]
+    /// Hears one update of the player's graph, and gives the events its hands answer with,
+    /// which the graph takes before its next update.
+    func hearPlayerGraph(_ events: [String]) -> [String]
     func advanceCasting(
         _ intent: CastingIntent,
         isPlayerControlled: Bool,

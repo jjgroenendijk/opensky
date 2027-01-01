@@ -29,13 +29,14 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         }
     }
 
-    /// A machine that stopped running reads inactive, unless a node that just became
-    /// active wrote the same variable this update.
+    /// A machine that stopped running reads inactive. In an update, a node that stays
+    /// active and has the same variable writes it again later, so that one wins.
     func publishMachineDeactivation(at target: HKXPointerTarget) {
         guard let node = graph.compiledNode(at: target) else { return }
-        let fresh = graph.outputIndexes(of: node, path: "isActive").allSatisfy {
-            !graph.variablesWrittenThisUpdate.contains($0)
-        }
+        let fresh = graph.nodeMemory.isSettling || graph.outputIndexes(of: node, path: "isActive")
+            .allSatisfy {
+                !graph.variablesWrittenThisUpdate.contains($0)
+            }
         guard fresh else { return }
         graph.writeOutputs(["isActive": .bool(false)], of: node)
     }

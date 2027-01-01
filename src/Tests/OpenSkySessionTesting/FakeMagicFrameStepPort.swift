@@ -8,6 +8,8 @@ nonisolated public final class FakeMagicFrameStepPort: MagicFrameStepPort {
     public var elapseRestTimeCalls: [Double] = []
     public var takeCommandsCallCount = 0
     public var takeCommandsResult: [MagicCommand] = []
+    public var hearPlayerGraphCalls: [[String]] = []
+    public var hearPlayerGraphResult: [String] = []
     public var advanceCastingCalls: [AdvanceCastingCall] = []
     public var advanceCastingResult: [MagicCommand] = []
     public var advanceEffectsCalls: [Float] = []
@@ -42,6 +44,11 @@ nonisolated extension FakeMagicFrameStepPort {
     public func takeCommands() -> [MagicCommand] {
         takeCommandsCallCount += 1
         return takeCommandsResult
+    }
+
+    public func hearPlayerGraph(_ events: [String]) -> [String] {
+        hearPlayerGraphCalls.append(events)
+        return hearPlayerGraphResult
     }
 
     public func advanceCasting(
