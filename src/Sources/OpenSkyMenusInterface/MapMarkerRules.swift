@@ -14,6 +14,8 @@ nonisolated public struct MapMarkerSite: Equatable, Sendable {
     public let iconType: UInt8
     /// The marker's location was cleared at least once.
     public var wasCleared = false
+    /// The marker's own discovery distance (`XRDS`); zero takes the game setting's.
+    public var revealRadius: Float = 0
 
     public init(
         key: ReferenceKey,
@@ -30,16 +32,17 @@ nonisolated public struct MapMarkerSite: Equatable, Sendable {
     }
 }
 
-/// A map marker on the HUD compass: a known one shows as a location, an unknown one as
+/// A map marker for the HUD compass: a travel target shows as a location, any other one as
 /// undiscovered.
 nonisolated public struct CompassLocation: Equatable, Sendable {
     public let position: SIMD3<Float>
-    public let isKnown: Bool
-    public let opacityPercent: Float
+    public let isTravelTarget: Bool
+    /// The `TNAM` marker type.
+    public let iconType: UInt8
 
-    public init(position: SIMD3<Float>, isKnown: Bool, opacityPercent: Float) {
+    public init(position: SIMD3<Float>, isTravelTarget: Bool, iconType: UInt8 = 0) {
         self.position = position
-        self.isKnown = isKnown
-        self.opacityPercent = opacityPercent
+        self.isTravelTarget = isTravelTarget
+        self.iconType = iconType
     }
 }

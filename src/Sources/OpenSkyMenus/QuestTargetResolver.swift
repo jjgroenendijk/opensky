@@ -93,10 +93,16 @@ nonisolated extension QuestTargetResolver {
         text: (Quest.Objective) -> String,
         conditionsPass: (Quest.Target) -> Bool
     ) -> [QuestTargetRequest] {
-        guard showsMisc || quest.kind != .miscellaneous else { return [] }
+        // A quest that ended can still run.
+        guard
+            !state.isCompleted, !state.isFailed,
+            showsMisc || quest.kind != .miscellaneous
+        else { return [] }
         return quest.objectives.flatMap { objective in
             let shown = state.objective(objective.index)
-            guard shown.isDisplayed, !shown.isCompleted else { return [QuestTargetRequest]() }
+            guard
+                shown.isDisplayed, !shown.isCompleted,
+                !shown.isFailed else { return [QuestTargetRequest]() }
             return objective.targets.map { target in
                 var request = QuestTargetRequest(
                     quest: quest.formID, text: text(objective),

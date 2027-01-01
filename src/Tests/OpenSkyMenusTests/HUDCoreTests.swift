@@ -60,7 +60,7 @@ struct HUDCoreTests {
         } == nil)
     }
 
-    /// An actor the player can do nothing with stays the target, without words or a marker.
+    /// An actor the player can do nothing with stays the target, without words.
     @Test
     func aTargetWithoutWordsShowsNothing() {
         var interaction = Self.target().interaction
@@ -69,7 +69,6 @@ struct HUDCoreTests {
             interaction: interaction.relabelled("Open"), hitPosition: [0, 10, 0], distance: 10
         )
         #expect(HUDCore.prompt(for: target) == nil)
-        #expect(HUDCore.markers(for: target, cameraPosition: .zero).isEmpty)
     }
 
     @Test
@@ -81,97 +80,33 @@ struct HUDCoreTests {
     }
 
     @Test
-    func markerPointsFromCameraToTarget() throws {
-        let marker = try #require(HUDCore.markers(for: Self.target(), cameraPosition: .zero).first)
-        // North may round to just under 360 rather than to 0.
-        #expect(min(marker.headingDegrees, 360 - marker.headingDegrees) < 0.001)
-        #expect(marker.kind == .location)
-    }
-
-    /// Quest targets follow the location marker, each pointing from the camera.
-    @Test
-    func questTargetsBecomeQuestMarkers() {
-        let markers = HUDCore.markers(
-            for: nil, questTargets: [Self.quest([100, 0, 0]), Self.quest([0, 0, 50])],
-            cameraPosition: .zero
-        )
-        #expect(markers.map(\.kind) == [.quest])
-        #expect(markers.first?.headingDegrees == 90)
-    }
-
-    /// A route through a door puts the quest door marker on the door.
-    @Test
-    func aDoorRouteShowsTheQuestDoorMarker() {
-        let door = QuestCompassTarget(position: [0, 100, 0], isDoor: true)
-        let markers = HUDCore.markers(for: nil, questTargets: [door], cameraPosition: .zero)
-        #expect(markers.map(\.kind) == [.questDoor])
-    }
-
-    @Test
-    func atMostSixteenQuestTargetsAreDrawn() {
-        let targets = (1 ... 20).map { Self.quest([Float($0), 1, 0]) }
-        let markers = HUDCore.markers(for: nil, questTargets: targets, cameraPosition: .zero)
-        #expect(markers.count == HUDCore.maximumQuestTargets)
-    }
-
-    @Test
-    func atMostFortyEightMarkersAreDrawn() {
-        let places = (1 ... 60).map {
-            CompassLocation(position: [Float($0), 1, 0], isKnown: true, opacityPercent: 100)
-        }
-        let markers = HUDCore.markers(for: nil, locations: places, cameraPosition: .zero)
-        #expect(markers.count == HUDCore.maximumCompassMarkers)
-    }
-
-    private static func quest(_ position: SIMD3<Float>) -> QuestCompassTarget {
-        QuestCompassTarget(position: position)
-    }
-
-    @Test
-    func thePlayersOwnMarkerComesLast() {
-        let markers = HUDCore.markers(
-            for: nil, questTargets: [Self.quest([100, 0, 0])], playerSet: [0, -100, 0],
-            cameraPosition: .zero
-        )
-        #expect(markers.map(\.kind) == [.quest, .playerSet])
-        #expect(markers.last?.headingDegrees == 180)
-    }
-
-    @Test
-    func markerIsDroppedWhenCameraStandsOnTarget() {
-        let target = Self.target(position: [5, 5, 100])
-        #expect(HUDCore.markers(for: target, cameraPosition: [5, 5, 0]).isEmpty)
-    }
-
-    @Test
-    func disabledSettingsHidePromptAndMarkers() {
+    func aDisabledPromptIsHidden() {
         var settings = HUDSettings()
         settings.promptEnabled = false
-        settings.markersEnabled = false
         #expect(HUDCore.effectivePrompt(settings, target: Self.target()) == nil)
-        #expect(HUDCore.effectiveMarkers(settings, target: Self.target(), cameraPosition: .zero)
-            .isEmpty)
     }
 
     @Test
     func frameUpdateSendsOnlyWhatChanged() {
+        let marker = HUDCompassMarker(headingDegrees: 10, kind: .enemy)
+        let floating = HUDFloatingMarker(stagePoint: [1, 2], opacityPercent: 100, isDoor: false)
         var sync = HUDSyncState()
-        sync.lastCameraPosition = .zero
         sync.lastHeadingDegrees = 90
-        let idle = HUDCore.frameUpdate(
-            sync: sync, hasTarget: true, cameraPosition: .zero, heading: 90
-        )
-        #expect(idle.isEmpty)
-
+        #expect(HUDCore.frameUpdate(sync: sync, markers: [], floating: [], heading: 90).isEmpty)
         let moved = HUDCore.frameUpdate(
-            sync: sync, hasTarget: true, cameraPosition: [1, 0, 0], heading: 90
+            sync: sync, markers: [marker], floating: [nil, floating], heading: 90
         )
-        #expect(moved == HUDFrameUpdate(prompt: false, markers: true, heading: false))
-
-        let movedWithoutTarget = HUDCore.frameUpdate(
-            sync: sync, hasTarget: false, cameraPosition: [1, 0, 0], heading: 45
+        #expect(moved == HUDFrameUpdate(
+            prompt: false, markers: true, floating: true, heading: true
+        ))
+        sync.markers = [marker]
+        sync.floating = [nil, floating]
+        let turned = HUDCore.frameUpdate(
+            sync: sync, markers: [marker], floating: [nil, floating], heading: 45
         )
-        #expect(movedWithoutTarget == HUDFrameUpdate(prompt: false, markers: false, heading: true))
+        #expect(turned == HUDFrameUpdate(
+            prompt: false, markers: false, floating: false, heading: true
+        ))
     }
 
     @Test

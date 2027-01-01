@@ -59,6 +59,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     var isPlayerInCombat: Bool { get }
     /// The combat groups, with their members and their targets.
     var perceptionGroups: [PerceptionGroup] { get }
+    /// Every actor in a combat group that fights `target`.
+    func fighters(against target: ReferenceKey) -> [ReferenceKey]
     func noteStagger(of key: ReferenceKey)
     /// The weapon of `key` fell out of its hand, so it soon looks for another one.
     func noteDisarm(of key: ReferenceKey)

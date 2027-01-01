@@ -20,8 +20,8 @@ public final class HUDCoordinator {
     public private(set) var compassLocations: [CompassLocation] = []
     /// The player's own map marker, for the compass.
     public private(set) var playerSetMarker: SIMD3<Float>?
-    /// Kept apart from the target's change, which `updateTarget` sets every frame.
-    private var questTargetsChanged = false
+    /// Where the quest targets, the enemies, and the player stand in this frame.
+    private(set) var compass: CompassFrame?
     public private(set) var sync = HUDSyncState()
     public private(set) var settings = HUDSettings()
     /// A loading screen hides the HUD, as `LoadingMenu` does in the game.
@@ -34,6 +34,7 @@ public final class HUDCoordinator {
     /// Answers the movie's `GetButtonFromUserEvent`, which turns `[Look]` into key art.
     public var buttonName: (@MainActor @Sendable (_ userEvent: String, _ gamepad: Bool) -> String?)?
     var frameRate = 0.0
+    private var movieFrame: SWFRect?
     /// The menu movies holding the layer, the one drawn last on top.
     var layerHolders: [WeakLayerHolder] = []
     /// Change gate in front of the HUD meter calls.
@@ -76,55 +77,6 @@ public final class HUDCoordinator {
     /// The stack the movie holds, bottom first.
     public private(set) var shownModes: [HUDMode] = []
 
-    public func setCartMode(_ enabled: Bool) {
-        var inputs = modeInputs
-        inputs.cart = enabled
-        updateModes(inputs)
-    }
-
-    /// Keeps the script's cart mode; every other input comes from `inputs`.
-    public func updatePlayerModes(_ inputs: HUDModeInputs) {
-        var inputs = inputs
-        inputs.cart = modeInputs.cart
-        updateModes(inputs)
-    }
-
-    private func updateModes(_ inputs: HUDModeInputs) {
-        modeInputs = inputs
-        let modes = HUDModeRules.stacked(HUDModeRules.modes(inputs), after: shownModes)
-        guard isLoaded, modes != shownModes else { return }
-        callMovie { applyModes(modes, runtime: $0) }
-    }
-
-    /// Pops every shown mode, then pushes the new stack, so the movie's own
-    /// stack always matches `shownModes`.
-    private func applyModes(_ modes: [HUDMode], runtime: SWFMovieRuntime) {
-        for mode in shownModes.reversed() {
-            HUDMovieBridge.showElements(mode, false, runtime: runtime)
-        }
-        for mode in modes {
-            HUDMovieBridge.showElements(mode, true, runtime: runtime)
-        }
-        shownModes = modes
-        applyClipSwitches(runtime: runtime)
-    }
-
-    /// OpenSky's switches write the same `_visible` the movie's modes write, so each
-    /// one is applied again after a mode change, and never shows what the top mode hides.
-    private func applyClipSwitches(runtime: SWFMovieRuntime) {
-        let meters = Set([HUDModeClip.health, .magicka, .stamina].filter {
-            settings.metersEnabled && shows($0)
-        })
-        HUDMovieBridge.setMetersVisible(meters, runtime: runtime)
-        HUDMovieBridge.setAuthoredPlaceholderTextEnabled(
-            settings.placeholderTextEnabled && shows(.itemInfo), runtime: runtime
-        )
-        showItemInfo(runtime: runtime)
-        if let shownSubtitle {
-            HUDMovieBridge.setSubtitleText(shownSubtitle, runtime: runtime)
-        }
-    }
-
     /// The HUD shows once its movie is decoded, on its own layer under the menus.
     public func start() {
         guard let renderer else { return }
@@ -152,6 +104,7 @@ public final class HUDCoordinator {
             renderer.swfScale = settings.scale
             try HUDMovieBridge.validate(runtime: runtime)
             frameRate = Double(runtime.movie.frameRate)
+            movieFrame = runtime.movie.frameSize
             framePacer = MenuMovieFramePacer()
             isLoaded = true
             loadError = nil
@@ -165,11 +118,11 @@ public final class HUDCoordinator {
         guard isLoaded, let renderer, let camera = world?.viewCamera else { return }
         refreshActivateKey()
         let heading = HUDCore.headingDegrees(camera.yaw)
+        let markers = compassMarkers
+        let floating = floatingMarkers(renderer: renderer)
         let update = HUDCore.frameUpdate(
             sync: sync,
-            hasTarget: interactionTarget != nil || !questTargets.isEmpty
-                || playerSetMarker != nil || !compassLocations.isEmpty,
-            cameraPosition: camera.position,
+            markers: markers, floating: floating,
             heading: heading
         )
         guard !update.isEmpty else { return }
@@ -179,10 +132,10 @@ public final class HUDCoordinator {
                     publishPrompt(runtime: runtime)
                 }
                 if update.markers {
-                    HUDMovieBridge.setCompassMarkers(
-                        effectiveMarkers(cameraPosition: camera.position),
-                        runtime: runtime
-                    )
+                    HUDMovieBridge.setCompassMarkers(markers, runtime: runtime)
+                }
+                if update.floating {
+                    HUDMovieBridge.setFloatingMarkers(floating, runtime: runtime)
                 }
                 if update.heading {
                     HUDMovieBridge.setCompassHeading(
@@ -190,7 +143,7 @@ public final class HUDCoordinator {
                     )
                 }
             }
-            markSynced(cameraPosition: camera.position, heading: heading)
+            markSynced(markers: markers, floating: floating, heading: heading)
         } catch {
             fail(error, renderer: renderer)
         }
@@ -281,7 +234,8 @@ public final class HUDCoordinator {
     private func publish(renderer: any RendererPort, initialize: Bool) throws {
         let camera = world?.viewCamera ?? renderer.frameInput.view
         let heading = HUDCore.headingDegrees(camera.yaw)
-        let markers = effectiveMarkers(cameraPosition: camera.position)
+        let markers = compassMarkers
+        let floating = floatingMarkers(renderer: renderer)
         try renderer.updateSWFHUD { runtime in
             if initialize {
                 HUDMovieBridge.initialize(
@@ -303,6 +257,7 @@ public final class HUDCoordinator {
                 HUDMovieBridge.setCompassMarkers(markers, runtime: runtime)
                 publishPrompt(runtime: runtime)
             }
+            HUDMovieBridge.setFloatingMarkers(floating, runtime: runtime)
             HUDMovieBridge.setCrosshairEnabled(settings.crosshairEnabled, runtime: runtime)
             if initialize {
                 shownModes = []
@@ -315,14 +270,15 @@ public final class HUDCoordinator {
                 runtime: runtime
             )
         }
-        markSynced(cameraPosition: camera.position, heading: heading)
+        markSynced(markers: markers, floating: floating, heading: heading)
     }
 
-    private func markSynced(cameraPosition: SIMD3<Float>, heading: Float) {
+    private func markSynced(
+        markers: [HUDCompassMarker], floating: [HUDFloatingMarker?], heading: Float
+    ) {
         sync.promptNeedsUpdate = false
-        sync.markersNeedUpdate = false
-        questTargetsChanged = false
-        sync.lastCameraPosition = cameraPosition
+        sync.markers = markers
+        sync.floating = floating
         sync.lastHeadingDegrees = heading
     }
 
@@ -353,7 +309,58 @@ extension HUDCoordinator {
     }
 }
 
+// MARK: - Modes
+
 extension HUDCoordinator {
+    public func setCartMode(_ enabled: Bool) {
+        var inputs = modeInputs
+        inputs.cart = enabled
+        updateModes(inputs)
+    }
+
+    /// Keeps the script's cart mode; every other input comes from `inputs`.
+    public func updatePlayerModes(_ inputs: HUDModeInputs) {
+        var inputs = inputs
+        inputs.cart = modeInputs.cart
+        updateModes(inputs)
+    }
+
+    private func updateModes(_ inputs: HUDModeInputs) {
+        modeInputs = inputs
+        let modes = HUDModeRules.stacked(HUDModeRules.modes(inputs), after: shownModes)
+        guard isLoaded, modes != shownModes else { return }
+        callMovie { applyModes(modes, runtime: $0) }
+    }
+
+    /// Pops every shown mode, then pushes the new stack, so the movie's own
+    /// stack always matches `shownModes`.
+    private func applyModes(_ modes: [HUDMode], runtime: SWFMovieRuntime) {
+        for mode in shownModes.reversed() {
+            HUDMovieBridge.showElements(mode, false, runtime: runtime)
+        }
+        for mode in modes {
+            HUDMovieBridge.showElements(mode, true, runtime: runtime)
+        }
+        shownModes = modes
+        applyClipSwitches(runtime: runtime)
+    }
+
+    /// OpenSky's switches write the same `_visible` the movie's modes write, so each
+    /// one is applied again after a mode change, and never shows what the top mode hides.
+    private func applyClipSwitches(runtime: SWFMovieRuntime) {
+        let meters = Set([HUDModeClip.health, .magicka, .stamina].filter {
+            settings.metersEnabled && shows($0)
+        })
+        HUDMovieBridge.setMetersVisible(meters, runtime: runtime)
+        HUDMovieBridge.setAuthoredPlaceholderTextEnabled(
+            settings.placeholderTextEnabled && shows(.itemInfo), runtime: runtime
+        )
+        showItemInfo(runtime: runtime)
+        if let shownSubtitle {
+            HUDMovieBridge.setSubtitleText(shownSubtitle, runtime: runtime)
+        }
+    }
+
     public var isCartMode: Bool {
         modeInputs.cart
     }
@@ -401,31 +408,33 @@ extension HUDCoordinator {
 
     public func updateTarget(_ target: InteractionTarget?) {
         let oldPrompt = effectivePrompt
-        let oldReference = interactionTarget?.interaction.reference
         interactionTarget = target
         sync.promptNeedsUpdate = oldPrompt != effectivePrompt
-        sync.markersNeedUpdate = questTargetsChanged
-            || oldReference != target?.interaction.reference
     }
 
     public func updateQuestTargets(_ targets: [QuestCompassTarget]) {
-        guard targets != questTargets else { return }
         questTargets = targets
-        questTargetsChanged = true
-        sync.markersNeedUpdate = true
     }
 
     public func updateCompassLocations(_ locations: [CompassLocation]) {
-        guard locations != compassLocations else { return }
         compassLocations = locations
-        sync.markersNeedUpdate = true
     }
 
     public func updatePlayerSetMarker(_ position: SIMD3<Float>?) {
-        guard position != playerSetMarker else { return }
         playerSetMarker = position
-        questTargetsChanged = true
-        sync.markersNeedUpdate = true
+    }
+
+    public func updateCompass(_ frame: CompassFrame?) {
+        compass = frame
+    }
+
+    /// The markers the movie holds now, for the readout.
+    public var shownCompassMarkers: [HUDCompassMarker] {
+        sync.markers
+    }
+
+    public var shownFloatingMarkers: [HUDFloatingMarker] {
+        sync.floating.compactMap(\.self)
     }
 
     /// The To line first: clearing it also clears the crosshair text.
@@ -468,11 +477,23 @@ extension HUDCoordinator {
             ?? (interactionTarget == nil && settings.promptEnabled ? idlePrompt : nil)
     }
 
-    public func effectiveMarkers(cameraPosition: SIMD3<Float>) -> [HUDCompassMarker] {
-        HUDCore.effectiveMarkers(
-            settings, target: interactionTarget, questTargets: questTargets,
-            playerSet: playerSetMarker, locations: compassLocations,
-            cameraPosition: cameraPosition
-        )
+    private var compassMarkers: [HUDCompassMarker] {
+        compass.map {
+            CompassRules.markers(in: $0, locations: compassLocations, playerSet: playerSetMarker)
+        } ?? []
+    }
+
+    /// The HUD covers the whole view, so the view's own projection places the markers.
+    private func floatingMarkers(renderer: any RendererPort) -> [HUDFloatingMarker?] {
+        guard
+            settings.markersEnabled, let compass, let camera = world?.viewCamera,
+            let frameSize = movieFrame
+        else { return [] }
+        let projection = renderer.projectionMatrix
+        return FloatingMarkerRules.markers(in: compass, view: FloatingMarkerRules.View(
+            viewProjection: projection * camera.viewMatrix(),
+            aspect: projection.columns.1.y / projection.columns.0.x,
+            frameSize: frameSize, movieScale: settings.scale
+        ))
     }
 }

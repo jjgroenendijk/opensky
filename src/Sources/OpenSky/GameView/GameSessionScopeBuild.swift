@@ -220,6 +220,7 @@ struct GameSessionScopeBuild {
                 scope.hud.updateTarget(crosshair.target)
                 scope.hud.setIdlePrompt(crosshair.prompt)
             }
+            scope.hud.updateCompass(scope.compass.frame(of: scope.hud.questTargets))
             scope.hud.updateFrame()
         }
     }

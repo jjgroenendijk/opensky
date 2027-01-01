@@ -12,7 +12,8 @@ import OpenSkySessionTesting
 import OpenSkyWorldInterface
 
 @MainActor
-final class MenuHost: ItemMenuBarHost, LoadingScreenPresentationHost, LoadingScreenWorldHost,
+final class MenuHost: CompassHost, ItemMenuBarHost, LoadingScreenPresentationHost,
+    LoadingScreenWorldHost,
     MapQuestsHost,
     MapRecordsHost, MapTravelContextHost, MapTravelHost, MapWorldHost, MenuScreensCraftingDeskHost,
     MenuScreensGiftListsHost, MenuScreensGuidesHost, MenuScreensRestHost, MenuScreensWorldHost,
@@ -32,6 +33,7 @@ final class MenuHost: ItemMenuBarHost, LoadingScreenPresentationHost, LoadingScr
     let fakeCombat = FakeCombatPort()
     let fakeContainerMenu = FakeContainerMenuPort()
     let fakeCrime = FakeCrimePort()
+    let fakeDialogueWorld = FakeDialogueWorldPort()
     let fakeEffectsWorld = FakeEffectsWorldPort()
     let fakeFactions = FakeFactionPort()
     let fakeFurniture = FakeFurniturePort()
@@ -49,6 +51,7 @@ final class MenuHost: ItemMenuBarHost, LoadingScreenPresentationHost, LoadingScr
     let fakeMapWorld = FakeMapWorldPort()
     let fakeMenuMode = FakeMenuModePort()
     let fakeMenuScreens = FakeMenuScreensPort()
+    let fakeMenuRouter = FakeMenuRouterPort()
     let fakeMessageWorld = FakeMessageWorldPort()
     let fakeMessages = FakeMessageCoordinatorPort()
     let fakeRagdoll = FakeRagdollPort()
@@ -121,6 +124,10 @@ final class MenuHost: ItemMenuBarHost, LoadingScreenPresentationHost, LoadingScr
         fakeCrime
     }
 
+    var dialogueWorld: any DialogueWorldPort {
+        fakeDialogueWorld
+    }
+
     var effectsWorld: any EffectsWorldPort {
         fakeEffectsWorld
     }
@@ -183,6 +190,10 @@ final class MenuHost: ItemMenuBarHost, LoadingScreenPresentationHost, LoadingScr
 
     var messageWorld: any MessageWorldPort {
         fakeMessageWorld
+    }
+
+    var menuRouter: any MenuRouterPort {
+        fakeMenuRouter
     }
 
     var messages: any MessageCoordinatorPort {

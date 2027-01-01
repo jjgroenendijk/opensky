@@ -1,5 +1,6 @@
 // The HUD sends its meters and the enemy bar only when they change.
 
+import OpenSkyFormatsESM
 import OpenSkyFormatsSWF
 import OpenSkyGameData
 @testable import OpenSkyMenus
@@ -17,11 +18,11 @@ struct HUDCoordinatorMetersTests {
         #expect(hud.publishedEnemy == nil)
     }
 
-    @Test func newQuestTargetsAskForAMarkerUpdateOnce() {
+    @Test func questTargetsAreKept() {
         let hud = HUDCoordinator(movies: SWFMovieSource())
-        let targets = [QuestCompassTarget(position: [1, 0, 0], isDoor: true)]
-        hud.updateQuestTargets(targets)
-        #expect(hud.questTargets == targets)
+        let targets = [QuestCompassTarget(
+            reference: .player, position: [1, 0, 0], isDoor: true
+        )]
         hud.updateQuestTargets(targets)
         #expect(hud.questTargets == targets)
     }

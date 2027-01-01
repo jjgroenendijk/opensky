@@ -64,12 +64,12 @@ extension MapQuestsAdapter {
         switch route {
         case .direct:
             return marker
-        case let .door(_, position, mapPosition):
+        case let .door(door, position, mapPosition):
             var routed = QuestTargetMarker(
                 quest: marker.quest, objective: marker.objective, text: marker.text,
                 anchor: marker.anchor, position: position
             )
-            routed.isDoor = true
+            routed.door = door
             routed.ignoresLocks = marker.ignoresLocks
             routed.mapPosition = mapPosition ?? marker.position
             return routed

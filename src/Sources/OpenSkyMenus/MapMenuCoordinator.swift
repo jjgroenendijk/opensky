@@ -30,8 +30,11 @@ public protocol MapMenuWorld: MenuFadeOverlay {
     var menuInputConsumer: (any MenuInputConsumer)? { get }
     var playerPosition: SIMD3<Float>? { get }
     var playerCell: CellSceneLocation? { get }
-    /// The current worldspace's markers, with their saved states.
+    /// The markers of the worldspace the map shows, with their saved states.
     func mapMarkerSites() -> [MapMarkerSite]
+    /// The markers of the worldspace the player stands in; empty inside an interior.
+    func playerMarkerSites() -> [MapMarkerSite]
+    func isMarkerEnabled(_ key: ReferenceKey) -> Bool
     func storeMarkerState(_ state: MapMarkerState, for key: ReferenceKey)
     var mapSettings: MenuMapSettings { get }
     /// Nil without map data.
@@ -128,7 +131,9 @@ public final class MapMenuCoordinator {
     public internal(set) var questMarkers: [QuestTargetMarker] = []
     var questMarkerFrame = 0
     public private(set) var discoveredCount = 0
-    private var lastDiscoveryPosition: SIMD3<Float>?
+    private var lastDiscoveryPlace: LastExteriorPlace?
+    /// Frames since the compass last got the markers near the player.
+    private var compassFrame = 0
     /// The cell and snapped square of the last fog check.
     private var lastFogCheck: (cell: CellSceneLocation, square: SIMD2<Int32>)?
     /// The player's place on the last frame outside, kept once they are inside.
@@ -175,14 +180,34 @@ public final class MapMenuCoordinator {
         refreshQuestMarkersIfDue()
         guard mode == nil, let world, let player = world.playerPosition else { return }
         exploreFog(at: player)
-        guard world.exteriorWorldspace != nil else { return }
-        if let last = lastDiscoveryPosition, simd_distance(last, player) < Self.discoveryStep {
+        compassFrame += 1
+        guard let worldspace = world.exteriorWorldspace else {
+            if lastDiscoveryPlace != nil {
+                lastDiscoveryPlace = nil
+                world.showCompassLocations([])
+            }
             return
         }
-        lastDiscoveryPosition = player
-        var sites = world.mapMarkerSites()
-        let settings = world.mapSettings
-        for change in MapMarkerRules.discover(&sites, player: player, settings: settings) {
+        let hasMoved = lastDiscoveryPlace.map {
+            $0.worldspace != worldspace
+                || simd_distance($0.position, player) >= Self.discoveryStep
+        } ?? true
+        guard hasMoved || compassFrame >= Self.questMarkerFrames else { return }
+        compassFrame = 0
+        var sites = world.playerMarkerSites()
+        if hasMoved {
+            lastDiscoveryPlace = LastExteriorPlace(worldspace: worldspace, position: player)
+            discover(&sites, near: player)
+        }
+        world.showCompassLocations(MapMarkerRules.compassLocations(
+            sites, player: player, settings: world.mapSettings, isEnabled: world.isMarkerEnabled
+        ))
+    }
+
+    private func discover(_ sites: inout [MapMarkerSite], near player: SIMD3<Float>) {
+        guard let world else { return }
+        let changes = MapMarkerRules.discover(&sites, player: player, settings: world.mapSettings)
+        for change in changes {
             guard
                 case let .discovered(key, name) = change,
                 let site = sites.first(where: { $0.key == key })
@@ -196,9 +221,6 @@ public final class MapMenuCoordinator {
             world.incrementStat("Locations Discovered")
             discoveredCount += 1
         }
-        world.showCompassLocations(
-            MapMarkerRules.compassLocations(sites, player: player, settings: settings)
-        )
     }
 
     /// The last place outside is kept only when the player moves into an interior, by a

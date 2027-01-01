@@ -34,12 +34,11 @@ struct HUDCoordinatorTests {
     private static let canvas = OffscreenCanvas(width: 64, height: 64, shaders: .packageFixture)
 
     @Test @MainActor
-    func newTargetMarksPromptAndMarkersForTheNextFrame() {
+    func newTargetMarksThePromptForTheNextFrame() {
         let hud = HUDCoordinator(movies: SWFMovieSource())
         hud.updateTarget(HUDCoreTests.target())
         #expect(hud.interactionTarget?.interaction.reference == FormID(1))
         #expect(hud.sync.promptNeedsUpdate)
-        #expect(hud.sync.markersNeedUpdate)
         #expect(hud.effectivePrompt == "Open\nTest Door")
     }
 
@@ -75,7 +74,6 @@ struct HUDCoordinatorTests {
         hud.updateTarget(HUDCoreTests.target())
         hud.updateTarget(HUDCoreTests.target())
         #expect(!hud.sync.promptNeedsUpdate)
-        #expect(!hud.sync.markersNeedUpdate)
     }
 
     @Test @MainActor

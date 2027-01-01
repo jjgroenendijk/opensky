@@ -56,7 +56,7 @@ struct MenuAdapterPartsTests {
         host.fakeMapWorld.settingTextsResult = GameSettingTexts<ActivationChoiceText>.vanilla
         let perks = PerkActivationWorldAdapter(game: host, stage: nil)
         #expect(perks.activationChoiceMessage == ActivationChoiceText.message.fallback)
-        let place = CompassLocation(position: .zero, isKnown: true, opacityPercent: 100)
+        let place = CompassLocation(position: .zero, isTravelTarget: true)
         MapWorldAdapter(game: host).showCompassLocations([place])
         #expect(host.fakeHud.updateCompassLocationsCalls == [[place]])
     }

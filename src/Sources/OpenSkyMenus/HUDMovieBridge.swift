@@ -14,45 +14,6 @@ nonisolated public struct HUDMeterValues: Equatable, Sendable {
     static let full = HUDMeterValues(health: 1, magicka: 1, stamina: 1)
 }
 
-nonisolated public enum HUDCompassMarkerKind: Equatable, Sendable {
-    case location
-    case quest
-    case questDoor
-    case enemy
-    case undiscovered
-    case playerSet
-
-    public var movieProperty: String {
-        switch self {
-        case .location: "CompassMarkerLocations"
-        case .quest: "CompassMarkerQuest"
-        case .questDoor: "CompassMarkerQuestDoor"
-        case .enemy: "CompassMarkerEnemy"
-        case .undiscovered: "CompassMarkerUndiscovered"
-        case .playerSet: "CompassMarkerPlayerSet"
-        }
-    }
-}
-
-nonisolated public struct HUDCompassMarker: Equatable, Sendable {
-    public let headingDegrees: Float
-    public let opacityPercent: Float
-    public let kind: HUDCompassMarkerKind
-    public let scalePercent: Float
-
-    public init(
-        headingDegrees: Float,
-        opacityPercent: Float = 100,
-        kind: HUDCompassMarkerKind,
-        scalePercent: Float = 100
-    ) {
-        self.headingDegrees = headingDegrees
-        self.opacityPercent = opacityPercent
-        self.kind = kind
-        self.scalePercent = scalePercent
-    }
-}
-
 nonisolated public enum HUDMovieError: Error, Equatable {
     case movieLoaderUnavailable
     case missingDisplayObject(String)
@@ -228,31 +189,6 @@ nonisolated public enum HUDMovieBridge: Sendable {
         call(
             "SetLoadDoorInfo", [.boolean(line != nil), .string(line ?? "")], runtime: runtime
         )
-    }
-
-    public static func setCompassMarkers(
-        _ markers: [HUDCompassMarker],
-        runtime: SWFMovieRuntime
-    ) {
-        guard let target = runtime.node(atPath: targetPath, from: runtime.root) else {
-            runtime.runtime.noteMissing(targetPath)
-            return
-        }
-        let values = markers.flatMap { marker -> [AS2Value] in
-            guard let type = target.object.lookup(marker.kind.movieProperty)?.property.value else {
-                return []
-            }
-            return [
-                .number(Double(normalizedDegrees(marker.headingDegrees))),
-                .number(Double(clampedPercent(marker.opacityPercent))),
-                type,
-                .number(Double(clampedPercent(marker.scalePercent)))
-            ]
-        }
-        let movieArray = runtime.runtime.makeArray(values)
-        target.object.assign(.object(movieArray), for: "CompassTargetDataA")
-        runtime.markDirty()
-        call("SetCompassMarkers", runtime: runtime)
     }
 
     public static func setCompassHeading(
