@@ -1,7 +1,7 @@
 // Item copies as a world-state component: per item, the copies that differ from the
 // record, each with its temper level, trapped soul, enchantment charge, and made
 // enchantment. Copies beyond the list are plain. What a copy holds belongs to it, so a
-// move takes it along: the plainest copies leave first. See docs/skyrim/items/item-copies.md.
+// move takes it along. See docs/skyrim/items/item-copies.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -43,6 +43,9 @@ nonisolated public struct ItemCopy: Hashable, Sendable {
     public var owner: ItemOwner?
     /// The reference this copy was, so a script can still name it.
     public var reference: ItemReference?
+    /// Names the script instances of this copy. The units of one stack share it. Nil for a copy
+    /// without instances (docs/skyrim/scripting/script-lifetime.md#stacks).
+    public var script: ReferenceKey?
     /// The `OTFT` that made this copy. A new outfit destroys the copies of the old one.
     public var outfit: FormID?
     /// The copy the player last picked from a menu row. It sorts first, so an equip
@@ -85,6 +88,7 @@ nonisolated public struct ItemCopy: Hashable, Sendable {
     public var kind: ItemCopy {
         var copy = unchosen
         copy.reference = nil
+        copy.script = nil
         copy.outfit = nil
         return copy
     }
@@ -110,17 +114,16 @@ nonisolated public struct ItemCopy: Hashable, Sendable {
 
 /// One owner's copies that differ from their record.
 nonisolated public struct ItemCopyState: WorldStateComponent, Sendable {
-    /// Distinct copies per item, best first.
+    /// Distinct copies per item, the newest last.
     public private(set) var copies: [UInt32: [ItemCopy]]
 
     public static var componentKind: WorldStateComponentKind {
         .itemCopies
     }
 
-    /// Drops plain copies and sorts each list, so a save decodes to the state it encoded.
     public init(copies: [UInt32: [ItemCopy]] = [:]) {
         self.copies = copies
-            .mapValues { $0.filter { !$0.isPlain }.sorted(by: ItemCopy.isBefore) }
+            .mapValues { $0.filter { !$0.isPlain } }
             .filter { !$0.value.isEmpty }
     }
 
@@ -135,15 +138,20 @@ nonisolated public struct ItemCopyState: WorldStateComponent, Sendable {
 
     /// The tempered levels per item, as the level-only save chunk stores them.
     public var levels: [UInt32: [Int32]] {
-        copies.mapValues { $0.map(\.level).filter { $0 > 0 } }.filter { !$0.value.isEmpty }
+        copies.mapValues { $0.map(\.level).filter { $0 > 0 } }
+            .filter { !$0.value.isEmpty }
     }
 
     /// Each held copy of `item`, best first. Copies beyond the list are plain.
     public func copies(of item: FormID, held: Int32) -> [ItemCopy] {
+        units(of: item, held: held).sorted(by: ItemCopy.isBefore)
+    }
+
+    /// Each held copy of `item` in the order they came, then the plain ones.
+    func units(of item: FormID, held: Int32) -> [ItemCopy] {
         let count = Int(max(0, held))
         let distinct = Array((copies[item.rawValue] ?? []).prefix(count))
-        return (distinct + Array(repeating: .plain, count: count - distinct.count))
-            .sorted(by: ItemCopy.isBefore)
+        return distinct + Array(repeating: .plain, count: count - distinct.count)
     }
 
     /// The level of each held copy of `item`, highest first.
@@ -169,11 +177,60 @@ nonisolated public struct ItemCopyState: WorldStateComponent, Sendable {
         where matches: (ItemCopy) -> Bool,
         _ edit: (inout ItemCopy) -> Void
     ) -> ItemCopyState? {
-        var held = copies(of: item, held: held)
-        guard let index = held.firstIndex(where: matches) else { return nil }
-        edit(&held[index])
+        guard let target = copies(of: item, held: held).first(where: matches) else { return nil }
+        var units = units(of: item, held: held)
+        guard let index = units.firstIndex(of: target) else { return nil }
+        edit(&units[index])
         var updated = copies
-        updated[item.rawValue] = held
+        updated[item.rawValue] = units
+        return ItemCopyState(copies: updated)
+    }
+
+    /// This state with only the copy of `item` that `pick` finds in the held ones marked
+    /// chosen. Unchanged when it finds none.
+    public func choosing(
+        _ item: FormID, held: Int32, _ pick: ([ItemCopy]) -> ItemCopy?
+    ) -> ItemCopyState {
+        var units = units(of: item, held: held).map(\.unchosen)
+        guard let target = pick(units), let index = units.firstIndex(of: target) else {
+            return self
+        }
+        units[index].isChosen = true
+        var updated = copies
+        updated[item.rawValue] = units
+        return ItemCopyState(copies: updated)
+    }
+
+    /// The different `script` keys of the held copies of `item`.
+    public func scripts(of item: FormID, held: Int32) -> Set<ReferenceKey> {
+        Set(units(of: item, held: held).compactMap(\.script))
+    }
+
+    /// This state with one of `keys` on each held copy of `item` that has none, plain copies
+    /// first.
+    public func addingScripts(
+        _ keys: [ReferenceKey], to item: FormID, held: Int32
+    ) -> ItemCopyState {
+        var units = units(of: item, held: held)
+        let free = units.indices.filter { units[$0].script == nil }
+        let ordered = free.filter { units[$0].unchosen.isPlain }
+            + free.filter { !units[$0].unchosen.isPlain }
+        for (index, key) in zip(ordered, keys) {
+            units[index].script = key
+        }
+        var updated = copies
+        updated[item.rawValue] = units
+        return ItemCopyState(copies: updated)
+    }
+
+    /// This state with no script key on the copies of `item`.
+    public func removingScripts(of item: FormID) -> ItemCopyState {
+        var updated = copies
+        updated[item.rawValue] = copies[item.rawValue]?.map { copy in
+            var copy = copy
+            copy.script = nil
+            return copy
+        }
         return ItemCopyState(copies: updated)
     }
 
@@ -182,47 +239,28 @@ nonisolated public struct ItemCopyState: WorldStateComponent, Sendable {
         editing(item, held: held, where: { $0.level == from }, { $0.level = to })
     }
 
-    /// This state after `count` of the `held` copies of `item` leave, and each copy that
-    /// left. Copies equal to `preferring` leave first, as a move from a menu row takes
-    /// that row's copies; then the plainest, so the owner keeps the best one.
-    public func taking(
-        _ count: Int32, of item: FormID, held: Int32, preferring: ItemCopy? = nil
-    ) -> (remaining: ItemCopyState, taken: [ItemCopy]) {
-        var held = copies(of: item, held: held)
-        let leaving = min(Int(max(0, count)), held.count)
-        var taken: [ItemCopy] = []
-        while
-            let preferring, taken.count < leaving,
-            let index = held.lastIndex(where: { $0.unchosen == preferring.unchosen })
-            ?? held.lastIndex(where: { $0.kind == preferring.kind })
-        {
-            taken.append(held.remove(at: index))
-        }
-        let rest = leaving - taken.count
-        taken += held.suffix(rest)
-        held.removeLast(rest)
-        var updated = copies
-        updated[item.rawValue] = held
-        return (ItemCopyState(copies: updated), taken.map(\.unchosen))
-    }
-
-    /// This state after exactly the `leaving` copies left the `held` ones.
+    /// This state after exactly the `leaving` copies left the `held` ones. Units left behind
+    /// in a stack that some units left lose their scripts, which go with the leaving ones.
     public func removing(_ leaving: [ItemCopy], of item: FormID, held: Int32) -> ItemCopyState {
-        var held = copies(of: item, held: held)
+        var units = units(of: item, held: held)
         for copy in leaving {
-            if let index = held.lastIndex(where: { $0.unchosen == copy.unchosen }) {
-                held.remove(at: index)
+            if let index = units.lastIndex(where: { $0.unchosen == copy.unchosen }) {
+                units.remove(at: index)
             }
         }
+        let gone = Set(leaving.compactMap(\.script))
+        for index in units.indices where units[index].script.map(gone.contains) == true {
+            units[index].script = nil
+        }
         var updated = copies
-        updated[item.rawValue] = held
+        updated[item.rawValue] = units
         return ItemCopyState(copies: updated)
     }
 
     /// This state after `arriving` copies join the `held` copies of `item`.
     public func giving(_ arriving: [ItemCopy], of item: FormID, held: Int32) -> ItemCopyState {
         var updated = copies
-        updated[item.rawValue] = copies(of: item, held: held) + arriving
+        updated[item.rawValue] = units(of: item, held: held) + arriving
         return ItemCopyState(copies: updated)
     }
 }

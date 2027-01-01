@@ -27,6 +27,7 @@ public final class FakeInventoryRuntimePort: InventoryRuntimePort {
     public var removeCalls: [RemoveCall] = []
     public var removeError: (any Error)?
     public var removeResult: ReferenceInventoryState?
+    public var movingRowCalls: [MovingRowCall] = []
     public var rollCalls: [InventoryHolder] = []
     public var rollResult: LeveledRoll?
     public var pruneEmbeddedWeaponsCalls: [FormID] = []
@@ -90,6 +91,20 @@ extension FakeInventoryRuntimePort {
             [
                 "item: " + String(describing: item),
                 "count: " + String(describing: count),
+                "holder: " + String(describing: holder)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct MovingRowCall: CustomStringConvertible {
+        public let copy: ItemCopy?
+        public let item: FormID
+        public let holder: InventoryHolder
+
+        public var description: String {
+            [
+                "copy: " + String(describing: copy),
+                "item: " + String(describing: item),
                 "holder: " + String(describing: holder)
             ].joined(separator: ", ")
         }
@@ -211,6 +226,14 @@ extension FakeInventoryRuntimePort {
             preconditionFailure("FakeInventoryRuntimePort.remove has no result")
         }
         return removeResult
+    }
+
+    public func movingRow<Result>(
+        _ copy: ItemCopy?, of item: FormID, in holder: InventoryHolder,
+        _ body: () throws -> Result
+    ) rethrows -> Result {
+        movingRowCalls.append(MovingRowCall(copy: copy, item: item, holder: holder))
+        return try body()
     }
 
     public func roll(of holder: InventoryHolder) -> LeveledRoll {

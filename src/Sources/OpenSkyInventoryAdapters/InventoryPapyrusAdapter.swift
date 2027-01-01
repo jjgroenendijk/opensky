@@ -76,6 +76,10 @@ extension InventoryPapyrusAdapter {
         game.inventory.scriptItems.scriptBaselineInventory(of: holder)
     }
 
+    public func addScriptsToItems(of holder: ReferenceKey) -> Bool {
+        game.inventory.scriptItems.scriptAddScripts(toItemsOf: holder)
+    }
+
     public func itemCount(_ item: FormID, in holder: ReferenceKey) -> Int32? {
         game.inventory.scriptItems.scriptItemCount(item, in: holder)
     }

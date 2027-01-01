@@ -48,7 +48,7 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
                     copies.forEach { write($0, into: &payload) }
                 }
             }
-            writeOutfits(of: saved.map(\.1), into: &payload)
+            writeMarks(of: saved.map(\.1), into: &payload)
         }
     }
 
@@ -67,6 +67,9 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
         if reader.bytesRemaining > 0 {
             try decodeOutfits(&reader, into: &copies)
         }
+        if reader.bytesRemaining > 0 {
+            try decodeScripts(&reader, into: &copies)
+        }
         return zip(owners, copies).map { owner, copies in
             SaveTemperedItemEntry(
                 key: owner.key, cell: owner.cell, state: ItemCopyState(copies: copies)
@@ -74,19 +77,50 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
         }
     }
 
-    private static func writeOutfits(of states: [ItemCopyState], into payload: inout BinaryWriter) {
+    /// The outfits, then the script keys. Each part is left out when nothing follows it.
+    private static func writeMarks(of states: [ItemCopyState], into payload: inout BinaryWriter) {
         var marks: [[UInt32]] = []
+        var scripts: [(place: [UInt32], key: ReferenceKey)] = []
         for (owner, state) in states.enumerated() {
             for (item, copies) in state.copies.sorted(by: { $0.key < $1.key }) {
                 for (place, copy) in copies.enumerated() {
-                    guard let outfit = copy.outfit else { continue }
-                    marks.append([UInt32(owner), item, UInt32(place), outfit.rawValue])
+                    let position = [UInt32(owner), item, UInt32(place)]
+                    if let outfit = copy.outfit {
+                        marks.append(position + [outfit.rawValue])
+                    }
+                    if let script = copy.script {
+                        scripts.append((position, script))
+                    }
                 }
             }
         }
-        guard !marks.isEmpty else { return }
+        guard !marks.isEmpty || !scripts.isEmpty else { return }
         payload.writeUInt32(UInt32(clamping: marks.count))
         marks.joined().forEach { payload.writeUInt32($0) }
+        guard !scripts.isEmpty else { return }
+        payload.writeUInt32(UInt32(clamping: scripts.count))
+        for script in scripts {
+            script.place.forEach { payload.writeUInt32($0) }
+            payload.writeKey(script.key)
+        }
+    }
+
+    private static func decodeScripts(
+        _ reader: inout SaveReader, into copies: inout [[UInt32: [ItemCopy]]]
+    ) throws {
+        let count = try reader.uint32("ICPY script count")
+        try validate(count, OpenSkySaveFormat.itemOutfitMarkSize, reader)
+        for _ in 0 ..< count {
+            let owner = try Int(reader.uint32("ICPY script owner"))
+            let item = try reader.uint32("ICPY script item")
+            let place = try Int(reader.uint32("ICPY script copy"))
+            let key = try OpenSkySaveEntryDecoder.decodeKey(&reader)
+            guard
+                copies.indices.contains(owner),
+                copies[owner][item]?.indices.contains(place) == true
+            else { continue }
+            copies[owner][item]?[place].script = key
+        }
     }
 
     /// A mark whose copy is not there is skipped.
@@ -112,6 +146,7 @@ nonisolated enum OpenSkySaveItemCopies: Sendable {
         copy.soul != 0 || copy.charge != nil || copy.enchantment != nil || copy.name != nil
             || copy.poison != nil || copy.isChosen || copy.questText != nil
             || copy.owner != nil || copy.reference != nil || copy.outfit != nil
+            || copy.script != nil
     }
 
     private static func write(_ copy: ItemCopy, into payload: inout BinaryWriter) {

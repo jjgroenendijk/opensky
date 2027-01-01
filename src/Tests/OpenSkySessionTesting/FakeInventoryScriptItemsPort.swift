@@ -8,6 +8,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeInventoryScriptItemsPort: InventoryScriptItemsPort {
     public var isQuestItemCalls: [FormID] = []
     public var isQuestItemResult = false
+    public var keepsQuestItemCalls: [(item: FormID, receiver: ReferenceKey)] = []
+    public var keepsQuestItemResult = false
     public var isLockedOnCalls: [FormID] = []
     public var isLockedOnResult = false
     public var questItems: Set<FormID> = []
@@ -40,6 +42,8 @@ nonisolated public final class FakeInventoryScriptItemsPort: InventoryScriptItem
     public var scriptIsEquippedResult: Bool?
     public var scriptItemCountCalls: [(item: FormID, key: ReferenceKey)] = []
     public var scriptItemCountResult: Int32?
+    public var scriptAddScriptsCalls: [ReferenceKey] = []
+    public var scriptAddScriptsResult = false
     public var scriptRemoveAllItemsCalls: [ScriptRemoveAllItemsCall] = []
     public var scriptRemoveAllItemsResult: InventoryResult<Bool>?
     public var scriptRemoveItemCalls: [ScriptRemoveItemCall] = []
@@ -168,6 +172,11 @@ nonisolated extension FakeInventoryScriptItemsPort {
         return isQuestItemResult
     }
 
+    public func keepsQuestItem(_ item: FormID, from receiver: ReferenceKey) -> Bool {
+        keepsQuestItemCalls.append((item: item, receiver: receiver))
+        return keepsQuestItemResult
+    }
+
     public func isLockedOn(_ item: FormID) -> Bool {
         isLockedOnCalls.append(item)
         return isLockedOnResult
@@ -275,6 +284,11 @@ nonisolated extension FakeInventoryScriptItemsPort {
     public func scriptItemCount(_ item: FormID, in key: ReferenceKey) -> Int32? {
         scriptItemCountCalls.append((item: item, key: key))
         return scriptItemCountResult
+    }
+
+    public func scriptAddScripts(toItemsOf key: ReferenceKey) -> Bool {
+        scriptAddScriptsCalls.append(key)
+        return scriptAddScriptsResult
     }
 
     public func scriptRemoveAllItems(

@@ -62,7 +62,7 @@ extension InventoryCoordinator.FollowerTakes {
         let count = max(1, placed.itemCount ?? 1)
         let verdict = runtime.verdict(on: reference, item: item, by: destination.key)
         let copies = runtime.owned(
-            runtime.arrivingCopies(of: item, count: count, from: reference), after: verdict
+            runtime.pickedUpCopies(of: item, count: count, from: reference), after: verdict
         )
         let added: Void? = attempt {
             try runtime.inventory.add(item, count: count, to: destination, copies: copies)

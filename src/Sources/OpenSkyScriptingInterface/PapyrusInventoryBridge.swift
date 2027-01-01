@@ -44,4 +44,8 @@ public protocol PapyrusInventoryBridge: AnyObject {
     func setApparatusQuality(_ quality: Int32, of item: FormID) -> Bool
     /// The plugin inventory of `holder`, before any runtime change; nil when not resident.
     func baselineInventory(of holder: ReferenceKey) -> ReferenceInventoryState?
+    /// Gives scripts to the holder's items that have none yet. False when it holds no items
+    /// or is not resident.
+    @discardableResult
+    func addScriptsToItems(of holder: ReferenceKey) -> Bool
 }

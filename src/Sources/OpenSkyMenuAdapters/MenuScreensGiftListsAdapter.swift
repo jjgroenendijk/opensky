@@ -162,9 +162,13 @@ extension MenuScreensGiftListsAdapter {
         let item = FormID(row.tag)
         let name = game.inventory.name(of: item)
         let giver = giving ? InventoryHolder.player : other
+        if giving, game.inventory.scriptItems.keepsQuestItem(item, from: actor) {
+            let notice = game.inventory.containerTrade.tradeTexts.questItem
+            return GiftMove(text: notice, moved: false)
+        }
         let worn = runtime.inventory(of: other).equipped
         do {
-            try runtime.acting(on: row.copy, of: item, in: giver) {
+            try runtime.movingRow(row.copy, of: item, in: giver) {
                 try runtime.transfer(item, count: 1, from: giver, to: giving ? other : .player)
             }
             game.inventory.teammateTrades.giftMoved(

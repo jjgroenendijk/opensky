@@ -15,15 +15,15 @@ import OpenSkySessionInterface
 import OpenSkyWorld
 
 extension InventoryMenuController {
-    func perform(_ action: (InventoryMenuEntry) -> String) {
+    func perform(isMove: Bool = false, _ action: (InventoryMenuEntry) -> String) {
         guard let entry = model.selectedEntry else {
             lastActionText = "No row selected."
             return
         }
         if let inventory = game.inventory.runtime?.inventory {
-            lastActionText = inventory.acting(on: entry.copy, of: entry.item, in: .player) {
-                action(entry)
-            }
+            lastActionText = isMove
+                ? inventory.movingRow(entry.copy, of: entry.item, in: .player) { action(entry) }
+                : inventory.acting(on: entry.copy, of: entry.item, in: .player) { action(entry) }
         } else {
             lastActionText = action(entry)
         }
@@ -77,7 +77,7 @@ extension InventoryMenuController {
     }
 
     func dropSelection(count: Int32 = 1) {
-        perform { entry in
+        perform(isMove: true) { entry in
             itemActions.refusal(.drop, of: entry.item)
                 ?? game.inventory.itemActions.dropPlayerItem(entry.item, count: count).text
         }

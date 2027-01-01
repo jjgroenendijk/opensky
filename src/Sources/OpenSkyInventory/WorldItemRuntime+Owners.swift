@@ -101,6 +101,15 @@ extension WorldItemRuntime {
         return old.key
     }
 
+    /// The key the script instances of `copies` go by, when a new reference can take it.
+    func freeKey(of copies: [ItemCopy]) -> ReferenceKey? {
+        guard
+            let key = copies.compactMap(\.script).first, case .generated = key,
+            store.component(ReferenceSpawnState.self, for: key) == nil
+        else { return nil }
+        return key
+    }
+
     func spawn(
         _ item: FormID, count: Int32, as key: ReferenceKey, at placement: DropPlacement
     ) {
@@ -124,6 +133,8 @@ extension WorldItemRuntime {
         return copies.map { copy in
             var copy = copy
             copy.reference = nil
+            // Left on a copy whose instances were another reference's, so they can move here.
+            copy.script = copy.script == key ? nil : copy.script
             if hasRecordOwner {
                 copy.owner = copy.owner ?? .nobody
             }

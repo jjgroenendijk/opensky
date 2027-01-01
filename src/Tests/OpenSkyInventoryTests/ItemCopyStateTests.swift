@@ -17,7 +17,7 @@ struct ItemCopyStateTests {
     @Test func copiesReadBestFirstAndPlainPastTheList() {
         let state = ItemCopyState(copies: [item.rawValue: [ItemCopy(soul: 2), ItemCopy(level: 3)]])
         #expect(state.copies(of: item, held: 3) == [ItemCopy(level: 3), ItemCopy(soul: 2), .plain])
-        #expect(state.copies(of: item, held: 1) == [ItemCopy(level: 3)])
+        #expect(state.copies(of: item, held: 1) == [ItemCopy(soul: 2)], "the oldest copy stays")
         #expect(ItemCopyState(copies: [item.rawValue: [.plain]]).isEmpty)
     }
 
@@ -55,8 +55,8 @@ struct ItemCopyStateTests {
         #expect(inventory.copies(of: gem, in: .player) == [ItemCopy(soul: 3), .plain])
         #expect(inventory.editCopy(of: gem, in: .player, where: { $0.isPlain }, { $0.soul = 4 }))
         try inventory.transfer(gem, count: 1, from: .player, to: chest)
-        #expect(inventory.copies(of: gem, in: chest) == [ItemCopy(soul: 3)])
-        #expect(inventory.copies(of: gem, in: .player) == [ItemCopy(soul: 4)])
+        #expect(inventory.copies(of: gem, in: chest) == [ItemCopy(soul: 4)], "the newest one")
+        #expect(inventory.copies(of: gem, in: .player) == [ItemCopy(soul: 3)])
     }
 
     /// The chosen copy reads first, and a move takes the preferred copies before the plainest.
@@ -65,7 +65,9 @@ struct ItemCopyStateTests {
         chosen.isChosen = true
         let state = ItemCopyState(copies: [item.rawValue: [ItemCopy(level: 3), chosen]])
         #expect(state.copies(of: item, held: 3).first == chosen)
-        let (remaining, taken) = state.taking(1, of: item, held: 3, preferring: ItemCopy(soul: 1))
+        let (remaining, taken) = state.taking(
+            1, of: item, held: 3, order: ItemTakeOrder(row: ItemCopy(soul: 1))
+        )
         #expect(taken == [ItemCopy(soul: 1)])
         #expect(remaining.copies(of: item, held: 2) == [ItemCopy(level: 3), .plain])
     }

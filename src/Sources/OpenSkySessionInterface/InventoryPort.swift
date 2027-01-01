@@ -238,6 +238,8 @@ public protocol InventoryReadoutLinesPort {
 /// The inventory calls Papyrus scripts make.
 public protocol InventoryScriptItemsPort {
     func isQuestItem(_ item: FormID) -> Bool
+    /// Whether the player cannot give the quest item `item` to `receiver`.
+    func keepsQuestItem(_ item: FormID, from receiver: ReferenceKey) -> Bool
     /// Whether the player wears `item` and cannot take it off.
     func isLockedOn(_ item: FormID) -> Bool
     var questItems: Set<FormID> { get }
@@ -269,6 +271,7 @@ public protocol InventoryScriptItemsPort {
     func scriptSetApparatusQuality(_ quality: Int32, of item: FormID) -> Bool
     func scriptIsEquipped(_ item: FormID, on key: ReferenceKey) -> Bool?
     func scriptItemCount(_ item: FormID, in key: ReferenceKey) -> Int32?
+    func scriptAddScripts(toItemsOf key: ReferenceKey) -> Bool
     func scriptRemoveAllItems(
         from key: ReferenceKey,
         to other: ReferenceKey?,

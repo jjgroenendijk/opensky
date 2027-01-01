@@ -32,6 +32,7 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
     let actingCopy = ActingCopy()
     /// Which owned copies read as stolen, shared by every copy of this runtime value.
     public let ownership = OwnershipJudge()
+    public let scriptedItems = ScriptedItems()
     /// The embedded weapons each `NPC_` base lost this session.
     public let embeddedWeaponPrunes = EmbeddedWeaponPrunes()
     /// Whether an actor's record places it dead.
@@ -185,7 +186,7 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
     public func remove(_ item: FormID, count: Int32, from holder: InventoryHolder) throws
         -> ReferenceInventoryState
     {
-        let before = judgedInventory(of: holder)
+        let before = inventoryBeforeMove(count, of: item, in: holder)
         let copies = leavingCopies(count, of: item, in: holder)
         let updated = try before.removing(
             item, count: count, owner: holder.key,
@@ -209,7 +210,7 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
         guard source.key != destination.key else {
             throw InventoryError.sameHolder(source.key)
         }
-        let sourceInventory = judgedInventory(of: source)
+        let sourceInventory = inventoryBeforeMove(count, of: item, in: source)
         let copies = leavingCopies(count, of: item, in: source)
         let split = split(of: copies, item, in: source, state: sourceInventory)
         let arriving = arriving((copies, split), of: item, to: destination, owners: owners)

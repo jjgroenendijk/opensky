@@ -32,6 +32,9 @@ public final class PapyrusWorldStateBridge: PapyrusWorldBridge {
             world?.isEnabled = { [weak self] in
                 self?.referenceState(for: $0)?.enableState.isEnabled ?? true
             }
+            world?.addScriptsToItems = { [weak self] in
+                self?.ports.inventory?.addScriptsToItems(of: $0) ?? false
+            }
             world?.advanceQuestStarts = { [weak self] in self?.questScripts.advanceQueuedStarts() }
             world?.finishQuestStartUps = { [weak self] in self?.questScripts.finishQuestStartUps() }
             world?.awaitStoryEvent = { [weak self] in
@@ -525,6 +528,10 @@ extension PapyrusWorldStateBridge {
         var madeItemEntries: [Range<UInt64>] = []
         /// The same for `SetOutfit`, whose new pieces send no `OnItemAdded`.
         var outfitEntries: [Range<UInt64>] = []
+        /// The sales since the last `queueInventoryEvents`.
+        var soldItems: [ItemSale] = []
+        /// The keys of the scripted items in an inventory.
+        var heldItems: Set<ReferenceKey> = []
         /// The first journal entry `queueMagicEffectEvents` has not read; nil before its first
         /// call.
         public var effectJournalCursor: UInt64?

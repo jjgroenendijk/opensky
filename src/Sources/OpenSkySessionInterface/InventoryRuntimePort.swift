@@ -28,6 +28,11 @@ public protocol InventoryRuntimePort: InventoryAccess, Sendable {
         count: Int32,
         from holder: InventoryHolder
     ) throws -> ReferenceInventoryState
+    /// Runs `body` as a menu move of one row: it takes the row's `copy` first, a worn one too.
+    func movingRow<Result>(
+        _ copy: ItemCopy?, of item: FormID, in holder: InventoryHolder,
+        _ body: () throws -> Result
+    ) rethrows -> Result
     func roll(of holder: InventoryHolder) -> LeveledRoll
     /// The embedded weapon check of a base whose 3D loaded with no behaviour graph.
     func pruneEmbeddedWeapons(of base: FormID, hasNode: (String) -> Bool)

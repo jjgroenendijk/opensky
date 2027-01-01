@@ -1,5 +1,5 @@
 // A commanded follower takes an item or empties a container or body. A take from an
-// owner is theft by the player, who gave the order (UESP "Skyrim:Followers", Morality).
+// owner is theft by the player, who gave the order.
 // See docs/skyrim/ai/follower-commands.md.
 
 import OpenSkyCrimeInterface
@@ -70,7 +70,7 @@ extension InventoryCoordinator.FollowerTakes {
         do {
             try runtime.inventory.add(
                 reference.base, count: count, to: destination,
-                copies: runtime.arrivingCopies(of: reference.base, count: count, from: item)
+                copies: runtime.pickedUpCopies(of: reference.base, count: count, from: item)
                     .map(\.unowned)
             )
         } catch {

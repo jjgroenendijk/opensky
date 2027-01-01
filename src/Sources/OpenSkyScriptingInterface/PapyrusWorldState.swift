@@ -70,7 +70,8 @@ nonisolated public struct PapyrusInstanceState: Equatable, Sendable {
 
 /// One queued script event, delivered FIFO by `PapyrusWorldRuntime`.
 nonisolated public struct PapyrusScriptEvent: Equatable, Sendable {
-    public let target: PapyrusInstanceKey
+    /// Changes only when the item behind the instance moves.
+    public var target: PapyrusInstanceKey
     public let functionName: String
     public let arguments: [PapyrusValue]
     /// Script-driven activation depth: 1 for a player use, +1 per nested

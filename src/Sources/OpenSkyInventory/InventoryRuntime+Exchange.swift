@@ -22,7 +22,10 @@ extension InventoryRuntime {
         guard first.key != second.key else {
             throw InventoryError.sameHolder(first.key)
         }
-        let before = (giver: judgedInventory(of: first), receiver: judgedInventory(of: second))
+        let before = (
+            giver: inventoryBeforeMove(given.amount, of: given.item, in: first),
+            receiver: inventoryBeforeMove(taken.amount, of: taken.item, in: second)
+        )
         var (giver, receiver) = before
         let owners: ItemMoveOwners = laundering ? .cleared : .kept
         let gift = leg(given, from: (first, before.giver), to: second, owners: owners)

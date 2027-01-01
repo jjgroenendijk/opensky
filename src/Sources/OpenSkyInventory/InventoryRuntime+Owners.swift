@@ -4,6 +4,7 @@
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyInventoryInterface
+import OpenSkyWorldState
 
 /// What a move between two inventories does with the owners of the copies.
 nonisolated public enum ItemMoveOwners: Equatable, Sendable {
@@ -46,14 +47,18 @@ extension InventoryRuntime {
     }
 
     /// Gives `holder` what plugin data rolled, with the owner and quality of each entry.
+    /// `byAddItem` gives a scripted stack its instances at once.
     /// - Returns: what went in, one stack per item.
-    func add(_ rolled: [OwnedStack], to holder: InventoryHolder) throws -> [InventoryStack] {
+    func add(
+        _ rolled: [OwnedStack], to holder: InventoryHolder, byAddItem: Bool = false
+    ) throws -> [InventoryStack] {
         let stacks = ReferenceInventoryState(stacks: rolled.map(\.stack)).stacks
         let copies = ItemCopyState(owned: rolled)
         for stack in stacks {
+            let own = copies.copies(of: stack.item, held: stack.count)
             try add(
                 stack.item, count: stack.count, to: holder,
-                copies: copies.copies(of: stack.item, held: stack.count)
+                copies: byAddItem ? scripted(own, of: stack.item, count: stack.count) : own
             )
         }
         return stacks
@@ -87,16 +92,13 @@ extension InventoryRuntime {
     func plainCopiesFirst(
         _ count: Int32, of item: FormID, in holder: InventoryHolder
     ) -> [ItemCopy] {
-        // The best copy is the worn one.
-        let held = copies(of: item, in: holder)
-        let worn = wornCount(of: item, on: holder)
-        let free = held.dropFirst(worn).reversed()
-        let ordered = free.filter(\.unchosen.isPlain) + free.filter { !$0.unchosen.isPlain }
-            + held.prefix(worn).reversed()
-        return ordered.prefix(Int(max(0, count))).map(\.unchosen)
+        itemCopies(of: holder).taking(
+            count, of: item, held: self.count(of: item, in: holder),
+            order: ItemTakeOrder(worn: wornCount(of: item, on: holder))
+        ).taken
     }
 
-    private func wornCount(of item: FormID, on holder: InventoryHolder) -> Int {
+    func wornCount(of item: FormID, on holder: InventoryHolder) -> Int {
         let state = inventory(of: holder)
         guard state.equipped.contains(item) else { return 0 }
         return state.leftHand?.item == item && state.leftHand?.paired == true ? 2 : 1
@@ -133,7 +135,7 @@ extension InventoryRuntime {
                 copy.owner = copy.owner ?? (takesNoMark ? nil : owner)
             case let .emptied(owner):
                 if copy.kind.isPlain, copy.reference == nil {
-                    copy = .plain
+                    copy.outfit = nil
                 }
                 copy.owner = copy.owner ?? (item == goldFormID ? nil : owner)
             }

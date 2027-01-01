@@ -170,7 +170,7 @@ public final class WorldItemRuntime {
         // reference is gone and there is nothing left to ask about.
         let verdict = verdict(on: entry.key, item: interaction.base)
         let copies = owned(
-            arrivingCopies(of: interaction.base, count: count, from: entry.key), after: verdict
+            pickedUpCopies(of: interaction.base, count: count, from: entry.key), after: verdict
         )
         // Without a record to name the owner by, the stack itself is marked.
         let isUnnamed = verdict.isTheft && copies.allSatisfy { $0.owner == nil }
@@ -268,7 +268,7 @@ public final class WorldItemRuntime {
         if let old = returnedReference(item, count: count, from: copies, at: placement) {
             key = old
         } else {
-            key = store.allocateGeneratedKey()
+            key = freeKey(of: copies) ?? store.allocateGeneratedKey()
             spawn(item, count: count, as: key, at: placement)
         }
         if holder == player, let kept = placement.keptTurn {
@@ -305,6 +305,29 @@ public final class WorldItemRuntime {
         copies[0].reference = ItemReference(key: reference, count: count)
         copies[0].questText = name.map {
             ItemQuestText(message: $0.message, quest: $0.quest, run: $0.run)
+        }
+        return copies
+    }
+
+    /// `arrivingCopies` with the key their scripts go by. A plugin's reference that is not
+    /// persistent can come back at a cell reset, so its scripts leave it for a new key.
+    func pickedUpCopies(
+        of item: FormID, count: Int32, from reference: ReferenceKey
+    ) -> [ItemCopy] {
+        var copies = arrivingCopies(of: item, count: count, from: reference)
+        let entry = references?.referenceEntry(key: reference)
+            ?? references?.pluginPlacement(of: reference)?.entry
+        guard
+            !copies.isEmpty,
+            inventory.scriptedItems.isScripted(item) || entry?.scripts.isEmpty == false
+        else { return copies }
+        let keepsKey = if case .generated = reference { true } else {
+            entry?.isPersistent == true
+        }
+        let key = copies.compactMap(\.script).first
+            ?? (keepsKey ? reference : store.allocateGeneratedKey())
+        for index in copies.indices {
+            copies[index].script = key
         }
         return copies
     }
