@@ -106,3 +106,11 @@ public enum PerceptionFixture {
         { origin, destination in (origin.x - x) * (destination.x - x) < 0 }
     }
 }
+
+nonisolated extension ReferenceStanding {
+    /// The interior of an actor that is not loaded, for tests that do not import its types.
+    public var unloadedInterior: FormID? {
+        guard isUnloadedActor, case let .interior(cell) = space else { return nil }
+        return cell
+    }
+}

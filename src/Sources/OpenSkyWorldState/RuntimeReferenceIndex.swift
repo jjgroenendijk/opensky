@@ -119,6 +119,8 @@ nonisolated public struct RuntimeReferenceIndex: Sendable {
     public let mapMarkerKeys: [ReferenceKey]
     /// Sorted once: the index never changes, and many readers walk it in order.
     private let orderedKeys: [ReferenceKey]
+    /// Finds a reference that no entry holds, such as one in a cell that is not loaded.
+    private var elsewhere: (@MainActor @Sendable (ReferenceKey) -> RuntimeReferenceEntry?)?
 
     /// Cells built without reference retention (synthetic render tests) use
     /// this rather than an optional field.
@@ -152,7 +154,21 @@ nonisolated public struct RuntimeReferenceIndex: Sendable {
     }
 
     public subscript(key: ReferenceKey) -> RuntimeReferenceEntry? {
-        entriesByKey[key]
+        if let entry = entriesByKey[key] {
+            return entry
+        }
+        guard let elsewhere else { return nil }
+        return MainActor.assumeIsolated { elsewhere(key) }
+    }
+
+    /// The same entries, with a lookup by key that goes on in `find`. The lists and the
+    /// lookup by FormID keep to the entries. Only for an index read on the main actor.
+    public func lookingElsewhere(
+        _ find: @escaping @MainActor @Sendable (ReferenceKey) -> RuntimeReferenceEntry?
+    ) -> RuntimeReferenceIndex {
+        var index = self
+        index.elsewhere = find
+        return index
     }
 
     public func entry(for formID: FormID) -> RuntimeReferenceEntry? {

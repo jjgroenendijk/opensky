@@ -16,6 +16,8 @@ nonisolated public struct CrimeConditionResolution: Sendable {
     public let currentCrimeFaction: ReferenceKey?
     /// Who is a victim, a trespasser, alarmed, or arresting. Nil without a crime runtime.
     public var situation: CrimeSituation?
+    /// Who owns a reference, for `IsOwner`. Only for main-actor reads.
+    public var owners: (@MainActor @Sendable (ReferenceKey) -> ReferenceOwner?)?
 
     public static let empty = CrimeConditionResolution()
 
@@ -29,6 +31,11 @@ nonisolated public struct CrimeConditionResolution: Sendable {
         facts = ActorConditionFacts(store: factions, sourcePlugin: sourcePlugin, facts: ledgers)
         self.currentCrimeFaction = currentCrimeFaction
         self.situation = situation
+    }
+
+    func owner(of reference: ReferenceKey) -> ReferenceOwner? {
+        guard let owners else { return nil }
+        return MainActor.assumeIsolated { owners(reference) }
     }
 
     /// Nil when no crime data is wired. An actor with no ledger owes nothing:
@@ -67,8 +74,6 @@ nonisolated public struct CrimeSituation: Equatable, Sendable {
     public var payableFactions: Set<ReferenceKey>
     /// Days the player served in the last jail sentence.
     public var lastSentenceDays: Int
-    /// Who owns each reference a run-on can name.
-    public var owners: [ReferenceKey: ReferenceOwner]
     /// The counted warnings of each actor that warns now, for `GetTrespassWarningLevel`.
     public var trespassWarnings: [ReferenceKey: Int] = [:]
     /// What `GetTrespassWarningLevel` returns for an actor that does not warn.
@@ -95,8 +100,7 @@ nonisolated public struct CrimeSituation: Equatable, Sendable {
         alarmed: Set<ReferenceKey> = [],
         arrestingGuard: ReferenceKey? = nil,
         payableFactions: Set<ReferenceKey> = [],
-        lastSentenceDays: Int = 0,
-        owners: [ReferenceKey: ReferenceOwner] = [:]
+        lastSentenceDays: Int = 0
     ) {
         self.guardFaction = guardFaction
         self.victims = victims
@@ -105,7 +109,6 @@ nonisolated public struct CrimeSituation: Equatable, Sendable {
         self.arrestingGuard = arrestingGuard
         self.payableFactions = payableFactions
         self.lastSentenceDays = lastSentenceDays
-        self.owners = owners
     }
 }
 

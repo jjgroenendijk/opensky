@@ -136,6 +136,7 @@ public final class PapyrusWorldStateBridge: PapyrusWorldBridge {
 extension PapyrusWorldStateBridge {
     /// Tells the scripts on the cell's references that the cell leaves the scene.
     public func detachScripts(from cell: CellSceneLocation) {
+        keepMarks(ofActorsIn: cell)
         world?.lifecycle.detach(cell: cell) { key in
             referenceState(for: key)?.deletion.isDeleted == true
         }

@@ -167,6 +167,13 @@ struct ConditionFunctionTests {
         context.data = ConditionDataResolution()
         var unloaded = ConditionEvaluator(context: context.using(.standard))
         #expect(!unloaded.evaluate(condition).isTrue)
+
+        let isZero = try ConditionEvaluatorFixture.condition(
+            comparisonValue: Float(0).bitPattern, functionIndex: 555
+        )
+        context.subject = nil
+        var nobody = ConditionEvaluator(context: context.using(.standard))
+        #expect(nobody.evaluate(isZero).isTrue, "no object gives 0")
     }
 
     @Test func hasLoaded3DRunOnPlayerRefReadsThePlayer() throws {

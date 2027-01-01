@@ -95,7 +95,7 @@ nonisolated public enum CastingSource: Int32, CaseIterable, Sendable {
 /// Every actor's magic state plus the SPEL and MGEF stores the parameters
 /// resolve against.
 nonisolated public struct MagicConditionResolution: Sendable {
-    public let facts: ActorConditionFacts<SpellStore, MagicConditionState>
+    public private(set) var facts: ActorConditionFacts<SpellStore, MagicConditionState>
     /// Load-order MGEF lookup, for an effect's keyword list.
     public let effects: MagicEffectStore?
 
@@ -109,6 +109,15 @@ nonisolated public struct MagicConditionResolution: Sendable {
     ) {
         facts = ActorConditionFacts(store: spells, sourcePlugin: sourcePlugin, facts: states)
         self.effects = effects
+    }
+
+    /// The same states, with the state of any other actor read from `find`.
+    public func lookingElsewhere(
+        _ find: @escaping @MainActor @Sendable (ReferenceKey) -> MagicConditionState?
+    ) -> MagicConditionResolution {
+        var resolution = self
+        resolution.facts = facts.lookingElsewhere(find)
+        return resolution
     }
 
     /// Load-order SPEL and SCRL lookup, for the readied spell's SPIT header.

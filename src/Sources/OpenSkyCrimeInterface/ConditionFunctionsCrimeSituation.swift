@@ -48,8 +48,9 @@ nonisolated public enum ConditionFunctionsCrimeSituation {
                     let parameter = call.parameter1,
                     let owner = call.context.crime.facts.resolvedKey(of: parameter.asFormID)
                 else { return .failure(.unresolvedParameter(278)) }
-                return situation(call) { situation, reference in
-                    ConditionFunctions.isTrue(situation.owners[reference]?.key == owner)
+                return situation(call) { _, reference in
+                    let holder = call.context.crime.owner(of: reference)
+                    return ConditionFunctions.isTrue(holder?.key == owner)
                 }
             })
     }

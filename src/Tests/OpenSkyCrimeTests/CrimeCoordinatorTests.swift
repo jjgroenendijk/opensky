@@ -266,8 +266,8 @@ struct CrimeCoordinatorTests {
         let world = FakeCrimeSessionWorld()
         let coordinator = try Self.coordinator(world)
         func expectFresh() {
-            let cached = coordinator.conditionResolution(owning: [Self.victim])
-            let fresh = CrimeConditionResolution(crime: coordinator, owning: [Self.victim])
+            let cached = coordinator.conditionResolution()
+            let fresh = CrimeConditionResolution(crime: coordinator)
             #expect(cached.situation == fresh.situation)
             #expect(cached.currentCrimeFaction == fresh.currentCrimeFaction)
         }

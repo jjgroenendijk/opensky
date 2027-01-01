@@ -97,6 +97,7 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     let fakeMountWorld = FakeMountWorldPort()
     let fakePackages = FakePackagePort()
     let fakePerception = FakePerceptionPort()
+    let fakePerks = FakePerkPort()
     let fakePlayer = FakePlayerPort()
     let fakePlayerSettings = FakePlayerSettingsPort()
     let fakeProgression = FakeProgressionPort()
@@ -270,6 +271,10 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
 
     var perception: any PerceptionPort {
         fakePerception
+    }
+
+    var perks: any PerkPort {
+        fakePerks
     }
 
     var player: any PlayerPort {

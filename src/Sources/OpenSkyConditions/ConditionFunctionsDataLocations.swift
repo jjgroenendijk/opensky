@@ -15,23 +15,30 @@ nonisolated extension ConditionFunctions.ConditionFunctionsData {
         }
 
         private static func installCellFacts(_ registry: inout ConditionFunctionRegistry) {
-            // xEdit index 300, `IsInInterior`, no parameters. Returns 1 when the reference
-            // is in an interior cell. (<https://ck.uesp.net/wiki/IsInInterior>)
+            // xEdit index 300, `IsInInterior`, no parameters. Loaded or not
+            // (docs/skyrim/scripting/condition-functions-unloaded.md#where-the-actor-is).
             registry.register(ConditionFunction(index: 300, name: "IsInInterior") { call in
                 call.referenceKey().flatMap { reference in
-                    guard let interior = call.context.data.isInInterior(reference) else {
+                    let data = call.context.data
+                    guard
+                        let interior = data.isInInterior(reference)
+                        ?? data.unloadedPlace(of: reference).map({ $0.interior != nil })
+                    else {
                         return .failure(.unavailableData(.location))
                     }
                     return .success(ConditionFunctions.isTrue(interior))
                 }
             })
             // xEdit index 555, `HasLoaded3D`, no parameters. Returns 1 when the reference
-            // is drawn, which OpenSky reads as: it is in a loaded cell. A scene's first
-            // phase waits on it for the player (<https://ck.uesp.net/wiki/HasLoaded3D>).
+            // is drawn, which OpenSky reads as: it is in a loaded cell. With no object it
+            // gives 0 (docs/skyrim/scripting/condition-functions-unloaded.md#no-object-at-all).
             registry.register(ConditionFunction(index: 555, name: "HasLoaded3D") { call in
-                call.referenceKey().map { reference in
-                    ConditionFunctions.isTrue(call.context.data.isInInterior(reference) != nil)
+                guard case let .success(reference) = call.referenceKey() else {
+                    return .success(0)
                 }
+                return .success(
+                    ConditionFunctions.isTrue(call.context.data.isInInterior(reference) != nil)
+                )
             })
         }
 

@@ -30,7 +30,7 @@ extension PerceptionRuntime {
         }
     }
 
-    static func observerState(
+    nonisolated static func observerState(
         _ observer: PerceptionObserver, judging target: PerceptionTarget
     ) -> DetectionObserverState {
         var state = DetectionObserverState(

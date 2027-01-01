@@ -60,6 +60,28 @@ struct CellLocationResolverTests {
         #expect(resolver.location(of: cave) == Self.fort)
     }
 
+    /// With no cell loaded the cell list answers before the zone, and the worldspace's own
+    /// location comes last.
+    @Test
+    func aPlaceWithoutALoadedCellAsksTheCellListFirst() throws {
+        let resolver = try Self.resolver()
+        let listed = CellSceneLocation.exterior(CellCoordinate(x: 4, y: -20))
+        let empty = CellSceneLocation.exterior(CellCoordinate(x: 9, y: 9))
+        func location(
+            _ place: CellSceneLocation, zone: UInt32? = nil, worldspace: UInt32 = Self.world
+        ) -> ResolvedFormID? {
+            resolver.unloadedLocation(
+                of: Self.scene(place, zone: zone, worldspace: worldspace).locationKey
+            )
+        }
+        #expect(location(listed, zone: 0x60)
+            == ResolvedFormID(plugin: "Base.esm", objectID: 0x20))
+        #expect(location(empty, zone: 0x60) == Self.fort)
+        #expect(location(empty) == nil)
+        #expect(location(empty, worldspace: Self.city) == Self.fort)
+        #expect(location(.interior(FormID(0x40)), zone: 0x60) == Self.fort)
+    }
+
     // MARK: - Fixtures
 
     private static let world: UInt32 = 0x3C
