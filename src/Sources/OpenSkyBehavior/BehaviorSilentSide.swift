@@ -105,8 +105,6 @@ nonisolated extension BehaviorGraphInstance {
     /// Queues an event of a graph below this one, by name.
     private func hear(_ event: HKBEventProperty, from source: BehaviorGraphInstance) {
         guard let name = source.events.name(at: event.id) else { return }
-        if !events.raise(named: name, payload: source.payload(at: event.payload)) {
-            unboundEvents.append(name)
-        }
+        raiseFromBelow(name, payload: source.payload(at: event.payload))
     }
 }

@@ -27,7 +27,7 @@ struct BehaviorReferenceTests {
     /// child's active set, events would bounce every update and flood
     /// `LocomotionGraphEventQueue`.
     @Test func anEventCrossesTheReferenceSeamOnceInEachDirection() {
-        let child = Self.child()
+        let child = BehaviorStateMachineFixture.answering("child")
         let parent = Self.parent(references: BehaviorReferenceTable(
             graphs: ["child.hkx": child]
         ))
@@ -58,7 +58,7 @@ struct BehaviorReferenceTests {
     /// `1hm_behavior.hkx` picks the bow or the sword state as its machine enters.
     /// A child that kept running from the last draw would keep the old weapon.
     @Test func aReferenceThatStopsBeingReachedRestartsItsGraph() {
-        let child = Self.child()
+        let child = BehaviorStateMachineFixture.answering("child")
         let parent = Self.parent(references: BehaviorReferenceTable(
             graphs: ["child.hkx": child]
         ))
@@ -77,7 +77,7 @@ struct BehaviorReferenceTests {
     /// A kill move's event is declared in `1hm_behavior.hkx` alone, not in the master graph
     /// that references it. Havok shares one event name space, so the name still reaches it.
     @Test func anEventOnlyTheReferencedGraphDeclaresReachesIt() {
-        let child = Self.child()
+        let child = BehaviorStateMachineFixture.answering("child")
         let parent = Self.parent(
             references: BehaviorReferenceTable(graphs: ["child.hkx": child]), events: ["other"]
         )
@@ -127,37 +127,5 @@ struct BehaviorReferenceTests {
         )
         graph.references = references
         return graph
-    }
-
-    /// A two-state machine that moves to `Answered` on `poke` and raises `pong`
-    /// as it enters.
-    private static func child() -> BehaviorGraphInstance {
-        var table = BehaviorObjectTable()
-        let transitions = table.add(
-            BehaviorStateMachineFixture.transitions([
-                BehaviorTransitionSpec(eventId: 0, toStateId: 1)
-            ]),
-            at: 0x200
-        )
-        let notify = table.add(BehaviorStateMachineFixture.notifyEvents([1]), at: 0x210)
-        let waiting = table.add(
-            BehaviorStateMachineFixture.stateInfo(
-                BehaviorStateSpec(stateId: 0, name: "Waiting", transitions: transitions)
-            ),
-            at: 0x220
-        )
-        let answered = table.add(
-            BehaviorStateMachineFixture.stateInfo(
-                BehaviorStateSpec(stateId: 1, name: "Answered", enterNotifyEvents: notify)
-            ),
-            at: 0x230
-        )
-        let root = table.add(
-            BehaviorStateMachineFixture.machine("child", states: [waiting, answered]),
-            at: 0x240
-        )
-        return BehaviorFixture.instance(
-            root: root, table: table, data: BehaviorFixture.graphData(events: events)
-        )
     }
 }

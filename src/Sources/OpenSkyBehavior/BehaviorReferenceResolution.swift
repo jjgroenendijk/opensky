@@ -114,7 +114,8 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         child?.characterProperties = graph.characterProperties
         child?.speedSamples = graph.speedSamples
         child?.nodeMemory.stateTags.clock = graph.nodeMemory.stateTags.clock
-        child?.referenceAncestry = graph.referenceAncestry.union([key])
+        child?.links.ancestry = graph.referenceAncestry.union([key])
+        child?.links.parent = graph
         graph.referencedGraphs[key] = child
         if child == nil, talliesMiss {
             graph.tally.note(.unresolvedBehaviorReference)
@@ -131,17 +132,16 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         }
     }
 
-    /// Copies every variable the child declares and the parent also declares.
-    /// Names the child alone declares keep whatever its own file initialized
-    /// them to, which is what a sub-behavior's private state is.
+    /// Copies every variable the child declares that any graph above it has a value for.
+    /// Another name keeps what the child's own file initialized it to.
     func pushVariables(into child: BehaviorGraphInstance) {
         for name in child.variables.names {
-            guard let name, let value = graph.variables.value(of: name) else { continue }
+            guard let name, let value = graph.characterValue(of: name) else { continue }
             child.setVariable(value, named: name)
         }
     }
 
-    /// Copies up each variable the child wrote that the parent also declares. Havok keeps
+    /// Copies up each variable the child wrote. Havok keeps
     /// one variable set per character, so `IsEquipping`, which `weapequip.hkx` writes while
     /// its equip machine runs, reaches the parent and the engine.
     private func pullVariables(from child: BehaviorGraphInstance) {
@@ -149,10 +149,9 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
             guard
                 child.variables.names.indices.contains(index),
                 let name = child.variables.names[index],
-                let value = child.variables.value(at: index),
-                let target = graph.variables.index(of: name)
+                let value = child.variables.value(at: index)
             else { continue }
-            graph.writeVariable(value, at: target)
+            graph.takeWritten(value, named: name)
         }
     }
 
@@ -177,11 +176,8 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         var raised: Set<String> = []
         for event in child.events.pending {
             guard let name = event.name else { continue }
-            if graph.events.raise(named: name, payload: event.payload) {
-                raised.insert(name)
-            } else {
-                graph.unboundEvents.append(name)
-            }
+            graph.raiseFromBelow(name, payload: event.payload)
+            raised.insert(name)
         }
         return raised
     }

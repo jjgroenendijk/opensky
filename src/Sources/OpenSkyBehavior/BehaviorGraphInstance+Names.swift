@@ -4,16 +4,87 @@
 
 import OpenSkyFormatsAnimation
 
+/// The lowercased names that the files below one graph declare.
+nonisolated struct BehaviorReferencedNames {
+    var events: Set<String> = []
+    var variables: Set<String> = []
+}
+
+/// What joins a referenced graph to the graphs above it.
+nonisolated struct BehaviorReferenceLinks {
+    /// Reference keys of the graph and everything above it, so a modded graph that references
+    /// its own ancestor is refused by name.
+    var ancestry: Set<String> = []
+    weak var parent: BehaviorGraphInstance?
+    /// On the root: the values of the variables only referenced files declare, by lowercased
+    /// name, once something set them.
+    var undeclared: [String: BehaviorVariableValue] = [:]
+}
+
 nonisolated extension BehaviorGraphInstance {
+    var referenceAncestry: Set<String> {
+        links.ancestry
+    }
+
     /// A name only a referenced graph declares, such as `bIsSynced` in `1hm_behavior.hkx`,
     /// is read from the first running graph that declares it.
     public func variable(named name: String) -> BehaviorVariableValue? {
-        if let value = variables.value(of: name) {
+        if let value = variables.value(of: name) ?? links.undeclared[name.lowercased()] {
             return value
         }
         return referencedGraphs.values.lazy
             .compactMap { child in child.flatMap { $0.isActive ? $0.variable(named: name) : nil } }
             .first
+    }
+
+    /// Sets a graph variable by name. False when neither this graph nor one it references
+    /// declares it, so a caller learns an input has no home.
+    @discardableResult
+    public func setVariable(_ value: BehaviorVariableValue, named name: String) -> Bool {
+        if clipSets?.takes(value, named: name, in: self) == true || variables.setValue(
+            value, of: name
+        ) {
+            return true
+        }
+        guard projectNames().variables.contains(name.lowercased()) else { return false }
+        links.undeclared[name.lowercased()] = value
+        return true
+    }
+
+    /// Puts every variable back to `store`, such as a copy taken before the first update.
+    /// `deactivate()` keeps the variables, as Havok does.
+    public func restoreVariables(_ store: BehaviorVariableStore) {
+        variables = store
+        links.undeclared = [:]
+    }
+
+    /// The character's value of a variable, which this graph need not declare. Nil while no
+    /// graph above the one that declares it has a value.
+    func characterValue(of name: String) -> BehaviorVariableValue? {
+        if let value = variables.value(of: name) {
+            return value
+        }
+        guard let parent = links.parent else { return links.undeclared[name.lowercased()] }
+        return parent.characterValue(of: name)
+    }
+
+    /// Takes a value that a graph below wrote, for the nearest graph that declares the name.
+    func takeWritten(_ value: BehaviorVariableValue, named name: String) {
+        if let index = variables.index(of: name) {
+            writeVariable(value, at: index)
+        } else if let parent = links.parent {
+            parent.takeWritten(value, named: name)
+        } else {
+            links.undeclared[name.lowercased()] = value
+        }
+    }
+
+    /// Raises an event of a graph below on this one, which need not declare it: the name
+    /// travels on to the graphs that do, and to the listeners.
+    func raiseFromBelow(_ name: String, payload: String?) {
+        if !events.raise(named: name, payload: payload) {
+            events.raise(undeclared: name, payload: payload)
+        }
     }
 
     /// Raises an event by name, visible to the *next* update. A name only a referenced graph
@@ -86,28 +157,31 @@ nonisolated extension BehaviorGraphInstance {
     /// A referenced file counts whether its graph has run yet or not: the game joins the
     /// names of every file of the project when the project loads.
     func referencedGraphDeclares(_ name: String) -> Bool {
-        projectEventNames().contains(name.lowercased())
+        projectNames().events.contains(name.lowercased())
     }
 
-    /// The lowercased event names of every file this one references, at any depth. The
-    /// first call builds each referenced graph; graphs over one shared file share the answer.
-    func projectEventNames() -> Set<String> {
-        if let known = fileCaches?.referencedEventNames ?? referencedEventNames {
+    /// The names of every file this one references, at any depth. The first call builds each
+    /// referenced graph; graphs over one shared file share the answer.
+    func projectNames() -> BehaviorReferencedNames {
+        if let known = fileCaches?.referencedNames ?? referencedNames {
             return known
         }
-        var names: Set<String> = []
+        var names = BehaviorReferencedNames()
         let children = ChildGraphs(graph: self)
         for file in referencedFileNames() {
             guard let child = children.referencedGraph(named: file, talliesMiss: false) else {
                 continue
             }
-            names.formUnion(child.events.names.compactMap { $0?.lowercased() })
-            names.formUnion(child.projectEventNames())
+            let below = child.projectNames()
+            names.events.formUnion(child.events.names.compactMap { $0?.lowercased() })
+            names.events.formUnion(below.events)
+            names.variables.formUnion(child.variables.names.compactMap { $0?.lowercased() })
+            names.variables.formUnion(below.variables)
         }
         // Without a reference source the answer is not final, so it is not kept.
         guard references != nil else { return names }
-        referencedEventNames = names
-        fileCaches?.referencedEventNames = names
+        referencedNames = names
+        fileCaches?.referencedNames = names
         return names
     }
 
