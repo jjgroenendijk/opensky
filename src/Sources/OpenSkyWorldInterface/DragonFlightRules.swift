@@ -70,15 +70,34 @@ nonisolated public enum DragonFlightRules {
         return DragonFlightStep(state: seated, events: [.perched])
     }
 
-    /// The graph's take-off clip ended (`FlightCruising`): the dragon cruises.
+    /// The graph's take-off clip started (`FlightTakeOff`), on the ground or on a perch.
+    public static func enterTakeOffState(_ state: DragonFlightState) -> DragonFlightState {
+        guard state.phase == .grounded || state.phase == .perched else { return state }
+        var leaving = state
+        leaving.phase = .takingOff
+        leaving.phaseSeconds = 0
+        leaving.perch = nil
+        leaving.takesOffVertically = false
+        return leaving
+    }
+
+    /// The graph's take-off clip, hover stop, or flight sequence ended (`FlightCruising`):
+    /// the dragon cruises.
     public static func enterCruiseState(_ state: DragonFlightState) -> DragonFlightState {
-        guard state.phase == .takingOff else { return state }
+        guard [.takingOff, .hovering, .acting].contains(state.phase) else { return state }
         var cruising = state
         cruising.phase = .cruising
         cruising.phaseSeconds = 0
         cruising.path = nil
         cruising.takesOffVertically = false
         return cruising
+    }
+
+    /// The turn from `yaw` to `wanted` as a share of a full turn, 0 to 1. The game counts
+    /// headings clockwise, so it has the other sign.
+    public static func entryDirection(from yaw: Float, to wanted: Float) -> Float {
+        let turn = (yaw - wanted).truncatingRemainder(dividingBy: 2 * .pi)
+        return (turn < 0 ? turn + 2 * .pi : turn) / (2 * .pi)
     }
 
     /// The turn from `yaw` toward `target`, at most `limit` either way.
@@ -146,11 +165,12 @@ nonisolated private struct Flight {
     }
 
     private mutating func takeOff(_ goal: DragonFlightGoal) {
-        guard goal.isAirborne else { return enterCruise(raising: nil) }
-        // The take-off clip moves the dragon; its graph's `FlightCruising` ends the phase.
+        // The take-off clip moves the dragon; its graph's `FlightCruising` ends the phase, also
+        // when a landing is wanted by now.
         if let rootTravel {
             return ride(rootTravel)
         }
+        guard goal.isAirborne else { return enterCruise(raising: nil) }
         let share = min(state.phaseSeconds / max(settings.takeOffSeconds, 0.01), 1)
         // A dragon that starts high in the air does not sink to the cruise height.
         let height = max(groundHeight(at: position) + settings.cruiseHeight, state.feet.z)
@@ -348,6 +368,8 @@ nonisolated private struct Flight {
             state.verticalSpeed = 0
             return
         }
+        // The graph's `FlightTakeOff` ends the seat.
+        guard rootTravel == nil else { return events.append(.takeOff) }
         state.perch = nil
         state.lastGround = groundHeight(at: position)
         enter(.takingOff, raising: .takeOff)
@@ -466,9 +488,7 @@ nonisolated extension Flight {
         state.pathTarget = nil
         state.isApproaching = true
         state.tweenStart = .init(yaw: state.yaw, distance: simd_distance(state.feet, point))
-        // The game counts headings clockwise, so the turn left over has the other sign.
-        let turn = (state.yaw - wanted).truncatingRemainder(dividingBy: 2 * .pi)
-        state.tweenEntryDirection = (turn < 0 ? turn + 2 * .pi : turn) / (2 * .pi)
+        state.tweenEntryDirection = DragonFlightRules.entryDirection(from: state.yaw, to: wanted)
         enter(.landing, raising: .beginApproach)
     }
 

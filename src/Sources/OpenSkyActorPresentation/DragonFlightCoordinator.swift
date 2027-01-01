@@ -118,11 +118,11 @@ public protocol DragonFlightWorld: AnyObject {
 @MainActor
 public final class DragonFlightCoordinator {
     public internal(set) var flights: [ReferenceKey: DragonFlightState] = [:]
-    public private(set) var orders: [ReferenceKey: DragonFlightOrder] = [:]
+    public internal(set) var orders: [ReferenceKey: DragonFlightOrder] = [:]
     /// Where a forced flight circles: the point it took off from.
-    private(set) var homes: [ReferenceKey: SIMD3<Float>] = [:]
+    var homes: [ReferenceKey: SIMD3<Float>] = [:]
     /// Wing dust and touchdowns acted on, for the readout.
-    public private(set) var handledEvents = 0
+    public internal(set) var handledEvents = 0
     /// The landing event each landing dragon's graph got, for the readout.
     public private(set) var landingEvents: [ReferenceKey: String] = [:]
     /// The candidates of the last tick: one missing there has just had its 3D attached.
@@ -130,7 +130,9 @@ public final class DragonFlightCoordinator {
     /// Whether each dragon of a loaded save flew, until the dragon is there.
     var waitingFlights: [ReferenceKey: Bool] = [:]
     /// The perch each dragon's sit step recorded.
-    private var recordedPerches: [ReferenceKey: ReferenceKey] = [:]
+    var recordedPerches: [ReferenceKey: ReferenceKey] = [:]
+    /// Dragons on the ground whose graph was told to take off and has not started yet.
+    var orderedTakeOffs: Set<ReferenceKey> = []
     /// Dragons in the air whose cruise start waits for their graph.
     var dueCruises: Set<ReferenceKey> = []
     /// Dragons whose death was tried in the air.
@@ -213,77 +215,9 @@ public final class DragonFlightCoordinator {
             fly(candidate, perches: perches, deltaTime: deltaTime, world: world)
         }
         attached = present
+        orderedTakeOffs.formIntersection(fliers.map(\.key))
         orders = orders.filter { present.contains($0.key) }
         endHeldDeaths(world: world)
-    }
-
-    /// Acts on a dragon clip event. True when the engine reads `name`.
-    @discardableResult
-    public func handle(_ name: String, from actor: ReferenceKey) -> Bool {
-        typealias Names = DragonFlightGraphNames
-        let matches: (String) -> Bool = { $0.caseInsensitiveCompare(name) == .orderedSame }
-        guard let event = Names.observedEvents.first(where: matches) else { return false }
-        handledEvents += 1
-        guard let world, let state = flights[actor] else { return true }
-        let below = SIMD2(state.feet.x, state.feet.y)
-        let floor = world.flightGroundHeight(at: below) ?? state.feet.z
-        switch event {
-        case Names.landingEffect:
-            world.playLandingDust(actor, at: SIMD3(below, floor))
-        case Names.cruising:
-            flights[actor] = DragonFlightRules.enterCruiseState(state)
-        case Names.landed:
-            guard state.phase == .landing, !state.awaitsPerchState else { break }
-            touchDown(actor, state: state, floor: state.perch?.feet.z ?? floor, world: world)
-        case Names.perching:
-            let seated = DragonFlightRules.enterPerchState(state)
-            guard !seated.events.isEmpty else { break }
-            flights[actor] = seated.state
-            world.moveFlying(
-                actor, state: seated.state,
-                inputs: DragonFlightGraphNames.inputs(seated.state, settings: settings)
-            )
-        case Names.forcefulLandStart, Names.crashLandStart, Names.crashLandEnd:
-            guard state.phase == .landing, state.perch == nil else { break }
-            touchDown(actor, state: state, floor: floor, world: world)
-        default:
-            break
-        }
-        return true
-    }
-
-    /// The sit step records its perch on every pass, so the landing tree reads it
-    /// (docs/skyrim/world/dragon-flight.md#landings).
-    private func recordPerch(
-        _ candidate: DragonFlightCandidate, perches: [DragonPerch], world: any DragonFlightWorld
-    ) {
-        var perch: DragonPerch?
-        if case let .perch(furniture)? = candidate.packageFlight {
-            perch = perches.first { $0.reference == furniture }
-        }
-        guard recordedPerches[candidate.key] != perch?.reference else { return }
-        recordedPerches[candidate.key] = perch?.reference
-        world.recordPerch(candidate.key, on: perch)
-    }
-
-    /// A flyer whose 3D has just been attached, not in the air, with a Sit package on a
-    /// loaded perch takes the instant entry and starts on the perch
-    /// (docs/skyrim/world/furniture-instant-entry.md).
-    private func enterPerchInstantly(
-        _ candidate: DragonFlightCandidate, perches: [DragonPerch], world: any DragonFlightWorld
-    ) {
-        guard
-            !candidate.isDead, flights[candidate.key] == nil,
-            case let .perch(furniture)? = candidate.packageFlight,
-            let perch = perches.first(where: { $0.reference == furniture }),
-            world.enterPerchInstantly(candidate.key, on: perch),
-            world.holdForFlight(candidate.key) != nil
-        else { return }
-        var state = DragonFlightState(feet: perch.feet, yaw: perch.yaw, phase: .perched)
-        state.perch = perch
-        flights[candidate.key] = state
-        let inputs = DragonFlightGraphNames.inputs(state, settings: settings)
-        world.moveFlying(candidate.key, state: state, inputs: inputs)
     }
 
     // MARK: - Flying
@@ -300,10 +234,11 @@ public final class DragonFlightCoordinator {
         let goal = goal(for: candidate, perches: perches)
         var state = flights[key] ?? DragonFlightState(feet: candidate.feet, yaw: candidate.yaw)
         if state.phase == .grounded {
-            guard goal.isAirborne, !candidate.isDead, let hold = world.holdForFlight(key) else {
-                finishOrder(of: key)
-                return
+            guard goal.isAirborne, !candidate.isDead else { return finishOrder(of: key) }
+            if world.flightRootTravel(of: key, collecting: false) != nil {
+                return orderTakeOff(candidate, world: world)
             }
+            guard let hold = world.holdForFlight(key) else { return finishOrder(of: key) }
             state = DragonFlightState(feet: hold.feet, yaw: hold.yaw)
             homes[key] = hold.feet
         }
@@ -363,8 +298,9 @@ public final class DragonFlightCoordinator {
         world: any DragonFlightWorld
     ) -> String? {
         if event == .takeOff || event == .stopHover {
-            return takeOffClip(for: candidate, stopsHover: event == .stopHover, world: world)?
-                .event ?? DragonFlightGraphNames.event(for: event)
+            let stops = event == .stopHover
+            let clip = takeOffClip(for: candidate, from: state, stopsHover: stops, world: world)
+            return clip?.event ?? DragonFlightGraphNames.event(for: event)
         }
         guard event == .beginApproach else { return DragonFlightGraphNames.event(for: event) }
         // A hasty or crash request is set in this step, so the tree is asked again.
@@ -375,7 +311,7 @@ public final class DragonFlightCoordinator {
         return name
     }
 
-    private func touchDown(
+    func touchDown(
         _ actor: ReferenceKey, state: DragonFlightState, floor: Float,
         world: any DragonFlightWorld
     ) {
