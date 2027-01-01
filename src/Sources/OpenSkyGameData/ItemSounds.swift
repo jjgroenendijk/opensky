@@ -17,16 +17,7 @@ nonisolated public struct ItemSoundDefaults: Equatable, Sendable {
     public init() {}
 
     init(loadOrder: LoadOrderPlugins) {
-        var skipped = SkippedRecords()
-        let records = loadOrder.indexRecords(of: "DOBJ", skipped: &skipped) { record, _ in
-            try DefaultObjects(record: record)
-        }
-        for objects in records.values {
-            for name in Self.tags {
-                guard let entry = objects.entry(tag: name) else { continue }
-                sounds[name] = entry.object
-            }
-        }
+        sounds = loadOrder.defaultObjects().filter { Self.tags.contains($0.key) }
     }
 
     /// `NASD`: a refused use, or a use key without a target.

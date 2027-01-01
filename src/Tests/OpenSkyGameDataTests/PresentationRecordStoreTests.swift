@@ -25,6 +25,22 @@ struct PresentationRecordStoreTests {
         )
     }
 
+    /// The Survival Mode plugin's list holds only its own tags.
+    @Test func aLaterListWithoutTheStyleKeepsIt() throws {
+        func list(_ tag: String, _ object: UInt32) throws -> ESMFile {
+            var entry = Data(tag.utf8)
+            entry.appendUInt32(object)
+            return try ESMFixture.plugin(records: [
+                ESMFixture.record("CSTY", formID: 0x3D, data: Data()),
+                ESMFixture.record("DOBJ", formID: 0x31, data: ESMFixture.field("DNAM", entry))
+            ])
+        }
+        let store = try PresentationRecordStore(plugins: [
+            ("Base.esm", list("CSTY", 0x3D)), ("Patch.esm", list("SRVT", 0x3D))
+        ])
+        #expect(store.defaultCombatStyle?.record.formID == FormID(0x3D))
+    }
+
     /// A list that names no style leaves the store without a default.
     @Test(arguments: [("CSTY", UInt32(0x3D)), ("CSTY", 0x99), ("PVMA", 0x3D)])
     func theDefaultStyleIsTheDefaultObjects(tag: String, object: UInt32) throws {

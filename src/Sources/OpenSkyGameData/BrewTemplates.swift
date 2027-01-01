@@ -15,14 +15,9 @@ nonisolated public struct BrewTemplates: Equatable, Sendable {
     }
 
     init(loadOrder: LoadOrderPlugins) {
-        var skipped = SkippedRecords()
-        let records = loadOrder.indexRecords(of: "DOBJ", skipped: &skipped) { record, _ in
-            try DefaultObjects(record: record)
-        }
-        for objects in records.values {
-            potion = objects.entry(tag: "BAPO")?.object ?? potion
-            poison = objects.entry(tag: "BAPS")?.object ?? poison
-        }
+        let objects = loadOrder.defaultObjects()
+        potion = objects["BAPO"]
+        poison = objects["BAPS"]
     }
 }
 
