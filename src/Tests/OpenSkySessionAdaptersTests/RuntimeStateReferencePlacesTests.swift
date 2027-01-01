@@ -3,9 +3,12 @@ import Foundation
 // The places of resident references, which every condition build reads, are built once
 // per set of resident cells and player cell.
 
+import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyScriptingInterface
 @testable import OpenSkySessionAdapters
+import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import Testing
@@ -46,5 +49,16 @@ struct RuntimeStateReferencePlacesTests {
         host.fakeStreamer.residentReferenceCount = 3
         _ = world.conditionData()
         #expect(host.fakeStreamer.residents.residentReferencePlacesCallCount == 3)
+    }
+
+    @Test func theDataHoldsTheFormsThatScriptsAdded() {
+        let world = world()
+        let list = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
+        let form = ReferenceKey.plugin(name: "base.esm", objectID: 0x40)
+        #expect(world.conditionData().addedListEntries.isEmpty)
+        host.fakeWorldState.sortedDirtyKeysResult = [list]
+        host.fakeWorldState.componentResult = ScriptedReferenceState(addedForms: [form, nil])
+        host.fakeWorldState.revisionResult += 1
+        #expect(world.conditionData().addedListEntries == [list: [form]])
     }
 }

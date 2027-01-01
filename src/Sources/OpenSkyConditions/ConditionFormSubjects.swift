@@ -4,7 +4,7 @@
 
 import Foundation
 public import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 import OpenSkyWorldState
 
 /// One base form standing in as a run-on subject.
@@ -43,6 +43,20 @@ nonisolated extension ConditionCall {
         return context[resolution: FormSubjectResolution.self].forms[key]
     }
 
+    /// The record a reference was placed with, and the plugin its FormID is spelled in. The
+    /// player's is `Player`.
+    public func placedBase(of key: ReferenceKey) -> (form: FormID, plugin: String)? {
+        if key.namingPlayer == .player {
+            return (FormID(0x7), FormIDResolver.loadOrderSpaceName)
+        }
+        return context.references[key].map { entry in
+            (
+                ConditionFunctions.baseForm(of: entry),
+                ConditionFunctions.ConditionFunctionsData.basePlugin(of: entry.key)
+            )
+        }
+    }
+
     /// `parameter` as a form in the load-order stores, or nil when it does not resolve.
     func resolvedParameter(_ parameter: Condition.Parameter) -> ResolvedFormID? {
         guard let sourcePlugin = context.data.sourcePlugin else { return nil }
@@ -66,24 +80,35 @@ nonisolated extension ConditionFunctions {
         return .success(isTrue(answer))
     }
 
-    /// `HasKeyword` on a placed reference: an alias that holds it gives keywords
-    /// (<https://ck.uesp.net/wiki/Quest_Alias_Tab>), else its base's `KWDA`.
-    static func referenceHasKeyword(
-        _ entry: RuntimeReferenceEntry,
+    /// `HasKeyword` on a placed reference: an alias that holds it gives keywords, else its
+    /// base's `KWDA`.
+    public static func referenceHasKeyword(
+        _ key: ReferenceKey,
         keyword: ResolvedFormID,
         store: KeywordStore,
-        aliases: (any ConditionAliasResolving)?
+        call: ConditionCall
     ) -> Result<Float, ConditionFailure> {
-        if aliases?.aliasGivesKeyword(keyword, to: entry.key) == true {
+        if call.context.aliasResolver?.aliasGivesKeyword(keyword, to: key) == true {
             return .success(1)
         }
+        guard let placed = call.placedBase(of: key) else {
+            return .failure(.unresolvedReference(call.condition.runOn))
+        }
         guard
-            let base = store.resolvedID(
-                baseForm(of: entry), fromPlugin: ConditionFunctionsData.basePlugin(of: entry.key)
-            ),
+            let base = store.resolvedID(placed.form, fromPlugin: placed.plugin),
             let answer = store.hasKeyword(keyword, on: base)
         else { return .failure(.unavailableData(.keyword)) }
         return .success(isTrue(answer))
+    }
+
+    /// Whether `base` is an entry of the list itself, or one that a script added.
+    static func isListed(
+        _ base: ResolvedFormID, in listID: ResolvedFormID, store: FormListStore,
+        data: ConditionDataResolution
+    ) -> Bool {
+        let added = data.addedListEntries[ReferenceKey(resolved: listID)] ?? []
+        return store.containsDirectly(base, in: listID)
+            || added.contains(ReferenceKey(resolved: base))
     }
 
     /// `GetIsID` on a base form. Plugin names compare without case.

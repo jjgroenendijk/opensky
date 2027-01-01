@@ -195,7 +195,7 @@ extension RuntimeStateCoreAdapter {
         let locationStore = game.sessionRecords?.locationStore
         let resident = currentReferencePlaces()
         let places = resident.places
-        return ConditionDataResolution(
+        var data = ConditionDataResolution(
             keywords: locationStore?.keywords,
             formLists: game.sessionRecords?.formListStore,
             locations: locationStore,
@@ -206,6 +206,23 @@ extension RuntimeStateCoreAdapter {
             cells: places.cells,
             loadedLocations: resident.loadedLocations
         )
+        data.addedListEntries = addedListEntries()
+        return data
+    }
+
+    private func addedListEntries() -> [ReferenceKey: [ReferenceKey]] {
+        let worldState = game.worldState
+        let key = AddedListViewKey(
+            store: ObjectIdentifier(worldState),
+            edits: worldState.revision(of: [.scriptedState])
+        )
+        return state.conditionCaches.addedListEntries.value(for: key) {
+            worldState.sortedDirtyKeys().reduce(into: [:]) { lists, list in
+                let scripted = worldState.component(ScriptedReferenceState.self, for: list)
+                guard let forms = scripted?.addedForms, !forms.isEmpty else { return }
+                lists[list] = forms.compactMap(\.self)
+            }
+        }
     }
 
     /// A listed unique actor keeps the location its record names. Any other resident
@@ -301,7 +318,7 @@ struct ResidentActorStates {
         }
         let key = ActorViewKey(
             store: ObjectIdentifier(game.worldState),
-            writes: game.worldState.revision(of: [.actorValues, .inventory]),
+            writes: game.worldState.revision(of: [.actorValues, .inventory, .actorRace]),
             playerLevel: values.baselines.playerLevel.level,
             hasInventory: game.inventory.equipment != nil,
             actors: members,

@@ -27,11 +27,13 @@ struct ConditionFunctionsDataTests {
         static let outerList: UInt32 = 0x30
         static let innerList: UInt32 = 0x31
         static let emptyList: UInt32 = 0x32
+        static let playerList: UInt32 = 0x33
         static let subjectBase: UInt32 = 0x40
         static let targetBase: UInt32 = 0x41
         static let subjectReference: UInt32 = 0x50
         static let targetReference: UInt32 = 0x51
         static let quest: UInt32 = 0x100
+        static let playerBase: UInt32 = 0x7
     }
 
     private struct Fixture {
@@ -109,7 +111,7 @@ struct ConditionFunctionsDataTests {
     private var cases: [DataCase] {
         [
             DataCase(560, FixtureID.keyword, falseParameter1: FixtureID.otherKeyword),
-            DataCase(372, FixtureID.outerList, falseParameter1: FixtureID.emptyList),
+            DataCase(372, FixtureID.innerList, falseParameter1: FixtureID.outerList),
             DataCase(359, FixtureID.parentLocation, falseParameter1: FixtureID.otherLocation),
             DataCase(565, FixtureID.parentLocation, falseParameter1: FixtureID.otherLocation),
             DataCase(444, FixtureID.outerList, falseParameter1: FixtureID.emptyList),
@@ -163,13 +165,11 @@ struct ConditionFunctionsDataTests {
         }
     }
 
-    @Test func nestedListAndInheritedLocationKeywordAreExercised() throws {
+    @Test func inheritedLocationKeywordIsExercised() throws {
         let fixture = try makeFixture()
-        let list = try evaluate(cases[1], context: fixture.context())
         let locationKeyword = try evaluate(cases[5], context: fixture.context())
         let aliasKeyword = try evaluate(cases[9], context: fixture.context())
 
-        #expect(list.isTrue)
         #expect(locationKeyword.isTrue)
         #expect(aliasKeyword.isTrue)
         let child = try #require(fixture.locations.location(resolved(FixtureID.childLocation)))
@@ -202,7 +202,7 @@ struct ConditionFunctionsDataTests {
         let answers = try [
             DataCase(560, FixtureID.keyword), DataCase(560, FixtureID.otherKeyword),
             DataCase(72, FixtureID.subjectBase), DataCase(72, FixtureID.targetBase),
-            DataCase(372, FixtureID.outerList), DataCase(372, FixtureID.emptyList)
+            DataCase(372, FixtureID.innerList), DataCase(372, FixtureID.outerList)
         ].map { try evaluate($0, context: context) }
 
         let truths = answers.map(\.isTrue)
@@ -247,7 +247,7 @@ struct ConditionFunctionsDataTests {
         let file = try ESMFile(data: pluginData())
         let index = RecordIndex(
             plugins: [("Test.esm", file)],
-            recordTypes: ["KYWD", "FLST", "LCTN", "MISC"]
+            recordTypes: ["KYWD", "FLST", "LCTN", "MISC", "NPC_"]
         )
         let locations = LocationStore(index: index)
         let runtime = try aliasRuntime(locations: locations)
@@ -306,12 +306,45 @@ extension ConditionFunctionsDataTests {
         #expect(!cleared.isTrue)
     }
 
+    @Test func thePlayerIsTestedAsItsRecord() throws {
+        var context = try makeFixture().context()
+        context.subject = .player
+        let cases = [
+            (DataCase(560, FixtureID.otherKeyword), true), (
+                DataCase(560, FixtureID.keyword),
+                false
+            ),
+            (DataCase(372, FixtureID.playerList), true), (DataCase(372, FixtureID.innerList), false)
+        ]
+        for (item, expected) in cases {
+            let outcome = try evaluate(item, context: context)
+            #expect(outcome.isTrue == expected)
+            #expect(outcome.isConclusive)
+        }
+    }
+
+    @Test func aFormThatAScriptAddedIsInTheList() throws {
+        var context = try makeFixture().context()
+        let list = DataCase(372, FixtureID.emptyList)
+        #expect(try !evaluate(list, context: context).isTrue)
+        context.data.addedListEntries = [
+            ReferenceKey(resolved: resolved(FixtureID.emptyList)):
+                [ReferenceKey(resolved: resolved(FixtureID.subjectBase))]
+        ]
+        #expect(try evaluate(list, context: context).isTrue)
+    }
+
     private func pluginData() -> Data {
         ESMFixture.tes4()
             + ESMFixture.topGroup("KYWD", contents: keywordRecords())
             + ESMFixture.topGroup("FLST", contents: formListRecords())
             + ESMFixture.topGroup("LCTN", contents: locationRecords())
             + ESMFixture.topGroup("MISC", contents: baseRecords())
+            + ESMFixture.topGroup("NPC_", contents: ESMFixture.record(
+                "NPC_", formID: FixtureID.playerBase,
+                data: ESMFixture.field("KSIZ", ESMFixture.words([1]))
+                    + ESMFixture.field("KWDA", ESMFixture.words([FixtureID.otherKeyword]))
+            ))
     }
 
     private func keywordRecords() -> Data {
@@ -327,6 +360,7 @@ extension ConditionFunctionsDataTests {
         list(FixtureID.innerList, "Inner", [FixtureID.subjectBase, FixtureID.parentLocation])
             + list(FixtureID.outerList, "Outer", [FixtureID.innerList])
             + list(FixtureID.emptyList, "Empty", [])
+            + list(FixtureID.playerList, "Players", [FixtureID.playerBase])
     }
 
     private func list(_ formID: UInt32, _ editorID: String, _ entries: [UInt32]) -> Data {

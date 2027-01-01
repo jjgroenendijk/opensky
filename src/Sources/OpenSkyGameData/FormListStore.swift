@@ -87,6 +87,14 @@ nonisolated public struct FormListStore: Sendable {
         flattened(listID)?.entries.contains { $0 == member } ?? false
     }
 
+    /// Whether `member` is an entry of the list itself. A list inside it is not opened.
+    public func containsDirectly(_ member: ResolvedFormID, in listID: ResolvedFormID) -> Bool {
+        guard let list = formList(listID) else { return false }
+        return list.list.entries.contains { entry in
+            entry.flatMap { resolvedID($0, fromPlugin: list.sourcePlugin) } == member
+        }
+    }
+
     /// Human-readable raw-list entry for `RecordTextDump`. FLST, KYWD and AACT
     /// entries show their editor ID; other identities show the FormID.
     public func displayString(for entry: FormID?, fromPlugin pluginName: String) -> String {

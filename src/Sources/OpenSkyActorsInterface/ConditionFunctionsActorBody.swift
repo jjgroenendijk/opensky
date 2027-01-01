@@ -75,33 +75,49 @@ nonisolated public enum ConditionFunctionsActorBody {
 }
 
 nonisolated extension ConditionFunctionsActorBody {
-    /// `HasKeyword` on an actor also tests its race's keywords and the keywords its
-    /// template passes on. Run it after the data family, whose `HasKeyword` answers for
-    /// the base record.
+    /// `HasKeyword` on an actor also tests the race it has now and the keywords its template
+    /// passes on. Run it after the data family, whose `HasKeyword` answers for any other
+    /// reference.
     public static func installActorKeywords(_ registry: inout ConditionFunctionRegistry) {
         guard let base = registry[560] else { return }
         registry.register(ConditionFunction(
             index: base.index, name: base.name, parameter1: base.parameter1
         ) { call in
-            if raceHasKeyword(call) {
-                return .success(1)
-            }
-            return base.body(&call)
+            guard
+                let keyword = keywordParameter(call),
+                case let .success(key) = call.referenceKey(),
+                let answer = actorHasKeyword(key, keyword: keyword, call: call)
+            else { return base.body(&call) }
+            return .success(ConditionFunctions.isTrue(answer))
         })
     }
 
-    private static func raceHasKeyword(_ call: ConditionCall) -> Bool {
+    /// Parameter 1 as a loaded keyword.
+    static func keywordParameter(_ call: ConditionCall) -> ResolvedFormID? {
         guard
-            case let .success(key) = call.referenceKey(),
-            let state = call.context.actors.state(for: key),
             let store = call.context.data.keywords,
             let plugin = call.context.data.sourcePlugin,
             let keyword = call.parameter1.flatMap({
                 store.resolvedID($0.asFormID, fromPlugin: plugin)
-            })
-        else { return false }
-        return ((state.raceKeywords ?? []) + state.actorKeywords).contains {
-            store.resolvedID($0, fromPlugin: plugin) == keyword
-        }
+            }),
+            store.keyword(keyword) != nil
+        else { return nil }
+        return keyword
+    }
+
+    /// Nil when nothing observes the actor's race.
+    static func actorHasKeyword(
+        _ key: ReferenceKey, keyword: ResolvedFormID, call: ConditionCall
+    ) -> Bool? {
+        guard
+            let state = call.context.actors.state(for: key),
+            let race = state.raceKeywords,
+            let store = call.context.data.keywords,
+            let plugin = call.context.data.sourcePlugin
+        else { return nil }
+        return call.context.aliasResolver?.aliasGivesKeyword(keyword, to: key) == true
+            || (state.actorKeywords + race).contains {
+                store.resolvedID($0, fromPlugin: plugin) == keyword
+            }
     }
 }

@@ -14,8 +14,15 @@ public import OpenSkyWorldState
 public final class ConditionViewCaches {
     let deaths = RevisionCache<DeathViewKey, DeathView>()
     let markers = RevisionCache<MarkerViewKey, Set<ReferenceKey>>()
+    let addedListEntries = RevisionCache<AddedListViewKey, [ReferenceKey: [ReferenceKey]]>()
     public let inventory = RevisionCache<InventoryViewKey, InventoryConditionResolution>()
     let actors = RevisionCache<ActorViewKey, [ReferenceKey: ActorConditionState]>()
+}
+
+/// A script's edit of a form list is a write of its scripted state.
+struct AddedListViewKey: Hashable {
+    let store: ObjectIdentifier
+    let edits: UInt64
 }
 
 /// A death is an `ActorDeathState` write. A spawned actor's base is known only while
