@@ -18,16 +18,16 @@ nonisolated public struct ActorLagBoneRig: Sendable {
 
     public let bones: [Bone]
 
-    /// The lag bones of `file` that hang from a bone of `rig`, nil when there are none.
-    public init?(file: NIFFile, rigBones: Set<String>) {
-        guard let animation = attempt({ try NIFNodeAnimationDecoder.animation(of: file) })
-        else { return nil }
+    /// The lag bones of `animation` that hang from a bone of the rig, nil when there are none.
+    public init?(animation: NIFNodeAnimation, rigBones: Set<String>) {
         var bones: [Bone] = []
         for controller in animation.controllers {
             guard
                 case let .lag(lag) = controller.motion,
                 let name = animation.nodes[controller.node].name, !rigBones.contains(name),
-                let anchor = Self.anchor(of: controller.node, in: animation, rigBones: rigBones)
+                let anchor = ActorModelNodes.anchor(
+                    of: controller.node, in: animation, rigBones: rigBones
+                )
             else { continue }
             bones.append(Bone(name: name, parent: anchor.name, rest: anchor.rest, lag: lag))
         }
@@ -37,25 +37,6 @@ nonisolated public struct ActorLagBoneRig: Sendable {
 
     init(bones: [Bone]) {
         self.bones = bones
-    }
-
-    /// The nearest rig bone above `node`, with `node`'s rest composed into its space.
-    private static func anchor(
-        of node: Int, in animation: NIFNodeAnimation, rigBones: Set<String>
-    ) -> (name: String, rest: NIFNodeTransform)? {
-        var rest = animation.nodes[node].rest
-        var current = animation.nodes[node].parent
-        var depth = 0
-        while let index = current, depth < 64 {
-            let parent = animation.nodes[index]
-            if let name = parent.name, rigBones.contains(name) {
-                return (name, rest)
-            }
-            rest = parent.rest.composed(with: rest)
-            current = parent.parent
-            depth += 1
-        }
-        return nil
     }
 }
 

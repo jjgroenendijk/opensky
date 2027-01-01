@@ -21,7 +21,7 @@ import OpenSkyTerrain
 import OpenSkyWorld
 public import OpenSkyWorldInterface
 public import OpenSkyWorldState
-import simd
+public import simd
 
 /// What `VehicleWorldAdapter` reads from the session. `GameViewController` conforms.
 @MainActor
@@ -167,7 +167,7 @@ extension VehicleWorldAdapter: VehicleWorld {
         crossings.vehicleFollowerMoved(key, to: pose)
     }
 
-    public func vehicleBone(of key: ReferenceKey, named bone: String) -> SIMD3<Float>? {
+    public func vehicleBone(of key: ReferenceKey, named bone: String) -> float4x4? {
         reads.vehicleBone(of: key, named: bone)
     }
 
@@ -438,18 +438,14 @@ struct VehicleBodyReads {
     }
 
     /// The player has no playback, so its bones come from the idle clip it plays.
-    func vehicleBone(of key: ReferenceKey, named bone: String) -> SIMD3<Float>? {
+    func vehicleBone(of key: ReferenceKey, named bone: String) -> float4x4? {
         guard let playback = game.actorPlayback(for: key) else {
             return game.idleWorld.idles.idleBone(of: key, named: bone)
+                .map(MatrixMath.translation)
         }
-        guard
-            let renderer = game.renderer,
-            let pose = playback.skeletonPose(at: renderer.animationTime),
-            let index = pose.bones.index(of: bone),
-            pose.matrices.indices.contains(index)
-        else { return nil }
-        let origin = pose.matrices[index].columns.3
-        return SIMD3(origin.x, origin.y, origin.z)
+        return game.renderer.flatMap {
+            playback.nodeTransform(named: bone, at: $0.animationTime)
+        }
     }
 
     func vehicleHasBone(_ key: ReferenceKey, named bone: String) -> Bool {

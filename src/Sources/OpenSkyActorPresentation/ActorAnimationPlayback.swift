@@ -120,6 +120,8 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
     public let decapitationArmour: FormID?
     /// The skeleton's lag bones, which trail the actor as it moves.
     public let lagBones: ActorLagBoneRig?
+    /// The skeleton model's nodes outside the Havok rig.
+    public let modelNodes: ActorModelNodes
 
     /// The clip currently playing: the idle one, or a bounded combat override.
     public var clip: ActorAnimationClip {
@@ -137,11 +139,13 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         attachments: [ResolvedAttachment] = [],
         posesSeveredHead: Bool = false,
         lagBones: ActorLagBoneRig? = nil,
+        modelNodes: ActorModelNodes = .empty,
         decapitationArmour: FormID? = nil
     ) {
         self.actor = actor
         self.decapitationArmour = decapitationArmour
         self.lagBones = lagBones
+        self.modelNodes = modelNodes
         self.posesSeveredHead = posesSeveredHead
         self.sheathNodes = sheathNodes
         self.armorAddons = armorAddons
@@ -229,9 +233,9 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         return meshes.contains { $0.name?.lowercased() == folded }
     }
 
-    /// True when the posed skeleton has `bone`, found without posing it.
+    /// True when the skeleton has `bone`, in its rig or only in its model.
     public func hasBone(named bone: String) -> Bool {
-        state.withLock { state in
+        modelNodes.node(named: bone) != nil || state.withLock { state in
             let bones = state.overrideEnd == 0 ? state.graph?.boneIndex : nil
             return (bones ?? state.clip.boneIndex).index(of: bone) != nil
         }

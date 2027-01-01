@@ -41,11 +41,11 @@ nonisolated extension VehicleCore {
         )
     }
 
-    /// A rider on a saddle bone. The player's body takes the mount's tilt; an NPC rider keeps
-    /// its own, which is level, and takes only the mount's heading
+    /// A rider on a saddle bone. The player's body takes the bone's whole turn, the mount's
+    /// tilt included; an NPC rider keeps its own tilt, which is level, and the mount's heading
     /// (docs/skyrim/actors/actor-tilt.md#riders-and-passengers).
-    static func saddled(_ rider: ReferenceKey, carrier: float4x4, bone: SIMD3<Float>) -> float4x4 {
-        let seat = carrier * MatrixMath.translation(bone)
+    static func saddled(_ rider: ReferenceKey, carrier: float4x4, bone: float4x4) -> float4x4 {
+        let seat = carrier * bone
         guard rider != .player else { return seat }
         let heading = MatrixMath.actorAngles(of: simd_quatf(rotation(of: carrier))).z
         return MatrixMath.translation(SIMD3(seat.columns.3.x, seat.columns.3.y, seat.columns.3.z))

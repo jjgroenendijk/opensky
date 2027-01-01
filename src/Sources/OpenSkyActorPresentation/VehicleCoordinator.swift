@@ -16,7 +16,7 @@ public protocol VehicleWorld: AnyObject {
     /// The FormID the reference is drawn under, while a loaded cell draws it.
     func vehicleFormID(of key: ReferenceKey) -> UInt32?
     /// A bone of the reference's live pose, in its root frame; nil while it loads.
-    func vehicleBone(of key: ReferenceKey, named bone: String) -> SIMD3<Float>?
+    func vehicleBone(of key: ReferenceKey, named bone: String) -> float4x4?
     /// The way a bone faces now, turned from its bind pose's +Y, in the root frame.
     func vehicleBoneForward(of key: ReferenceKey, named bone: String) -> SIMD3<Float>?
     /// The highest ground at or below `point`: terrain, or a road, bridge, or floor.
@@ -182,7 +182,7 @@ public final class VehicleCoordinator {
         core.detach(rider)
         lastPoses[rider] = nil
         guard let world, let seat else { return [] }
-        let body = world.vehicleBone(of: rider, named: VehicleCore.bodyBone) ?? .zero
+        let body = bodyPlace(of: rider, world: world) ?? .zero
         falling.insert(rider)
         return [.followerRests(rider, at: VehicleCore.pose(off: seat, body: body) {
             world.vehicleGround(at: $0, excluding: linked)
@@ -268,7 +268,7 @@ public final class VehicleCoordinator {
         for (key, link) in core.links {
             guard
                 case .fixed = link.seat,
-                let position = world.vehicleBone(of: key, named: VehicleCore.bodyBone)
+                let position = bodyPlace(of: key, world: world)
             else { continue }
             bodies[key] = VehicleRiderBody(
                 position: position,
@@ -276,6 +276,12 @@ public final class VehicleCoordinator {
             )
         }
         riderBodies = bodies
+    }
+
+    private func bodyPlace(of rider: ReferenceKey, world: any VehicleWorld) -> SIMD3<Float>? {
+        world.vehicleBone(of: rider, named: VehicleCore.bodyBone).map {
+            SIMD3($0.columns.3.x, $0.columns.3.y, $0.columns.3.z)
+        }
     }
 
     /// A passenger getting off leaves its seat where the exit began and follows its

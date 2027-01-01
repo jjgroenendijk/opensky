@@ -177,7 +177,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
     /// in the paired clip it plays with its mount, from where the mount stood at the start.
     public mutating func advance(
         base: (ReferenceKey) -> ReferenceTransformOverride?,
-        bone: (ReferenceKey, String) -> SIMD3<Float>? = { _, _ in nil },
+        bone: (ReferenceKey, String) -> float4x4? = { _, _ in nil },
         ground: (SIMD3<Float>) -> Float? = { _ in nil },
         clip: [ReferenceKey: float4x4] = [:],
         dt: Float = 0
@@ -201,7 +201,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
 
     nonisolated private struct Frame {
         let base: (ReferenceKey) -> ReferenceTransformOverride?
-        let bone: (ReferenceKey, String) -> SIMD3<Float>?
+        let bone: (ReferenceKey, String) -> float4x4?
         let ground: (SIMD3<Float>) -> Float?
         let clip: [ReferenceKey: float4x4]
         /// Zero runs no dynamics: see `towDistance`.
@@ -229,7 +229,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
         case let .fixed(offset):
             result = carrier * offset
         case let .bone(name):
-            let bone = frame.bone(link.carrier, name) ?? .zero
+            let bone = frame.bone(link.carrier, name) ?? matrix_identity_float4x4
             result = Self.saddled(key, carrier: carrier, bone: bone)
         case var .clip(seat):
             if let place = frame.clip[key] {

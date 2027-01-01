@@ -372,8 +372,19 @@ struct MountCandidateReads {
         return [mount]
     }
 
+    /// The saddle part of the race's body part data, when the loaded model has that node.
     func saddleBone(of key: ReferenceKey) -> String? {
-        MountGraphNames.saddleBones.first { game.vehicleWorld.vehicleHasBone(key, named: $0) }
+        let records = candidateHost.actorRecords
+        let race = MountDismountReads(game: game, candidateHost: candidateHost).race(of: key)
+        let parts = race?.details.bodyPartData.flatMap { data in
+            records?.actorValueBaselines?.resolver.flatMap {
+                records?.presentationRecords?.bodyParts.resolve(data, fromPlugin: $0.pluginName)
+            }
+        }
+        let saddle = MountGraphNames.saddleBone(
+            of: (parts?.record.parts ?? []).map { ($0.nodeData?.partType, $0.nodeName) }
+        )
+        return game.vehicleWorld.vehicleHasBone(key, named: saddle) ? saddle : nil
     }
 
     func mountCandidate(_ key: ReferenceKey) -> MountCandidate? {

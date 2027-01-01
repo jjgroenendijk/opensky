@@ -163,4 +163,12 @@ struct MountRulesTests {
         #expect(MountGraphNames.combatStanceEvent(from: true, to: false) == "combatStanceStop")
         #expect(MountGraphNames.combatStanceEvent(from: true, to: true) == nil)
     }
+
+    @Test func theSaddleNodeIsTheSaddleEntryOfTheBodyPartData() {
+        #expect(MountGraphNames.saddleBone(of: [(1, "NPC Head"), (5, "NPC Saddlebone")])
+            == "NPC Saddlebone")
+        #expect(MountGraphNames.saddleBone(of: [(1, "NPC Head"), (nil, "Tail"), (5, nil)])
+            == "SaddleBone")
+        #expect(MountGraphNames.saddleBone(of: []) == "SaddleBone")
+    }
 }

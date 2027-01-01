@@ -18,6 +18,11 @@ extension CombatImpactEffectsAdapter {
         BodyPartHits(owner: self).struckBodyPart(of: target, closestTo: point)
     }
 
+    public func bodyPartNode(of actor: ReferenceKey, type: UInt8) -> String? {
+        BodyPartHits(owner: self).bodyParts(of: actor)?.record.parts
+            .first { $0.nodeData?.partType == type }?.nodeName
+    }
+
     /// Where the posed node `name` of the actor's 3D is, matched in any case; nil without it.
     public func launchNodePoint(of key: ReferenceKey, named name: String) -> SIMD3<Float>? {
         let bones = game.effectsWorld.effectBones(of: key)
@@ -90,7 +95,7 @@ extension CombatImpactEffectsAdapter.BodyPartHits {
         }
     }
 
-    private func bodyParts(of key: ReferenceKey) -> ResolvedRecord<BodyPartData>? {
+    func bodyParts(of key: ReferenceKey) -> ResolvedRecord<BodyPartData>? {
         guard
             let race = owner.game.menuWorld.race(of: key),
             let resolver = owner.game.combatRecords?.actorValueBaselines?.resolver,
