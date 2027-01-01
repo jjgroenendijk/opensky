@@ -7,7 +7,10 @@ import Foundation
 /// A nil member keeps the field's own value.
 nonisolated public struct SWFTextStyleSpan: Equatable, Sendable {
     public var start: Int
+    /// Only its red, green, and blue count.
     public var color: SWFColor?
+    /// What `<font alpha>` set; nil keeps the field's alpha.
+    public var alpha: UInt8?
     public var sizeTwips: Float?
     public var face: String?
     public var letterSpacingTwips: Float = 0
@@ -25,6 +28,10 @@ nonisolated public struct SWFTextStyleSpan: Equatable, Sendable {
         self.sizeTwips = sizeTwips
         self.face = face
         self.letterSpacingTwips = letterSpacingTwips
+    }
+
+    func color(over field: SWFColor) -> SWFColor {
+        (color ?? field).withAlpha(alpha ?? field.alpha)
     }
 
     func restarted(at offset: Int) -> SWFTextStyleSpan {
@@ -217,6 +224,9 @@ nonisolated extension SWFHTMLText {
             var style = fonts.last ?? SWFTextStyleSpan(start: 0)
             if let color = attributes["color"].flatMap(SWFHTMLText.color) {
                 style.color = color
+            }
+            if let alpha = attributes["alpha"], alpha.hasPrefix("#") {
+                style.alpha = UInt8(alpha.dropFirst(), radix: 16) ?? style.alpha
             }
             if
                 let size = attributes["size"]
