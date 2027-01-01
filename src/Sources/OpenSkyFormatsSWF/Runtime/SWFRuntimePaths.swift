@@ -101,6 +101,7 @@ nonisolated extension SWFMovieRuntime {
     /// same string.
     public func setText(_ value: String, of node: SWFDisplayObject) {
         node.textOverride = value
+        node.textFormat = node.newTextFormat
         node.textImages = []
         node.textStyles = .none
         node.textHTML = nil
@@ -200,12 +201,14 @@ extension SWFMovieRuntime {
                 return SWFScriptEffects(runtime: owner.runtime).array(node.effects.filters)
             case "blendMode" where !node.isTextField:
                 return .string(SWFScriptEffects.blendName(node.effects.blendMode))
-            case "scroll", "maxscroll", "bottomScroll", "numLines", "length":
+            case "scroll", "maxscroll", "bottomScroll", "numLines", "length", "textWidth",
+                 "textHeight":
                 return owner.scrollMember(name, of: node)
-            case "selectable", "border":
-                if case let .editText(id) = node.content, let field = owner.editText(id) {
-                    return .boolean(name == "border" ? field.flags.border : !field.flags.noSelect)
-                }
+            case _ where SWFMovieRuntime.textSizingMembers.contains(name) && node.isTextField:
+                return owner.textSizing(of: node)?.member(name)
+            case "selectable" where node.isTextField, "border" where node.isTextField,
+                 "textColor" where node.isTextField:
+                return fieldLook(name, of: node)
             default:
                 break
             }
@@ -216,6 +219,15 @@ extension SWFMovieRuntime {
                 return .undefined
             }
             return owner.builtinMethod(name, of: node)
+        }
+
+        private func fieldLook(_ name: String, of node: SWFDisplayObject) -> AS2Value? {
+            if name == "textColor" {
+                return owner.textField(of: node).map { .number(Double($0.color?.rgb ?? 0)) }
+            }
+            guard case let .editText(id) = node.content, let field = owner.editText(id)
+            else { return nil }
+            return .boolean(name == "border" ? field.flags.border : !field.flags.noSelect)
         }
 
         func setMember(_ name: String, of node: SWFDisplayObject, to value: AS2Value) -> Bool {
@@ -235,6 +247,10 @@ extension SWFMovieRuntime {
                     owner.setText(text, of: node)
                 }
                 return true
+            case "textColor" where node.isTextField:
+                let number = runtime.coercion.toNumber(value)
+                owner.setTextColor(number.isFinite ? Int(number) : 0, of: node)
+                return true
             case "filters":
                 node.effects.filters = SWFScriptEffects(runtime: runtime).filters(value)
                 owner.markDirty()
@@ -246,7 +262,7 @@ extension SWFMovieRuntime {
             case "scroll":
                 return owner.setTextScroll(value, of: node)
             default:
-                return false
+                return owner.setTextSizing(name, of: node, to: value)
             }
         }
 
@@ -264,6 +280,7 @@ extension SWFMovieRuntime {
 
         func setHTMLText(_ html: String, of node: SWFDisplayObject) {
             let parsed = SWFHTMLText.parseStyled(html)
+            node.newTextFormat = nil
             owner.setText(parsed.text, of: node)
             node.textStyles = parsed.styles
             node.textHTML = html
@@ -294,8 +311,16 @@ extension SWFMovieRuntime {
         }
 
         func textStyles(of node: SWFDisplayObject) -> SWFTextStyles {
-            guard node.textOverride == nil else { return node.textStyles }
-            return node.characterId.flatMap(owner.editText)?.htmlContent?.styles ?? .none
+            var styles = node.textStyles
+            if node.textOverride == nil {
+                styles = node.characterId.flatMap(owner.editText)?.htmlContent?.styles ?? .none
+            }
+            if node.textFormat?.coversStyles == true {
+                for index in styles.spans.indices {
+                    (styles.spans[index].color, styles.spans[index].alpha) = (nil, nil)
+                }
+            }
+            return styles
         }
 
         func rawText(of node: SWFDisplayObject) -> String? {
