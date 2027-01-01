@@ -2,19 +2,23 @@ import Foundation
 
 // The Menu adapters read their records through the port and their time from the clock.
 
+import OpenSkyActorsInterface
 import OpenSkyAgentControl
 import OpenSkyConditions
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyLaunch
-import OpenSkyMenuAdapters
+@testable import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
 import OpenSkyQuestsInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldState
+import OpenSkyWorldTesting
 import Testing
 
 @MainActor
@@ -186,5 +190,69 @@ struct MenuRecordReadsTests {
         #expect(screens.previewModel(ofItem: FormID(0x41)) == nil)
         host.menuRecords = records
         #expect(menus().storedNPC(of: Self.actor, base: item) == item)
+    }
+}
+
+extension MenuRecordReadsTests {
+    @Test func aMarkerWithoutRecordsIsEnabledAndThePlayerHasNoSites() throws {
+        let host = MenuHost()
+        let map = MapWorldAdapter(game: host)
+        let marker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x212)
+        #expect(map.playerMarkerSites().isEmpty)
+        #expect(map.isMarkerEnabled(marker))
+        let plugin = try ESMFile(data: CellSceneFixture().doorPairPlugin())
+        host.fakeStreamer.placedRecords = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", plugin)])
+        )
+        #expect(map.isMarkerEnabled(marker))
+        host.fakeWorldState.deltaResult = ReferenceStateDelta(
+            components: [.enableState: .enableState(.disabled)]
+        )
+        #expect(!map.isMarkerEnabled(marker))
+    }
+
+    @Test func aConnectedGamepadCounts() {
+        let host = MenuHost()
+        let pads = FakeGamepadMonitorPort()
+        host.fakeMenuRouter.gamepads = pads
+        let messages = MessageWorldAdapter(game: host, now: { Date() })
+        #expect(!messages.usesGamepad)
+        pads.count = 1
+        #expect(messages.usesGamepad)
+    }
+
+    /// The files of the player's race are the tint masks and the head parts of its sex.
+    @Test func thePrecacheReadsTheFilesOfThePlayersRace() throws {
+        let host = MenuHost()
+        let stores = FakeMenuRecords()
+        host.menuRecords = stores
+        let menus = MenuWorldAdapter(
+            game: host, now: { Date(timeIntervalSinceReferenceDate: 0) }
+        )
+        #expect(menus.skillsRace.raceMenuFiles().isEmpty)
+        let index = Data([1, 0])
+        var flags = Data(count: 0x20)
+        flags.appendUInt32(1)
+        let race = ESMFixture.record(
+            "RACE", formID: 0x20,
+            data: ESMFixture.field("EDID", ESMFixture.zstring("NordRace"))
+                + ESMFixture.field("DATA", flags)
+                + ESMFixture.field("NAM0", Data()) + ESMFixture.field("MNAM", Data())
+                + ESMFixture.field("TINI", index)
+                + ESMFixture.field("TINT", ESMFixture.zstring("mask.dds"))
+        )
+        host.fakeMapWorld.records = try MenuRecordData(
+            loadOrder: LoadOrderPlugins([("Base.esm", ESMFixture.plugin(records: [race]))]),
+            settings: GameSettingStore(plugins: [])
+        )
+        host.fakeWorldState.componentResult = PlayerIdentityState(
+            race: FormID(0x20), isFemale: false, name: "Prisoner"
+        )
+        #expect(menus.skillsRace.raceMenuFiles() == ["textures/mask.dds"])
+        menus.setRaceMenuPrecached(true)
+        #expect(menus.skillsRace.state.isRaceMenuPrecached)
+        menus.setRaceMenuPrecached(true)
+        menus.setRaceMenuPrecached(false)
+        #expect(!menus.skillsRace.state.isRaceMenuPrecached)
     }
 }

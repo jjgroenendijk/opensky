@@ -33,7 +33,7 @@ public final class CompassAdapter {
     private let game: any CompassHost
     private let quests: MapQuestsAdapter
     /// The centre of each target's model, read off the main actor.
-    private var modelCentres: AssetLoader<String, SIMD3<Float>>?
+    var modelCentres: AssetLoader<String, SIMD3<Float>>?
 
     public init(game: some CompassHost & MapQuestsHost) {
         self.game = game

@@ -12,6 +12,7 @@ struct WorldspaceIdentityTests {
             scriptFormIDResolver: FormIDResolver(pluginName: "Base.esm", masters: [])
         )
         #expect(records.worldspaceIDs.isEmpty)
+        #expect(records.dragonMountWorldspaces == nil)
         #expect(!records.fliesTamedDragonsFast(inWorldspace: "Tamriel"))
     }
 }

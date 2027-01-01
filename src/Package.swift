@@ -1536,7 +1536,7 @@ targets += composition(
         "OpenSkySaveInterface",
         "OpenSkyScriptingInterface", "OpenSkySessionInterface", "OpenSkySessionTesting",
         "OpenSkyWorldConditionFunctions",
-        "OpenSkyWorldInterface", "OpenSkyWorldState"
+        "OpenSkyWorldInterface", "OpenSkyWorldState", "OpenSkyWorldTesting"
     ]
 )
 

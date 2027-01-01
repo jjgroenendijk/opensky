@@ -62,3 +62,16 @@ struct PapyrusNativeKeyTests {
         #expect(dispatch.calls.map(\.qualifiedName) == ["Debug.TraceUser", "BaseScript.DOTHING"])
     }
 }
+
+extension PapyrusNativeKeyTests {
+    @Test func aSlotKnowsItsDeclaredName() {
+        let compiled = PapyrusCompiledFunction(PexFixture.runtimeFunction(
+            parameters: [PexTypedName(name: "akTarget", typeName: "Actor")],
+            locals: [PexTypedName(name: "Count", typeName: "Int")], instructions: []
+        ))
+        let names = (0 ..< compiled.slotTypes.count).map(compiled.slotName)
+        #expect(names.contains("akTarget"))
+        #expect(names.contains("Count"))
+        #expect(compiled.slotName(99).isEmpty)
+    }
+}

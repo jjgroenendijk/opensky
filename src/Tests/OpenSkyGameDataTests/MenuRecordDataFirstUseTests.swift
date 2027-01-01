@@ -75,3 +75,20 @@ struct MenuRecordDataFirstUseTests {
         #expect(records.chargenTypes[key] == [0: 3])
     }
 }
+
+extension MenuRecordDataFirstUseTests {
+    @Test func theDefaultObjectsNameTheDragonMountWorldspaces() throws {
+        var entry = Data("PCMD".utf8)
+        entry.appendUInt32(0x40)
+        let file = try ESMFixture.plugin(records: [
+            ESMFixture.record("DOBJ", formID: 0x31, data: ESMFixture.field("DNAM", entry))
+        ])
+        let records = MenuRecordData(
+            loadOrder: LoadOrderPlugins([("Base.esm", file)]),
+            settings: GameSettingStore(plugins: [])
+        )
+        #expect(records.dragonMountWorldspaces
+            == ResolvedFormID(plugin: "Base.esm", objectID: 0x40))
+        #expect(try Self.records().dragonMountWorldspaces == nil)
+    }
+}

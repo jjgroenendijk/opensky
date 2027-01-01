@@ -103,6 +103,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var movementSucceeds = true
     /// The point each actor's walk heads for, from its last taken move to its end.
     public var pathPoints: [ReferenceKey: SIMD3<Float>] = [:]
+    public var targetVelocities: [ReferenceKey: SIMD3<Float>] = [:]
     /// The actors no navmesh triangle holds.
     public var offNavmesh: Set<ReferenceKey> = []
     /// Where a combat path from each actor would end.

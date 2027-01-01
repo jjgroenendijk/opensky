@@ -187,3 +187,9 @@ struct StoryManagerCoordinatorTests {
         withExtendedLifetime(world) {}
     }
 }
+
+extension StoryManagerCoordinatorTests {
+    @Test func noWaitingPriorityEventIsAFinishedWalk() {
+        #expect(coordinator().0.walkPriorityEvent())
+    }
+}

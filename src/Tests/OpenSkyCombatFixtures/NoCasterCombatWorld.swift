@@ -25,6 +25,14 @@ extension StillCombatWorld {
 }
 
 extension StillCombatWorld {
+    public func combatTargetVelocity(of _: ReferenceKey) -> SIMD3<Float> {
+        .zero
+    }
+
+    public func combatAimPoint(of _: NPCSpellAim, at _: ReferenceKey) -> SIMD3<Float>? {
+        nil
+    }
+
     public func combatSideRunSpeeds(of _: ReferenceKey) -> CombatSideSpeeds? {
         nil
     }

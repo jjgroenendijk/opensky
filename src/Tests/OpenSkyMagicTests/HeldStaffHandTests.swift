@@ -113,3 +113,21 @@ struct HeldStaffHandTests {
         #expect(coordinator.casterBridge.staffCharge(of: spell, on: .player) == 0)
     }
 }
+
+extension HeldStaffHandTests {
+    /// A cast that stops while it charges gives the staff its charge back.
+    @Test func aStoppedChargeGivesTheStaffItsChargeBack() throws {
+        let equipment = FakeHandEquipment()
+        let coordinator = try coordinator(left: nil, equipment: equipment)
+        let bridge = coordinator.casterBridge
+        let spell = try #require(bridge.staffSpell(in: .right, of: .player))
+        bridge.spendStaffCharge(60, of: spell, on: .player)
+        bridge.returnStaffCharge(20, of: spell, on: .player)
+        #expect(bridge.staffCharge(of: spell, on: .player) == 1460)
+        let worn = equipment.worn
+        equipment.worn = []
+        bridge.returnStaffCharge(20, of: spell, on: .player)
+        equipment.worn = worn
+        #expect(bridge.staffCharge(of: spell, on: .player) == 1460, "the staff was away")
+    }
+}

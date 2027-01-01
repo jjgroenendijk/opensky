@@ -82,10 +82,6 @@ extension PackageWorld {
         false
     }
 
-    public func packageGrabTargetIsLost(_: ReferenceKey) -> Bool {
-        false
-    }
-
     public func packageActorFlies(_: ReferenceKey) -> Bool {
         false
     }

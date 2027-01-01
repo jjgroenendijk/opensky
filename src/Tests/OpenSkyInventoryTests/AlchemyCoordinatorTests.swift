@@ -373,6 +373,7 @@ struct InventoryWorldDefaultsTests {
     @Test func aWorldWithoutActorsKnowsNoneOfTheirStates() {
         let world: any InventoryWorld = FakeAlchemyWorld()
         #expect(!world.isPlayerTeammate(.generated(1)))
+        #expect(world.hadBody(.generated(1)))
         #expect(!world.isDead(.generated(1)))
         #expect(!world.isFighting(.generated(1)))
         #expect(!world.leavesWeaponsOut(.generated(1)))

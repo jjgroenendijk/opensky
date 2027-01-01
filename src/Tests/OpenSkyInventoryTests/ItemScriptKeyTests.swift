@@ -162,3 +162,18 @@ struct ItemScriptKeyTests {
             .map(\.script) == [key])
     }
 }
+
+extension ItemScriptKeyTests {
+    /// The step works on the player and on a resident chest, and on nothing else.
+    @Test func theStepNeedsAHolderOfItems() throws {
+        let harness = try InventoryCoordinatorTests.harness()
+        let items = harness.coordinator.scriptItems
+        #expect(items.scriptAddScripts(toItemsOf: .player))
+        #expect(!items.scriptAddScripts(toItemsOf: .generated(99)))
+        let chest = Items.entry(formID: FormID(0x711), base: Fixture.chest)
+        let notAChest = Items.entry(formID: FormID(0x712), base: Fixture.sword)
+        harness.references.index = RuntimeReferenceIndex(entries: [chest, notAChest])
+        #expect(items.scriptAddScripts(toItemsOf: chest.key))
+        #expect(!items.scriptAddScripts(toItemsOf: notAChest.key))
+    }
+}

@@ -5,6 +5,7 @@ import OpenSkyActorAdapters
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
@@ -180,5 +181,27 @@ struct ActorRecordsTests {
         #expect(actors.combatActor(key: key)?.refusesDraw == false, "it has no graph to wait for")
         host.fakeActorGraphWorld.canRunGraphResult = true
         #expect(actors.combatActor(key: key)?.refusesDraw == true)
+    }
+}
+
+@MainActor
+struct DragonMountWorldspaceTests {
+    /// The player mounts a dragon only in a worldspace of the default object's list.
+    @Test func onlyAListedWorldspaceAllowsDragonMounts() throws {
+        let records = FakeActorRecords()
+        records.worldspaceIDs = [
+            "Tamriel": ResolvedFormID(plugin: "base.esm", objectID: 0x3C),
+            "Sovngarde": ResolvedFormID(plugin: "base.esm", objectID: 0x3D)
+        ]
+        #expect(!records.allowsDragonMounts(inWorldspace: "Tamriel"), "no list is named")
+        records.dragonMountWorldspaces = ResolvedFormID(plugin: "base.esm", objectID: 0x900)
+        #expect(!records.allowsDragonMounts(inWorldspace: "Tamriel"), "the list is missing")
+        let file = try ESMFixture.plugin(records: [
+            FormListFixture.recordBytes(formID: 0x900, entries: [0x3C])
+        ])
+        records.formListStore = FormListStore(plugins: [("base.esm", file)])
+        #expect(records.allowsDragonMounts(inWorldspace: "Tamriel"))
+        #expect(!records.allowsDragonMounts(inWorldspace: "Sovngarde"))
+        #expect(!records.allowsDragonMounts(inWorldspace: "Nowhere"))
     }
 }

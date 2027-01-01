@@ -239,3 +239,13 @@ struct CombatLoopMagicTests {
         #expect(Self.run(runtime) { !world.magic.releases.isEmpty })
     }
 }
+
+extension CombatLoopMagicTests {
+    /// A shot leads its target by the speed the world gives.
+    @Test func theWorldGivesTheSpeedOfATarget() {
+        let (runtime, world) = Self.fight([Magic.bolt()])
+        world.targetVelocities[.player] = SIMD3(0, 100, 0)
+        #expect(runtime.targetVelocity(of: .player) == SIMD3(0, 100, 0))
+        #expect(runtime.targetVelocity(of: .generated(99)) == .zero)
+    }
+}

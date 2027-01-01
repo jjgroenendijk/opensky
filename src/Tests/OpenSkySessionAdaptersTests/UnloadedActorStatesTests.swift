@@ -2,6 +2,8 @@
 
 import Foundation
 import OpenSkyActorsInterface
+import OpenSkyConditions
+import OpenSkyCrimeInterface
 import OpenSkyFeaturesTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
@@ -14,6 +16,7 @@ import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import OpenSkyWorldTesting
 import Testing
 
 @MainActor
@@ -158,5 +161,54 @@ struct UnloadedActorStatesTests {
             worldspace: "Nowhere"
         )
         #expect(places.standing(of: Self.far) == nil, "an unknown worldspace")
+    }
+}
+
+extension UnloadedActorStatesTests {
+    /// Outdoors the location list of the worldspace answers for the square of the reference.
+    @Test func aFarReferenceOutdoorsIsInTheLocationOfItsSquare() throws {
+        try place()
+        let world = try ESMFile(data: CellSceneFixture().plugin())
+        host.fakeStreamer.placedRecords = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("Base.esm", world)])
+        )
+        let town = LocationFixture.recordBytes(0x501, "Town", cellLists: [
+            .init("LCEC", worldspace: 0x1A, cells: [CellCoordinate(x: 0, y: 0)])
+        ])
+        let locations = try ESMFile(
+            data: ESMFixture.tes4() + ESMFixture.topGroup("LCTN", contents: town)
+        )
+        host.sessionRecords = WorldStoresFixture.stores(
+            pluginName: "Base.esm",
+            locations: LocationStore(index: RecordIndex(
+                plugins: [("Base.esm", locations)], recordTypes: ["LCTN"]
+            ))
+        )
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.placementResult = try ReferencePlacement(
+            state: ReferenceState(
+                baseline: #require(host.fakeStreamer.pluginPlacementResult?.entry)
+            ),
+            location: .exterior(CellCoordinate(x: 0, y: 0)), worldspace: "Tamriel"
+        )
+        host.fakeScripts.bridge = bridge
+        let adapter = RuntimeStateWorldAdapter(
+            game: host, now: { Date(timeIntervalSinceReferenceDate: 0) }
+        )
+        let place = try #require(
+            ReferenceWhereabouts(game: host, core: adapter.core).unloadedPlace(of: Self.far)
+        )
+        #expect(place.worldspace == FormID(0x1A))
+        #expect(place.location == ResolvedFormID(plugin: "Base.esm", objectID: 0x501))
+    }
+
+    @Test func theViewsOfTheWorldAreAddedToAnyContext() {
+        host.fakeCrime.conditionResolutionResult = .empty
+        var context = ConditionContext()
+        RuntimeStateWorldAdapter(
+            game: host, now: { Date(timeIntervalSinceReferenceDate: 0) }
+        ).addSeams(to: &context)
+        _ = context[resolution: CrimeConditionResolution.self]
+        #expect(host.fakeCrime.conditionResolutionCallCount == 1)
     }
 }
