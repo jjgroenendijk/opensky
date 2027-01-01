@@ -235,13 +235,6 @@ struct GameSessionScopeBuild {
             renderer.swfTextTranslator = { labels.label(for: $0) }
         }
         let router = scope.menuRouter
-        router.monitor.onDisconnect = { [weak scope] in
-            guard let scope else { return }
-            let texts = scope.mapWorld.settingTexts(GamepadNoticeText.self)
-            scope.messages.presentChoices(
-                title: texts[.title], text: texts[.message], buttons: [texts[.confirm]]
-            ) { _ in }
-        }
         wireGamepad(router.monitor)
         let sounds = MenuSoundPlayer(MenuSoundDependencies(game: scope.ports))
         renderer.swfSoundPlayer = { sounds.play(editorID: $0 ?? MenuSoundPlayer.okSound) }
