@@ -121,10 +121,11 @@ struct MeleeCombatRuntimeTests {
         #expect(world.raised.last == CombatGraphNames.unequip)
     }
 
-    @Test func drawingASpellRaisesTheMagicEquipInsteadOfTheWeaponOne() {
+    @Test(arguments: [CombatHandType.spell, .staff])
+    func drawingMagicRaisesTheMagicEquipInsteadOfTheWeaponOne(type: CombatHandType) {
         let world = FakeMeleeWorld()
         let runtime = Self.runtime(world: world, damage: 10)
-        runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .spell)
+        runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: type)
 
         runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
 

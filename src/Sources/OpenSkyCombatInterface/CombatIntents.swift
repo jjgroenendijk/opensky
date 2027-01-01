@@ -43,6 +43,9 @@ nonisolated public struct MeleeIntent: Equatable, Sendable {
     /// The left attack button held, a level. Only set while the left hand attacks, with a
     /// weapon or a fist; then the block button attacks instead of blocking.
     public var leftAttackHeld = false
+    /// The button of a hand that casts is held, a level. It neither swings nor blocks, but
+    /// a press still draws.
+    public var castHeld = false
     /// Seconds since the previous frame, for the hold clock.
     public var deltaTime: Float = 0
     /// Movement axes, which pick the power attack's direction.

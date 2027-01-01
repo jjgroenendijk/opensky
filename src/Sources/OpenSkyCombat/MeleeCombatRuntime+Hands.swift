@@ -131,6 +131,8 @@ extension MeleeCombatRuntime {
         pendingHand = .right
         pendingLeftAttack = false
         wasLeftHeld = false
+        castPressed = false
+        wasCastHeld = false
         awaitsDualRelease = false
     }
 }

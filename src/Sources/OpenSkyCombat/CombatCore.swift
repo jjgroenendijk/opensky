@@ -133,10 +133,12 @@ nonisolated public enum CombatCore {
             masked.block = false
         }
         if readied.right || staffInRight {
+            masked.castHeld = intent.attack || intent.attackHeld
             masked.attack = false
             masked.attackHeld = false
         }
         if readied.left || staffInLeft {
+            masked.castHeld = masked.castHeld || intent.block
             masked.block = false
         }
         return masked

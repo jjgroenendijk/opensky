@@ -57,6 +57,9 @@ public final class MeleeCombatRuntime {
     var pendingHand = MeleeStrikeHand.right
     var pendingLeftAttack = false
     var wasLeftHeld = false
+    /// The button of a casting hand went down in this frame, and was down in the last one.
+    var castPressed = false
+    var wasCastHeld = false
     /// A dual press was made and a button of it is still down.
     var awaitsDualRelease = false
 
@@ -139,6 +142,8 @@ public final class MeleeCombatRuntime {
             requestWeaponToggle()
         }
         noteLeftButton(intent.leftAttackHeld)
+        castPressed = intent.castHeld && !wasCastHeld
+        wasCastHeld = intent.castHeld
         dropPressesAfterDual(intent)
         // Variables before events, the same write-then-raise order the stagger
         // path uses: the equip event a draw raises is acted on against the hand
@@ -273,7 +278,8 @@ public final class MeleeCombatRuntime {
     /// does (docs/skyrim/combat/attack-input.md#each-button). The press itself is spent.
     private func drawOnSheathedPress(blockPressed: Bool) {
         guard
-            state.drawState == .sheathed, pendingAttack || pendingLeftAttack || blockPressed
+            state.drawState == .sheathed,
+            pendingAttack || pendingLeftAttack || blockPressed || castPressed
         else { return }
         pendingAttack = false
         pendingLeftAttack = false
