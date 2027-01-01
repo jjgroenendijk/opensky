@@ -60,20 +60,20 @@ struct SystemMenuTopicPageTests {
             ),
             BuiltMessage(title: nil, text: "No title", buttons: [], isMessageBox: false)
         ]
-        #expect(SystemMenuTopic.help(messages) == [
+        #expect(SystemMenuTopic.topics(messages) == [
             SystemMenuTopic(title: "Sprinting", text: "Hold [Sprint].")
         ])
     }
 
-    @Test func installedContentShowsACarriageReturnAsASpace() {
+    @Test func aTopicShowsACarriageReturnAsASpace() {
         let messages = [
             BuiltMessage(
-                title: "Fishing", text: "Cast a line.\rReel it in.",
+                title: "Fishing", text: "Cast a line.\r\nReel it in.",
                 buttons: [], isMessageBox: false
             )
         ]
-        #expect(SystemMenuTopic.installedContent(messages) == [
-            SystemMenuTopic(title: "Fishing", text: "Cast a line. Reel it in.")
+        #expect(SystemMenuTopic.topics(messages) == [
+            SystemMenuTopic(title: "Fishing", text: "Cast a line. \nReel it in.")
         ])
     }
 

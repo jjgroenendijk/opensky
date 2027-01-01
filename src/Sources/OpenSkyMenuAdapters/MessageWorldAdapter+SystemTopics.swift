@@ -32,9 +32,9 @@ extension MessageRecordReads {
         }
         switch page {
         case .help:
-            return SystemMenuTopic.help(messages(menus.helpManual))
+            return SystemMenuTopic.topics(messages(menus.helpManual))
         case .installedContent:
-            return SystemMenuTopic.installedContent(messages(menus.installedContent))
+            return SystemMenuTopic.topics(messages(menus.installedContent))
         default:
             return []
         }
