@@ -167,6 +167,8 @@ vertex StaticVertexOut morphedSkinnedMeshVertex(
 
 // An additive colour keeps its alpha here: `shownPixel` adds the two to the frame.
 // Opaque: alpha only gates the test, as the premultiplied frame shows a lower one as white.
+// An additive material always draws blended. The opaque pipelines leave its fog out, because
+// Apple's compiler for the A17 and newer GPUs crashes on it there ("Failed to encode").
 static inline float4 blendOutput(
     float3 colour,
     float alpha,
@@ -174,7 +176,7 @@ static inline float4 blendOutput(
     constant FrameUniforms &frame,
     constant DrawUniforms &draw)
 {
-    if (!solidSurface && draw.additiveBlend != 0) {
+    if (alphaBlendEnabled && draw.additiveBlend != 0) {
         bool plainFog = (draw.effectFlags & EffectFlagPlainFog) != 0;
         float3 added = plainFog ? applyBlendedFog(colour, worldPosition, frame)
                                 : applyAdditiveFog(colour, worldPosition, frame);

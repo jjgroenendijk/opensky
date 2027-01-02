@@ -30,6 +30,17 @@ nonisolated public struct PipelineCacheStats: Equatable, Sendable {
     public init() {}
 }
 
+/// A pipeline the GPU's compiler refused, by its label, because Metal's own error does not
+/// name it.
+nonisolated public struct PipelineBuildError: Error, CustomStringConvertible {
+    public let label: String?
+    public let reason: String
+
+    public var description: String {
+        "pipeline \(label ?? "without a label"): \(reason)"
+    }
+}
+
 /// Pipeline creation for the renderer: an archive lookup first, then a compile.
 public final class PipelineCache {
     public let device: any MTLDevice
@@ -89,7 +100,11 @@ public final class PipelineCache {
             return state
         }
         stats.misses += 1
-        return try compiler.makeRenderPipelineState(descriptor: descriptor)
+        do {
+            return try compiler.makeRenderPipelineState(descriptor: descriptor)
+        } catch {
+            throw PipelineBuildError(label: descriptor.label, reason: error.localizedDescription)
+        }
     }
 
     public func makeComputePipelineState(
@@ -103,9 +118,13 @@ public final class PipelineCache {
             return state
         }
         stats.misses += 1
-        return try compiler.makeComputePipelineState(
-            descriptor: descriptor, compilerTaskOptions: nil
-        )
+        do {
+            return try compiler.makeComputePipelineState(
+                descriptor: descriptor, compilerTaskOptions: nil
+            )
+        } catch {
+            throw PipelineBuildError(label: descriptor.label, reason: error.localizedDescription)
+        }
     }
 
     /// Writes the archive when every pipeline of this launch was compiled. The serializer
