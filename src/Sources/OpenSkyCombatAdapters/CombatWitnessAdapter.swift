@@ -100,6 +100,10 @@ public struct CombatWitnessAdapter: CombatWitnessWorld {
         game.factions.setHostility(.hostile, on: witness)
     }
 
+    public func chargeLater(_ victim: ReferenceKey, by witness: ReferenceKey) {
+        game.crime.chargeLaterAssault(on: victim, by: witness)
+    }
+
     public func sayFriendDied(_ witness: ReferenceKey) {
         guard
             let id = game.dialogue.friendDeathLine(speaker: witness),

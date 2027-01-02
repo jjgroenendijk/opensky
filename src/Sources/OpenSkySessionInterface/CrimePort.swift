@@ -28,6 +28,9 @@ public protocol CrimePort: CrimeArrestSession, CrimeScriptAlarms {
     var reportsPlayerCrimes: Bool { get }
     /// Whether the crime faction of `victim` is that of `witness`, or in its shared crime list.
     func cares(_ witness: ReferenceKey, aboutCrimeAgainst victim: ReferenceKey) -> Bool
+    /// `witness` fights and searches for the player because of a blow on `victim`. It can
+    /// still charge the blow to its own crime faction.
+    func chargeLaterAssault(on victim: ReferenceKey, by witness: ReferenceKey)
     /// Whether the attack is known already as the one that began a fight.
     func hasReportedAttack(on victim: ReferenceKey, by attacker: ReferenceKey) -> Bool
     /// A script reset `victim`: the crimes against it and its anger go. Bounties stay.

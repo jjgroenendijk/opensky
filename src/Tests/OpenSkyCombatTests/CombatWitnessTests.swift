@@ -104,6 +104,26 @@ struct CombatWitnessTests {
         #expect(runtime.pendingWitnesses.isEmpty)
     }
 
+    /// The state of the group counts at the moment the witness turns on the player.
+    @Test(arguments: [true, false])
+    func onlyAWitnessWhoseGroupSearchesChargesLater(isSearching: Bool) throws {
+        let (runtime, world) = Self.session()
+        let loopWorld = try #require(runtime.world)
+        runtime.noteAttackSeen(by: .player, on: Self.victim)
+        #expect(runtime.startCombat(Self.friend, with: Self.victim))
+        if let group = runtime.groups.id(of: Self.friend) {
+            runtime.groups[group]?.isSearching = isSearching
+        }
+        world.witnesses.facts[Self.friend] = Self.facts { $0.isFriendOfVictim = true }
+        world.hostility[Self.friend] = .hostile
+        runtime.judgeWitnesses(world: loopWorld)
+        #expect(world.witnesses.laterCharges.isEmpty, "the test comes one update later")
+        runtime.judgeWitnesses(world: loopWorld)
+        runtime.judgeWitnesses(world: loopWorld)
+        #expect(world.witnesses.laterCharges == (isSearching ? [Self.friend] : []))
+        #expect(runtime.pendingWitnesses.isEmpty)
+    }
+
     @Test func theFirstBlowIsSeenAndAFightUnderWayIsNot() {
         let (runtime, world) = Self.session()
         runtime.noteAttackSeen(by: .player, on: Self.victim)

@@ -73,6 +73,7 @@ extension CrimeCoordinator {
 
     public func cares(_ witness: ReferenceKey, aboutCrimeAgainst victim: ReferenceKey) -> Bool {
         guard
+            world.commander(of: victim) == nil,
             let faction = world.socialProfile(of: victim)?.crimeFaction,
             let own = world.socialProfile(of: witness)?.crimeFaction
         else { return false }

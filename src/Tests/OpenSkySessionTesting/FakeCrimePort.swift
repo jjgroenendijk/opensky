@@ -25,6 +25,7 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var reportsPlayerCrimes = false
     public var caresCalls: [(witness: ReferenceKey, victim: ReferenceKey)] = []
     public var caresResult = false
+    public var chargeLaterAssaultCalls: [(victim: ReferenceKey, witness: ReferenceKey)] = []
     public var hasReportedAttackCalls: [(victim: ReferenceKey, attacker: ReferenceKey)] = []
     public var hasReportedAttackResult = false
     public var forgetCrimesCalls: [ReferenceKey] = []
@@ -155,6 +156,10 @@ nonisolated extension FakeCrimePort {
     public func cares(_ witness: ReferenceKey, aboutCrimeAgainst victim: ReferenceKey) -> Bool {
         caresCalls.append((witness: witness, victim: victim))
         return caresResult
+    }
+
+    public func chargeLaterAssault(on victim: ReferenceKey, by witness: ReferenceKey) {
+        chargeLaterAssaultCalls.append((victim: victim, witness: witness))
     }
 
     public func hasReportedAttack(on victim: ReferenceKey, by attacker: ReferenceKey) -> Bool {

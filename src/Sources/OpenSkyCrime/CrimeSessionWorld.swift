@@ -129,6 +129,8 @@ public protocol CrimeSessionWorld: AnyObject {
     func isInKillMove(_ key: ReferenceKey) -> Bool
     /// Whether `key` carries the teammate mark of `SetPlayerTeammate`.
     func isPlayerTeammate(_ key: ReferenceKey) -> Bool
+    /// Who commands `key`, such as the caster that raised it. Nil for a free actor.
+    func commander(of key: ReferenceKey) -> ReferenceKey?
     /// The followers with the player now: living teammates whose package runs.
     func playerFollowers() -> [ReferenceKey]
     /// Stands `follower` at the door `marker` and holds it there. False when it cannot.

@@ -59,6 +59,8 @@ public protocol CombatWitnessWorld {
     func facts(of witness: ReferenceKey, about event: CombatWitnessEvent) -> CombatWitnessFacts?
     /// The witness holds a grudge against the player from now on.
     func turnAngry(_ witness: ReferenceKey)
+    /// The witness fights and searches for the player because of a blow on `victim`.
+    func chargeLater(_ victim: ReferenceKey, by witness: ReferenceKey)
     /// The witness says its DetectFriendDie line.
     func sayFriendDied(_ witness: ReferenceKey)
 }
@@ -81,6 +83,8 @@ public struct NoCombatWitnesses: CombatWitnessWorld {
 
     public func turnAngry(_: ReferenceKey) {}
 
+    public func chargeLater(_: ReferenceKey, by _: ReferenceKey) {}
+
     public func sayFriendDied(_: ReferenceKey) {}
 }
 
@@ -88,6 +92,8 @@ public struct NoCombatWitnesses: CombatWitnessWorld {
 nonisolated struct CombatPendingWitnesses: Equatable, Sendable {
     let event: CombatWitnessEvent
     var waiting: [ReferenceKey]
+    /// The witnesses that turned on the player at the last update while their group searched.
+    var searching: [ReferenceKey] = []
 }
 
 extension CombatLoopRuntime {
@@ -126,16 +132,26 @@ extension CombatLoopRuntime {
         guard !pendingWitnesses.isEmpty else { return }
         pendingWitnesses = pendingWitnesses.compactMap { pending in
             var pending = pending
+            for witness in pending.searching where isFighting(witness) {
+                world.combatWitnesses.chargeLater(pending.event.victim, by: witness)
+            }
+            pending.searching = []
             pending.waiting = pending.waiting.filter { witness in
                 guard groupSteps?.isAlive(witness) == true else { return false }
                 guard let facts = world.combatWitnesses.facts(of: witness, about: pending.event)
                 else { return true }
                 if facts.turnsOnAttacker(after: pending.event.kind) {
                     turn(witness, on: pending.event, world: world)
+                    if
+                        pending.event.kind == .attack, pending.event.attacker == .player,
+                        groups.group(of: witness)?.isSearching == true
+                    {
+                        pending.searching.append(witness)
+                    }
                 }
                 return false
             }
-            return pending.waiting.isEmpty ? nil : pending
+            return pending.waiting.isEmpty && pending.searching.isEmpty ? nil : pending
         }
     }
 

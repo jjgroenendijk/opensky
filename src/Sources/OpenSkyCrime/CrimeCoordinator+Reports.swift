@@ -11,8 +11,11 @@ import simd
 
 /// The assault charged for the player's first blow on a victim, and the blows since.
 struct AssaultBlows: Equatable {
-    let outcome: CrimeOutcome
+    /// A witness that turns on the player later can still put gold on it.
+    var outcome: CrimeOutcome
     var blows = 1
+    /// The faction the first such witness put on the crime.
+    var laterFaction: ReferenceKey?
 }
 
 /// One charged crime whose witnesses can still be killed to erase it.
@@ -60,6 +63,30 @@ extension CrimeCoordinator {
         guard sparing.map({ crimeActor(victim).memberships.isMember(of: $0) }) != true
         else { return }
         alarm.alert(victim, owesGold: false)
+        refreshGuardHostility()
+    }
+
+    /// `witness` fights and searches for the player because of a blow on `victim`. It charges
+    /// its own crime faction's assault value, when the crime has no gold yet.
+    /// See docs/skyrim/crime/violent-crimes.md#the-later-charge-of-a-witness.
+    public func chargeLaterAssault(on victim: ReferenceKey, by witness: ReferenceKey) {
+        guard
+            let reporter, let assault = assaultBlows[victim], assault.outcome.gold == 0,
+            let own = owners.crimeParty(witness, for: .assault).crimeFaction
+        else { return }
+        let faction = assault.laterFaction ?? own
+        let gold = CrimeGoldTable(prices: reporter.runtime.prices(of: faction)).bounty(
+            for: CrimeEvent(kind: .assault, perpetrator: .player, victim: victim)
+        )
+        assaultBlows[victim]?.laterFaction = faction
+        assaultBlows[victim]?.outcome = CrimeOutcome(
+            gold: gold, faction: faction, recorded: true, refusal: nil
+        )
+        reporter.modifyCrimeGold(by: gold, violent: true, of: faction)
+        showBountyNotice(gold: gold, added: true, faction: faction)
+        guards.markEnemy(faction, now: world.gameSeconds ?? 0)
+        pendingCommands.append(.setPlayerEnemy(true, of: faction))
+        isBeingArrested = false
         refreshGuardHostility()
     }
 

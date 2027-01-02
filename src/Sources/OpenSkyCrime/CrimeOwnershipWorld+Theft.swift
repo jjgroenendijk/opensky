@@ -60,7 +60,8 @@ extension CrimeOwnershipWorld {
         _ key: ReferenceKey, base: ReferenceKey?, for kind: CrimeKind
     ) -> CrimeParty {
         let profile = world.socialProfile(of: key)
-        let faction = profile.map(\.crimeFaction) ?? base.flatMap(authoredCrimeFaction(ofBase:))
+        let faction = world.commander(of: key) != nil
+            ? nil : profile.map(\.crimeFaction) ?? base.flatMap(authoredCrimeFaction(ofBase:))
         var party = CrimeParty(key: key, crimeFaction: faction)
         party.isGuard = runtime?.factions.guardFactionKey.flatMap { guards in
             profile.flatMap { GuardRecognition.policedFaction(of: $0, guardFaction: guards) }
