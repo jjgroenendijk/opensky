@@ -296,7 +296,10 @@ extension GameSession.MovementSteps {
             ? .thirdPerson : .firstPerson
         var toggle = session.motion.pointOfView
         var changes: [PointOfViewToggle.Change] = []
-        if frameInput.pointOfViewPressed {
+        let isLocked = session.rigs.isViewLocked
+        if isLocked {
+            toggle.letGo()
+        } else if frameInput.pointOfViewPressed {
             toggle.press(in: view)
         }
         changes.append(toggle.wheel(steps: frameInput.zoomSteps, in: view))
@@ -309,7 +312,7 @@ extension GameSession.MovementSteps {
             changes.append(toggle.release(in: view))
         }
         session.motion.pointOfView = toggle
-        for change in changes {
+        for change in changes where !isLocked {
             switch change {
             case .toThirdPerson: setMovementMode(.thirdPerson)
             case .toFirstPerson: setMovementMode(.walk)
@@ -395,7 +398,7 @@ extension GameSession.MovementSteps {
     /// `.thirdPerson`: the same capsule, the same locomotion bridge, and the
     /// same behavior graph. Only where the eye ends up differs.
     private func advancePlayer(_ wanted: CameraInput) {
-        let frameInput = turnFreely(wanted)
+        var frameInput = turnFreely(wanted)
         session.locomotion.actorState.setCamera(
             position: session.freeFlyCamera.position,
             forward: session.freeFlyCamera.forward,
@@ -404,8 +407,11 @@ extension GameSession.MovementSteps {
         session.locomotion.acceptFrame(frameInput)
         session.locomotion.movement = session.motion.playerMovement?() ?? ActorMovementSpeeds()
         session.locomotion.movement.multiplier *= session.rigs.playerScale
-        session.locomotion.jumpScale = session.rigs.playerScale
+        session.locomotion.actorScale = session.rigs.playerScale
         session.locomotion.isThirdPerson = session.movementMode == .thirdPerson
+        if session.locomotion.viewDrive.dropsOtherTurns {
+            frameInput.lookRight = 0
+        }
         resizePlayer()
         session.walkController.carryVelocity = session.motion.characterCarry?(
             session.walkController.capsule, session.walkController.feetPosition

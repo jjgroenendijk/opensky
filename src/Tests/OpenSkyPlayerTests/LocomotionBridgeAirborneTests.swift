@@ -31,7 +31,7 @@ extension LocomotionBridgeTests {
         func impulse(scale: Float) throws -> Float {
             let bridge = LocomotionBridge(configuration: .synthetic)
             bridge.sampleWater = { _ in water.map { WaterReading(surface: $0) } }
-            bridge.jumpScale = scale
+            bridge.actorScale = scale
             var state = Self.state()
             state.isGrounded = water == nil
             // Deep enough to start to swim, then high enough to jump out.

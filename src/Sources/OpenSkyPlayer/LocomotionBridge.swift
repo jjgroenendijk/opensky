@@ -154,8 +154,8 @@ nonisolated public final class LocomotionBridge {
     private var pendingJump = false
     /// The event of the jump this step takes.
     var jumpEvent: String?
-    /// The actor's full scale, which its jump height follows.
-    public var jumpScale: Float = 1
+    /// The actor's full scale, which its jump height and the travel of its clips follow.
+    public var actorScale: Float = 1
     /// An idle the graph has not taken yet, because its current state has no
     /// transition for it, such as a landing, and the state the idle enters.
     var pendingIdle: (event: String, state: String?)?
@@ -241,6 +241,7 @@ nonisolated public final class LocomotionBridge {
         plan.horizontalDisplacement = resolved.displacement
         plan.motionSource = resolved.source
         if resolved.source == .rootMotion {
+            plan.yawTurn = rootMotion.flatMap { $0.isExtracted ? $0.yaw : nil } ?? 0
             noteRootMotion(resolved.displacement, state: state)
         }
         meetWater(&plan, water: water, at: state)
@@ -379,7 +380,7 @@ nonisolated extension LocomotionBridge {
 
     /// The takeoff grows with the root of the scale, so the jump height grows with the scale.
     var takeoffSpeed: Float {
-        configuration.jumpTakeoffSpeed.value * jumpScale.squareRoot()
+        configuration.jumpTakeoffSpeed.value * actorScale.squareRoot()
     }
 
     /// The step's horizontal displacement and where it came from.
@@ -392,10 +393,9 @@ nonisolated extension LocomotionBridge {
         // In the air the wanted velocity is the input at the ground speed, whatever the jump
         // clip carries.
         let airborne = !state.isGrounded && gait != .swim
-        let drive = GraphMotionDrive { name in graph?.isSet(name) ?? false }
-        if drive.clipMoves, !airborne {
+        if viewDrive.clipMoves, !airborne {
             let travel = rootMotion.flatMap { $0.isExtracted ? $0.translation : nil } ?? .zero
-            let local = SIMD2<Float>(travel.x, travel.y)
+            let local = SIMD2<Float>(travel.x, travel.y) * actorScale
             // Root travel is in the character's own frame; the character faces
             // the level camera yaw, so it rotates by the same angle the input
             // direction is built from.
@@ -479,12 +479,12 @@ nonisolated extension LocomotionBridge {
 }
 
 nonisolated extension LocomotionBridge {
-    /// Steps every attached graph and returns the third-person root travel. The
-    /// first-person graph's root motion is dropped, so the capsule is driven once.
+    /// Steps every attached graph and returns the root motion of the view in use. The other
+    /// graph's is dropped, so the capsule is driven once.
     func advanceGraph(deltaTime: Float) -> BehaviorRootMotion? {
         requestWeaponClips()
-        advanceFirstPersonGraph(deltaTime: deltaTime)
-        guard let graph else { return nil }
+        let firstPersonMotion = advanceFirstPersonGraph(deltaTime: deltaTime)
+        guard let graph else { return firstPersonMotion }
         let result = graph.update(deltaTime: deltaTime)
         noteStateTags()
         status.noteGraphUpdate(events: result.firedEvents)
@@ -494,7 +494,7 @@ nonisolated extension LocomotionBridge {
             pose.publish(result.bones)
         }
         raiseAnswers()
-        return result.rootMotion
+        return usesFirstPersonMotion ? firstPersonMotion : result.rootMotion
     }
 }
 

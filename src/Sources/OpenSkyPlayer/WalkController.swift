@@ -76,6 +76,8 @@ nonisolated public struct WalkController: Sendable {
     public var stepTime = PhysicsStep.fixedTimeStep
     /// The feet one fixed step before `feetPosition`; drawing blends from here.
     var previousFeetPosition: SIMD3<Float>
+    /// How far the clip turned the body in the last step, radians to the left.
+    private var clipTurn: Float = 0
     /// The step contact that holds the feet up, which counts as ground.
     public var activeStepSupport: CapsuleStepSupport?
     /// The highest feet height of the current fall; nil on the ground and in water.
@@ -168,6 +170,7 @@ nonisolated public struct WalkController: Sendable {
                 while accumulatedTime + Float.ulpOfOne >= stepTime {
                     previousFeetPosition = feetPosition
                     stepTrackingFall(yaw: camera.yaw, input: input, world: world)
+                    camera.yaw += clipTurn
                     accumulatedTime -= stepTime
                 }
             }
@@ -200,6 +203,7 @@ nonisolated public struct WalkController: Sendable {
             noseUp: -tilt.pitch
         )) ?? Self.plan(input: input, yaw: yaw, dt: dt, configuration: configuration)
 
+        clipTurn = plan.yawTurn
         let currentXY = SIMD2<Float>(currentPosition.x, currentPosition.y)
         var candidateXY = currentXY + airControlled(plan, dt: dt) * dt + pushStep(dt: dt)
         let planned = candidateXY

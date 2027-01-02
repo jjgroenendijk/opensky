@@ -70,13 +70,14 @@ moveStart` shows the states and the tag.
 ## Who moves the actor
 
 Two flags of the graph say whether the clip or the game moves the actor. `GraphMotionDrive` reads
-them for the player, NPCs, and creatures. The turn applies to NPCs and creatures:
+them for the player, NPCs, and creatures. For the player, the flags and the motion come from the
+graph of the view in use, and the clip turns the camera's heading with the body:
 
 | Flag set | Moves the actor | Turns the actor |
 | --- | --- | --- |
 | None | The game's speed | The game or the controls |
 | `bAnimationDriven` | The clip | The clip |
-| `bAllowRotation` | The clip | The game or the controls |
+| `bAllowRotation` | The clip | The clip, and the game or the controls |
 
 ## Perk states
 
