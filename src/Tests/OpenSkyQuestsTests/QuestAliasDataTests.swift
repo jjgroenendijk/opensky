@@ -85,4 +85,32 @@ struct QuestAliasDataTests {
         #expect(reported
             .allSatisfy { $0.reference == key(0x0900) && $0.factions == [form(0x0700)] })
     }
+
+    /// A reference has the keywords of every alias that holds it, while it is in one.
+    @Test func anAliasGivesItsKeywordsToTheReferenceItHolds() throws {
+        let keywords = { (words: [UInt32]) in
+            ESMFixture.field("KSIZ", ESMFixture.words([UInt32(words.count)]))
+                + ESMFixture.field("KWDA", ESMFixture.words(words))
+        }
+        let quests = try QuestFixture.store(QuestFixture.record(
+            formID: 0x0100,
+            fields: QuestFixture.editorID("Followers") + QuestFixture.general()
+                + QuestFixture.alias(id: 0, name: "A", fill: Data(), extras: keywords([0x0701]))
+                + QuestFixture.alias(id: 1, name: "B", fill: Data(), extras: keywords([0x0702]))
+                + QuestFixture.alias(id: 2, name: "C", fill: Data())
+        ), pluginName: "test.esm")
+        let table = QuestAliasState(fills: [
+            .init(aliasID: 0, reference: key(0x0900)), .init(aliasID: 1, reference: key(0x0900)),
+            .init(aliasID: 2, reference: key(0x0901))
+        ])
+        let quest = try #require(quests.key(for: FormID(0x0100)))
+        let aliases = QuestAliasResolution(
+            defaults: quests, tables: [quest: table, key(0x0999): table]
+        )
+        #expect(aliases.aliasGivesKeyword(form(0x0701), to: key(0x0900)))
+        #expect(aliases.aliasGivesKeyword(form(0x0702), to: key(0x0900)))
+        #expect(!aliases.aliasGivesKeyword(form(0x0703), to: key(0x0900)))
+        #expect(!aliases.aliasGivesKeyword(form(0x0701), to: key(0x0901)))
+        #expect(!QuestAliasResolution.empty.aliasGivesKeyword(form(0x0701), to: key(0x0900)))
+    }
 }

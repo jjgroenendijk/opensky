@@ -4,6 +4,7 @@
 // (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
 
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -149,6 +150,37 @@ final class SpecialReferenceChanges {
     }
 }
 
+/// The dead actors and bases of the store, kept until a death, a reset, or a script state
+/// changes, because the search of every quest asks for them.
+@MainActor
+final class SavedDeaths {
+    private static let kinds = [
+        ActorDeathState.componentKind, PlacedTemporaryBase.componentKind,
+        ScriptedReferenceState.componentKind
+    ]
+
+    private let bases: [ReferenceKey: ReferenceKey]
+    private var revision: UInt64?
+    private var actors: Set<ReferenceKey> = []
+    private var deadBases: Set<ReferenceKey> = []
+
+    /// `bases` holds the base of each actor of the load order.
+    init(bases: [ReferenceKey: ReferenceKey]) {
+        self.bases = bases
+    }
+
+    func apply(to search: inout QuestReferenceSearch, in store: WorldStateStore) {
+        let now = store.revision(of: Self.kinds)
+        if revision != now {
+            revision = now
+            actors = StoryWorldAdapter.savedDead(in: store)
+            deadBases = StoryWorldAdapter.SceneAndDeathReads.deadBases(in: store) { bases[$0] }
+        }
+        search.savedDead = actors
+        search.deadBases = deadBases
+    }
+}
+
 /// What the load order says about references that no loaded cell holds. Built once per
 /// session.
 nonisolated struct OutsideMemory: Sendable {
@@ -192,9 +224,6 @@ nonisolated struct OutsideMemory: Sendable {
     /// Gives `search` the references that no loaded cell holds.
     @MainActor
     func apply(to search: inout QuestReferenceSearch, in store: WorldStateStore) {
-        search.savedDead = StoryWorldAdapter.savedDead(in: store)
-        search.deadBases = StoryWorldAdapter.SceneAndDeathReads
-            .deadBases(in: store) { actorBases[$0] }
         search.listedActors = listedActors
         search.listedActorBases = actorBases
         search.listedActorLocations = listedActorLocations

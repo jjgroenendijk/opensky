@@ -34,9 +34,7 @@ nonisolated extension ConditionFunctions {
                 }
                 guard
                     let store = call.context.data.keywords,
-                    let sourcePlugin = call.context.data.sourcePlugin,
-                    let keyword = store.resolvedID(parameter.asFormID, fromPlugin: sourcePlugin),
-                    store.keyword(keyword) != nil
+                    let keyword = call.context.data.keyword(parameter.asFormID)
                 else { return .failure(.unavailableData(.keyword)) }
                 if let form = call.formSubject() {
                     return ConditionFunctions.formHasKeyword(form, keyword: keyword, store: store)

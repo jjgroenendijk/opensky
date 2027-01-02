@@ -17,13 +17,7 @@ nonisolated extension ConditionFunctionsFaction {
             registry.register(ConditionFunction(
                 index: 132, name: "GetPCInFaction", parameter1: .formID
             ) { call in
-                profile(call, of: .player).flatMap { player in
-                    faction(call).map { faction in
-                        guard let player, let faction else { return 0 }
-                        return ConditionFunctions
-                            .isTrue(call.context.factions.isMember(player, of: faction))
-                    }
-                }
+                membership(of: .player, call)
             })
             registry.register(ConditionFunction(
                 index: 66, name: "GetShouldAttack", parameter1: .formID

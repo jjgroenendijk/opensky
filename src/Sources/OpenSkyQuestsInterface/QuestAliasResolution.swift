@@ -8,10 +8,12 @@ public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyWorldState
+import Synchronization
 
 nonisolated public struct QuestAliasResolution: Sendable {
     private let defaults: QuestStore
     private let tables: [ReferenceKey: QuestAliasState]
+    private let givenKeywords = GivenKeywords()
 
     public static let empty = QuestAliasResolution(defaults: .empty, tables: [:])
 
@@ -59,17 +61,21 @@ nonisolated public struct QuestAliasResolution: Sendable {
 
     /// The reference counts as having its aliases' keywords while it is in them.
     public func aliasGivesKeyword(_ keyword: ResolvedFormID, to reference: ReferenceKey) -> Bool {
-        for (questKey, table) in tables where table.holds(reference) {
+        givenKeywords.list(build: keywordsByReference)[reference]?.contains(keyword) == true
+    }
+
+    private func keywordsByReference() -> [ReferenceKey: Set<ResolvedFormID>] {
+        var given: [ReferenceKey: Set<ResolvedFormID>] = [:]
+        for (questKey, table) in tables where !table.fills.isEmpty {
             guard let quest = defaults.quest(key: questKey) else { continue }
             let resolver = defaults.sourceResolver(of: quest.formID)
-            for fill in table.fills where fill.reference == reference {
+            for fill in table.fills {
                 let keywords = quest.alias(id: fill.aliasID)?.keywords.keywords ?? []
-                if keywords.contains(where: { resolver.resolve($0) == keyword }) {
-                    return true
-                }
+                guard !keywords.isEmpty else { continue }
+                given[fill.reference, default: []].formUnion(keywords.compactMap(resolver.resolve))
             }
         }
-        return false
+        return given
     }
 
     /// The spells the aliases that hold `reference` give it (`ALSP`).
@@ -172,6 +178,23 @@ nonisolated extension ConditionContext {
         set {
             self[resolution: QuestAliasResolution.self] = newValue
             aliasResolver = newValue
+        }
+    }
+}
+
+/// The keywords that the aliases give, built on the first question, because a search asks
+/// about every candidate.
+nonisolated private final class GivenKeywords: Sendable {
+    private let built = Mutex<[ReferenceKey: Set<ResolvedFormID>]?>(nil)
+
+    func list(
+        build: () -> [ReferenceKey: Set<ResolvedFormID>]
+    ) -> [ReferenceKey: Set<ResolvedFormID>] {
+        built.withLock { built in
+            if let list = built { return list }
+            let list = build()
+            built = list
+            return list
         }
     }
 }

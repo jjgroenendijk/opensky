@@ -24,6 +24,22 @@ final class QuestAliasFillMemo {
         let job: QuestAliasFillJob
     }
 
+    private var deleted: (revision: UInt64, references: Set<ReferenceKey>)?
+
+    /// The references the store deletes, kept until a deletion changes, because the search
+    /// of every quest asks for them.
+    func deletedReferences(in store: WorldStateStore) -> Set<ReferenceKey> {
+        let revision = store.revision(of: [ReferenceDeletionState.componentKind])
+        if let deleted, deleted.revision == revision {
+            return deleted.references
+        }
+        let references = Set(store.sortedDirtyKeys().filter {
+            store.component(ReferenceDeletionState.self, for: $0)?.isDeleted == true
+        })
+        deleted = (revision, references)
+        return references
+    }
+
     /// The one fill that goes on in a later frame.
     private var waiting: Waiting?
 

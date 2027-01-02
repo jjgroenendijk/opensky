@@ -198,12 +198,11 @@ private struct ScriptBindingBuilder {
         chain: [PexObject]
     ) -> PapyrusResolvedProperty? {
         for script in chain {
-            if
-                let property = script.properties.first(where: {
-                    PapyrusRuntime.matches($0.name, name)
-                })
-            {
-                return PapyrusResolvedProperty(script: script, property: property)
+            // Most plugins spell the name as the script does, and an equal name is found sooner.
+            let index = script.properties.firstIndex { $0.name == name }
+                ?? script.properties.firstIndex { PapyrusRuntime.matches($0.name, name) }
+            if let index {
+                return PapyrusResolvedProperty(script: script, property: script.properties[index])
             }
         }
         return nil

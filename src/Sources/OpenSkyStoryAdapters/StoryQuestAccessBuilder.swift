@@ -53,6 +53,7 @@ struct StoryQuestAccessBuilder {
         }
         let worlds = locations.map(StoryWorldAdapter.persistentWorlds(of:)) ?? [:]
         let outside = locations.map(OutsideMemory.init(locations:))
+        let deaths = outside.map { SavedDeaths(bases: $0.actorBases) }
         let searchedOutside = SearchedOutside()
         let listChanges = SpecialReferenceChanges()
         return { [weak owner] in
@@ -73,6 +74,7 @@ struct StoryQuestAccessBuilder {
             }
             search.rolledObject = { [weak owner] in owner?.firstRoll(of: $0) }
             outside?.apply(to: &search, in: store)
+            deaths?.apply(to: &search, in: store)
             addMemoryRules(to: &search, of: owner, listChanges: listChanges)
             return search
         }

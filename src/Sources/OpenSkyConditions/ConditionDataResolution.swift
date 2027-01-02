@@ -4,6 +4,7 @@
 import Foundation
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import Synchronization
 
 nonisolated public struct ConditionDataResolution: Sendable {
     public let keywords: KeywordStore?
@@ -11,6 +12,7 @@ nonisolated public struct ConditionDataResolution: Sendable {
     public let locations: LocationStore?
     public private(set) var sourcePlugin: String?
 
+    private var keywordLookups = KeywordLookups()
     private var currentLocations: [ReferenceKey: ResolvedFormID]
     private let editorLocations: [ReferenceKey: ResolvedFormID]
     private let interiors: [ReferenceKey: Bool]
@@ -46,6 +48,18 @@ nonisolated public struct ConditionDataResolution: Sendable {
         self.interiors = interiors
         self.cells = cells
         self.loadedLocations = loadedLocations
+    }
+
+    /// `id`, as a condition spells it, as a keyword identity.
+    public func keywordID(_ id: FormID) -> ResolvedFormID? {
+        guard let sourcePlugin, let keywords else { return nil }
+        return keywordLookups.value(of: id) { keywords.resolvedID(id, fromPlugin: sourcePlugin) }
+    }
+
+    /// The same, or nil when the load order has no such keyword.
+    public func keyword(_ id: FormID) -> ResolvedFormID? {
+        guard let keyword = keywordID(id), keywords?.keyword(keyword) != nil else { return nil }
+        return keyword
     }
 
     public func currentLocation(of reference: ReferenceKey) -> ResolvedFormID? {
@@ -89,6 +103,7 @@ nonisolated public struct ConditionDataResolution: Sendable {
     public func with(sourcePlugin plugin: String?) -> Self {
         var copy = self
         copy.sourcePlugin = plugin
+        copy.keywordLookups = KeywordLookups()
         return copy
     }
 
@@ -102,6 +117,21 @@ nonisolated public struct ConditionDataResolution: Sendable {
         var copy = with(sourcePlugin: plugin)
         copy.currentLocations[reference] = location
         return copy
+    }
+}
+
+/// The identities of the FormIDs asked so far, because a search asks about one keyword for
+/// each candidate.
+nonisolated private final class KeywordLookups: Sendable {
+    private let known = Mutex<[FormID: ResolvedFormID?]>([:])
+
+    func value(of id: FormID, resolve: () -> ResolvedFormID?) -> ResolvedFormID? {
+        known.withLock { known in
+            if let value = known[id] { return value }
+            let value = resolve()
+            known[id] = .some(value)
+            return value
+        }
     }
 }
 

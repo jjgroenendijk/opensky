@@ -6,16 +6,32 @@ import OpenSkyActorsInterface
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import Synchronization
 
 /// Every actor's social profile plus the FACT store a faction parameter resolves
 /// against and the derivation that answers about a pair.
 nonisolated public struct FactionConditionResolution: Sendable {
     public private(set) var facts: ActorConditionFacts<FactionStore, ActorSocialProfile>
-    /// The same derivation the combat loop uses, so a condition and combat
-    /// never disagree about hostility.
-    public let derivation: HostilityDerivation?
-    /// The loaded actor a Disguise makes others judge the player as.
-    private let playerDisguise: ReferenceKey?
+    /// Behind a reference, because a search copies the resolution for each candidate.
+    private final class Judgement: Sendable {
+        let derivation: HostilityDerivation?
+        /// The loaded actor a Disguise makes others judge the player as.
+        let playerDisguise: ReferenceKey?
+
+        init(derivation: HostilityDerivation?, playerDisguise: ReferenceKey?) {
+            self.derivation = derivation
+            self.playerDisguise = playerDisguise
+        }
+    }
+
+    /// What conditions asked so far, because a search asks about each actor once per alias.
+    private final class Answers: Sendable {
+        let memberships = Mutex<[ReferenceKey: ActorFactionState?]>([:])
+        let factions = Mutex<[FormID: ReferenceKey?]>([:])
+    }
+
+    private let judgement: Judgement
+    private var answers = Answers()
     /// The factions that expelled the player.
     public var playerExpelledFrom: Set<ReferenceKey> = []
 
@@ -29,16 +45,28 @@ nonisolated public struct FactionConditionResolution: Sendable {
         playerDisguise: ReferenceKey? = nil
     ) {
         facts = ActorConditionFacts(store: factions, sourcePlugin: sourcePlugin, facts: profiles)
-        self.derivation = derivation
-        self.playerDisguise = playerDisguise
+        judgement = Judgement(derivation: derivation, playerDisguise: playerDisguise)
+    }
+
+    /// The same derivation the combat loop uses, so a condition and combat
+    /// never disagree about hostility.
+    public var derivation: HostilityDerivation? {
+        judgement.derivation
+    }
+
+    private var playerDisguise: ReferenceKey? {
+        judgement.playerDisguise
     }
 
     var isAvailable: Bool {
-        facts.isAvailable && derivation != nil
+        facts.isAvailable && judgement.derivation != nil
     }
 
     func key(of formID: FormID) -> ReferenceKey? {
-        facts.key(of: formID)
+        if let known = answers.factions.withLock({ $0[formID] }) { return known }
+        let key = facts.key(of: formID)
+        answers.factions.withLock { $0[formID] = .some(key) }
+        return key
     }
 
     /// The same resolution, with a lookup that goes on in `find`. Only for main-actor reads.
@@ -47,6 +75,7 @@ nonisolated public struct FactionConditionResolution: Sendable {
     ) -> Self {
         var copy = self
         copy.facts = facts.lookingElsewhere(find)
+        copy.answers = Answers()
         return copy
     }
 
@@ -56,15 +85,25 @@ nonisolated public struct FactionConditionResolution: Sendable {
         return facts.fact(of: key)
     }
 
+    /// The memberships of `profile(of:)`, without a copy of the profile.
+    func memberships(of key: ReferenceKey) -> ActorFactionState? {
+        if let known = answers.memberships.withLock({ $0[key] }) { return known }
+        let memberships = profile(of: key)?.memberships
+        answers.memberships.withLock { $0[key] = .some(memberships) }
+        return memberships
+    }
+
     /// Every actor with a profile.
     var profiles: some Sequence<ActorSocialProfile> {
         facts.allFacts
     }
 
     /// Others judge a disguised player by the factions of the actor whose place they took.
-    func isMember(_ actor: ActorSocialProfile, of faction: ReferenceKey) -> Bool {
-        let judged = actor.key == .player ? playerDisguise.flatMap(profile(of:)) ?? actor : actor
-        return judged.memberships.countsAsMember(of: faction)
+    /// Nil for what `profile(of:)` is nil for.
+    func isMember(_ actor: ReferenceKey, of faction: ReferenceKey) -> Bool? {
+        guard let own = memberships(of: actor) else { return nil }
+        let judged = actor == .player ? playerDisguise.flatMap(memberships(of:)) ?? own : own
+        return judged.countsAsMember(of: faction)
     }
 
     /// Nil for an actor that was never a member, and for a player the faction expelled.

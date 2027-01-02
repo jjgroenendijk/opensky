@@ -10,6 +10,7 @@ import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyPerceptionInterface
 import OpenSkyPhysics
+import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 @testable import OpenSkyStoryAdapters
@@ -143,6 +144,25 @@ struct StoryConversationSceneTests {
         store.set(PlacedTemporaryBase(base: .generated(9)), for: .generated(5))
         let dead = StoryWorldAdapter.SceneAndDeathReads.deadBases(in: store) { bases[$0] }
         #expect(dead == [base(0x50), base(0x51), .generated(9)])
+    }
+
+    /// Every search of one session asks, so the lists are kept until one of them can change.
+    @Test func theSavedDeathsFollowTheStore() {
+        let store = WorldStateStore()
+        let base = ReferenceKey.plugin(name: "test.esm", objectID: 0x50)
+        let deaths = SavedDeaths(bases: [Self.speaker: base])
+        var search = QuestReferenceSearch(
+            references: .empty, origin: nil, context: ConditionContext(), dead: []
+        ) { _ in false }
+        deaths.apply(to: &search, in: store)
+        #expect(search.savedDead.isEmpty && search.deadBases.isEmpty)
+        store.set(ActorDeathState(isDead: true), for: Self.speaker)
+        deaths.apply(to: &search, in: store)
+        #expect(search.savedDead == [Self.speaker])
+        #expect(search.deadBases == [base])
+        store.set(ActorDeathState(isDead: false), for: Self.speaker)
+        deaths.apply(to: &search, in: store)
+        #expect(search.savedDead.isEmpty && search.deadBases.isEmpty)
     }
 
     /// An actor whose race is not known is no large creature.

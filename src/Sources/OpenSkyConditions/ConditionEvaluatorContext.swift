@@ -97,10 +97,10 @@ nonisolated public struct ConditionContext: Sendable {
     ) -> Resolution {
         // Borrowed, so a condition that reads one field does not copy the whole value.
         _read {
-            switch resolutions[ObjectIdentifier(type)] {
-            case let .value(box): yield box.typed(as: Resolution.self)
-            case let .deferred(source): yield source.box.typed(as: Resolution.self)
-            case nil: yield.empty
+            if let box = resolutions[ObjectIdentifier(type)]?.box {
+                yield box.narrowed(to: Resolution.self).value
+            } else {
+                yield.empty
             }
         }
         set { resolutions[ObjectIdentifier(type)] = .value(ResolutionBoxes.of(newValue)) }
@@ -135,7 +135,7 @@ nonisolated public struct ConditionContext: Sendable {
         _ type: Resolution.Type, _ change: @escaping @MainActor (Resolution) -> Resolution
     ) {
         let base = resolutions[ObjectIdentifier(type)]
-        setDeferred { change(base?.box.typed(as: Resolution.self) ?? .empty) }
+        setDeferred { change(base?.box.narrowed(to: Resolution.self).value ?? .empty) }
     }
 }
 
@@ -178,8 +178,11 @@ nonisolated enum ResolutionBoxes {
 }
 
 nonisolated extension ResolutionBox {
-    func typed<Resolution: ConditionResolution>(as _: Resolution.Type) -> Resolution {
-        unsafe unsafeDowncast(self as AnyObject, to: TypedResolutionBox<Resolution>.self).value
+    /// The box and not its value, because a returned value is a copy.
+    func narrowed<Resolution: ConditionResolution>(
+        to _: Resolution.Type
+    ) -> TypedResolutionBox<Resolution> {
+        unsafe unsafeDowncast(self as AnyObject, to: TypedResolutionBox<Resolution>.self)
     }
 }
 
