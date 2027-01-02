@@ -52,6 +52,22 @@ struct SaveSessionFlowTests {
         #expect(host.fakeRuntimeStateWorld.saveSessionCalls.isEmpty)
     }
 
+    @Test func leavingTheAppSavesOnceForTheMomentItStopped() async {
+        let saves = saves()
+        await saves.saveBeforeSuspension(stoppedAt: Self.start)
+        #expect(host.fakeRuntimeStateWorld.saveSessionCalls.map(\.slot) == ["Autosave1"])
+        await saves.saveBeforeSuspension(stoppedAt: Self.start)
+        #expect(host.fakeRuntimeStateWorld.saveSessionCalls.count == 1)
+        await saves.saveBeforeSuspension(stoppedAt: Self.start.addingTimeInterval(1))
+        #expect(host.fakeRuntimeStateWorld.saveSessionCalls.count == 2)
+    }
+
+    @Test func leavingTheAppDoesNotSaveWhileAMenuForbidsIt() async {
+        host.fakeMenuMode.stack.push(.inventoryMenu)
+        await saves().saveBeforeSuspension(stoppedAt: Self.start)
+        #expect(host.fakeRuntimeStateWorld.saveSessionCalls.isEmpty)
+    }
+
     @Test func conditionDataAndSaveContentsReadThePorts() {
         let world = RuntimeStateWorldAdapter(game: host, now: { Self.start })
         host.fakeStreamer.residents.residentReferencePlacesResult = ReferencePlaces()
