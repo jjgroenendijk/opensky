@@ -103,6 +103,64 @@ extension LocomotionBridgeTests {
         Self.settle(&controller, camera: &camera, bridge: bridge)
         bridge.acceptFrame(CameraInput(jump: true, dt: Self.step))
         Self.advance(&controller, camera: &camera, bridge: bridge, steps: 1)
-        #expect(Self.raised(bridge, LocomotionGraphNames.jumpUp) == (synced ? 0 : 1))
+        #expect(Self.raised(bridge, LocomotionGraphNames.jumpStart) == (synced ? 0 : 1))
+    }
+}
+
+extension LocomotionBridgeTests {
+    /// An idle passes, but a graph that has no transition for its event gives no height.
+    @Test(arguments: [false, true])
+    func aJumpNeedsTheGraphToTakeItsEvent(takes: Bool) {
+        var camera = Self.camera()
+        var controller = WalkController(cameraPosition: camera.position)
+        let bridge = LocomotionBridge(
+            configuration: .synthetic, graph: Self.graph(takesJump: takes)
+        )
+        Self.settle(&controller, camera: &camera, bridge: bridge)
+        bridge.acceptFrame(CameraInput(jump: true, dt: Self.step))
+        Self.advance(&controller, camera: &camera, bridge: bridge, steps: 1)
+        #expect(Self.raised(bridge, LocomotionGraphNames.jumpStart) == 1)
+        #expect(controller.isGrounded != takes)
+    }
+
+    /// A press turns the sprint on, holding the key does nothing, and a stop turns it off.
+    @Test
+    func theSprintKeyIsASwitch() {
+        let bridge = LocomotionBridge(configuration: .synthetic)
+        func gait(forward: Float = 1, key: Bool) -> LocomotionGait {
+            bridge.intent = LocomotionIntent(moveForward: forward, run: true, sprint: key)
+            _ = bridge.plan(Self.state())
+            return bridge.status.gait
+        }
+        #expect(gait(key: true) == .sprint)
+        #expect(gait(key: false) == .sprint)
+        #expect(gait(key: true) == .run)
+        #expect(gait(key: false) == .run)
+        #expect(gait(key: true) == .sprint)
+        #expect(gait(forward: 0, key: true) != .sprint)
+        #expect(gait(key: true) == .run, "the stop turned the switch off")
+    }
+
+    /// The graph holds the run blend when the player turns back, and no stop is sent.
+    @Test
+    func aTurnBackHoldsTheBlendWithoutAStop() {
+        let hold = ActorGraphNames.cyclicFreeze
+        let release = ActorGraphNames.cyclicCrossBlend
+        let bridge = LocomotionBridge(
+            configuration: .synthetic,
+            graph: Self.graph(moreEvents: [hold, release])
+        )
+        bridge.isThirdPerson = true
+        func raised(forward: Float) -> [String] {
+            bridge.updateStatus { $0.raisedEvents = [] }
+            bridge.intent = LocomotionIntent(moveForward: forward)
+            for _ in 0 ..< 40 {
+                _ = bridge.plan(Self.state())
+            }
+            return bridge.status.raisedEvents
+        }
+        #expect(raised(forward: 1) == [LocomotionGraphNames.moveStart])
+        #expect(Set(raised(forward: -1)) == [hold, release], "the status sorts the names")
+        #expect(raised(forward: 0) == [LocomotionGraphNames.moveStop])
     }
 }

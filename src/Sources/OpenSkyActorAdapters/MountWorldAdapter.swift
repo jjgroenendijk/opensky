@@ -427,7 +427,11 @@ struct MountCandidateReads {
             let properties = MountDismountReads(game: game, candidateHost: candidateHost)
                 .race(of: key)?.details.properties
         {
-            start.angularAccelerationTime = properties.angularAccelerationRate
+            start.ramp = MovementRamp(
+                accelerationTime: properties.accelerationRate,
+                decelerationTime: properties.decelerationRate,
+                angularAccelerationTime: properties.angularAccelerationRate
+            )
             start.flightRadius = properties.flightRadius * hold.scale
             if let offsets = properties.mountOffsets {
                 start.cameraOffset = offsets.camera

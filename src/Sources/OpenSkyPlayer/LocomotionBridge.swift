@@ -77,6 +77,12 @@ nonisolated public final class LocomotionBridge {
     public var isRunAllowed = true
     /// True while the player holds an item too heavy to run with (docs/skyrim/physics/grab.md).
     public var isCarryingHeavyItem = false
+    /// The third-person camera is on, where the player's wish is late and ramps.
+    public var isThirdPerson = false
+    /// A ridden mount's acceleration times and how fast its travel may turn, in radians a
+    /// second. Nil reaches the wish at once.
+    public var raceRamp: MovementRamp?
+    public var rampTurnRate: Float = .infinity
     /// What combat, magic, and the camera report this frame, for the actor-state
     /// graph inputs (ActorStateGraphCore.swift).
     public var actorState = ActorStateGraphInputs()
@@ -114,8 +120,8 @@ nonisolated public final class LocomotionBridge {
     var previousYaw: Float?
     var wasMoving = false
     var wasSprinting = false
-    /// Whether the graph fired `JumpLandEnd` on the last update.
-    private var graphLandingEnded = false
+    /// The body drops too fast to sprint.
+    var isFallingFast = false
     /// The stance the riding graph last heard an event for.
     var wasCombatStance = false
     var wasSneaking = false
@@ -124,8 +130,16 @@ nonisolated public final class LocomotionBridge {
     /// `wasSwimming`, which drives the water-depth hysteresis: a forced swim
     /// gait must reach the graph without also telling `swimSurface` that the
     /// capsule is already in water and may leave at the shallower threshold.
-    private var wasGraphSwimming = false
-    var wasGrounded = true
+    var wasGraphSwimming = false
+    var heading = MovementHeading()
+    var blendHold = MovementBlendHold()
+    var footMotion = PlayerFootMotion()
+    /// The events of this step that hold or release the blend of the movement directions.
+    var cyclicEvents: [String] = []
+    /// The level velocity of the last step in the world, units per second.
+    var groundVelocity = SIMD2<Float>()
+    /// What carried the player in the last step.
+    var footing = ActorFooting()
     /// False until a step sees the capsule standing. A reset leaves `isGrounded` false,
     /// and reporting that change would fake a landing on every teleport, so ground events
     /// start once standing.
@@ -185,14 +199,21 @@ nonisolated public final class LocomotionBridge {
         let water = sampleWater?(state.feetPosition)
         var swim = swimSurface(water, at: state, wasSwimming: wasSwimming)
         idleStartsThisStep = false
-        let jumpImpulse = resolveJump(state: state, swimSurface: swim)
-        if jumpImpulse != nil {
+        isFallingFast = !state.isGrounded && !wasSwimming
+            && state.verticalVelocity < -configuration.fastFallSpeed
+        dropFailedSprint()
+        let wantedJump = resolveJump(state: state, swimSurface: swim)
+        if wantedJump != nil {
             swim = nil
         }
         let swims = playsSwim(against: swim, at: state)
         let gait = resolveGait(swimming: swims)
         let direction = intentDirection(yaw: state.yaw)
-        let moving = direction != SIMD2<Float>()
+        advanceVelocity(
+            wished: direction * speed(of: gait, along: direction, yaw: state.yaw), gait: gait,
+            state: state
+        )
+        let moving = MovementBlendHold.moves(groundVelocity)
 
         writeVariables(state: state, gait: gait)
         idleStartsThisStep = pendingIdle != nil
@@ -272,8 +293,13 @@ nonisolated extension LocomotionBridge {
         wasSneaking = false
         wasSwimming = false
         wasGraphSwimming = false
-        wasGrounded = true
-        graphLandingEnded = false
+        heading = MovementHeading()
+        blendHold = MovementBlendHold()
+        groundVelocity = .zero
+        footMotion.stop()
+        isFallingFast = false
+        cyclicEvents = []
+        footing = ActorFooting()
         hasGroundSample = false
         pendingJump = false
         jumpEvent = nil
@@ -375,11 +401,8 @@ nonisolated extension LocomotionBridge {
             // direction is built from.
             return (Self.world(local, yaw: state.yaw), .rootMotion)
         }
-        guard direction != SIMD2<Float>() else { return (SIMD2<Float>(), .idle) }
-        return (
-            direction * speed(of: gait, along: direction, yaw: state.yaw) * state.dt,
-            .configuredSpeed
-        )
+        guard groundVelocity != .zero else { return (.zero, .idle) }
+        return (groundVelocity * state.dt, .configuredSpeed)
     }
 
     // MARK: - Graph
@@ -391,11 +414,11 @@ nonisolated extension LocomotionBridge {
         let turn = previousYaw.map { Self.shortestAngle(from: $0, to: state.yaw) } ?? 0
         let turnDelta = Self.turnRate(radians: turn, seconds: state.dt)
         write(
-            .real(moving ? speed(of: gait, along: direction, yaw: state.yaw) : 0),
+            .real(simd_length(groundVelocity)),
             to: LocomotionGraphNames.speed
         )
         write(
-            .real(Self.graphDirection(of: direction, yaw: state.yaw)),
+            .real(Self.graphDirection(of: groundVelocity, yaw: state.yaw)),
             to: LocomotionGraphNames.direction
         )
         write(.real(turnDelta), to: LocomotionGraphNames.turnDelta)

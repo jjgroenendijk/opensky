@@ -405,6 +405,7 @@ extension GameSession.MovementSteps {
         session.locomotion.movement = session.motion.playerMovement?() ?? ActorMovementSpeeds()
         session.locomotion.movement.multiplier *= session.rigs.playerScale
         session.locomotion.jumpScale = session.rigs.playerScale
+        session.locomotion.isThirdPerson = session.movementMode == .thirdPerson
         resizePlayer()
         session.walkController.carryVelocity = session.motion.characterCarry?(
             session.walkController.capsule, session.walkController.feetPosition

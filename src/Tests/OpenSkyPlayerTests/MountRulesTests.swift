@@ -89,13 +89,6 @@ struct MountRulesTests {
         #expect(still == MountSteer(heading: 0.5, throttle: 0))
     }
 
-    @Test func theAskedSpeedRampsOverOneSecond() {
-        #expect(abs(MountRules.rampThrottle(0, toward: 1, deltaTime: 0.25) - 0.25) < 1e-6)
-        #expect(abs(MountRules.rampThrottle(1, toward: 0, deltaTime: 0.5) - 0.5) < 1e-6)
-        #expect(MountRules.rampThrottle(0.9, toward: 1, deltaTime: 0.5) == 1)
-        #expect(MountRules.rampThrottle(0.3, toward: 1, deltaTime: 0) == 0.3)
-    }
-
     @Test func wantedTurnIsTheAngleToThePushedDirection() throws {
         let left = try #require(
             MountRules.wantedTurn(heading: 0, forward: 0, right: -1, cameraYaw: 0)
@@ -108,12 +101,12 @@ struct MountRulesTests {
         let race = SIMD3<Float>(0, -300, 0)
         let level = ThirdPersonCamera.idealOffset(
             yaw: 0, pitch: 0, framing: race,
-            distance: ThirdPersonCamera.mountDistance(155, pitch: 0)
+            distance: ThirdPersonCamera.pulledBack(155, pitch: 0)
         )
         #expect(simd_distance(level, SIMD3(-455, 0, 0)) < 0.01)
         let down = ThirdPersonCamera.idealOffset(
             yaw: 0, pitch: -.pi / 2, framing: race,
-            distance: ThirdPersonCamera.mountDistance(155, pitch: -.pi / 2)
+            distance: ThirdPersonCamera.pulledBack(155, pitch: -.pi / 2)
         )
         #expect(abs(simd_length(down) - 555) < 0.01)
     }

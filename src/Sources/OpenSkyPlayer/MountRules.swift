@@ -154,16 +154,6 @@ nonisolated public enum MountRules: Sendable {
         return MountSteer(heading: remainder(heading + change, 2 * Float.pi), throttle: amount)
     }
 
-    /// Moves the asked speed share toward `target` at one full gait per
-    /// `speedRampTime`, so a start or a stop takes a second.
-    public static func rampThrottle(_ current: Float, toward target: Float, deltaTime: Float)
-        -> Float
-    {
-        guard deltaTime > 0 else { return current }
-        let step = deltaTime / speedRampTime
-        return current + min(max(target - current, -step), step)
-    }
-
     /// The signed angle, in radians, from `heading` to the direction the player pushes.
     /// Nil while the player pushes no direction.
     public static func wantedTurn(
