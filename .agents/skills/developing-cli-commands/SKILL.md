@@ -28,9 +28,9 @@ so it is always current.
 | Logic worth a test | The package module of its domain, unit-tested there; the command only parses and prints |
 | An app command for `game` | `AgentCommandCatalog` in `OpenSkyAgentControl`; the CLI reads it |
 
-A new top-level command starts with `make add-cli-command ARGS='<name> <help' group>`.
-It writes every stub, each marked TODO, and `tools/lint/cli-conventions.sh` fails until none is left.
-A new subcommand copies a sibling, such as `ReferenceArguments+Bridge.swift`.
+A new top-level command copies the parts of an existing one and joins a help group in
+`OpenSkyCommandLine.swift`. A new subcommand copies a sibling, such as
+`ReferenceArguments+Bridge.swift`. `tools/lint/cli-conventions.sh` fails on a missing part.
 
 ## Option rules
 

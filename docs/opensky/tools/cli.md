@@ -64,10 +64,6 @@ prints its help and exits 2. `cell` and `render` default to the
   `tools/probe.sh` or `tools/probe-swf.sh`. A command the probe cannot run, because it
   writes settings or opens the app, has a reason in `tools/lint/cli-probe-exceptions.txt`.
 
-`make add-cli-command ARGS='<name> <help' group>` writes the stubs for a new top-level
-command: the arguments struct, the runner, the command file, a row in this page, and a probe
-run. Each stub says TODO, and `tools/lint/cli-conventions.sh` fails until none is left.
-
 ## Searching records
 
 `record find --type <TYPE>` walks every winning record of one type through its decoder. Each

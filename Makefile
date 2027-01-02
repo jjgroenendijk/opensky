@@ -22,7 +22,7 @@ ICON_DIR       := src/Sources/OpenSky/Resources/Assets.xcassets/AppIcon.appicons
 .PHONY: help bootstrap build-app build-cli build-phone build-tests compile install test test-rerun \
 	test-package check fix format format-check lint lint-index ci-wait \
 	run-cli benchmark tour-record tour-check profile sample-launch probe rank-gaps \
-	add-cli-command package-dmg render-icon prune clean setup-reference build-bridge
+	package-dmg render-icon prune clean setup-reference build-bridge
 
 ##@ Getting started
 
@@ -126,9 +126,6 @@ rank-gaps: ## Rank what the install uses and the engine does not do yet [ARGS='-
 
 ##@ Data and code tools
 
-
-add-cli-command: ## Stub a new openskycli command [ARGS='light-probe World']
-	@./tools/new-cli-command.sh $(ARGS)
 
 ##@ Release
 
