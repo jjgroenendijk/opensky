@@ -147,6 +147,25 @@ struct GameRunTests {
         #expect(run.session?.streamer.isHeld == true)
     }
 
+    /// The title reads the save list beside the game, and a player can quit before it is read.
+    @Test func aGameCanEndBeforeTheTitleReadItsSaves() async throws {
+        let screen = FakeScreen()
+        let view = try Self.view()
+        weak var ended: GameSessionScope?
+        var work: Task<Void, Never>?
+        try autoreleasepool {
+            let run = Self.run()
+            run.playerSettingsStore = PlayerSettingsStore(persistence: nil)
+            run.launch.startsAtTitleScreen = true
+            try run.start(in: view, screen: screen)
+            run.finish(in: view)
+            ended = run.session
+            work = run.session?.titleMenu.openWork
+        }
+        #expect(ended == nil)
+        await work?.value
+    }
+
     @Test func aMissingInstallIsNamed() throws {
         let run = GameRun()
         run.startupErrorMessage = "No game files"

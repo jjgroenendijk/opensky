@@ -81,8 +81,9 @@ public final class SaveGameWorldAdapter: SaveGameService {
     /// A listing failure reads as no saves: the list is a readout.
     @discardableResult
     public func refreshSaveRows() async -> [SaveSlotRow] {
-        listings = await attempt { try await game.runtimeStateWorld.saveListings() } ?? []
+        // Read before the file work, because the game can end during it.
         let texts = saveTexts
+        listings = await attempt { try await game.runtimeStateWorld.saveListings() } ?? []
         saveRows = await listings.map { Self.row($0, texts: texts) }
             + SkyrimSaveImport.rows()
         hasListed = true
