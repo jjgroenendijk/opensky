@@ -45,8 +45,7 @@ a test there would run in both bundles. It holds only fixtures that need the app
 | `make test PLAN=RealData [T='Class/method()'] [CAP=MB]` | The real-data smoke set, the suites tagged `.smoke`, under the memory watchdog, narrowed by `T`. `PLAN=RealDataAll` runs the whole bundle |
 | `make test PLAN=Perf` | Every real-data test tagged `.perf`, built optimized, for perf budgets |
 | `make test PLAN=Sanitizers SAN=thread`, `SAN=address` `[CAP=MB]` | The unit bundles under the Thread Sanitizer, or under ASan with UBSan |
-| `make test PLAN=UITests [T='Suite/test()']` | The UI smoke tests. A time-out in "enabling automation mode" means Automation Mode asks for a password; `make check-perms` names the fix |
-| `make check-perms` | Checks the one-time permission grants |
+| `make test PLAN=UITests [T='Suite/test()']` | The UI smoke tests. A time-out in "enabling automation mode" means Automation Mode asks for a password; [permission grants](tools/environment.md#permission-grants) has the fix |
 
 `make test` runs every kind of test, unit, UI, sanitizer, and real-data, and `PLAN` picks it, so
 each run is one `xcodebuild` call on one test plan ([test runs](tools/test-runs.md)).

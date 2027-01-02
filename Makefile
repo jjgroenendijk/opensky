@@ -20,7 +20,7 @@ ICON_DIR       := src/Sources/OpenSky/Resources/Assets.xcassets/AppIcon.appicons
 
 .DEFAULT_GOAL := help
 .PHONY: help bootstrap build-app build-cli build-phone build-tests compile install test test-rerun \
-	test-package check-perms check fix format format-check lint lint-index ci-wait \
+	test-package check fix format format-check lint lint-index ci-wait \
 	run-cli benchmark tour-record tour-check profile sample-launch probe rank-gaps \
 	add-cli-command package-dmg render-icon prune clean setup-reference build-bridge
 
@@ -62,9 +62,6 @@ test-rerun: ## Rerun the last built plan without the build system [PLAN] [T]
 
 test-package: | $(VENDOR) ## Run package test targets with swift test [T]
 	@./tools/test-package.sh "$(T)"
-
-check-perms: ## Check the one-time macOS permission grants the UI tests need
-	@./tools/test-perms.sh
 
 ##@ Check and fix
 
