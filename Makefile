@@ -17,6 +17,7 @@ RELEASE        := $(DERIVED_DATA)/Build/Products/Release
 VENDOR         := src/.vendor/astcenc/opensky-build-stamp
 ICON_SVG       := src/Sources/OpenSky/Resources/Branding/opensky-logo.svg
 ICON_DIR       := src/Sources/OpenSky/Resources/Assets.xcassets/AppIcon.appiconset
+PHONE_ICON_DIR := src/Sources/OpenSkyPhone/Resources/Assets.xcassets/AppIcon.appiconset
 
 .DEFAULT_GOAL := help
 .PHONY: help bootstrap build-app build-cli build-phone build-tests compile install test test-rerun \
