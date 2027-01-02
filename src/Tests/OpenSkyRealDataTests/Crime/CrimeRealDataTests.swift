@@ -23,6 +23,7 @@ struct CrimeRealDataTests {
     /// reports one `XOWN` field and an `XLCN`, and Breezehome — the house the
     /// player buys — reports neither, which is what makes this the right cell.
     static let shopEditorID = "WhiterunBelethorsGeneralGoods"
+    static let shopkeeperEditorID = "Belethor"
     /// The faction the location chain is expected to arrive at.
     static let crimeFactionEditorID = "CrimeFactionWhiterun"
 

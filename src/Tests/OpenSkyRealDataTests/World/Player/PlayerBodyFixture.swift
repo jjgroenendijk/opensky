@@ -58,7 +58,8 @@ enum PlayerBodyFixture {
         let firstPersonGraph = try PlayerBehaviorGraph.load(
             fileSystem: vfs,
             behaviorPath: PlayerBehaviorGraph.firstPersonBehaviorPath,
-            skeletonPath: PlayerBehaviorGraph.firstPersonSkeletonPath
+            skeletonPath: PlayerBehaviorGraph.firstPersonSkeletonPath,
+            characterPath: PlayerBehaviorGraph.firstPersonCharacterPath
         )
         bridge.attachFirstPerson(graph: firstPersonGraph.instance)
         let body = try unwrap(

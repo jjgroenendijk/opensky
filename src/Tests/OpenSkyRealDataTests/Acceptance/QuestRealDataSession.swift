@@ -13,6 +13,7 @@ import OpenSkyMenusInterface
 @testable import OpenSkyQuestsInterface
 @testable import OpenSkyScripting
 @testable import OpenSkyScriptingInterface
+import OpenSkyWorldConditions
 @testable import OpenSkyWorldState
 
 /// One headless engine over the user's install: the plugin's quests, the
@@ -45,9 +46,36 @@ final class QuestRealDataSession {
             )
         ))
         bridge.world = world
-        bridge.questRuntime = QuestRuntime(store: worldState, quests: quests)
+        let plugins = ActivePluginFiles.load(root: root, baseFile: file)
+        bridge.questRuntime = Self.questRuntime(
+            store: worldState, quests: quests,
+            data: ConditionDataResolution(
+                keywords: KeywordStore(plugins: plugins),
+                locations: LocationStore(plugins: plugins), sourcePlugin: pluginName
+            )
+        )
         let loader = PexScriptLoader(fileSystem: fileSystem)
         world.scriptProvider = { try? loader.load($0) }
+    }
+
+    /// The alias search covers the persistent references, as with no cell loaded. A created
+    /// alias gets a key and no object, because no world takes it.
+    private static func questRuntime(
+        store: WorldStateStore, quests: QuestStore, data: ConditionDataResolution
+    ) -> QuestRuntime {
+        var runtime = QuestRuntime(store: store, quests: quests, locations: data.locations)
+        let persistent = RuntimeReferenceIndex(
+            persistent: data.locations?.persistentPlacements ?? []
+        )
+        runtime.referenceCreator = { .generated(UInt64($0.aliasID)) }
+        runtime.referenceSearch = {
+            var context = ConditionContext(functions: .standard)
+            context.data = data
+            var search = QuestReferenceSearch(references: .empty, origin: nil, context: context)
+            search.persistent = persistent
+            return search
+        }
+        return runtime
     }
 
     var runtime: any QuestAccess {

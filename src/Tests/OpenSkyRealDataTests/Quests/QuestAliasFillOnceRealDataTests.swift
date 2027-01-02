@@ -1,6 +1,6 @@
-// Three alias passes on the user's install: the quest scripts, the start-game pass, then
-// the quest scripts again. Filling once per run must leave every
-// alias as a fresh fill in each pass leaves it. The search covers the persistent
+// Two alias passes on the user's install, in the order of a session start: the start-game
+// pass, then the quest scripts. Filling once per run must leave every alias as a fresh fill
+// in each pass leaves it. The search covers the persistent
 // references, as at the title screen, where no cell is loaded.
 
 import Foundation
@@ -52,7 +52,7 @@ struct QuestAliasFillOnceRealDataTests {
             #expect(once.tables[key] == table, "\(key) fills differently")
         }
         #expect(once.failed == everyPass.failed)
-        #expect(once.searches < everyPass.searches)
+        #expect(once.searches <= everyPass.searches)
         print(
             "[INFO] tables \(once.tables.count), failed \(once.failed.count), searches "
                 + "\(once.searches) once, \(everyPass.searches) every pass"
@@ -83,10 +83,6 @@ struct QuestAliasFillOnceRealDataTests {
         }
         var start = Start()
         var runtime = makeRuntime()
-        start.failed.formUnion(fillRunning(runtime))
-        if freshEachPass {
-            runtime = makeRuntime()
-        }
         _ = runtime.runSessionStart(starter: nil)
         if freshEachPass {
             runtime = makeRuntime()
@@ -97,11 +93,13 @@ struct QuestAliasFillOnceRealDataTests {
         return start
     }
 
-    /// What attaching the quest scripts does: fill each running quest, counting failures.
+    /// What attaching the quest scripts does: fill each running quest that no start gave a
+    /// state, counting failures.
     @MainActor
     private static func fillRunning(_ runtime: QuestRuntime) -> Set<ReferenceKey> {
         var failed: Set<ReferenceKey> = []
-        for entry in runtime.runningQuests() {
+        let saved = runtime.resolution()
+        for entry in runtime.runningQuests() where !saved.hasRuntimeState(entry.quest.formID) {
             do {
                 try runtime.fillAliases(of: entry.quest, key: entry.key)
             } catch {

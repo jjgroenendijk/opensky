@@ -180,12 +180,13 @@ extension JournalAcceptanceRealDataTests {
         let quest = try #require(store.quest(editorID: Self.targetQuest))
         let quests = QuestRuntime(store: WorldStateStore(), quests: store)
         try quests.startQuest(quest.formID)
-        for stage in quest.stages.map(\.index).sorted() {
-            try quests.setStage(stage, on: quest.formID)
-        }
+        // The last stage ends the quest, and a stopped quest takes no objective call.
         for objective in quest.objectives.map(\.index) {
             try quests.setObjectiveDisplayed(objective, on: quest.formID)
             try quests.setObjectiveCompleted(objective, on: quest.formID)
+        }
+        for stage in quest.stages.map(\.index).sorted() {
+            try quests.setStage(stage, on: quest.formID)
         }
         var model = JournalMenuModel.build(
             runtime: quests,

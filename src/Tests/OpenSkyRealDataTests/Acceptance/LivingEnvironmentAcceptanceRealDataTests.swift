@@ -29,6 +29,14 @@ struct LivingEnvironmentAcceptanceRealDataTests {
         let pixels: [UInt8]
     }
 
+    private static let fireSides: [SIMD3<Float>] = [
+        SIMD3(1, 0, 0.5), SIMD3(-1, 0, 0.5), SIMD3(0, 1, 0.5), SIMD3(0, -1, 0.5)
+    ]
+
+    private static func camera(at fire: SIMD3<Float>, from side: SIMD3<Float>) -> SceneCamera {
+        SceneCamera.framing(bounds: (min: fire, max: fire), from: side, distance: 120)
+    }
+
     private struct ExteriorDeltas {
         let animation: Int
         let shadow: Int
@@ -160,11 +168,21 @@ struct LivingEnvironmentAcceptanceRealDataTests {
         #expect(scene.summary.actorAnimatedCount > 0)
         #expect(!scene.renderScene.animations.isEmpty)
         #expect(!scene.renderScene.particles.isEmpty)
-        let gameSession = try makeSession(scene: scene)
-        let renderer = gameSession.renderer
-        let first = try frame(renderer, time: 0.5)
-        let second = try frame(renderer, time: 1.0)
-        let changed = RenderedPixels.changedCount(first.pixels, second.pixels, tolerance: 8)
+        // The house is closed, so the camera stands inside and looks at a fire. A wall may
+        // block one side of it, so the side that shows the most motion counts.
+        let fire = try #require(scene.renderScene.particles.first)
+            .simulator.placementTransform.columns.3
+        let views = try Self.fireSides.map { side in
+            let renderer = try makeSession(
+                scene: scene, camera: Self.camera(at: SIMD3(fire.x, fire.y, fire.z), from: side)
+            ).renderer
+            let (first, second) = try (frame(renderer, time: 0.5), frame(renderer, time: 1.0))
+            let changed = RenderedPixels.changedCount(first.pixels, second.pixels, tolerance: 8)
+            return (renderer: renderer, first: first, second: second, changed: changed)
+        }
+        let (renderer, first, second, changed) = try #require(
+            views.max { $0.changed < $1.changed }
+        )
         let live = scene.renderScene.particles.reduce(0) { $0 + $1.liveCount }
         #expect(renderer.lastAnimationUpdatedBoneCount > 0)
         #expect(live > 0)
@@ -178,7 +196,9 @@ struct LivingEnvironmentAcceptanceRealDataTests {
     }
 
     @MainActor
-    private func makeSession(scene: CellScene) throws -> GameSession {
+    private func makeSession(
+        scene: CellScene, camera: SceneCamera? = nil
+    ) throws -> GameSession {
         let device = try #require(RealDataEnvironment.device)
         var bounds = try #require(scene.bounds)
         // A default-height water plane sits far below the land and would push the
@@ -195,7 +215,7 @@ struct LivingEnvironmentAcceptanceRealDataTests {
         return try GameSession(
             view: view,
             scene: scene.renderScene,
-            camera: SceneCamera.framing(bounds: bounds)
+            camera: camera ?? SceneCamera.framing(bounds: bounds)
         )
     }
 

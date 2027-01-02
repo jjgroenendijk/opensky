@@ -67,7 +67,8 @@ struct LoadOrderTextRealDataTests {
         var samples: [String] = []
         let check = { (text: LString?, kind: StringTable.Kind, plugin: String, name: String) in
             // ID 0 is authored "no text", as on the alias-name MESG records.
-            guard case let .tableID(id) = text, id != 0, plugin != Self.basePlugin else { return }
+            guard case let .pluginTableID(id, _) = text, id != 0, plugin != Self.basePlugin
+            else { return }
             checked += 1
             guard let resolved = strings.scoped(to: plugin).resolve(text, kind: kind) else {
                 missing.append("\(plugin) \(name)")

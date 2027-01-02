@@ -24,6 +24,8 @@ struct WeatherAcceptanceRealDataTests {
     /// A pixel counts as changed when any RGB channel moves more than this many
     /// 8-bit levels — above sRGB rounding noise, below a real repaint.
     private static let channelNoiseFloor = 8
+    /// Halfway through a change, a pixel has moved only half as far from either end.
+    private static let midBlendNoiseFloor = 2
     /// Minimum changed pixels for two frames to count as visibly distinct.
     private static let distinctThreshold = 1000
 
@@ -95,8 +97,8 @@ struct WeatherAcceptanceRealDataTests {
         let midFrame = try readPixels(
             harness.renderer.renderOffscreen(width: Self.width, height: Self.height)
         )
-        let midVsClear = pixelDelta(midFrame, clearFrame)
-        let midVsCloudy = pixelDelta(midFrame, cloudyFrame)
+        let midVsClear = pixelDelta(midFrame, clearFrame, floor: Self.midBlendNoiseFloor)
+        let midVsCloudy = pixelDelta(midFrame, cloudyFrame, floor: Self.midBlendNoiseFloor)
         #expect(midVsClear > Self.distinctThreshold, "mid-frame matched clear endpoint")
         #expect(midVsCloudy > Self.distinctThreshold, "mid-frame matched cloudy endpoint")
         let lastFraction = unsafe "last=\(String(format: "%.2f", fractions.last ?? 0))"
@@ -170,8 +172,10 @@ struct WeatherAcceptanceRealDataTests {
     }
 
     /// Count of pixels whose color moved past the channel noise floor.
-    private func pixelDelta(_ lhs: [UInt8], _ rhs: [UInt8]) -> Int {
-        RenderedPixels.changedCount(lhs, rhs, tolerance: Self.channelNoiseFloor)
+    private func pixelDelta(
+        _ lhs: [UInt8], _ rhs: [UInt8], floor: Int = channelNoiseFloor
+    ) -> Int {
+        RenderedPixels.changedCount(lhs, rhs, tolerance: floor)
     }
 
     @MainActor

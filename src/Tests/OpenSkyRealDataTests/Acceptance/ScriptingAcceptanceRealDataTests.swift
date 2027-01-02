@@ -47,7 +47,8 @@ struct ScriptingAcceptanceRealDataTests {
         // reference also runs its base object's scripts.
         #expect(ContentCount.isNear(setup.world.instancesByKey.count, 129))
         let gridTally = setup.world.runtime.tally
-        #expect(gridTally.faultTotal == 1)
+        // No quest runs here, so the Civil War quest has no script to read a property from.
+        #expect(gridTally.faults.allSatisfy(Self.isCivilWarProperty))
         #expect(gridTally.unimplementedNativeTotal == 0)
         #expect(gridTally.deferredAnimationTotal == 0)
 
@@ -206,6 +207,11 @@ extension ScriptingAcceptanceRealDataTests {
             .flatMap { try loader.load($0).objects }
     }
 
+    private static func isCivilWarProperty(_ fault: PapyrusFault) -> Bool {
+        guard case let .missingProperty(_, script, _) = fault else { return false }
+        return script.lowercased() == "cwscript"
+    }
+
     private func renderVanillaScriptProxy(
         chain: ScriptedWorldChain,
         renderer: Renderer
@@ -274,6 +280,7 @@ extension ScriptingAcceptanceRealDataTests {
         """ + (
             gridTally.rankedUnimplementedNatives.map { "\nunknown native\t\($0.name) \($0.count)" }
                 + gridTally.rankedFaultKinds.map { "\nfault kind\t\($0.name) \($0.count)" }
+                + gridTally.faults.map { "\nfault\t\($0)" }
         ).joined()
         try FileManager.default.createDirectory(
             at: logsDirectory,
