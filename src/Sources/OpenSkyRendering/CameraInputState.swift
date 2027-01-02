@@ -17,6 +17,7 @@ public final class CameraInputState {
     private var pressed: Set<MoveKey> = []
     private var boost = false
     private var sprinting = false
+    private var sprintRequested = false
     private var sneaking = false
     private var jumpRequested = false
     private var attackRequested = false
@@ -74,19 +75,24 @@ public final class CameraInputState {
         boost = enabled
     }
 
-    /// Sprint is held, like boost: the locomotion bridge reads the level each fixed
-    /// step.
+    /// The sprint key. A press turns the bridge's sprint switch over, so a tap between two
+    /// frames is kept for the next one.
     public func setSprint(_ enabled: Bool) {
         sprinting = enabled
+        sprintRequested = sprintRequested || enabled
     }
 
     public var isSprinting: Bool {
         sprinting
     }
 
+    /// True during a sprint, when the sneak key does nothing and is not stored.
+    public var isSneakKeyIdle = false
+
     /// Flips sneak. Vanilla sneak is a toggle, not a held key, so the state
     /// survives the key-up that follows it.
     public func toggleSneak() {
+        guard !isSneakKeyIdle else { return }
         sneaking.toggle()
     }
 
@@ -193,6 +199,7 @@ public final class CameraInputState {
         analogMove = .zero
         boost = false
         sprinting = false
+        sprintRequested = false
         jumpRequested = false
         attackRequested = false
         attackHeld = false
@@ -235,7 +242,7 @@ public final class CameraInputState {
             lookRight: pendingLookRight,
             lookUp: pendingLookUp,
             boost: boost,
-            sprint: sprinting,
+            sprint: sprinting || sprintRequested,
             sneak: sneaking,
             jump: jumpRequested,
             pointOfViewPressed: pointOfViewPressRequested,
@@ -252,6 +259,7 @@ public final class CameraInputState {
         input.zoomSteps = pendingZoomSteps
         pointOfViewReleaseRequested = false
         pendingZoomSteps = 0
+        sprintRequested = false
         pendingLookRight = 0
         pendingLookUp = 0
         jumpRequested = false
