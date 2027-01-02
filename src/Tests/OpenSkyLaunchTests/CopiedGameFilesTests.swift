@@ -54,7 +54,7 @@ struct CopiedGameFilesTests {
     }
 
     @Test(arguments: ["Skyrim Special Edition/Data", "Data", "data", "My Files/Skyrim/Data"])
-    func aDroppedFolderIsFound(path: String) throws {
+    func aDroppedFolderIsFound(path: String) async throws {
         let documents = try Documents()
         defer { documents.remove() }
         let data = try documents.folder(path)
@@ -71,7 +71,7 @@ struct CopiedGameFilesTests {
             files.installURL.standardizedFileURL.path
                 == data.deletingLastPathComponent().standardizedFileURL.path
         )
-        #expect(GameInstallCheck.run(copied: files).problems.isEmpty)
+        #expect(await GameInstallCheck.check(copied: files).problems.isEmpty)
     }
 
     @Test func looseFilesAreFound() throws {

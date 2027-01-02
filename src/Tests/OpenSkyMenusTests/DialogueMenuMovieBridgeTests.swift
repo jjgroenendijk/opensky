@@ -103,6 +103,36 @@ struct DialogueMenuMovieBridgeTests {
         )
     }
 
+    // MARK: - Pointer
+
+    /// The row clip spans (400,300) to (2400,1500) twips.
+    @Test func aPointOverARowNamesTheRow() throws {
+        var row = SWFDisplayFixture.Place2()
+        row.depth = 1
+        row.characterId = 3
+        row.name = "row"
+        row.matrix = SWFDisplayFixture.MatrixSpec(translateX: 400, translateY: 300)
+        let runtime = try SWFRuntimeFixture.started(tags: [
+            SWFRuntimeFixture.rectangle(id: 2, width: 2000, height: 1200),
+            SWFDisplayFixture.spriteTag(characterId: 3, frameCount: 1, tags: [
+                SWFRuntimeFixture.place(2, depth: 1), SWFDisplayFixture.showFrameTag
+            ]),
+            SWFDisplayFixture.placeObject2Tag(row), SWFDisplayFixture.showFrameTag
+        ])
+        let frame = runtime.movie.frameSize
+        let view = SIMD2(Float(frame.xMax - frame.xMin), Float(frame.yMax - frame.yMin)) / 20
+        func topic(at point: SIMD2<Float>) -> Int? {
+            DialogueMenuMovieBridge.topicRow(
+                at: MenuPointerEvent(.pressed, location: point, viewSize: view), runtime: runtime
+            )
+        }
+        #expect(topic(at: SIMD2(50, 40)) == nil, "the clip is no row yet")
+        let clip = try #require(runtime.root.child(named: "row"))
+        clip.object.define(.integer(2), for: "itemIndex")
+        #expect(topic(at: SIMD2(50, 40)) == 2)
+        #expect(topic(at: SIMD2(5, 5)) == nil)
+    }
+
     // MARK: - Rows
 
     @Test

@@ -24,6 +24,7 @@ struct TouchMenuGestureTests {
         var gesture = Self.gesture(style)
         #expect(gesture.begin().isEmpty)
         #expect(gesture.move(to: Self.left + SIMD2(4, 4)).isEmpty)
+        #expect(!gesture.isDragging)
         #expect(gesture.end(previousTap: nil) == Self.click(Self.left))
     }
 
@@ -42,6 +43,7 @@ struct TouchMenuGestureTests {
         let actions = gesture.move(to: Self.left - SIMD2(0, 12 + 2 * TouchMenuGesture.listStep))
         let step: [TouchMenuAction] = [.input(.move(.down)), .input(.release(.down))]
         #expect(actions == step + step)
+        #expect(gesture.isDragging)
         #expect(gesture.end(previousTap: nil).isEmpty)
     }
 
