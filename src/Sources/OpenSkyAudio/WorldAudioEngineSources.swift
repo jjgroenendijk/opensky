@@ -68,6 +68,8 @@ public final class ActiveAudioSource {
     /// `sources`, which leaks with footsteps. Set on the main actor;
     /// read by `retireFinishedSources`.
     public var bufferFinished = false
+    /// The buffer a looping source repeats, kept to start it again after an output change.
+    var loopBuffer: AVAudioPCMBuffer?
     /// Fade multiplier in [0, 1], folded into the node volume on top of `gain`.
     /// Owned by WorldAudioEngineFades.swift (internal because that file is a
     /// satellite of this one).
@@ -330,6 +332,7 @@ extension WorldAudioEngine {
         loops: Bool
     ) {
         guard !loops else {
+            source.loopBuffer = buffer
             node.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
             return
         }

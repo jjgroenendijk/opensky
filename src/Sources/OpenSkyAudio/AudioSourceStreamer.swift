@@ -16,11 +16,15 @@ nonisolated public final class AudioSourceStreamer: Sendable {
     /// Refill starts when one buffer finishes, so about 1.5 s of margin remains.
     static let maxChunksInFlight = 3
 
-    /// Decode state. Only the decode queue locks it, so the lock never waits.
+    /// Decode state. The decode queue locks it, and `hold()` once per output change.
     nonisolated private struct DecodeState {
         var decoder: WMADecoder?
         var nextPacketIndex = 0
         var chunksInFlight = 0
+        /// The first packet of each chunk in flight, oldest first.
+        var chunkStarts: [Int] = []
+        /// The engine stopped, so the chunks the node drops are not played.
+        var held = false
         var drained = false
         var stopped = false
         /// A released loop plays to the end of its pass, then ends.
@@ -101,10 +105,40 @@ nonisolated public final class AudioSourceStreamer: Sendable {
         }
     }
 
+    /// Call it before the node stops for an output change: the chunks it drops then play
+    /// again after `resume()`.
+    func hold() {
+        state.withLock { decode in
+            guard !decode.held else { return }
+            decode.held = true
+            if let first = decode.chunkStarts.first {
+                decode.nextPacketIndex = first
+                decode.drained = false
+            }
+            decode.chunkStarts = []
+        }
+    }
+
+    /// Decodes again from the chunk that was playing. The caller starts the node.
+    func resume() {
+        queue.async { [self] in
+            state.withLock { decode in
+                guard decode.held else { return }
+                decode.held = false
+                decode.decoder?.reset()
+                scheduleMore(&decode)
+            }
+        }
+    }
+
     // MARK: - Decode queue
 
     private func scheduleMore(_ decode: inout DecodeState) {
-        while !decode.stopped, !decode.drained, decode.chunksInFlight < Self.maxChunksInFlight {
+        while
+            !decode.stopped, !decode.held, !decode.drained,
+            decode.chunksInFlight < Self.maxChunksInFlight
+        {
+            let start = decode.nextPacketIndex
             guard let samples = decodeNextChunk(&decode), !samples.isEmpty else { continue }
             guard
                 let buffer = Self.makeBuffer(
@@ -118,13 +152,14 @@ nonisolated public final class AudioSourceStreamer: Sendable {
                 break
             }
             decode.chunksInFlight += 1
+            decode.chunkStarts.append(start)
             // Completion fires on an AVFAudio queue; hop back to the decode queue.
             node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
                 guard let self else { return }
                 queue.async { self.chunkCompleted() }
             }
         }
-        if decode.drained, decode.chunksInFlight == 0 {
+        if decode.drained, !decode.held, decode.chunksInFlight == 0 {
             markFinished()
         }
     }
@@ -182,6 +217,10 @@ nonisolated public final class AudioSourceStreamer: Sendable {
     private func chunkCompleted() {
         state.withLock { decode in
             decode.chunksInFlight -= 1
+            guard !decode.held else { return }
+            if decode.chunkStarts.count > decode.chunksInFlight {
+                decode.chunkStarts.removeFirst()
+            }
             if decode.drained || decode.stopped {
                 if decode.chunksInFlight <= 0 {
                     markFinished()

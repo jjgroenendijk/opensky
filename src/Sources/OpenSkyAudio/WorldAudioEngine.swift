@@ -313,7 +313,7 @@ public final class WorldAudioEngine {
         applyOutputVolume()
     }
 
-    private func startEngine() {
+    func startEngine() {
         do {
             if let manualRenderingFormat, engine.manualRenderingMode != .offline {
                 try engine.enableManualRenderingMode(
