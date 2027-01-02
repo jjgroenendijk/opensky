@@ -129,6 +129,16 @@ struct MenuScriptMoveTests {
         #expect(moves.map(\.isShort) == [false])
     }
 
+    /// A slow device runs few frames in 30 seconds, so the opening scripts get 900 as well.
+    @Test(arguments: [(31.0, 900, 0), (29.0, 2000, 0), (31.0, 901, 1)])
+    func theNewGameCoverWaitsForTheTimeAndTheFrames(seconds: Double, frames: Int, lifts: Int) {
+        menus.teleports.coverUntilFirstMove()
+        host.fakeSimulationClock.nowValue = seconds
+        host.fakeSimulationClock.frame = frames
+        steps(.zero)
+        #expect(host.fakeLoadingScreens.liftRunningWorldCoverCallCount == lifts)
+    }
+
     /// The world is not loaded before the first move of a new game.
     @Test func theFirstMoveOfANewGameIsLong() {
         menus.teleports.coverUntilFirstMove()
