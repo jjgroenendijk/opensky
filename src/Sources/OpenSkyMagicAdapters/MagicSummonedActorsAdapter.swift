@@ -74,7 +74,10 @@ extension MagicSummonedActorsAdapter {
     }
 
     func live(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool {
-        guard game.scripts.bridge?.resurrectActor(corpse) == true else { return false }
+        guard let bridge = game.scripts.bridge, bridge.resurrectActor(corpse) else { return false }
+        bridge.updateScriptedState(of: corpse) {
+            $0.setFlag(ScriptedStateName.deathHandled, true)
+        }
         enlist(corpse, for: caster, isRaised: true)
         return true
     }

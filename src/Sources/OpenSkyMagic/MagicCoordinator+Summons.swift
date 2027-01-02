@@ -46,6 +46,7 @@ extension MagicCoordinator.SummonCommands {
     /// and the end sends it away.
     func advanceCommanded(delta: Float) {
         rejoinLoaded()
+        dropAbsentSouls()
         let raising = Set(coordinator.loadedBonds.toRaise.map(\.actor))
         for actor in coordinator.commanded
             where !raising.contains(actor.actor) && coordinator.world.isActorDead(actor.actor)

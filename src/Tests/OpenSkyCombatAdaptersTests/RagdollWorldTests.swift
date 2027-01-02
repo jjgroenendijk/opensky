@@ -223,6 +223,38 @@ struct RagdollWorldTests {
         #expect(adapter.selectedRagdollActor == nil)
         #expect(adapter.playerFeetPosition == nil)
         #expect(!adapter.searchCorpse(Self.actor))
+        #expect(host.fakeStoryWorld.reportDeathCalls.isEmpty)
+        #expect(adapter.finishDeath(of: Self.actor, killer: .player) == 0)
+        #expect(host.fakeStoryWorld.reportDeathCalls.map(\.killer) == [.player])
+    }
+
+    /// A raised actor dies again with no `OnDeath`, murder, or death item.
+    @Test func aSecondDeathHasNoDeadMoment() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.deathHandled: true]
+        )
+        host.fakeScripts.bridge = bridge
+        _ = adapter.beginDying(Self.actor, killer: nil, manner: [])
+        #expect(host.fakeStoryWorld.reportDyingCalls.map(\.killer) == [nil])
+        #expect(bridge.recordKillCalls.map(\.killer) == [nil])
+        #expect(adapter.finishDeath(of: Self.actor, killer: nil) == 0)
+        #expect(host.fakeStoryWorld.reportDeathCalls.isEmpty)
+        #expect(bridge.updateScriptedStateCalls.isEmpty)
+    }
+
+    @Test func aKillByACommandedActorCountsForItsCommander() {
+        let loop = FakeCombatLoopRuntimePort()
+        loop.commanders = [Self.actor: .player]
+        host.fakeCombat.loop = loop
+        host.fakeMagicWorld.actorHasKeywordResult = true
+        _ = adapter.beginDying(.player, killer: Self.actor, manner: [])
+        #expect(host.fakeWorldState.incrementMiscStatCalls.map(\.name).contains("People Killed"))
+    }
+
+    @Test func aSilentKillIsReportedAsOne() {
+        _ = adapter.beginDying(Self.actor, killer: nil, manner: .silent)
+        #expect(host.fakeStoryWorld.reportDyingCalls.map(\.isSilent) == [true])
     }
 
     @Test func aDeathNamesTheWeaponOfTheKillersOwnHit() {

@@ -61,7 +61,20 @@ extension RagdollDeathsAdapter {
             countKill(of: key)
         }
         game.scripts.bridge?.checkLocation(afterDeathOf: key)
-        grantDeathItem(to: key)
+        let queued = game.scripts.runtime?.queueActorDying(actor: key, killer: killer) ?? 0
+        if !isSecondDeath {
+            grantDeathItem(to: key)
+        }
+        return queued
+    }
+
+    func finishDeath(of key: ReferenceKey, killer striker: ReferenceKey?) -> Int {
+        guard !isDeathHandled(of: key) else { return 0 }
+        game.scripts.bridge?.updateScriptedState(of: key) {
+            $0.setFlag(ScriptedStateName.deathHandled, true)
+        }
+        let killer = actorKiller(striker)
+        game.storyWorld.reportDeath(victim: key, killer: killer)
         return game.scripts.runtime?.queueActorDeath(actor: key, killer: killer) ?? 0
     }
 

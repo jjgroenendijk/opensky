@@ -316,6 +316,23 @@ extension PapyrusNativeActorResetTests {
         #expect(change() == -1)
     }
 
+    /// A raised actor can be killed by anyone, until a script's `Resurrect` gives it a new life.
+    @Test func aRaisedActorIsNeitherEssentialNorProtected() throws {
+        let actor = try Actor()
+        let menus = FakeMenuBridge()
+        menus.flags = [.essential, .protected, .unique]
+        let bridge = actor.session.bridge
+        bridge.ports.menus = menus
+        let values = FixedActorValues(store: actor.session.worldState)
+        bridge.natives.actor.actorValueRuntime = { values }
+        bridge.updateScriptedState(of: actor.key) {
+            $0.setFlag(ScriptedStateName.deathHandled, true)
+        }
+        #expect(bridge.actorFlags(of: actor.key) == .unique)
+        #expect(bridge.resurrectActor(actor.key))
+        #expect(bridge.actorFlags(of: actor.key) == [.essential, .protected, .unique])
+    }
+
     @Test func aStartsDeadActorChangesNoDeathCount() throws {
         let actor = try Actor(startsDead: true)
         let menus = FakeMenuBridge()

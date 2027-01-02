@@ -77,6 +77,8 @@ extension MagicCoordinator.WeaponArchetypes {
             let summoned = coordinator.commanded
                 .contains { $0.actor == holder.key && $0.kind == .summoned }
             return summoned ? nil : .wrongTarget(archetype == .banish ? .banish : .commandSummoned)
+        case .soulTrap:
+            return coordinator.takenSouls.contains(holder.key) ? .wrongTarget(.soulTrap) : nil
         case .werewolfFeed:
             return coordinator.world.isActorDead(holder.key) ? nil : .wrongTarget(.werewolfFeed)
         case .enhanceWeapon:

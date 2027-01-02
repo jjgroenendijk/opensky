@@ -400,6 +400,25 @@ final class StoryLocationEvents {
         {
             rank = known ?? 0
         }
+        // The second death of a raised actor is never a murder.
+        let wasDead = game.scripts.bridge?.scriptedState(of: victim)
+            .flag(ScriptedStateName.deathHandled) == true
+        if wasDead || game.crime.killStatus(of: victim, by: killer) == .notMurder {
+            sendKill(victim: victim, killer: killer, rank: rank)
+        } else {
+            waitingMurders[victim] = rank
+        }
+    }
+
+    /// The murder is settled first, so the crime status can say whether it was reported.
+    func reportDeath(victim: ReferenceKey, killer: ReferenceKey?) {
+        game.crime.reportMurder(of: victim, by: killer)
+        if let rank = waitingMurders.removeValue(forKey: victim) {
+            sendKill(victim: victim, killer: killer, rank: rank)
+        }
+    }
+
+    private func sendKill(victim: ReferenceKey, killer: ReferenceKey?, rank: Int8) {
         storyManager.send(.kill(
             (killer, victim),
             location: game.runtimeState.conditionContext().data.currentLocation(of: victim),
