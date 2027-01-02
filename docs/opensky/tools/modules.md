@@ -112,9 +112,8 @@ in `src/Package.swift` follows it. A domain that needs a later one is a cycle: m
 down, or invert the call through a protocol.
 
 The helpers also give every target the same settings: the language settings of
-`src/config/Build/Base.xcconfig`, `MainActor` default isolation for library code, and the header
-path of the vendored ffmpeg. Test targets also link ffmpeg, because a package test executable
-has no `OTHER_LDFLAGS`. Change the settings in `src/Package.swift` and the xcconfig together.
+`src/config/Build/Base.xcconfig`, and `MainActor` default isolation for library code. Change the
+settings in `src/Package.swift` and the xcconfig together.
 
 ## Modules
 
@@ -240,9 +239,8 @@ arrays, so it is in `OpenSkyRenderCore`; `RendererTerrainPass` draws them, so it
 engine module. It has its own product, so the app does not link it. It keeps the nonisolated
 default, because the parser's property wrappers do not build in a main-actor module.
 
-Three more targets wrap C headers. `OpenSkyShaderTypes` holds the structs shared with Metal
-([build system](build-system.md)). `CFFmpeg` is the clang module over the vendored ffmpeg
-([ffmpeg](../decisions/ffmpeg-audio.md)). `CASTCEncoder` is a C shim over the vendored, static
+Two more targets wrap C headers. `OpenSkyShaderTypes` holds the structs shared with Metal
+([build system](build-system.md)). `CASTCEncoder` is a C shim over the vendored, static
 astcenc ([astcenc](../decisions/astcenc.md)). It holds code, so it is in the `OpenSkyModules`
 product.
 
@@ -380,9 +378,8 @@ link it. Example: `CellStreamerFixture` builds a real cell streamer, so it is in
 
 A testing library changes how Xcode builds the module it uses. The app and the test bundles
 then share that module, so Xcode builds it as a dynamic framework. A framework cannot use a
-system-library target, so `CFFmpeg` is a C target that carries its own link flags
-([ffmpeg audio](../decisions/ffmpeg-audio.md)). Xcode's missing-dependency check is wrong for these
-frameworks, so it is off for them
+system-library target ("missing target with GUID"), so a C library gets a C target that carries its
+own link flags. Xcode's missing-dependency check is wrong for these frameworks, so it is off for them
 ([environment](environment.md#package-framework-variants-warn-about-declared-dependencies)).
 
 The package test targets run in the `UnitTests` and `Sanitizers` plans next to `OpenSkyTests`. A

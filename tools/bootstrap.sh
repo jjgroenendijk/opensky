@@ -31,10 +31,6 @@ else
   brew install librsvg
 fi
 
-# Audio decode needs a decode-only, LGPL-only ffmpeg that we build ourselves; Homebrew's
-# is GPL-configured (docs/opensky/decisions/ffmpeg-audio.md).
-./tools/vendor-ffmpeg.sh
-
 # ASTC texture encoding uses ARM's astcenc, built from a pinned source tarball with cmake
 # (docs/opensky/decisions/astcenc.md).
 if command -v cmake >/dev/null 2>&1; then

@@ -259,7 +259,7 @@ reasons are in [Test order and coverage rules](../decisions/test-coverage-rules.
 
 `make test PLAN=Sanitizers SAN=thread` and `SAN=address` run the unit bundles under runtime
 sanitizers. Three things make this worth the
-time: ffmpeg is reached across a C boundary where Swift's safety stops, the parsers slice
+time: astcenc is reached across a C boundary where Swift's safety stops, the parsers slice
 `UnsafeRawBufferPointer` over memory-mapped archives, where a bad read lands in mapped memory instead
 of failing a bounds check, and much of the engine's concurrency is in `nonisolated` code that Swift
 6 does not check statically.

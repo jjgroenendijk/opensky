@@ -200,11 +200,9 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5A3BAE2C3000109300177F95 /* Build configuration list for PBXNativeTarget "OpenSky" */;
 			buildPhases = (
-				5AFF000130001093001700B1 /* Check vendored ffmpeg */,
 				5A3BADFD3000109100177F95 /* Sources */,
 				5A3BADFE3000109100177F95 /* Frameworks */,
 				5A3BADFF3000109100177F95 /* Resources */,
-				5AFF000130001093001700B2 /* Embed vendored ffmpeg */,
 			);
 			buildRules = (
 			);
@@ -296,7 +294,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5AC1000130001093001700A9 /* Build configuration list for PBXNativeTarget "OpenSkyCLI" */;
 			buildPhases = (
-				5AFF000130001093001700B3 /* Check vendored ffmpeg */,
 				5AC1000130001093001700A3 /* Sources */,
 				5AC1000130001093001700A4 /* Frameworks */,
 			);
@@ -393,72 +390,6 @@
 			);
 		};
 /* End PBXResourcesBuildPhase section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		5AFF000130001093001700B1 /* Check vendored ffmpeg */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"$(SRCROOT)/.vendor/ffmpeg/embed-inputs.xcfilelist",
-			);
-			inputPaths = (
-				"$(SRCROOT)/../tools/ffmpeg/xcode-phase.sh",
-				"$(SRCROOT)/.vendor/ffmpeg/embed-inputs.xcfilelist",
-			);
-			name = "Check vendored ffmpeg";
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/ffmpeg-check-$(TARGET_NAME).stamp",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../tools/ffmpeg/xcode-phase.sh\" check\ntouch \"$SCRIPT_OUTPUT_FILE_0\"\n";
-		};
-		5AFF000130001093001700B2 /* Embed vendored ffmpeg */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"$(SRCROOT)/.vendor/ffmpeg/embed-inputs.xcfilelist",
-			);
-			inputPaths = (
-				"$(SRCROOT)/../tools/ffmpeg/xcode-phase.sh",
-				"$(SRCROOT)/.vendor/ffmpeg/embed-inputs.xcfilelist",
-			);
-			name = "Embed vendored ffmpeg";
-			outputFileListPaths = (
-				"$(SRCROOT)/.vendor/ffmpeg/embed-outputs.xcfilelist",
-			);
-			outputPaths = (
-				"$(BUILT_PRODUCTS_DIR)/$(FRAMEWORKS_FOLDER_PATH)",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../tools/ffmpeg/xcode-phase.sh\" embed\n";
-		};
-		5AFF000130001093001700B3 /* Check vendored ffmpeg */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"$(SRCROOT)/.vendor/ffmpeg/embed-inputs.xcfilelist",
-			);
-			inputPaths = (
-				"$(SRCROOT)/../tools/ffmpeg/xcode-phase.sh",
-				"$(SRCROOT)/.vendor/ffmpeg/embed-inputs.xcfilelist",
-			);
-			name = "Check vendored ffmpeg";
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/ffmpeg-check-$(TARGET_NAME).stamp",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../tools/ffmpeg/xcode-phase.sh\" check\ntouch \"$SCRIPT_OUTPUT_FILE_0\"\n";
-		};
-/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		5A3BADFD3000109100177F95 /* Sources */ = {

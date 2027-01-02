@@ -68,11 +68,6 @@ jobs:
       # Restore only: the CI workflow owns these caches.
       - uses: actions/cache/restore@v6
         with:
-          path: src/.vendor/ffmpeg
-          key: ffmpeg-${{ runner.arch }}-${{ hashFiles('tools/vendor-ffmpeg.sh') }}
-      - run: tools/vendor-ffmpeg.sh
-      - uses: actions/cache/restore@v6
-        with:
           path: src/.vendor/astcenc
           key: astcenc-${{ runner.arch }}-${{ hashFiles('tools/vendor-astcenc.sh') }}
       - run: tools/vendor-astcenc.sh

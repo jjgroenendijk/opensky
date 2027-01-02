@@ -4,7 +4,7 @@ docs/opensky/tools/modules.md explains each layer and the import rules between t
 """
 
 LAYERS = [
-    ["OpenSkyShaderTypes", "CFFmpeg", "CASTCEncoder", "OpenSkyImageKernels", "OpenSkyShaders",
+    ["OpenSkyShaderTypes", "CASTCEncoder", "OpenSkyImageKernels", "OpenSkyShaders",
      "OpenSkyCLIArguments"],
     ["OpenSkyFormatsCore"],
     ["OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsAnimation",

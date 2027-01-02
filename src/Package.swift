@@ -17,25 +17,12 @@ let languageSettings: [SwiftSetting] = [
     .treatAllWarnings(as: .error)
 ]
 
-/// The vendored decode-only ffmpeg (make bootstrap). Its headers are on every module's
-/// search path because a module that imports OpenSkyAudio also loads CFFmpeg.
-let ffmpeg = Context.packageDirectory + "/.vendor/ffmpeg"
-let ffmpegHeaders: SwiftSetting = .unsafeFlags(["-Xcc", "-I\(ffmpeg)/include"])
-
 /// Test code keeps the nonisolated default of the Xcode test bundles.
-let testSettings = languageSettings + [ffmpegHeaders]
+let testSettings = languageSettings
 
 /// Library code keeps the engine's main-actor default, so moving a file between
 /// modules never changes its isolation.
 let librarySettings = testSettings + [.defaultIsolation(MainActor.self)]
-
-/// CFFmpeg links the three ffmpeg dylibs, so every binary that uses it links them
-/// too. Their install names start with @rpath. The app finds them in its bundle and
-/// openskycli through its own runpath; a package test executable has neither, so the
-/// test targets add the vendored prefix to their runpath here.
-let testLinkerSettings: [LinkerSetting] = [
-    .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "\(ffmpeg)/lib"])
-]
 
 // MARK: - Module helpers
 
@@ -90,8 +77,7 @@ func testTarget(_ name: String, dependencies: [String]) -> Target {
     .testTarget(
         name: name,
         dependencies: dependencies.map { .target(name: $0) },
-        swiftSettings: testSettings,
-        linkerSettings: testLinkerSettings
+        swiftSettings: testSettings
     )
 }
 
@@ -246,22 +232,8 @@ func composition(_ name: String, dependencies: [String], tests: [String]? = nil)
 
 /// The structs shared with Metal. The shaders in Sources/OpenSkyShaders include the same header.
 let shaderTypes = Target.target(name: "OpenSkyShaderTypes", publicHeadersPath: ".")
-/// The vendored ffmpeg as a clang module (Sources/CFFmpeg/include/module.modulemap).
-/// A C target, not a system library: when a testing library shares OpenSkyAudio
-/// with the app, Xcode builds OpenSkyAudio as a dynamic framework, and a framework
-/// cannot depend on a system-library target ("missing target with GUID
-/// 'PACKAGE-TARGET:CFFmpeg'"). A framework also has to resolve every symbol when it
-/// links, so the target carries the ffmpeg link flags.
-let cffmpeg = Target.target(
-    name: "CFFmpeg",
-    cSettings: [.unsafeFlags(["-I\(ffmpeg)/include"])],
-    linkerSettings: [
-        .unsafeFlags(["-L\(ffmpeg)/lib"]),
-        .linkedLibrary("avcodec"), .linkedLibrary("avutil"), .linkedLibrary("swresample")
-    ]
-)
-/// The vendored astcenc (make bootstrap), a static library behind a C shim. Like
-/// CFFmpeg, the target carries the link flags (docs/opensky/decisions/astcenc.md).
+/// The vendored astcenc (make bootstrap), a static library behind a C shim. The
+/// target carries the link flags (docs/opensky/decisions/astcenc.md).
 let astcenc = Context.packageDirectory + "/.vendor/astcenc"
 let castcencoder = Target.target(
     name: "CASTCEncoder",
@@ -272,9 +244,9 @@ let castcencoder = Target.target(
         .linkedLibrary("c++")
     ]
 )
-declared += ["OpenSkyShaderTypes", "CFFmpeg", "CASTCEncoder"]
+declared += ["OpenSkyShaderTypes", "CASTCEncoder"]
 
-var targets: [Target] = [shaderTypes, cffmpeg, castcencoder]
+var targets: [Target] = [shaderTypes, castcencoder]
 
 // The Swift Testing tags a test target links when it tags its tests.
 targets += testing("OpenSkyTagsTesting", dependencies: [])
@@ -295,8 +267,8 @@ let formatFamilies = ["ESM", "Mesh", "Animation", "Audio", "PEX", "SWF", "ESS"]
 for family in formatFamilies {
     let module = "OpenSkyFormats\(family)"
     let kernels = family == "Mesh" ? ["OpenSkyImageKernels"] : []
-    // The Audio and PEX tests reach the core only through the testing library.
-    let core = ["Audio", "PEX"].contains(family) ? [] : ["OpenSkyFormatsCore"]
+    // The PEX tests reach the core only through the testing library.
+    let core = family == "PEX" ? [] : ["OpenSkyFormatsCore"]
     targets += foundation(
         module,
         dependencies: ["OpenSkyFormatsCore"] + kernels,
@@ -378,7 +350,7 @@ targets += foundation(
     "OpenSkyAudio",
     dependencies: [
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsAudio", "OpenSkyGameData",
-        "CFFmpeg", "OpenSkyAssetCache"
+        "OpenSkyAssetCache"
     ],
     tests: [
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsAudio", "OpenSkyGameData",

@@ -6,7 +6,7 @@
 # Invoked by `make bootstrap` and by `make bootstrap`. Idempotent: a matching build stamp
 # short-circuits the whole script. Set OPENSKY_ASTCENC_FORCE=1 to rebuild anyway.
 #
-# Like ffmpeg, the build lands in the shared `.vendor` of the main checkout, and linked
+# The build lands in the shared `.vendor` of the main checkout, and linked
 # worktrees reach it through tools/link-shared.sh.
 set -eu
 

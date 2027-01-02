@@ -18,7 +18,7 @@ Comparing and later converting textures needs an ASTC encoder for every block si
   `tools/vendor-astcenc.sh`, run by `make bootstrap` or alone as `make bootstrap`. The script checks
   the tarball's sha256, builds only the core library for NEON with cmake, and installs
   `libastcenc.a`, `astcenc.h`, and the license into `src/.vendor/astcenc`. That folder is gitignored,
-  and linked worktrees share the main checkout's copy, as with ffmpeg.
+  and linked worktrees share the main checkout's copy.
 - Link it statically. The app and `openskycli` carry no extra dylib.
 - Wrap it in a C target of the package, `CASTCEncoder`: one C++ file that calls astcenc and a C
   header that Swift imports. Swift needs no C++ interop mode, which would spread to every module

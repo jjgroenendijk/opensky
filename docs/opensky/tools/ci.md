@@ -150,9 +150,9 @@ repository.
 - **GitHub Actions and Swift packages**, through Renovate's built-in managers.
 - **The tool pins in the workflow `env`.** A `# renovate:` comment above each pin names its release
   source. After a pin moves, `brew upgrade` brings the local tool to the same release.
-- **Not updated:** `DEVELOPER_DIR`, which follows the local Xcode, and ffmpeg.
-  `tools/vendor-ffmpeg.sh` pins the tarball checksum next to the version, and Renovate cannot check
-  a new checksum against Homebrew's, as that script requires.
+- **Not updated:** `DEVELOPER_DIR`, which follows the local Xcode, and astcenc.
+  `tools/vendor-astcenc.sh` pins the tarball checksum next to the version, and Renovate cannot check
+  a new checksum.
 
 ## Build & test
 
@@ -192,7 +192,6 @@ A repository keeps 10 GB of caches. When it is full, GitHub drops the least rece
 
 | Cache | Key | Saved by |
 | --- | --- | --- |
-| Vendored ffmpeg | hash of `tools/vendor-ffmpeg.sh` | any run that missed it |
 | Vendored astcenc | hash of `tools/vendor-astcenc.sh` | any run that missed it |
 | SDK modules (`ModuleCache.noindex`, `SDKStatCaches.noindex`) | Xcode build version | a push to `main` that missed it |
 | Compilation cache (`CompilationCache.noindex`) | `cas2-<arch>-<scope>-<run>`, where scope is `main` or `pr-<number>` | every run that was not cancelled |

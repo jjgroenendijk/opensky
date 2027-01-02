@@ -14,12 +14,11 @@ This page covers how each kind of vanilla audio file reaches the
 
 ## xWMA
 
-Music and voice stream through the WMA decoder ([ffmpeg audio](../decisions/ffmpeg-audio.md)). The
+Music and voice stream through the WMA decoder ([decision](../decisions/audio-video-decoders.md)). The
 container is on the [.xwm](xwm.md) page.
 
-But ffmpeg's WMAv2 decoder reads stream flags from extradata. So empty extradata is replaced with the
-six-byte block that ffmpeg's own xWMA demuxer builds: byte 4 is 31, and the rest are zero
-(`libavformat/xwma.c`). The container parser does not own this rule. The audio engine does.
+A WMA stream has feature flags in its extra data, and an xWMA file has no extra data. The decoder
+then uses [the flags of xWMA](../../skyrim/formats/wma.md).
 
 `openskycli audio sweep` decodes all 269 vanilla xWMA files, each to exactly the frame count its
 `dpds` table declares.

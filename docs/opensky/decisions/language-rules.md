@@ -30,8 +30,8 @@ fails the build.
   depends on `X` without listing it. With the rule, a module re-exports a dependency only
   through an explicit `public import X`. So the public dependencies of a module are the lines
   that say `public import`.
-- **Unsafe code is marked.** The format readers, the Metal buffer code, and the ffmpeg and
-  astcenc wrappers use unsafe pointers. The `unsafe` keyword marks each such expression, so a
+- **Unsafe code is marked.** The format readers, the Metal buffer code, and the
+  astcenc wrapper use unsafe pointers. The `unsafe` keyword marks each such expression, so a
   reviewer finds the interop code with one search, and new unsafe code cannot hide in a safe
   file.
 
@@ -72,7 +72,7 @@ that shows it.
   to the right of an operator such as `+`, and SwiftFormat removes the parentheses that
   would group it, and joins `unsafe (` into `unsafe(`. So put the unsafe part in its own `let`:
   `let size = unsafe String(format: "%.1f GiB", gibibytes)`, then use `size`.
-- A type that stores an unsafe pointer, such as an ffmpeg context, is marked `@safe` when its
+- A type that stores an unsafe pointer, such as a compression stream, is marked `@safe` when its
   own API keeps the pointer valid: it allocates in its initializer, frees in `deinit`, and never
   hands the pointer out. Otherwise it is `@unsafe`, and every use of it is marked `unsafe`.
 - Metal's types are not `Sendable`, so a file that sends them across isolation writes

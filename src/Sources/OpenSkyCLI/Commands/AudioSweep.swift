@@ -50,7 +50,7 @@ enum AudioSweep {
             guard let packet = file.packet(at: index) else { break }
             frames += try decoder.decode(packet: packet).count / channels
         }
-        frames += try decoder.flush().count / channels
+        frames += decoder.flush().count / channels
         tally.decoded += 1
         tally.totalDecodedFrames += frames
         if let declared = file.declaredSampleCount, declared != frames {

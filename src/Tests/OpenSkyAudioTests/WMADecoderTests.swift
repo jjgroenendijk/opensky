@@ -5,52 +5,53 @@
 
 import Foundation
 @testable import OpenSkyAudio
+import OpenSkyFormatsAudio
 import Testing
 
 struct WMADecoderTests {
     @Test func rejectsForeignFormatTag() {
         let parameters = WMADecoderFixture.parameters(formatTag: 0x0001)
-        #expect(throws: FFmpegDecoderError.unsupportedFormatTag(0x0001)) {
+        #expect(throws: WMAError.unsupported("format tag 1")) {
             _ = try WMADecoder(parameters: parameters)
         }
     }
 
     @Test func rejectsZeroChannels() {
-        #expect(throws: FFmpegDecoderError.self) {
+        #expect(throws: WMAError.self) {
             _ = try WMADecoder(parameters: WMADecoderFixture.parameters(channelCount: 0))
         }
     }
 
     @Test func rejectsAbsurdChannelCount() {
-        #expect(throws: FFmpegDecoderError.self) {
+        #expect(throws: WMAError.self) {
             _ = try WMADecoder(parameters: WMADecoderFixture.parameters(channelCount: 4096))
         }
     }
 
     @Test(arguments: [0, -1, 1_000_000]) func rejectsImplausibleSampleRate(rate: Int) {
-        #expect(throws: FFmpegDecoderError.self) {
+        #expect(throws: WMAError.self) {
             _ = try WMADecoder(parameters: WMADecoderFixture.parameters(sampleRate: rate))
         }
     }
 
     @Test func rejectsZeroBlockAlign() {
-        #expect(throws: FFmpegDecoderError.self) {
+        #expect(throws: WMAError.self) {
             _ = try WMADecoder(parameters: WMADecoderFixture.parameters(blockAlign: 0))
         }
     }
 
-    @Test func validationHappensBeforeAnyAllocation() throws {
-        // A rejected header must not depend on ffmpeg at all, so the error is specific.
-        let parameters = WMADecoderFixture.parameters(formatTag: 0x0162)
-        do {
-            _ = try WMADecoder(parameters: parameters)
-            Issue.record("expected the WMAPro format tag to be rejected")
-        } catch let error as FFmpegDecoderError {
-            #expect(error == .unsupportedFormatTag(0x0162))
+    @Test func rejectsWMAProfessional() {
+        #expect(throws: WMAError.unsupported("format tag 354")) {
+            _ = try WMADecoder(parameters: WMADecoderFixture.parameters(formatTag: 0x0162))
         }
     }
 
-    @Test func opensAgainstTheVendoredWMAv2Decoder() throws {
+    @Test func rejectsAByteRateThatOverflows() {
+        let parameters = WMADecoderFixture.parameters(averageBytesPerSecond: .max)
+        #expect(throws: WMAError.self) { _ = try WMADecoder(parameters: parameters) }
+    }
+
+    @Test func theOutputHasTheRateAndChannelsOfTheHeader() throws {
         let decoder = try WMADecoder(parameters: WMADecoderFixture.parameters())
         #expect(decoder.outputSampleRate == 44100)
         #expect(decoder.outputChannelCount == 2)
@@ -80,37 +81,17 @@ struct WMADecoderTests {
             _ = try? decoder.decode(packet: packet)
         }
         decoder.reset()
-        _ = try? decoder.flush()
+        _ = decoder.flush()
     }
 
     @Test func flushOnAnUntouchedDecoderYieldsNothing() throws {
         let decoder = try WMADecoder(parameters: WMADecoderFixture.parameters())
-        #expect(try decoder.flush().isEmpty)
-    }
-
-    @Test func repeatedConstructionAndTeardownStaysStable() throws {
-        // Exercises the allocate/free pairing many times over; a lifetime bug shows up here
-        // as a crash or as unbounded growth under `leaks`.
-        for _ in 0 ..< 200 {
-            let decoder = try WMADecoder(parameters: WMADecoderFixture.parameters())
-            _ = try? decoder.decode(packet: WMADecoderFixture.noisePacket(byteCount: 64))
-            _ = try? decoder.flush()
-        }
+        #expect(decoder.flush().isEmpty)
     }
 
     @Test func rejectsMoreChannelsThanWMAv2Defines() {
-        // WMA carries at most two channels, so this header passes OpenSky's own validation
-        // and is refused by avcodec_open2 instead.
-        #expect(throws: FFmpegDecoderError.self) {
+        #expect(throws: WMAError.self) {
             _ = try WMADecoder(parameters: WMADecoderFixture.parameters(channelCount: 6))
-        }
-    }
-
-    @Test func failedInitialisationLeavesNothingBehind() {
-        // The same rejection in a loop, so the throw-after-allocation path runs repeatedly:
-        // a missed avcodec_free_context would show up here under `leaks`.
-        for _ in 0 ..< 200 {
-            _ = try? WMADecoder(parameters: WMADecoderFixture.parameters(channelCount: 6))
         }
     }
 
