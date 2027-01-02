@@ -134,17 +134,6 @@ if [ -n "$strings" ]; then
   failed=1
 fi
 
-# tools/new-cli-command.sh writes TODO stubs; none may land.
-todos="$(
-  grep -nF 'TODO' "$arguments_dir"/*.swift tools/probe.sh
-  grep -nE '^\|.*TODO' docs/opensky/tools/cli.md
-)" || true
-if [ -n "$todos" ]; then
-  printf '%s\n' "$todos"
-  printf "[FAIL] a new command still has TODO stubs from make add-cli-command\n" >&2
-  failed=1
-fi
-
 [ "$failed" -eq 0 ] || exit 1
 printf '[ OK ] %s openskycli commands have a runner, a docs row, and a probe run\n' \
   "$(printf '%s\n' "$leaves" | grep -c .)"

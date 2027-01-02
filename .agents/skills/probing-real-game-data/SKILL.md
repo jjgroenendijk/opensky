@@ -22,8 +22,7 @@ How to write a test is in the `writing-tests` skill; the CLI reference is `docs/
    new code.
 2. If one comes close, extend it with an option or a report section. For example, a new
    NIF block field goes into the `nif` output, not into a new script.
-3. Otherwise add a subcommand: `make add-cli-command ARGS='<name> <help' group>` writes
-   every stub, and the rules are in the `developing-cli-commands` skill. The logic goes into the
+3. Otherwise add a subcommand, as the `developing-cli-commands` skill says. The logic goes into the
    package module of its domain, with a unit test, and the command only parses and prints.
 4. Run it with `make run-cli ARGS=...` and commit it with the change it checked.
 
