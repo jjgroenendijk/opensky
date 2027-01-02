@@ -1,6 +1,6 @@
 // A menu's second movie, drawn over its main one on the renderer's overlay layer.
 // Each start cancels an older request, so a movie decoded late shows only for the
-// newest open.
+// newest open. The layer is shared, so a movie that another menu replaced is left alone.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -10,7 +10,8 @@ public import OpenSkyMenusInterface
 public import OpenSkyRendering
 
 public final class MenuMovieOverlay {
-    public private(set) var isLoaded = false
+    /// The movie this menu started.
+    private var runtime: SWFMovieRuntime?
     private var request = 0
     private var framePacer = MenuMovieFramePacer()
     private var frameRate = 0.0
@@ -20,6 +21,11 @@ public final class MenuMovieOverlay {
     public init(movies: (any MenuMovieLoading)?, renderer: @escaping () -> (any RendererPort)?) {
         self.movies = movies
         self.renderer = renderer
+    }
+
+    /// Whether this menu's movie is on the layer. A movie another menu shows after it ends it.
+    public var isLoaded: Bool {
+        runtime.map { renderer()?.swfOverlayRuntime === $0 } ?? false
     }
 
     /// `activate` runs once the movie is up; `prepare` runs before it starts.
@@ -41,8 +47,9 @@ public final class MenuMovieOverlay {
     public func stop() {
         request += 1
         framePacer = MenuMovieFramePacer()
-        guard isLoaded else { return }
-        isLoaded = false
+        let isShown = isLoaded
+        runtime = nil
+        guard isShown else { return }
         record { try $0.setSWFOverlay(nil) }
     }
 
@@ -85,7 +92,7 @@ public final class MenuMovieOverlay {
                 return
             }
             frameRate = Double(runtime.movie.frameRate)
-            isLoaded = true
+            self.runtime = runtime
             try renderer.updateSWFOverlay(activate)
         }
     }

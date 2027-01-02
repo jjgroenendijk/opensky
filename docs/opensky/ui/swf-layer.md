@@ -169,6 +169,9 @@ second movie:
   cleared.
 - It draws after the main movie, with the same fit to the viewport and scale.
 - Setting or clearing the main movie leaves it alone. The menu that set it clears it.
+- Every menu shares the one layer, and the newest movie gets it. A menu whose movie was replaced
+  neither moves nor clears the new one (`MenuMovieOverlay`). The opening titles can start while a
+  loading screen still fades, so they take the layer from the loading movie.
 - It takes no pointer input.
 
 ## Determinism

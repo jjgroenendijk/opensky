@@ -22,6 +22,8 @@ public protocol RendererPort: AnyObject {
         _ scene: SWFMovieScene?, prepare: ((SWFMovieRuntime) -> Void)?
     ) throws -> SWFMovieRuntime?
     func advanceSWFOverlay() throws
+    /// The movie on the overlay layer now. Every menu shares the one layer.
+    var swfOverlayRuntime: SWFMovieRuntime? { get }
     func setSWFMovie(_ scene: SWFMovieScene?) throws
     @discardableResult func startSWFRuntime(
         limits: AS2Limits, prepare: ((SWFMovieRuntime) -> Void)?

@@ -93,6 +93,30 @@ struct MenuRendererPortTests {
         #expect(port.swfOverlayAdvances == 7)
     }
 
+    /// The opening titles start while the loading movie still fades out.
+    @Test func aMenuLeavesTheMovieOfAnotherMenuAlone() throws {
+        let port = try #require(FakeRendererPort())
+        let runtime = { try SWFRuntimeFixture.started(tags: [SWFDisplayFixture.showFrameTag]) }
+        let loading = try MenuMovieOverlay(movies: ImmediateMovies()) { port }
+        let titles = try MenuMovieOverlay(movies: ImmediateMovies()) { port }
+        port.swfOverlayRuntime = try runtime()
+        loading.start(path: "Interface/Loading.swf") { _ in }
+        port.swfOverlayRuntime = try runtime()
+        titles.start(path: "Interface/Titles.swf") { _ in }
+        #expect(!loading.isLoaded)
+        #expect(titles.isLoaded)
+        let updates = port.overlayUpdates
+        loading.step()
+        loading.update { _ in }
+        loading.stop()
+        #expect(port.swfOverlayAdvances == 0)
+        #expect(port.overlayUpdates == updates)
+        #expect(port.swfOverlays.count == 2, "the titles were cleared")
+        titles.stop()
+        #expect(port.swfOverlays.count == 3)
+        #expect(!titles.isLoaded)
+    }
+
     @Test func theHUDStartsAndRepublishesThroughThePort() throws {
         let port = try #require(FakeRendererPort())
         let harness = try HUDMovieBridgeTests.makeRuntime()
