@@ -81,7 +81,7 @@ nonisolated public enum PluginsTextLocator: Sendable {
     public static var homeCandidate: URL? {
         GameDataLocator.isRunningInTestHost
             ? nil
-            : FileManager.default.homeDirectoryForCurrentUser
+            : URL.homeDirectory
     }
 
     /// Resolves the `plugins.txt` for one install. Every source is injectable;

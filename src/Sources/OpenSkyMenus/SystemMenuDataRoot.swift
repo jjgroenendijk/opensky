@@ -29,6 +29,7 @@ extension GameDataRoot {
         case .userDefaults: "Settings"
         case .steamDefault: "Steam default"
         case .steamLibrary: "Steam library"
+        case .copied: "copied files"
         }
     }
 }

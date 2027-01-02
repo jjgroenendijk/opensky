@@ -9,6 +9,8 @@ import OpenSkyFormatsESM
 nonisolated public struct GameInstallProblem: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case missingMaster
+        case missingFile
+        case incompleteFile
         case unreadableArchive
         case unreadablePlugin
         case unreadableFolder
@@ -100,19 +102,28 @@ nonisolated public enum GameInstallCheck {
     public static func run(
         installURL: URL, fileManager: FileManager = .default
     ) -> GameInstallSummary {
-        var summary = GameInstallSummary()
         let dataURL = installURL.appending(path: "Data", directoryHint: .isDirectory)
-        guard
-            let names =
-            attemptIfPresent({ try fileManager.contentsOfDirectory(atPath: dataURL.path) })
-        else {
-            summary.problems.append(unreadableFolder(dataURL, fileManager: fileManager))
+        var summary = scan(dataURL: dataURL, fileManager: fileManager)
+        guard !summary.problems.contains(where: { $0.kind == .unreadableFolder }) else {
             return summary
         }
         summary.gameVersion = attempt {
             try PEVersionInfo.fileVersion(
                 url: installURL.appending(path: executableName)
             )
+        }
+        return summary
+    }
+
+    /// Reads the names and headers of one `Data` folder.
+    static func scan(dataURL: URL, fileManager: FileManager) -> GameInstallSummary {
+        var summary = GameInstallSummary()
+        guard
+            let names =
+            attemptIfPresent({ try fileManager.contentsOfDirectory(atPath: dataURL.path) })
+        else {
+            summary.problems.append(unreadableFolder(dataURL, fileManager: fileManager))
+            return summary
         }
         let lowered = Dictionary(names.map { ($0.lowercased(), $0) }) { first, _ in first }
         for master in requiredMasters where lowered[master.lowercased()] == nil {

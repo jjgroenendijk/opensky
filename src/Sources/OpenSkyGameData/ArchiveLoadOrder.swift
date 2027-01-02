@@ -35,6 +35,12 @@ nonisolated public enum ArchiveLoadOrder: Sendable {
         "Skyrim - Patch.bsa"
     ]
 
+    /// The listed archives every install holds. The voices depend on the language, and
+    /// newer installs have no patch archive.
+    public static var requiredResourceArchives: [String] {
+        vanillaResourceArchives.filter { !$0.contains("Voices") && !$0.contains("Patch") }
+    }
+
     /// Official plugins (game + DLC .esm files) in canonical load order.
     public static let officialPlugins = [
         "Skyrim.esm",

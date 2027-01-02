@@ -43,6 +43,21 @@ struct GameDataLocatorTests {
         #expect(root.dataURL.lastPathComponent == "Data")
     }
 
+    @Test func filesCopiedToAPhoneAreFoundWithTheirFolder() throws {
+        let install = try makeInstall(named: "copied")
+        defer { try? FileManager.default.removeItem(at: install) }
+        let root = try GameDataLocator.locate(
+            environment: [:],
+            copiedFiles: install,
+            userDefaults: emptyDefaults(),
+            defaultInstall: missing
+        )
+        #expect(root.source == .copied)
+        #expect(root.installURL.standardizedFileURL == install.standardizedFileURL)
+        #expect(root.dataURL.lastPathComponent == "Data")
+        #expect(GameDataLocator.copiedFilesFolder == nil, "a Mac has no such folder")
+    }
+
     @Test func overridePointingAtDataFolderIsAccepted() throws {
         let install = try makeInstall(named: "datadir")
         defer { try? FileManager.default.removeItem(at: install) }
