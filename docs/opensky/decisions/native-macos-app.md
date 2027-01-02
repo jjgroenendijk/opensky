@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: Native macOS app, programmatic AppKit, Metal 4 command pipeline
-description: Why OpenSky is a macOS-only target with a code-built AppKit shell around MTKView, no
+description: Why the Mac app is a macOS-only target with a code-built AppKit shell around MTKView, no
   sandbox, a stable signing identity, and the Metal 4 API family.
 tags: [decision, platform, rendering, signing, privacy]
 ---
@@ -17,7 +17,7 @@ storyboard). OpenSky targets native macOS 26 and later, and the template also fa
 ## Decision
 
 - macOS only: `SDKROOT = macosx`, `SUPPORTED_PLATFORMS = macosx`, `MACOSX_DEPLOYMENT_TARGET = 26.0`.
-  No Catalyst and no iOS.
+  No Catalyst. The iPhone app is a separate target ([iPhone app](ios-app.md)).
 - The project format is Xcode 26.3 (`objectVersion = 100`). The mapping, found in Xcode's
   DevToolsCore, is 16.0 to 77, 16.3 to 90, and 26.3 to 100.
 - AppKit is built in code: an `@main` enum starts `NSApplication`, the app delegate, and the game

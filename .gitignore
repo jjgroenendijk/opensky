@@ -44,6 +44,7 @@ node_modules/
 *.[pP][nN][gG]
 # Exception: AppIcon PNGs generated from our own SVG (make render-icon) — no game content.
 !src/Sources/OpenSky/Resources/Assets.xcassets/AppIcon.appiconset/icon_*.png
+!src/Sources/OpenSkyPhone/Resources/Assets.xcassets/AppIcon.appiconset/icon_*.png
 # Exception: README screenshots of OpenSky's own launcher, no game frame (AGENTS.md).
 !docs/images/launcher-*.png
 

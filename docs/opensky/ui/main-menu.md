@@ -56,8 +56,9 @@ A new game:
 The screen stays covered from the choice of New until the player stands at the marker, and
 the player is then put back into walk mode. Until the quest's `MoveTo`, the cover is a dark
 screen and not the loading menu, because the loading menu pauses the scripts that make the
-move. If no move comes within 30 seconds of simulation time, the cover lifts and the world loads
-where the player stands.
+move. If no move comes within 30 seconds of simulation time and 900 frames, the cover lifts and the
+world loads where the player stands. Scripts advance by the frame, so a slow device needs the frame
+count.
 
 `ShowTitleSequenceMenu` loads the movie on the renderer's overlay layer, because the HUD holds the
 main layer. `StartTitleSequence` plays the clip it names, matched without case, and

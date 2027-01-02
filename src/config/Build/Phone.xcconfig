@@ -1,0 +1,34 @@
+// Target-level settings for the iPhone app, shared by Debug and Release
+// (docs/opensky/decisions/ios-app.md).
+#include "Signing.xcconfig"
+
+SDKROOT = iphoneos
+// The simulator has no Metal 4.
+SUPPORTED_PLATFORMS = iphoneos
+IPHONEOS_DEPLOYMENT_TARGET = 26.0
+TARGETED_DEVICE_FAMILY = 1
+SUPPORTS_MACCATALYST = NO
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO
+
+// The same identifier as the Mac app, so both read one settings domain.
+PRODUCT_BUNDLE_IDENTIFIER = nl.jjgroenendijk.opensky
+// The game files and textures need more memory and address space than iOS gives an app
+// at first.
+CODE_SIGN_ENTITLEMENTS = config/Build/Phone.entitlements
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = OpenSky
+INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.role-playing-games
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+
+// Show the app's Documents folder in Finder, the Apple Devices app, and the Files app,
+// so the player can copy the game files into it.
+INFOPLIST_KEY_UIFileSharingEnabled = YES
+INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES
+
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks

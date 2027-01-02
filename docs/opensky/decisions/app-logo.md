@@ -29,6 +29,7 @@ Safe to redistribute with our code.
   PNGs committed — build needs no SVG toolchain.
 * `Contents.json` rewritten from iOS-universal template to `mac` idiom slots
   (16/32/128/256/512 at 1x/2x, shared files across adjacent slots).
+* The iPhone icon is the same mark on a full black square, because iOS rounds the corners itself.
 * Dependency: librsvg (Homebrew, dev-time only) — added to
   `tools/bootstrap.sh`. LGPL tool invoked as CLI; output PNGs are ours.
 
