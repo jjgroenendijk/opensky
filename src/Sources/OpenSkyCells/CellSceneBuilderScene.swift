@@ -207,17 +207,16 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         var instances = instances + owner.objectBuilder.addOnInstances(for: instances)
         let vehicles = owner.objectBuilder
             .hazards.animatedVehicles(&instances, followers: geometry.vehicleFollowers)
+        let props = owner.objectBuilder
+            .hazards.jointedProps(&instances, bodies: geometry.dynamicBodies)
         let doors = owner.objectBuilder.animated.animatedDoors(&instances)
         var nodes = owner.objectBuilder.animated.animatedNodes(&instances)
         var objects = owner.objectBuilder.animated.animatedObjects(instances)
         let particles = renderParts.particlePlaybacks(
             instances: instances, nodes: &nodes, objects: &objects
         )
-        let refs = geometry.referenceIndex.sortedEntries().compactMap(\.placedReference)
-        let attached = owner.collisionBuilder.doorCollision.attachedReferences(in: refs)
-        let markerParents = owner.objectBuilder.animated.markerAttachParents(
-            attached, refs: refs, drawn: Set(objects.map(\.object.reference))
-        )
+        let drawn = Set(objects.map(\.object.reference))
+        let (attached, markerParents) = attachments(in: geometry, drawn: drawn)
         let placed = renderPlacements(instances, geometry: geometry, attached: attached)
         let bounds = renderParts
             .unionedBounds(placements: placed + geometry.actors.placements, geometry: geometry)
@@ -225,7 +224,7 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
             cell: cell.found.cell, placed: placed, geometry: geometry,
             moving: MovingParts(
                 animations: objects.map(\.playback) + vehicles.map(\.playback)
-                    + doors.map(\.playback) + nodes.map(\.playback),
+                    + props.map(\.playback) + doors.map(\.playback) + nodes.map(\.playback),
                 particles: particles,
                 lights: geometry.pointLights.hanging(on: nodes.map(\.mesh))
             )
@@ -260,10 +259,22 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         applyRecords(cell.found, geometry: geometry, drawing: instances, to: &scene)
         scene.animatedObjects = objects.map(\.object) + markerParents
         scene.animatedVehicles = vehicles.map(\.vehicle)
+        scene.jointedProps = props.map(\.vehicle)
         scene.sequenceDoors = doors.map(\.door)
         scene.nodeAnimations = nodes.map(\.mesh)
         scene.attachedReferences = attached
         return scene
+    }
+
+    /// The references that hang on another one, and the markers they hang on.
+    nonisolated private func attachments(
+        in geometry: CellGeometryBuild, drawn: Set<UInt32>
+    ) -> (attached: [CellAttachedReference], markerParents: [CellAnimatedObject]) {
+        let refs = geometry.referenceIndex.sortedEntries().compactMap(\.placedReference)
+        let attached = owner.collisionBuilder.doorCollision.attachedReferences(in: refs)
+        return (attached, owner.objectBuilder.animated.markerAttachParents(
+            attached, refs: refs, drawn: drawn
+        ))
     }
 
     /// A simulated or attached reference draws at its live pose, and a fading one has its own

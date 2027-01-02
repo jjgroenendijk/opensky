@@ -73,7 +73,8 @@ struct SessionMotionViewTests {
         motion.isPlayerBeast = { true }
         motion.advanceFraming(events: [], rightHandType: 0, isThirdPerson: false, dt: 0.1)
         #expect(motion.thirdPersonOffset == ThirdPersonFraming.weaponAway)
-        #expect(motion.thirdPersonDistance(pitch: -1) == 155, "only a horse pulls the view back")
+        #expect(motion.thirdPersonDistance(pitch: 0) == 155)
+        #expect(motion.thirdPersonDistance(pitch: -.pi / 4) == 205, "a look down pulls back")
     }
 
     @Test func theViewStartsAtZoomZeroAndTheSpringAtRest() {

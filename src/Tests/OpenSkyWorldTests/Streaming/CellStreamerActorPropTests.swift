@@ -8,6 +8,7 @@ import OpenSkyEngineTesting
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPlayer
 import OpenSkyRendering
 import OpenSkyRuntimeState
 import OpenSkyTerrain
@@ -36,6 +37,56 @@ struct CellStreamerActorPropTests {
         #expect(streamer.doorState.actorProps.isEmpty)
         #expect(runner.evictedMeshKeys.last == ["meshes\\clutter\\mug.nif"])
         #expect(runner.evictedTextureKeys.last == ["color|mug.dds"])
+    }
+
+    /// The renderer holds the player's body, so its objects do not wait for a cell's actor.
+    @Test func thePlayersPropsStayBetweenCells() {
+        let runner = ManualCellBuildRunner()
+        let streamer = CellStreamerFixture.makeStreamer(runner: runner, radius: 0)
+        var held: [PlayerHeldModels] = []
+        streamer.events.onPlayerPropsChanged = { held.append($0) }
+        let player = FormID(0x14)
+        let lute = ActorPropAttachment(modelPath: "lute.nif", bone: "WEAPON")
+        streamer.props.setActorProps([lute], on: player)
+        #expect(streamer.doorState.actorProps[player]?.map(\.prop) == [lute])
+        #expect(held.map(\.locksView) == [false], "the model is still loading")
+
+        streamer.coverage.evictUnused(CellAssets())
+        #expect(streamer.doorState.actorProps[player]?.count == 1)
+        streamer.props.setActorProps([], on: player)
+        #expect(streamer.doorState.actorProps.isEmpty)
+    }
+
+    /// The view at the end of the load picks the skeleton, and a hidden object locks the view.
+    @Test func thePlayersObjectHangsOnTheViewInUse() {
+        let runner = ManualCellBuildRunner()
+        let streamer = CellStreamerFixture.makeStreamer(runner: runner, radius: 0)
+        var held = PlayerHeldModels()
+        var isFirstPerson = false
+        streamer.events.onPlayerPropsChanged = { held = $0 }
+        streamer.events.isFirstPersonView = { isFirstPerson }
+        let player = FormID(0x14)
+        var lute = ActorPropAttachment(modelPath: "lute.nif", bone: "WEAPON", isShown: false)
+        streamer.props.setActorProps([lute], on: player)
+        isFirstPerson = true
+        runner.completeActorProp()
+        #expect(!streamer.props.integrateActorProps())
+        #expect(!held.locksView, "the arms need the model fitted to them")
+        #expect(runner.enqueuedActorProps.last?.skeletonPath
+            == PlayerBehaviorGraph.firstPersonRigPath)
+        runner.completeActorProp()
+        _ = streamer.props.integrateActorProps()
+        #expect(held.locksView)
+        #expect(held.arms.isEmpty)
+        lute.isShown = true
+        streamer.props.setActorProps([lute], on: player)
+        #expect(held.arms.count == 1)
+        isFirstPerson = false
+        streamer.props.setActorProps([lute], on: player)
+        #expect(held.body.isEmpty)
+        streamer.props.setActorProps([], on: player)
+        #expect(!held.locksView)
+        #expect(held.arms.isEmpty)
     }
 
     /// An object that is only hidden keeps its loaded files; one that is gone gives them back.

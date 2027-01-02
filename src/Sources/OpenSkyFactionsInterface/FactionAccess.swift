@@ -33,6 +33,9 @@ public protocol FactionAccess {
     /// The rank `key` holds, or nil when it is not a member.
     func rank(of key: ReferenceKey, in faction: ReferenceKey) -> Int8?
 
+    /// Every faction `key` has a rank in, apart from rank -1.
+    func joinedFactions(of key: ReferenceKey) -> [ReferenceKey]
+
     /// Puts `key` in `faction` at `rank`, or moves an existing membership. A faction
     /// this load order does not carry is refused, since it could never be read back.
     /// - Returns: true when the stored state changed.

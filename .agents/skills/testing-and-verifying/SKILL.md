@@ -100,7 +100,8 @@ Each local build prints the same warnings first, but it does not stop for them.
 The loops, from cheapest up:
 
 1. `make compile` while fixing compile errors in package modules: `swift build` of the
-   changed modules and their dependents, without Xcode.
+   changed modules and their dependents, without Xcode. It goes on after a failure, so fix
+   every error it lists before you run it again.
 2. `make test-package T='Target[/Suite[/test()]],...'` for package test targets: `swift test`,
    no Xcode, no app. The first run compiles every package test target; later runs are
    incremental.

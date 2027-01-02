@@ -33,7 +33,7 @@ nonisolated public struct RagdollJointLimitPass: Sendable {
         frames: (a: RagdollWorldFrame, b: RagdollWorldFrame)
     ) -> [RagdollJointLimitPass] {
         switch joint.limits {
-        case .point, .distance:
+        case .point, .distance, .slide:
             [satisfied, satisfied, satisfied, satisfied]
         case .hinge:
             [axisAlignment(frames), satisfied, satisfied, satisfied]

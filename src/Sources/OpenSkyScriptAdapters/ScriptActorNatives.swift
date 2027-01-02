@@ -48,6 +48,9 @@ extension ScriptActorBindingsAdapter {
         bridge.natives.actor
             .actorValueRuntime = { [weak game = self.game] in game?.actorValues.runtime }
         bridge.natives.actor.ragdollRuntime = { [weak game = self.game] in game?.ragdoll.runtime }
+        bridge.natives.actor.tryHeldDeath = { [weak game = self.game] in
+            game?.ragdoll.tryHeldDeath(of: $0) ?? false
+        }
         bridge.natives.actor.navmeshTilt = { [weak game = self.game] actor, position, heading in
             game?.streamer.actors.navmeshTilt(of: actor, at: position, heading: heading) ?? .zero
         }
@@ -61,6 +64,9 @@ extension ScriptActorBindingsAdapter {
         bridge.natives.actor.endAlert = { [weak game = self.game, weak resets = self.resets] in
             game?.crime.endAlert(of: $0)
             resets?.factions.forgetAnger(of: $0)
+        }
+        bridge.natives.actor.forgetSeenCrimes = { [weak game = self.game] in
+            game?.crime.forgetSeenCrimes(by: $0)
         }
         bridge.natives.actor.markBeingArrested = { [weak game = self.game] in
             game?.crime.markBeingArrested()

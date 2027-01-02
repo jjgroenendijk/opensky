@@ -18,7 +18,15 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
     ) -> ActorBase.Flags? {
         guard let base = bridge.baseObject(of: key) else { return nil }
         let flags = record ?? bridge.menus?.recordFlags(ofBase: base) ?? []
-        return actorFlagOverrides(of: key, base: base).applied(to: flags)
+        let now = actorFlagOverrides(of: key, base: base).applied(to: flags)
+        return isRaised(key) ? now.subtracting([.essential, .protected]) : now
+    }
+
+    /// A living actor whose first death is over was raised, and any killer can kill it
+    /// (docs/skyrim/magic/raising-a-corpse.md#the-second-death).
+    private func isRaised(_ key: ReferenceKey) -> Bool {
+        bridge.scriptedState(of: key).flag(ScriptedStateName.deathHandled) == true
+            && bridge.worldState.component(ActorDeathState.self, for: key)?.isDead != true
     }
 
     public func actorFlagOverrides(of key: ReferenceKey, base: FormID) -> ActorFlagOverrides {

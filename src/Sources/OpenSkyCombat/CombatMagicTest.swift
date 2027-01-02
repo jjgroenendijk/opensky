@@ -32,7 +32,7 @@ nonisolated struct CombatMagicSituation: Equatable, Sendable {
     /// The caster's group detects the target now.
     var isDetectedByGroup = true
     var flees = false
-    /// In the bleedout an actor gets up from.
+    /// In plain bleedout.
     var bleedsOut = false
     var isSearching = false
     var isDark = false

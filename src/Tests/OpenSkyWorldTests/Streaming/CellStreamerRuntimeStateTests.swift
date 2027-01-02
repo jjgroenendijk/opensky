@@ -379,6 +379,19 @@ extension CellStreamerRuntimeStateTests {
         #expect(harness.runner.enqueued.count == loadCount)
     }
 
+    /// The kept parts of an object go to the store, and one load takes them out.
+    @Test
+    func theStoreGivesTheBodiesOfAnObjectBackOnce() {
+        let harness = Self.makeHarness()
+        let events = harness.streamer.events
+        let saved = SavedObjectBodies(bodies: [
+            SavedBody(position: SIMD3(1, 2, 3), rotation: SIMD4(0, 0, 0, 1), speeds: nil)
+        ])
+        events.onObjectBodiesKept?(Self.key(0x94), saved, .exterior(Self.coordinate(0, 0)))
+        #expect(events.takeObjectBodies?(Self.key(0x94)) == saved)
+        #expect(events.takeObjectBodies?(Self.key(0x94)) == nil)
+    }
+
     /// A settled body already draws at its resting pose, so saving that pose
     /// must not rebuild the cell that holds it.
     @Test

@@ -10,10 +10,10 @@ public protocol MagicHeldBodyWorld {
     /// that lie around it.
     func telekinesisTargets(
         along ray: MagicAimRay, within reach: Float, limit: Int
-    ) -> [ReferenceKey]
+    ) -> [MagicHeldObject]
     /// A loose body, or the body that a held actor hangs from. Nil when it is gone.
-    func heldBody(_ key: ReferenceKey) -> MagicHeldBody?
-    func pushBody(_ key: ReferenceKey, impulse: SIMD3<Float>)
+    func heldBody(_ object: MagicHeldObject) -> MagicHeldBody?
+    func pushBody(_ object: MagicHeldObject, impulse: SIMD3<Float>)
     /// The distance along `ray` to the first thing within `reach` that is not in `ignored`.
     func nearestHit(
         along ray: MagicAimRay, within reach: Float, ignoring ignored: [ReferenceKey]

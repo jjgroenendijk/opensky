@@ -7,6 +7,7 @@
 import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
+import OpenSkyGameData
 @testable import OpenSkyPerceptionInterface
 import simd
 import Testing
@@ -118,6 +119,33 @@ struct CombatLoopDisengageTests {
     @Test func startCombatRefusesAnActorThatIsNotResident() {
         let (runtime, _) = Fixture.session()
         #expect(!runtime.startCombat(Fixture.second, with: .player))
+    }
+
+    @Test func startCombatRefusesAHelplessActorAndOneTheWaterHolds() {
+        let (runtime, world) = Fixture.session()
+        world.groups.helpless = [Fixture.opponent]
+        #expect(!runtime.startCombat(Fixture.opponent, with: .player))
+        world.groups.helpless = []
+        world.groups.cutOffByWater = [Fixture.opponent]
+        #expect(!runtime.startCombat(Fixture.opponent, with: .player))
+        world.groups.cutOffByWater = []
+        #expect(runtime.startCombat(Fixture.opponent, with: .player))
+    }
+
+    /// A guard on its way to an arrest fights the player only as an enemy or when aggressive.
+    @Test func startCombatRefusesAGuardThatArrests() {
+        let (runtime, world) = Fixture.session()
+        world.groups.arresting = [Fixture.opponent]
+        world.aggressions[Fixture.opponent] = 0
+        #expect(!runtime.startCombat(Fixture.opponent, with: .player))
+        world.aggressions[Fixture.opponent] = 1
+        #expect(runtime.startCombat(Fixture.opponent, with: .player))
+
+        let (second, enemies) = Fixture.session()
+        enemies.groups.arresting = [Fixture.opponent]
+        enemies.aggressions[Fixture.opponent] = 0
+        enemies.reactions[Fixture.opponent] = .enemy
+        #expect(second.startCombat(Fixture.opponent, with: .player))
     }
 
     @Test func stopCombatEndsTheFightAndLeavesHostilityAlone() {

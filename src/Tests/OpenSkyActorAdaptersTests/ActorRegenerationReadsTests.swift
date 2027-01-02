@@ -49,14 +49,11 @@ struct ActorRegenerationReadsTests {
         let actors = ActorWorldAdapter(game: host)
         #expect(!actors.isUnkillable(Self.actor))
         let bridge = FakePapyrusWorldStateBridgePort()
-        var state = ScriptedReferenceState()
-        bridge.scriptedStateResult = state
         bridge.actorFlagsResult = [.protected]
         host.fakeScripts.bridge = bridge
         #expect(actors.isUnkillable(Self.actor))
         #expect(!actors.isBleedingOut(Self.actor))
-        state.setFlag(ScriptedStateName.bleedingOut, true)
-        bridge.scriptedStateResult = state
+        host.fakeRagdoll.isDownedEssentialResult = true
         #expect(actors.isBleedingOut(Self.actor))
         bridge.actorFlagsResult = []
         #expect(!actors.isUnkillable(Self.actor))

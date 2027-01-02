@@ -168,7 +168,9 @@ nonisolated extension DynamicContactScratch {
             vertices: vertices, indices: indices, lower: local.lower, upper: local.upper
         )
         for range in near {
-            Self.accumulate(soup: soup, range: range, local: local, into: &nearest)
+            Self.accumulate(
+                triangles: (soup, shape.welding), range: range, local: local, into: &nearest
+            )
         }
         let scale = DynamicCollisionMath.maximumScale(of: shape.transform)
         for index in nearest.indices {
@@ -190,11 +192,14 @@ nonisolated extension DynamicContactScratch {
 
     /// The triangles of one index range that touch the samples' box.
     private static func accumulate(
-        soup: (vertices: [SIMD3<Float>], indices: [UInt32]), range: Range<Int>,
+        triangles: (
+            soup: (vertices: [SIMD3<Float>], indices: [UInt32]), welding: [NIFTriangleWelding]
+        ),
+        range: Range<Int>,
         local: DynamicLocalSamples,
         into nearest: inout [DynamicSurfaceHit?]
     ) {
-        let (vertices, indices) = soup
+        let ((vertices, indices), welding) = triangles
         for offset in stride(from: range.lowerBound, to: range.upperBound, by: 3) {
             let first = Int(indices[offset])
             let second = Int(indices[offset + 1])
@@ -212,7 +217,8 @@ nonisolated extension DynamicContactScratch {
                 all(low .<= local.upper), all(high .>= local.lower),
                 let surface = DynamicSurfaceTriangle(
                     CollisionTriangle(first: corners.0, second: corners.1, third: corners.2),
-                    orientation: local.orientation
+                    orientation: local.orientation,
+                    welding: welding.isEmpty ? nil : welding[offset / 3]
                 )
             else { continue }
             accumulate(surface: surface, local: local, into: &nearest)

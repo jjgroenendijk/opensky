@@ -106,7 +106,8 @@ when that record uses a template. A leveled actor uses a base that was made for 
 and it gets a new one at each load. The old pair is not found then and is dropped, so the rank is
 lost. That the new base has another ID is most likely the reason. The Creation Kit wiki also says
 that the rank of such an actor is lost
-([SetRelationshipRank - Actor](https://ck.uesp.net/wiki/SetRelationshipRank_-_Actor)).
+([SetRelationshipRank - Actor](https://ck.uesp.net/wiki/SetRelationshipRank_-_Actor)). Its faction
+ranks are kept, because they are on the reference.
 
 **At once**, when the rank changes:
 
@@ -122,5 +123,5 @@ base is Unique. For any other NPC it counts as 0. Between two NPCs there is no s
 common bandit gets rank 3 with the player. He stays hostile, because his base is not Unique.
 
 `GetHighestRelationshipRank` and `GetLowestRelationshipRank` read the `RELA` records that are tied
-to the actor's base. With none, the result is 0. No step is known that adds a pair made by a script
-to this list.
+to the actor's base, each with its present rank. With none, the result is 0. A pair that a script
+made never counts, also not after a load.

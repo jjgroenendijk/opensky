@@ -114,12 +114,13 @@ struct SaveSessionFlowTests {
         let graphs = try #require(host.actorGraphWorld.graphs as? FakeActorGraphPort)
         let player = try #require(host.player as? FakePlayerPort)
         #expect(graphs.saveLoadedCallCount == 1 && player.saveLoadedCallCount == 1)
+        #expect(graphs.restoreGraphsCalls == [[:]] && player.restoreGraphsCalls == [nil])
         let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
         #expect(idles.restoreIdlePlaysCalls == [[:]])
         #expect(host.fakeStoryManager.social.restoreCalls.count == 1)
         #expect(host.fakeNodeControllers.restoreSequencesCalls == [[:]])
         // No bridge runs here, so the moves stay in the store.
-        #expect(host.fakeWorldState.componentCalls == [actor, actor, actor, actor])
+        #expect(host.fakeWorldState.componentCalls == [actor, actor, actor, actor, actor])
     }
 
     /// A quick load works in a cart too, and the riders of the loaded game keep their places.

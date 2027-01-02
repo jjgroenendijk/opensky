@@ -67,7 +67,7 @@ struct LockAndRefusalAdapterTests {
         host.fakeMagic.archetypeActions.influenceResult = ActorMagicInfluence(isParalysed: true)
         host.fakeMagic.reanimatedActors = [Self.key]
         host.fakeScenes.blocksActivationResult = true
-        host.fakeRagdoll.isDownedEssentialResult = true
+        host.fakeRagdoll.isBleedingOutResult = true
         host.fakeIdles.furnitureResolutionValue = FurnitureConditionResolution(uses: [
             Self.key: FurnitureUse(
                 sitState: .readyToStand, animationType: 0, entry: 0, furniture: nil

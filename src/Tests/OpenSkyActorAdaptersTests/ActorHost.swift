@@ -4,6 +4,7 @@ import OpenSkyActorAdapters
 import OpenSkyActorPresentation
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRendering
 import OpenSkySessionInterface
@@ -22,7 +23,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     EffectGraphWorldHost, IdlePlacementHost, IdleWorldHost, MountCandidateHost,
     MountDismountHost, MountDragonRidingHost, MountTravelHost, MountWorldHost,
     ObjectAnimationWorldHost, ObjectTrapContactHost, PlayerFaceHost, PlayerFirstPersonHost,
-    PlayerGrabHost, PlayerLooksHost, PlayerBodyTurnHost,
+    PlayerGrabHost, PlayerLooksHost, HeadLookFactsHost, PlayerBodyTurnHost,
     PlayerWorldHost, VehicleWorldHost, VehicleSeatedLookHost, PlayerFeedingHost,
     RiderDismountHost, EnabledActorsHost
 {
@@ -53,8 +54,8 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakeHeadTracking = FakeHeadTrackingPort()
     let fakeMenuRouter = FakeMenuRouterPort()
     let fakeHud = FakeHUDPort()
-    let fakeIdleWorld = FakeIdleWorldPort()
-    let fakeIdles = FakeIdlePort()
+    let fakeIdleWorld = FakeIdleWorldPort.standing()
+    let fakeIdles = FakeIdlePort.standing()
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
     let fakeJournal = FakeJournalPort()
@@ -73,6 +74,12 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakePackages = FakePackagePort()
     let fakePerks = FakePerkPort()
     let fakePlayer = FakePlayerPort()
+    let fakePlayerGrab: FakePlayerGrabPort = {
+        let fake = FakePlayerGrabPort()
+        fake.grabReadout = PlayerGrabReadout(isEnabled: true, phase: "idle")
+        return fake
+    }()
+
     let fakeRuntimeStateWorld = FakeRuntimeStateWorldPort()
     let fakeRuntimeState = FakeRuntimeStatePort()
     let fakeScripts = FakeScriptPort()
@@ -93,7 +100,6 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     var actorRecords: (any ActorRecordsPort)?
     var playbacks: [ReferenceKey: any ActorAnimationPlaybackPort] = [:]
     var poses: [ReferenceKey: [String: float4x4]] = [:]
-    var itemWeights: [FormID: Float] = [:]
     private(set) var playerBodyCount = 0
     private(set) var firstPersonRigCount = 0
 
@@ -281,12 +287,12 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
         fakeMountWorld
     }
 
-    var ragdoll: any RagdollPort {
-        fakeRagdoll
+    var playerGrab: any PlayerGrabPort {
+        fakePlayerGrab
     }
 
-    func itemWeight(of base: FormID) -> Float? {
-        itemWeights[base]
+    var ragdoll: any RagdollPort {
+        fakeRagdoll
     }
 
     var streamer: any CellStreamerPort {
@@ -316,7 +322,9 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     var worldState: any WorldStateStorePort {
         fakeWorldState
     }
+}
 
+extension ActorHost {
     func actorPlayback(for key: ReferenceKey) -> (any ActorAnimationPlaybackPort)? {
         playbacks[key]
     }

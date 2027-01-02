@@ -14,4 +14,8 @@ public protocol PlayerPort: AnyObject {
     func refreshBody()
     /// Called once a save is restored, before its actors show.
     func saveLoaded()
+    /// What a save keeps of the player's graphs.
+    func savedGraphs() -> SavedActorGraphs?
+    /// Starts the player's graphs again, from `saved` when it fits them.
+    func restoreGraphs(_ saved: SavedActorGraphs?)
 }

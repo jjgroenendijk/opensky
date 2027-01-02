@@ -2,6 +2,7 @@
 // read from the app scope through it.
 
 import MetalKit
+import OpenSkyActorAdapters
 import OpenSkyActorPresentation
 import OpenSkyAgentAdapters
 import OpenSkyAgentControl
@@ -46,6 +47,9 @@ extension GameSessionScope {
             store.bool(.vibration) && store.bool(.gamepadEnabled)
         }
         stage.gameSession.locomotion.waterPushRace = effectsWorld.waterPushRace(of: .player)
+        stage.gameSession.locomotion.pickEvent = { [weak idles] action, facts in
+            idles?.locomotionEvent(action, for: .player, facts: facts)
+        }
         messages.reloadHelpRecords()
         player.requestBody()
         magic.itemUse.grantPlayerSpells()

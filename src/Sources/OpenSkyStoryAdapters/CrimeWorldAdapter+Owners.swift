@@ -5,6 +5,7 @@ import OpenSkyConditions
 import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorldInterface
@@ -31,6 +32,10 @@ extension CrimeWorldAdapter {
     public func isAttackedOnSight(_ key: ReferenceKey) -> Bool {
         game.worldState.component(ScriptedReferenceState.self, for: key)?
             .flag(ScriptedStateName.attackedOnSight) == true
+    }
+
+    public func commander(of key: ReferenceKey) -> ReferenceKey? {
+        game.magic.commanded.first { $0.actor == key }?.caster
     }
 
     public func isPlayerTeammate(_ key: ReferenceKey) -> Bool {

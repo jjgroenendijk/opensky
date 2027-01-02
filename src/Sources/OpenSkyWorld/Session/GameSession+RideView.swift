@@ -10,10 +10,7 @@ extension GameSession.MovementSteps {
     /// The player's own camera goes back in the place of a blended picture, and a ride that
     /// began since the last frame takes the view.
     func beginRideFrame() {
-        if let own = session.motion.cameraBehindBlend {
-            session.freeFlyCamera = own
-            session.motion.cameraBehindBlend = nil
-        }
+        takeOwnCamera()
         session.motion.rideView.note(picture: session.freeFlyCamera)
         followRide()
     }
@@ -24,7 +21,14 @@ extension GameSession.MovementSteps {
         let kind = mount?.isMountActive == true ? mount?.mountKind : nil
         switch (session.motion.rideView.kind, kind) {
         case let (nil, kind?): startRideView(on: kind)
-        case (_?, nil): session.motion.rideView.end(in: session.movementMode)
+        case (_?, nil):
+            let turnsFreely = session.movementMode == .thirdPerson
+                && session.motion.rideView.staysInThirdPerson
+            session.motion.rideView.end(in: session.movementMode)
+            if turnsFreely {
+                session.motion.freeTurn = .afterRide
+                placeThirdPersonEye()
+            }
         default: break
         }
     }
@@ -34,6 +38,7 @@ extension GameSession.MovementSteps {
         let heading = session.motion.playerMount?.mountHeading ?? session.freeFlyCamera.yaw
         let view = session.movementMode
         setMovementMode(.thirdPerson)
+        session.motion.freeTurn = FreeTurn()
         session.rigs.thirdPersonCamera.reset()
         session.motion.rideView.begin(on: kind, heading: heading, from: view)
         session.motion.framing.beginRide(offset: session.motion.playerMount?.cameraOffset)
@@ -50,9 +55,10 @@ extension GameSession.MovementSteps {
         }
         _ = toggle.wheel(steps: frameInput.zoomSteps, in: .thirdPerson)
         let standingStill = frameInput.moveForward == 0 && frameInput.moveRight == 0
+            && session.motion.rideView.speed == 0
         let step = toggle.advance(
-            in: .thirdPerson, look: SIMD2(frameInput.lookRight, frameInput.lookUp),
-            standingStill: standingStill, dt: frameInput.dt
+            in: .thirdPerson, look: frameInput.gameLook, standingStill: standingStill,
+            dt: frameInput.dt
         )
         if toggle.isHeld, standingStill {
             frameInput.lookUp = 0
@@ -76,15 +82,48 @@ extension GameSession.MovementSteps {
         }
     }
 
-    /// Draws the blend; the player's own camera waits behind it until the next frame.
-    func showRideBlend() {
-        let live = session.freeFlyCamera
-        guard
-            let picture = session.motion.rideView.picture(
-                live: live, eye: session.walkController.drawnCameraPosition
-            )
-        else { return }
-        session.motion.cameraBehindBlend = live
-        session.freeFlyCamera = picture
+    /// Draws the free turn and the blend after a ride; the player's own camera waits behind
+    /// the picture until the next frame.
+    func showPicture() {
+        let own = session.freeFlyCamera
+        let live = session.motion.freeTurn.turned(own)
+        let blend = session.motion.rideView.picture(
+            live: live, eye: session.walkController.drawnCameraPosition
+        )
+        guard blend != nil || !session.motion.freeTurn.isZero else { return }
+        session.motion.ownCamera = own
+        session.freeFlyCamera = blend ?? live
+    }
+
+    /// The player's own camera goes back in the place of the drawn picture.
+    func takeOwnCamera() {
+        guard let own = session.motion.ownCamera else { return }
+        session.freeFlyCamera = own
+        session.motion.ownCamera = nil
+    }
+
+    /// Whether the player neither moves now nor wants to.
+    func standsStill(_ input: CameraInput) -> Bool {
+        input.moveForward == 0 && input.moveRight == 0
+            && session.locomotion.status.lastPlan.horizontalDisplacement == .zero
+    }
+
+    /// Turns the third-person camera around a player at rest, and takes the look for it.
+    func turnFreely(_ input: CameraInput) -> CameraInput {
+        guard session.movementMode == .thirdPerson else { return input }
+        let isStill = standsStill(input)
+        let conditions = FreeTurn.Conditions(
+            isAtRest: isStill && !session.locomotion.actorState.weaponDrawn && !session.locomotion
+                .isShouting,
+            isKeyHeld: isStill && session.motion.isPointOfViewHeld
+        )
+        let takesLook = session.motion.freeTurn.advance(
+            conditions, look: input.gameLook, dt: input.dt, own: &session.freeFlyCamera
+        )
+        guard takesLook else { return input }
+        var rest = input
+        rest.lookRight = 0
+        rest.lookUp = 0
+        return rest
     }
 }

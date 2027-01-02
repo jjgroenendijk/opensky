@@ -281,7 +281,7 @@ extension AISeatingAdapter {
     /// Only the first-person view turns, as the Creation Kit wiki says of `SetSittingRotation`.
     public func turnSeatedPlayerView(toYaw yaw: Float) {
         guard let gameSession = game.gameSession, gameSession.movementMode == .walk else { return }
-        gameSession.freeFlyCamera.yaw = yaw
+        gameSession.playerYaw = yaw
     }
 }
 

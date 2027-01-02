@@ -4,6 +4,7 @@
 
 import Foundation
 import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 import OpenSkyRenderCore
 import OpenSkyRendering
 public import OpenSkyWorldInterface
@@ -16,7 +17,7 @@ extension MountCoordinator {
         _ drive: PlayerMountDrive, input: CameraInput, world stepWorld: MountStepWorld
     ) -> [MountCommand] {
         let foundCandidate = dragonOrders.takeLockButton(
-            (input.jump, input.jumpHeld), isToggle: lockIsToggle
+            (input.jump, input.jumpHeld), isToggle: lockIsToggle, isValid: canLock
         ) { world?.lockCandidates() ?? [] }
         dragonOrders.landTimer = max(0, dragonOrders.landTimer - input.dt)
         var commands: [MountCommand] = []
@@ -85,16 +86,20 @@ extension MountCoordinator {
     private func chooseTarget() {
         let mayFight = !dragonOrders.travel.isFlightMarked && !dragonOrders.isLanding
             && world?.riddenMountMayStartCombat() == true
-        if let locked = dragonOrders.lockedTarget, world?.livingActorFeet(locked) == nil {
+        if let locked = dragonOrders.lockedTarget, !canLock(locked) {
             if dragonOrders.isAttacking, mayFight, let enemy = world?.enemyCandidates().first {
                 dragonOrders.startFight(with: enemy)
             } else {
-                dragonOrders.passLock { world?.livingActorFeet($0) != nil }
+                dragonOrders.passLock(isValid: canLock)
             }
         }
         if mayFight, dragonOrders.lockedTarget == nil, let enemy = world?.enemyCandidates().first {
             dragonOrders.startFight(with: enemy)
         }
+    }
+
+    private func canLock(_ key: ReferenceKey) -> Bool {
+        world?.canLock(key) == true
     }
 
     private func breathe(
@@ -213,7 +218,7 @@ extension MountCoordinator {
     /// - Returns: false when the player rides no dragon, so the hotkey uses its favourite.
     public func switchDragonTarget(forward: Bool) -> Bool {
         guard let drive, drive.kind == .dragon, phase == .riding else { return false }
-        _ = dragonOrders.switchTarget(among: world?.switchCandidates() ?? [], forward: forward)
+        _ = dragonOrders.switchTarget(forward: forward, isValid: canLock)
         return true
     }
 

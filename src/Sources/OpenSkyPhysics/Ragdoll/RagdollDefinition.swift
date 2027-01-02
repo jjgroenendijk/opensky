@@ -67,6 +67,9 @@ nonisolated public enum RagdollJointLimits: Sendable {
     case point
     /// Pivots held `length` engine units apart, rotation free.
     case distance(length: Float)
+    /// The second pivot slides along the first body's primary axis, `reach` units either way
+    /// from the first pivot, rotation free.
+    case slide(reach: Float)
     /// The two primary axes held parallel, rotation about them free.
     case hinge
     /// The two primary axes held parallel, rotation about them bounded.
@@ -95,6 +98,9 @@ nonisolated public struct RagdollJointDefinition: Sendable {
     /// relative spin removed per second (docs/skyrim/physics/ragdoll-solver.md). A wrong scale
     /// changes stiffness, never stability.
     public let maxFriction: Float
+    /// The joint breaks when one solve of the game takes more than this, in Havok impulse
+    /// units (docs/skyrim/formats/nif-rigid-body.md#constraints). Nil: it never breaks.
+    public var breakImpulse: Float?
 
     public init(
         bodyA: Int,

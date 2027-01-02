@@ -61,7 +61,7 @@ extension MagicCoordinator.HoldEffects {
             return
         }
         var hold = started
-        hold.held = [target]
+        hold.held = [MagicHeldObject(target)]
         hold.isUpright = hang == .upright
         store(hold)
         setHeldFlag(MagicArchetypeRule.grabbedActorValue, on: target, by: 1)
@@ -86,7 +86,7 @@ extension MagicCoordinator.HoldEffects {
         // Only the first object lets the ray pass, and only it can lose the hold.
         if
             let hit = coordinator.world.bodyHolds.nearestHit(
-                along: ray, within: pull.distance, ignoring: [first]
+                along: ray, within: pull.distance, ignoring: [first.key]
             )
         {
             pull.shorten(to: hit)
@@ -95,18 +95,18 @@ extension MagicCoordinator.HoldEffects {
         let point = ray.origin + ray.direction * pull.pointDistance
         guard
             let body = coordinator.world.bodyHolds.heldBody(first), !body.carriesPlayer,
-            !isLost(body, toward: point, by: MagicHoldSpring.object)
+            !isLost(body, toward: point, by: MagicHoldSpring.spring(for: body))
         else {
             steered.isLost = true
             return steered
         }
-        for key in hold.held {
-            guard let body = coordinator.world.bodyHolds.heldBody(key) else { continue }
-            let velocity = MagicHoldSpring.object.velocity(
+        for object in hold.held {
+            guard let body = coordinator.world.bodyHolds.heldBody(object) else { continue }
+            let velocity = MagicHoldSpring.spring(for: body).velocity(
                 position: body.position, velocity: body.velocity, target: point, dt: delta
             )
             coordinator.world.bodyHolds.pushBody(
-                key, impulse: (velocity - body.velocity) * body.mass
+                object, impulse: (velocity - body.velocity) * body.mass
             )
         }
         return steered
@@ -128,9 +128,10 @@ extension MagicCoordinator.HoldEffects {
             lost.isLost = true
             return lost
         }
-        coordinator.world.bodyHolds.steerHungActor(target, velocity: MagicHoldSpring.actor.velocity(
+        let velocity = MagicHoldSpring.actor.velocity(
             position: body.position, velocity: body.velocity, target: point, dt: delta
-        ))
+        )
+        coordinator.world.bodyHolds.steerHungActor(target.key, velocity: velocity)
         return hold
     }
 
@@ -153,18 +154,18 @@ extension MagicCoordinator.HoldEffects {
         let world = coordinator.world
         let aim = pull.isComplete ? world.aimRay(of: hold.caster)?.direction : nil
         let velocity = (aim ?? .zero) * pull.throwSpeed(isDual: hold.isDual)
-        for key in hold.held {
-            guard let body = world.bodyHolds.heldBody(key) else { continue }
-            world.bodyHolds.pushBody(key, impulse: (velocity - body.velocity) * body.mass)
+        for object in hold.held {
+            guard let body = world.bodyHolds.heldBody(object) else { continue }
+            world.bodyHolds.pushBody(object, impulse: (velocity - body.velocity) * body.mass)
             guard aim != nil else { continue }
             playSound(throwing: true)
-            if hold.caster == .player { world.bodyHolds.markThrownByPlayer(key) }
+            if hold.caster == .player { world.bodyHolds.markThrownByPlayer(object.key) }
         }
     }
 
     /// Every end throws the held actor.
     func throwActor(_ hold: MagicHold) {
-        guard let target = hold.held.first else { return }
+        guard let target = hold.held.first?.key else { return }
         setHeldFlag(MagicArchetypeRule.grabbedActorValue, on: target, by: -1)
         coordinator.world.bodyHolds.throwActor(
             target, from: hold.caster, force: coordinator.holdSettings.grabActorThrowForce
@@ -173,7 +174,7 @@ extension MagicCoordinator.HoldEffects {
 
     private func noteGrab(_ hold: MagicHold, isHeld: Bool) {
         guard hold.caster == .player else { return }
-        for key in hold.held {
+        for key in hold.held.map(\.key) {
             coordinator.pendingCommands.append(.playerGrab(key, held: isHeld))
         }
     }

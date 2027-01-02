@@ -54,7 +54,7 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var removeFromFactionCalls: [(actor: ReferenceKey, faction: ReferenceKey)] = []
     public var removeFromFactionResult: Bool?
     public var isPlayerSunGazing = false
-    public var killActorCalls: [(key: ReferenceKey, killer: ReferenceKey?)] = []
+    public var killActorCalls: [KillActorCall] = []
     public var killActorResult = false
     public var actorCauseCalls: [ReferenceKey] = []
     public var actorCauseResult: ReferenceKey?
@@ -116,7 +116,6 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var setQuestStageCalls: [(stage: UInt16, key: ReferenceKey)] = []
     public var setQuestStageError: (any Error)?
     public var setQuestStageResult = false
-    public var silentDeath: ReferenceKey?
     public var storeWaitingResetsCallCount = 0
     public var resumeWaitingResetsCallCount = 0
     public var respawnActorCalls: [ReferenceKey] = []
@@ -211,6 +210,20 @@ extension FakePapyrusWorldStateBridgePort {
                 "source: " + String(describing: source),
                 "target: " + String(describing: target),
                 "blame: " + String(describing: blame)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct KillActorCall: CustomStringConvertible {
+        public let key: ReferenceKey
+        public let killer: ReferenceKey?
+        public let manner: DeathManner
+
+        public var description: String {
+            [
+                "key: " + String(describing: key),
+                "killer: " + String(describing: killer),
+                "manner: " + String(describing: manner)
             ].joined(separator: ", ")
         }
     }

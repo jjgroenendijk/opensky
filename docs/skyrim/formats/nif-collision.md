@@ -67,6 +67,10 @@ body. When that group is 0, the object gets a new number that no other object ha
 layer has a fixed group. Clutter, weapons, props, and debris have none. So two copies of a model
 with group 0 collide, and two copies of a model with another group do not.
 
+When the root node has no collision object, the first direct child with one takes its part. If its
+body moves, it moves the whole object ([objects with several
+bodies](../physics/objects-with-several-bodies.md)).
+
 A body is solid for the player when all of these are true:
 
 - Neither layer is `SKYL_TRIGGER` (12) or `SKYL_NONCOLLIDABLE` (15).
@@ -118,8 +122,9 @@ its planes lies that far outside its points.
 A box, a convex hull, and a cylinder store a convex radius after the material: a shell
 around the shape, so the solid reaches that far past the stored points. For example, a
 radius of 0.05 Havok units is 3.5 game units on each side. A sphere and a capsule store their
-whole radius, so nothing grows them. Havok rounds the edges and corners of the grown shape
-with the radius.
+whole radius, so nothing grows them. Against a triangle the distance is taken between the
+stored shapes, and then the radius of both sides is taken off. So the edges and corners of the
+grown shape are round, also those of a box.
 
 Convex planes: XYZ is the outward normal, with no unit. W is the signed distance and gets
 the unit factor.
@@ -142,13 +147,99 @@ A chunk vertex is:
 Then the chunk transform, if any, then the shape scale and unit factor. Strips alternate
 their winding. Indices after all strips are plain triangles.
 
-Vanilla chunks use reference `0xffff` (standalone). Chunks may also refer to another chunk.
+### Welding
+
+Welding data stops a body from catching on the edge between two flat triangles. It holds one 5-bit
+number `i` for each edge of a triangle. From 0 to 30 it is an angle, `i x 12 - 180` degrees, so 15
+means flat, a greater number an outward (convex) edge, and a smaller one an inward (concave) edge.
+31 means there is no neighbour and no correction.
+
+It applies to every sphere, capsule, or convex shape that touches a triangle of a compressed mesh or
+of the land. Triangles of `bhkPackedNiTriStripsShape` and `bhkNiTriStripsShape` have type 6. The
+layer and the motion type do not matter. A ray does not use it. A contact on the flat face does not
+change. A contact on an edge can change, and one on a corner uses one of its edges.
+
+| Welding type | Meaning |
+| --- | --- |
+| 0 | One-sided, the front is anticlockwise |
+| 4 | One-sided, the front is clockwise |
+| 5 | Two-sided |
+| 6 | None |
+
+One-sided welding:
+
+1. With an angle above 0, the normal of the contact may lean away from the normal of the triangle by
+   up to that angle. With 0 or less it may not lean at all.
+2. A normal that leans further becomes the normal of the triangle, turned around the edge by the
+   limit.
+3. The depth is measured again along the new normal.
+4. On a mesh, the contact is dropped when the centre of the shape is behind the new normal.
+
+Example: the edge between two flat squares has 15, which is 0 degrees. So a contact there always
+gets the normal of the triangle, and a box that slides over the edge does not catch.
+
+So the numbers 0 to 14 all act like 15 in one-sided welding.
+
+Two-sided welding keeps a normal inside the limits and moves one outside them to the nearer limit.
+It drops a contact in the forbidden middle or on a corner. The number 31 has no special meaning
+here.
+
+The type is a byte right after the bounding box of `bhkCompressedMeshShapeData`, before the material
+type byte. It holds for all triangles of the shape. Every mesh of the install has type 0.
+
+The welding list of a chunk is as long as its index list. A triangle uses the value at the place of
+its first index. So a strip of length `L` uses its first `L - 2` values, and a plain triangle uses
+the first of its three. Example: a strip of length 5 and one plain triangle use values 0, 1, 2, and
+5.
+
+The edges follow the order of the corners in the file:
+
+| Triangle | Bits 0 to 4 | Bits 5 to 9 | Bits 10 to 14 |
+| --- | --- | --- | --- |
+| Strip, place 0, 2, 4, ... in its strip | First-second | Second-third | Third-first |
+| Strip, place 1, 3, 5, ... in its strip | Second-third | First-second | Third-first |
+| Plain triangle and big triangle | First-second | Second-third | Third-first |
+
+Bit 15 is not used.
+
+### The welding of the land
+
+The [land](../physics/collision-world.md#land) has no stored welding. The game makes one-sided
+numbers from the angle between two neighbouring triangles: above 0 for an outward edge, below 0
+for an inward one. The angle is rounded toward flat to a multiple of 12 degrees, and the number is
+that multiple divided by 12, plus 15. So every edge flatter than about 12 degrees gets 15.
+
+The game works out the angle with a fast formula, so the limits are a little off:
+
+| Limit | 12 | 24 | 36 | 48 | 60 | 72 | 84 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| True angle where the number changes | 12.19 | 24.34 | 36.09 | 48.05 | 59.74 | 71.70 | 83.94 |
+
+Above 90 degrees the limits mirror: the one for 96 is 180 minus the one for 84.
+
+Each quadrant is welded alone. An edge on its border has no neighbour there, and gets 15, not 31. So
+a ridge that runs exactly along a border acts as if it were flat.
+
+Example: a ridge along a grid line has the heights 0, 32, 0 over two squares of 128 units. Its true
+angle is 28.07 degrees, so it rounds to 24 and gets 17: a normal may lean up to 24 degrees. A valley
+with the heights 32, 0, 32 gets 13, which acts like 15.
+
+### Chunk references
+
+A chunk with a reference other than `0xffff` is a second copy of another chunk of the same list,
+counted from 0. It takes the translation, vertices, indices, strips, welding, and material of that
+chunk, and only the transform index is its own. Its own arrays are never used and can be empty. Only
+one step is followed: a reference in the other chunk is ignored. Transform index `0xffff` means no
+transform.
+
+Every chunk on the install has reference `0xffff` and a transform index.
 
 ## Triangle strips
 
-`hkPackedNiTriStripsData` has welded uint16 triangles, float3 or float16 vertices, then
-sub-shape rows (`hkSubPartData`: Havok filter, vertex count, material). The sub-shapes split
-the vertex array. A triangle belongs to the sub-shape of its first vertex.
+`hkPackedNiTriStripsData` has uint16 triangles, each with a welding value that no contact uses,
+float3 or float16 vertices, then sub-shape rows (`hkSubPartData`: Havok filter, vertex count,
+material). The sub-shapes split the vertex array. A triangle belongs to the sub-shape of its first
+vertex.
 
 `NiTriStripsData` starts with the old `NiGeometryData` fields. One wrong width moves every
 later field, so here is the order (`NiGeometryData -> NiTriBasedGeomData ->

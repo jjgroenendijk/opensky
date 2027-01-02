@@ -24,7 +24,7 @@ nonisolated public struct ActorRootMotionStep: Equatable, Sendable {
 
 nonisolated enum ActorGraphRootMotion {
     /// The step a graph's root motion makes, or nil while the mover drives the actor.
-    /// With `bAllowRotation` the controller keeps the heading, so only the travel applies.
+    /// With `bAllowRotation` the mover turns the actor as well, and both turns add up.
     static func step(
         _ motion: BehaviorRootMotion?, variables: (String) -> Bool, heading: Float, scale: Float
     ) -> ActorRootMotionStep? {
@@ -33,9 +33,8 @@ nonisolated enum ActorGraphRootMotion {
         let forward = SIMD2(sin(heading), cos(heading))
         let right = SIMD2(cos(heading), -sin(heading))
         let local = SIMD2(motion.translation.x, motion.translation.y) * scale
-        let turn = drive.clipTurns ? -yaw(of: motion.rotation) : 0
         let step = ActorRootMotionStep(
-            displacement: forward * local.y + right * local.x, headingTurn: turn,
+            displacement: forward * local.y + right * local.x, headingTurn: -motion.yaw,
             tiltTurn: tiltTurn(of: motion.rotation)
         )
         let still = step.displacement == .zero && step.headingTurn == 0
@@ -53,7 +52,7 @@ nonisolated enum ActorGraphRootMotion {
         let local = motion.translation * scale
         let flat = forward * local.y + right * local.x
         return GraphRootTravel(
-            displacement: SIMD3(flat, local.z), yawTurn: yaw(of: motion.rotation)
+            displacement: SIMD3(flat, local.z), yawTurn: motion.yaw
         )
     }
 
@@ -64,15 +63,6 @@ nonisolated enum ActorGraphRootMotion {
         let pitch = atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y))
         let roll = asin(min(max(2 * (w * y - z * x), -1), 1))
         return SIMD2(pitch, roll)
-    }
-
-    /// The counter-clockwise turn about +Z a rotation makes.
-    static func yaw(of rotation: simd_quatf) -> Float {
-        let quaternion = rotation.vector
-        return atan2(
-            2 * (quaternion.w * quaternion.z + quaternion.x * quaternion.y),
-            1 - 2 * (quaternion.y * quaternion.y + quaternion.z * quaternion.z)
-        )
     }
 }
 

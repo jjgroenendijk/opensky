@@ -22,15 +22,32 @@ nonisolated public final class PlayerFirstPersonRig {
 
     public private(set) var transform = matrix_identity_float4x4
     public private(set) var render: RenderScene
+    /// The animation objects in the player's hands.
+    private var heldModels: [RenderModel] = []
 
     public init(assembly: ActorAssembly<ActorRenderAsset>, animation: SkinnedPosePlayback) {
         self.assembly = assembly
         self.animation = animation
         cameraBoneIndex = animation.skeleton.boneNames
             .firstIndex(of: FirstPersonCamera.cameraBoneName)
-        render = RenderScene(
-            instances: Self.placements(of: assembly, at: matrix_identity_float4x4)
-        )
+        render = RenderScene(instances: Self.unbounded(
+            assembly.renderPlacements(at: matrix_identity_float4x4)
+        ))
+    }
+
+    /// Shows `models` on the arms, such as a lute, in place of those they showed.
+    public func hold(_ models: [RenderModel]) {
+        heldModels = models
+        animation.setHeldModels(models)
+        rebuildRender()
+    }
+
+    private func rebuildRender() {
+        render = RenderScene(instances: Self.unbounded(
+            assembly.renderPlacements(at: transform) + heldModels.map {
+                RenderPlacement(model: $0, transform: transform, layer: .actors)
+            }
+        ))
     }
 
     /// The camera bone's matrix in rig space for the pose currently published,
@@ -60,7 +77,7 @@ nonisolated public final class PlayerFirstPersonRig {
         )
         guard !Self.isEqual(wanted, transform) else { return }
         transform = wanted
-        render = RenderScene(instances: Self.placements(of: assembly, at: wanted))
+        rebuildRender()
     }
 
     /// GPU allocations the arms keep alive, added to the renderer's residency
@@ -71,11 +88,8 @@ nonisolated public final class PlayerFirstPersonRig {
 
     /// Unbounded, so never culled. The bounds are the bind pose, below the eye, while a drawn
     /// weapon's clip lifts the hands into view.
-    private static func placements(
-        of assembly: ActorAssembly<ActorRenderAsset>,
-        at transform: float4x4
-    ) -> [RenderPlacement] {
-        assembly.renderPlacements(at: transform).map {
+    private static func unbounded(_ placements: [RenderPlacement]) -> [RenderPlacement] {
+        placements.map {
             RenderPlacement(
                 model: $0.model, transform: $0.transform, faceMorphs: $0.faceMorphs,
                 layer: $0.layer, owner: $0.owner

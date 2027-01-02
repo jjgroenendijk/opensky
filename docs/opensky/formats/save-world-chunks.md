@@ -44,11 +44,12 @@ local to their cell. An exterior place then has a string: the worldspace editor 
 `DLC2SolstheimWorld`. A chunk that ends after the yaw has no worldspace, and the load keeps
 the worldspace loaded at the time. An empty string means the same. Two float32 values may follow the
 string: the third-person target zoom, and the zoom saved for a tap of the Toggle POV key. Three
-more may follow them: the camera's target offset right, forward, and up. A chunk without these
-values leaves the zoom or the offset as it is. A missing cell, or a value that is not finite, is
-`invalidValue`. A load enters the worldspace and the cell, and stands the player there again,
-behind the loading screen and in walk mode. Without `PLOC`, a load leaves the player where
-they stand.
+more may follow them: the camera's target offset right, forward, and up. The last two are the
+camera's free turn around the player, yaw to the left and pitch up in radians. A chunk without
+the zoom or the offset leaves it as it is, and one without the free turn has none. A missing cell,
+or a value that is not finite, is `invalidValue`. A load enters the worldspace and the cell, and
+stands the player there again, behind the loading screen and in walk mode. Without `PLOC`, a load
+leaves the player where they stand.
 
 ## WTHR: weather
 
@@ -112,6 +113,10 @@ objects then appear in that cell of any worldspace.
 A second list of strings follows, one for each entry: the model the object shows instead of the one
 of its base, empty for none. An arrow that hit something keeps the model it flew with. A chunk
 without this list loads too, and its arrows then show their ground model.
+
+Last comes one byte for each entry, 1 when a container dropped the object by itself. The key of that
+container follows a 1. A `Reset` of the container deletes the object. A chunk without this part
+loads.
 
 ## QSTS: quest state
 

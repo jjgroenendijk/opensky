@@ -56,7 +56,7 @@ extension MagicSummonedActorsAdapter {
 
     /// The corpse gets full health and plays its get-up. It lives and joins its caster from
     /// the clip's end, or at once without a clip
-    /// (docs/skyrim/magic/archetypes.md#raising-a-corpse).
+    /// (docs/skyrim/magic/raising-a-corpse.md).
     public func reanimate(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool {
         guard
             game.actorWorld.combatActors().contains(where: { $0.key == corpse && $0.isDead }),
@@ -67,14 +67,17 @@ extension MagicSummonedActorsAdapter {
             let values = game.actorValues.runtime,
             let holder = game.actorWorld.actorValueHolder(for: corpse)
         {
-            values.restore(.health, by: values.maximums(of: holder)[.health], on: holder)
+            values.set(.health, to: values.maximums(of: holder)[.health], on: holder)
         }
         return game.ragdoll.raiseCorpse(corpse) { _ = live(corpse, for: caster) }
             || live(corpse, for: caster)
     }
 
     func live(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool {
-        guard game.scripts.bridge?.resurrectActor(corpse) == true else { return false }
+        guard let bridge = game.scripts.bridge, bridge.resurrectActor(corpse) else { return false }
+        bridge.updateScriptedState(of: corpse) {
+            $0.setFlag(ScriptedStateName.deathHandled, true)
+        }
         enlist(corpse, for: caster, isRaised: true)
         return true
     }

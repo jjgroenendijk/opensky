@@ -5,7 +5,7 @@
 
 public import OpenSkyBehavior
 import OpenSkyFormatsAnimation
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import simd
 
 nonisolated extension LocomotionBridge {
@@ -45,17 +45,28 @@ nonisolated extension LocomotionBridge {
         }
     }
 
-    /// Steps the first-person graph and publishes its pose. Its root motion is
-    /// read and dropped: movement authority belongs to the third-person graph
-    /// and the character controller alone.
-    func advanceFirstPersonGraph(deltaTime: Float) {
-        guard let firstPersonGraph else { return }
+    /// The player in first person takes the travel and the turn of the first-person graph
+    /// (docs/skyrim/animation/clip-driven-movement.md).
+    var usesFirstPersonMotion: Bool {
+        isPlayerGraph && !isThirdPerson && firstPersonGraph != nil
+    }
+
+    /// Who moves and turns the actor now, by the graph of the view in use.
+    public var viewDrive: GraphMotionDrive {
+        let source = usesFirstPersonMotion ? firstPersonGraph : graph
+        return GraphMotionDrive { source?.isSet($0) ?? false }
+    }
+
+    /// Steps the first-person graph, publishes its pose, and returns its root motion.
+    func advanceFirstPersonGraph(deltaTime: Float) -> BehaviorRootMotion? {
+        guard let firstPersonGraph else { return nil }
         let result = firstPersonGraph.update(deltaTime: deltaTime)
         updateStatus { $0.noteFirstPersonGraphUpdate(events: result.firedEvents) }
         noteCameraEvents(result.firedEvents.compactMap(\.name))
         if !result.bones.isEmpty {
             firstPersonPose.publish(result.bones)
         }
+        return result.rootMotion
     }
 }
 
@@ -81,6 +92,10 @@ nonisolated extension LocomotionBridge {
         for graph in [graph, firstPersonGraph].compactMap(\.self) {
             graph.clipSets?.idleStopped(isInstant: isInstant, in: graph)
         }
+        actionAfterStop = isInstant ? .afterInstantStop(
+            locomotion: graph?.variable(named: LocomotionGraphNames.syncIdleLocomotion)?.intValue,
+            turn: graph?.variable(named: ActorGraphNames.syncTurnState)?.intValue
+        ) : nil
     }
 }
 

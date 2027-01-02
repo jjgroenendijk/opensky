@@ -105,12 +105,11 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         returnShare += Self.returnRate * max(dt, 0)
     }
 
-    /// The farthest looking down pulls a rider's camera back, at 90 degrees down.
+    /// The farthest looking down pulls the camera back, at 90 degrees down.
     public static let lookDownPullBack: Float = 100
 
-    /// The camera's distance on a mount: looking below level pulls it back by up to
-    /// `lookDownPullBack`.
-    public static func mountDistance(_ distance: Float, pitch: Float) -> Float {
+    /// The camera's distance: looking below level pulls it back by up to `lookDownPullBack`.
+    public static func pulledBack(_ distance: Float, pitch: Float) -> Float {
         distance + lookDownPullBack * min(max(-pitch, 0) / (.pi / 2), 1)
     }
 

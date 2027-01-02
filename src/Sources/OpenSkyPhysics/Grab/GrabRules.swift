@@ -1,6 +1,7 @@
 // The game's grab: what the player may hold, how strong the hold spring is, where it pulls,
 // and when it lets go. See docs/skyrim/physics/grab.md.
 
+public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 public import OpenSkyGameData
 import simd
@@ -11,7 +12,7 @@ nonisolated public struct GrabSettings: Equatable, Sendable {
     public var maxForce: Float = 100
     /// `fZKeyMaxForceWeightHigh`: the actor mass at which a body is held at the least force.
     public var weightHigh: Float = 150
-    /// The heaviest root body, in physics mass, that may be grabbed.
+    /// The most physics mass the first body of a model may have to be grabbed.
     public var maximumMass: Float = 100
     /// How long Activate must be held before a grab starts, in seconds.
     public var holdDelay: Float = 0.2
@@ -25,8 +26,8 @@ nonisolated public struct GrabSettings: Equatable, Sendable {
     public var contactMassRatio: Float = 4
     /// The hold distance is at least the player's collision radius plus this.
     public var holdMargin: Float = 5
-    /// A held item heavier than this stops the player from running.
-    public var noRunItemWeight: Float = 75
+    /// The player cannot run while the bodies of the held thing have more mass than this.
+    public var noRunMass: Float = 75
 
     public static let vanilla = Self()
 
@@ -138,13 +139,42 @@ nonisolated public struct GrabHold: Equatable, Sendable {
 }
 
 nonisolated extension DynamicBodyWorld {
+    /// How far a hit may lie from the collider of the body it hit.
+    private static let hitReach: Float = 1
+
+    /// One body of an object with several; any other object has one.
+    public func body(for key: ReferenceKey, part: Int?) -> DynamicBody? {
+        bodies.first { $0.key == key && (part == nil || $0.part?.index == part) }
+    }
+
+    /// The moving bodies of `key`, the first one first.
+    public func movingBodies(of key: ReferenceKey) -> [DynamicBody] {
+        bodies.filter { $0.key == key && !$0.isAnchor }
+    }
+
+    /// The mass of the first body in the model of `key`. Nil without a loose body.
+    public func firstBodyMass(of key: ReferenceKey) -> Float? {
+        body(for: key).map { $0.part?.firstBodyMass ?? $0.definition.mass }
+    }
+
+    /// The body of `key` that the hold spring takes: the one at the hit, else the heaviest.
+    public func bodyToHold(of key: ReferenceKey, hitAt point: SIMD3<Float>?) -> DynamicBody? {
+        let bodies = movingBodies(of: key)
+        let hits = bodies.compactMap { body in
+            point.flatMap { body.penetration(of: $0, radius: Self.hitReach) }
+                .map { (body: body, depth: $0.depth) }
+        }
+        return hits.max { $0.depth < $1.depth }?.body
+            ?? bodies.max { $0.definition.mass < $1.definition.mass }
+    }
+
     /// The mass of the heaviest loose body that touches `held`, a loose body or a ragdoll
     /// bone. A fixed shape has no mass, so it never counts.
     public func heaviestMass(touching held: DynamicBody) -> Float? {
         held.touches.compactMap { touch in
             switch touch.struck {
             case let .body(key):
-                body(for: key)?.definition.mass
+                body(for: key, part: touch.part)?.definition.mass
             case let .shape(reference):
                 referenceBodies.first { $0.reference == reference }?.definition.mass
             }
@@ -159,7 +189,8 @@ nonisolated public struct PlayerGrabReadout: Equatable, Sendable {
     public var grabsLiving = false
     /// `idle`, `waiting`, or `holding`.
     public var phase: String
-    /// The held reference's FormID, and the ragdoll body it holds by for an actor.
+    /// The held reference's FormID, and which of its bodies the spring holds: a ragdoll's, or
+    /// one of an object with several.
     public var held: UInt32?
     public var body: Int?
     public var distance: Float?

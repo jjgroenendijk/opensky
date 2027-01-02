@@ -128,13 +128,31 @@ struct StoryWorldTests {
         #expect(social.requestConversationCalls.map(\.partner) == [Self.killer])
     }
 
-    @Test func aKillIsReportedAsMurderAndAStoryEvent() {
+    /// The story event of a murder waits for the dead moment, when the crime is settled.
+    @Test func aMurderIsReportedAtTheDeadMoment() {
         host.fakeCrime.killStatusResult = .murder
-        adapter.reportKill(victim: Self.actor, killer: Self.killer)
+        adapter.reportDying(victim: Self.actor, killer: Self.killer, isSilent: false)
+        #expect(host.fakeCrime.reportMurderCalls.isEmpty)
+        #expect(host.fakeStoryManager.sendCalls.isEmpty)
+        adapter.reportDeath(victim: Self.actor, killer: Self.killer)
         #expect(host.fakeCrime.reportMurderCalls.map(\.victim) == [Self.actor])
         #expect(host.fakeCrime.reportMurderCalls.map(\.killer) == [Self.killer])
-        #expect(host.fakeCrime.killStatusCalls.map(\.killer) == [Self.killer])
         #expect(host.fakeStoryManager.sendCalls.map(\.event) == ["KILL"])
+    }
+
+    @Test func aKillThatIsNoMurderIsAStoryEventAtOnce() {
+        host.fakeCrime.killStatusResult = .notMurder
+        adapter.reportDying(victim: Self.actor, killer: Self.killer, isSilent: false)
+        adapter.reportDeath(victim: Self.actor, killer: Self.killer)
+        #expect(host.fakeStoryManager.sendCalls.map(\.event) == ["KILL"])
+    }
+
+    @Test func aSilentKillIsNoStoryEvent() {
+        host.fakeCrime.killStatusResult = .murder
+        adapter.reportDying(victim: Self.actor, killer: Self.killer, isSilent: true)
+        adapter.reportDeath(victim: Self.actor, killer: Self.killer)
+        #expect(host.fakeStoryManager.sendCalls.isEmpty)
+        #expect(host.fakeCrime.reportMurderCalls.count == 1)
     }
 
     @Test func storyEventsGoToTheStoryManager() {
@@ -258,7 +276,9 @@ struct StoryWorldTests {
             ))
         }
     }
+}
 
+extension StoryWorldTests {
     /// With no session the search has no origin, and an empty cell gives no candidates.
     @Test func theQuestReferenceSearchReadsTheLoadedCell() throws {
         host.fakeStreamer.residents.residentReferenceIndexResult = .empty

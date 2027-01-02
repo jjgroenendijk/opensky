@@ -6,7 +6,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyPhysics
-import OpenSkyPlayer
+public import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyTerrain
@@ -79,9 +79,17 @@ public final class CellStreamerEvents {
     /// A body came to rest and its transform should be persisted under the
     /// reference's `.transform` component. `bind(to:)` wires it to the store.
     public var onBodySettled: SettledBodyHandler?
+    /// A moved object with several bodies leaves memory or goes into a save.
+    public var onObjectBodiesKept: ((ReferenceKey, SavedObjectBodies, CellSceneLocation) -> Void)?
+    /// Takes the kept bodies of an object that loads out of the store.
+    public var takeObjectBodies: ((ReferenceKey) -> SavedObjectBodies?)?
     /// Where simulated bodies have moved, published each physics tick. The app wires it to
     /// `GameSession.instancePoses.dynamicDeltas`.
     public var onDynamicPosesChanged: (([UInt32: float4x4]) -> Void)?
+    /// The models of the animation objects the player shows now.
+    public var onPlayerPropsChanged: ((PlayerHeldModels) -> Void)?
+    /// Whether the player looks through the first-person camera now.
+    public var isFirstPersonView: (() -> Bool)?
 
     public init() {}
 }

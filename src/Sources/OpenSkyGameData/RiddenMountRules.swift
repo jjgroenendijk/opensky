@@ -20,6 +20,7 @@ nonisolated public struct RiddenMountCombatGate: Equatable, Sendable {
     /// Nil for a mount without a race.
     public var raceFlags: RaceProperties.Flags2?
     public var riderIsPlayer: Bool
+    public var npcRider: ReferenceKey?
     /// The player is getting off.
     public var riderGettingOff = false
     /// The player rides to a fast-travel marker.

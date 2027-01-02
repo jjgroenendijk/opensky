@@ -225,6 +225,7 @@ public final class PackageCoordinator {
     var gettingOff: Set<ReferenceKey> = []
     /// The actors on their way into a saddle.
     var boardings: [ReferenceKey: PackageBoarding] = [:]
+    var seatChanges: [ReferenceKey: MountSeatChange] = [:]
     /// The ridden mounts that were unloaded since the last update.
     var lostMounts: Set<ReferenceKey> = []
     let movement: PackageMovement

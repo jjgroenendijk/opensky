@@ -58,6 +58,9 @@ public struct CellResetQueries {
     /// the whole inventory, which builds again from the record.
     public var inventoryWithQuestItem: (RuntimeReferenceEntry) -> ReferenceInventoryState? =
         { _ in nil }
+    /// Whether a quest alias holds the item.
+    public var isQuestItem: (FormID) -> Bool = { _ in false }
+    public var isContainer: (RuntimeReferenceEntry) -> Bool = { _ in false }
 
     public init() {}
 }

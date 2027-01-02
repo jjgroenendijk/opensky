@@ -182,6 +182,16 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var importedDamage: [SaveStoryEntry<ImportedActorDamage>] = []
     /// Absent `RIDE`: nobody rides, and the player has no last ridden horse.
     var rides: [SaveStoryEntry<SavedRide>] = []
+    /// Absent `DYNG`: every dead actor already had its `OnDeath`.
+    var dyingTimes: [SaveStoryEntry<SavedDyingTime>] = []
+    /// Absent `RGDL`: every corpse falls from the pose its model starts with.
+    var ragdolls: [SaveStoryEntry<SavedRagdoll>] = []
+    /// Absent `OBDY`: every object with several bodies has the pose of its model.
+    var objectBodies: [SaveStoryEntry<SavedObjectBodies>] = []
+    /// Absent `AGRF`: every graph starts from the beginning.
+    var actorGraphs: [SaveStoryEntry<SavedActorGraphs>] = []
+    /// Absent `CRIS`: no corpse gets up.
+    var corpseRises: [SaveStoryEntry<SavedCorpseRise>] = []
     /// Absent `PRUL`: god mode is off and the player's crimes are reported.
     var playerRules: [SaveStoryEntry<PlayerRuleSwitches>] = []
     /// Absent `SCRS`: no script set a flag the save keeps.

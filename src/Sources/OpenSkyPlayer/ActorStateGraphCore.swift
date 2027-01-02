@@ -21,6 +21,8 @@ nonisolated public struct ActorStateGraphInputs: Equatable, Sendable {
     public var isBeastRace = false
     /// The player's weight, 0 (thin) to 100 (heavy).
     public var weight: Float = 50
+    /// The weapon adjust of the player's worn armour.
+    public var wornWeaponAdjust: Float = 0
     /// The player swims, so a get-up uses the swimming pose matcher.
     var swimming = false
     public var castingLeft = false
@@ -88,7 +90,9 @@ nonisolated public enum ActorStateGraphCore: Sendable {
             (ActorStateGraphNames.getUpType, .int(getUpType(swimming: inputs.swimming))),
             (
                 ActorStateGraphNames.weaponAdjust,
-                .real(ActorGraphCore.weaponAdjust(weight: inputs.weight))
+                .real(ActorGraphCore.weaponAdjust(
+                    weight: inputs.weight, worn: inputs.wornWeaponAdjust
+                ))
             )
         ]
         writes += attackTiming.map { ($0.name, .real($0.value)) }

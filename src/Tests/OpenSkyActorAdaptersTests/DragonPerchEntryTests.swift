@@ -18,7 +18,7 @@ struct DragonPerchEntryTests {
     /// The perch entry asks the idle runtime for the instant entry on the perch, and the
     /// take-off ends that seat without an exit clip.
     @Test func thePerchEntryAndTakeOffGoThroughTheIdleRuntime() {
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         idles.enterFurnitureInstantlyResult = true
         host.fakeIdleWorld.idles = idles
         let flight = DragonFlightWorldAdapter(game: host, stage: nil)

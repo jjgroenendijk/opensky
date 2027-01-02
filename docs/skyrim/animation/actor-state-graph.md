@@ -112,10 +112,10 @@ bare-fist state, and that state has no cast.
 The Action Sheath default object does the same for the sheathe, with events such as `Unequip`,
 `weapUnequip`, and `combatStanceStop`.
 
-The game asks once for each draw. An attack, a stagger, or a walk does not make it ask again. It asks
-again after a sheathe, after `weaponSheathe` from the graph, after the 3D was removed, and in a new
-fight. There is no time limit on a draw that has begun. An animal counts as drawn almost at once:
-its graph answers `combatStanceStart` with `weaponDraw` in the same or the next update.
+The game asks once for each draw. An attack, a stagger, or a walk does not make it ask again. It
+asks again after a sheathe, after `weaponSheathe` from the graph, after the 3D was removed, and in a
+new fight. There is no time limit on a draw that has begun. An animal counts as drawn almost at
+once: its graph answers `combatStanceStart` with `weaponDraw` in the same or the next update.
 
 When no idle plays, an NPC keeps the wish to draw and asks again on later updates. The player must
 ask again. Swimming and sitting refuse the draw, except on a mount.
@@ -250,7 +250,9 @@ still drunk after a load. It is no longer drunk when it unloads or falls below t
   plugin places dead goes to the ragdoll at once when its body loads.
 - The graph of a loaded corpse goes on giving the actor its position and heading ([where a ragdoll
   is](../physics/ragdoll.md#where-a-ragdoll-is)).
-- An unload throws the state of the graph away. The next load starts a new graph.
+- An unload throws the state of an actor's graph away, and the next load starts a new graph. Other
+  references keep the state in their saved data ([what a save
+  keeps](idle-runtime.md#what-a-save-keeps)).
 - A read of a graph variable on an actor that is not loaded gives 0, with no error.
 
 ## How `iCombatStance` is encoded
@@ -274,8 +276,8 @@ its combat stance after an attack or a stagger, with no new event. In a horse gr
   two events.
 - The graphs of the chicken, hare, chaurus, dwarven spider, and slaughterfish only test the value.
 - The graph of a humanoid only declares it.
-- In a new graph the value is 0, and the first update sends `weaponSheathe`. The game then counts the
-  weapon as not drawn, so an animal that is still in a fight gets a new draw request.
+- In a new graph the value is 0, and the first update sends `weaponSheathe`. The game then counts
+  the weapon as not drawn, so an animal that is still in a fight gets a new draw request.
 
 ## Outputs the graph publishes
 
@@ -285,15 +287,18 @@ expression assignment. The game uses only some of them:
 
 | Variable | Use by the game |
 | --- | --- |
-| `bAnimationDriven`, `bAllowRotation` | Read every frame, for the player and NPCs. Both false: the game moves and turns the actor. `bAllowRotation` true: the clip moves it, and the game or the controls turn it. Only `bAnimationDriven` true: the clip moves and turns it |
-| `bEquipOK` | Read only when an NPC changes equipment in combat. False means wait. The graph sets it false in a stagger or a recoil |
-| `IsAttackReady` | Read only by NPC combat |
-| `bIsSynced` | True: the paired animation moves the actor, and every new action is refused |
-| `iSyncIdleLocomotion` | The game writes it: 1 when movement starts, 0 when it stops. It also reads it back, to send a movement start again. It is copied from the mount to the rider |
+| `bAnimationDriven`, `bAllowRotation` | Read every frame, for the player and NPCs. Both false: the game moves and turns the actor. `bAllowRotation` true: the clip moves it, and the clip's turn is added to the turn of the game or the controls. Only `bAnimationDriven` true: the clip moves and turns it. The combat movement of an NPC and the exit from furniture also wait while the clip drives. The game moves an actor with no graph |
+| `bEquipOK` | Read only when an NPC changes equipment in combat. False means wait. The NPC also waits when the same slot changed a short time ago. The graph sets it false in a stagger or a recoil |
+| `IsAttackReady` | Read only by NPC combat, never for player input. It must be true to start an attack, a bash, or a power attack when no attack runs. During an attack the "next attack" point of the clip counts instead. Bows and crossbows use their own state |
+| `bIsSynced` | True while the actor is also in a real running pair: the paired animation moves the actor, and every new action is refused. Without a pair it does neither |
+| `bIsSynced`, `bSpeedSynced`, `bDisableInterp` | Each one turns off the smoothing by distance |
+| `bSpeedSynced` | True: the actor's speed is the graph's `Speed` times its scale |
+| `iSyncIdleLocomotion` | The game writes it for every actor: 1 when a movement start is tried, 0 when a stop is tried, also when the try is [refused](locomotion-graph.md#a-refused-idle). It reads it back after an instant idle stop, to start the movement again. A rider gets a copy from the mount, with `HorseSpeedSampled` |
 | `IsRecoiling`, `IsEquipping`, `IsUnequipping`, `IsStaggering`, `bNoStagger` | Never read by the game. Only the graphs use them |
 
-With only `bAnimationDriven` true, the mouse does not turn the player's body. In third person the
-camera most likely can still go round the player.
+For the player, `bAnimationDriven`, `bAllowRotation`, and the motion come from the graph of the view
+in use. [Clips that move and turn an actor](clip-driven-movement.md) says what the controls and the
+camera still do.
 
 ## Variables left unwritten
 

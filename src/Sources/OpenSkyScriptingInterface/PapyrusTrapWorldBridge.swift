@@ -44,6 +44,8 @@ public protocol PapyrusTrapWorldBridge: AnyObject {
     /// Puts an object back where its plugin placed it, or at the position of `target` with
     /// its own rotation. False for an actor, which the script bridge resets.
     func resetReference(_ reference: ReferenceKey, to target: ReferenceKey?) -> Bool
+    /// Gives a container the contents of its record again. Any other object keeps its own.
+    func resetContents(of entry: RuntimeReferenceEntry)
     /// A sound of `owner` at `position`, for detection. `level` is 0 to 100 or more.
     func createDetectionEvent(owner: ReferenceKey, level: Float, at position: SIMD3<Float>)
     /// Fires `weapon` with `ammunition` from `source`, along its facing. False when

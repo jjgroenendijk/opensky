@@ -11,7 +11,6 @@ public protocol ObjectBehaviorPort: AnyObject {
     var rows: [ObjectAnimationRow] { get }
 
     func awaitEvent(_ event: String, on reference: UInt32) -> UInt64?
-    func contactPositions(of reference: UInt32) -> [SIMD3<Float>]?
     var runningReferences: [UInt32] { get }
     @discardableResult func send(_ event: String, to reference: UInt32) -> Bool
     @discardableResult func setVariable(

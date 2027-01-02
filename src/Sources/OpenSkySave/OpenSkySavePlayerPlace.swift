@@ -25,7 +25,8 @@ nonisolated enum OpenSkySavePlayerPlaceWriter {
                 payload.writeFloat32(zoom.target)
                 payload.writeFloat32(zoom.saved)
                 if let offset = zoom.offset {
-                    for value in [offset.x, offset.y, offset.z] {
+                    let turn = zoom.freeTurn.map { [$0.x, $0.y] } ?? []
+                    for value in [offset.x, offset.y, offset.z] + turn {
                         payload.writeFloat32(value)
                     }
                 }
@@ -60,7 +61,10 @@ nonisolated extension OpenSkySaveDecoder {
             finite("offset right", from: &reader), finite("offset forward", from: &reader),
             finite("offset up", from: &reader)
         )
-        return SaveCameraZoom(target: target, saved: saved, offset: offset)
+        let freeTurn = reader.isAtEnd ? nil : try SIMD2(
+            finite("free yaw", from: &reader), finite("free pitch", from: &reader)
+        )
+        return SaveCameraZoom(target: target, saved: saved, offset: offset, freeTurn: freeTurn)
     }
 
     private static func finite(_ name: String, from reader: inout SaveReader) throws -> Float {

@@ -205,7 +205,7 @@ struct LocomotionBridgeTests {
         Self.advance(&controller, camera: &camera, bridge: bridge, steps: 1)
         #expect(!controller.isGrounded)
         #expect(controller.verticalVelocity > 0)
-        #expect(Self.raised(bridge, LocomotionGraphNames.jumpUp) == 1)
+        #expect(Self.raised(bridge, LocomotionGraphNames.jumpStart) == 1)
 
         var apex: Float = 0
         for _ in 0 ..< 240 {
@@ -241,7 +241,7 @@ struct LocomotionBridgeTests {
         Self.advance(&controller, camera: &camera, bridge: bridge, steps: 1)
 
         #expect(controller.verticalVelocity < afterFirst)
-        #expect(Self.raised(bridge, LocomotionGraphNames.jumpUp) == 1)
+        #expect(Self.raised(bridge, LocomotionGraphNames.jumpStart) == 1)
     }
 
     // MARK: - Swim

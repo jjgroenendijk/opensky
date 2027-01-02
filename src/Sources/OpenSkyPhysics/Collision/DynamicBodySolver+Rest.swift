@@ -49,7 +49,7 @@ nonisolated extension DynamicBodySolver {
 
 nonisolated extension DynamicBody {
     /// Stops the body where it is.
-    mutating func putToRest() {
+    public mutating func putToRest() {
         isSleeping = true
         linearVelocity = .zero
         angularVelocity = .zero

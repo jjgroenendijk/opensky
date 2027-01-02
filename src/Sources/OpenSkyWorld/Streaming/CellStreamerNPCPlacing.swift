@@ -56,7 +56,8 @@ extension CellStreamer.ActorSteps {
         onNPCPosesChanged?(npcMovement.instanceDeltas())
     }
 
-    private func haltWithoutWrite(_ actor: ReferenceKey) -> NPCMovementPersistence? {
+    @discardableResult
+    func haltWithoutWrite(_ actor: ReferenceKey) -> NPCMovementPersistence? {
         let held = streamer.npcMovementState.heldRests
         streamer.npcMovementState.heldRests = []
         npcMovement.stop(actor)

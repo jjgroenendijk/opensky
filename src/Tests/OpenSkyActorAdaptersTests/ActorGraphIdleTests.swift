@@ -75,7 +75,7 @@ struct ActorGraphIdleTests {
         let graphs = ActorGraphWorldAdapter(game: host, stage: nil)
         #expect(graphs.actorGraphCandidates().isEmpty)
         host.fakeDragonFlight.phaseResult = .grounded
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         idles.furnitureResolutionValue = FurnitureConditionResolution(uses: [:], isAvailable: true)
         host.fakeIdleWorld.idles = idles
         graphs.applyRootMotion(
@@ -85,7 +85,7 @@ struct ActorGraphIdleTests {
     }
 
     @Test func theObjectEventsOfAGraphReachTheIdles() {
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         host.fakeIdleWorld.idles = idles
         ActorGraphWorldAdapter(game: host, stage: nil)
             .actorGraphSentObjectEvents(["AnimObjLoad.TestAxe"], from: Self.actor)
@@ -127,7 +127,7 @@ struct ActorGraphIdleTests {
     /// Helgen tower wall hears the perched dragon's `Open`. An actor with no use reaches none.
     @Test func anActorsEventsReachTheGraphOfTheFurnitureItUses() throws {
         let events = AnimationEventWorldAdapter(game: host, stage: nil)
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         host.fakeIdleWorld.idles = idles
         let perch = ReferenceKey.plugin(name: "base.esm", objectID: 0x6CF54)
         let use = FurnitureUse(sitState: .sitting, animationType: 0, entry: 0, furniture: perch)

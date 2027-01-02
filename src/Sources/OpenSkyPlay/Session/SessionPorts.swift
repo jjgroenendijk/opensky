@@ -340,10 +340,6 @@ extension SessionPorts {
         scope.playerGrab
     }
 
-    func itemWeight(of base: FormID) -> Float? {
-        scope.inventory.runtime?.weight(of: base)
-    }
-
     var clothReadout: ClothReadout {
         scope.clothWorld.coordinator.readout
     }

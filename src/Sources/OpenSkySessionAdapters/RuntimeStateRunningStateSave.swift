@@ -1,4 +1,5 @@
 // The running state a save keeps beside the world state: the idle each actor plays,
+// its behaviour graph,
 // the scripted moves, the sequences that scripts play, the social timers, and the scene clock.
 // Each lives in its coordinator while the game runs. A save writes it into the store just before
 // the snapshot, and a load takes it back out (docs/opensky/saves/runtime-state.md#save-and-load).
@@ -32,6 +33,9 @@ public enum RuntimeStateRunningStateSave {
     public static func store(from game: any RuntimeStateRunningStateHost) {
         let store = game.worldState
         replace(with: game.idleWorld.idles.savedIdlePlays(), in: store)
+        var graphs = game.actorGraphWorld.graphs.savedGraphs()
+        graphs[.player] = game.player.savedGraphs()
+        replace(with: graphs, in: store)
         replace(with: game.scripts.bridge?.savedTranslations() ?? [:], in: store)
         replace(with: game.nodeControllers.savedSequences(), in: store)
         let social = game.storyManager.social.state.saved(now: game.storyWorld.sceneSeconds)
@@ -69,6 +73,10 @@ public enum RuntimeStateRunningStateSave {
         let store = game.worldState
         game.actorGraphWorld.graphs.saveLoaded()
         game.player.saveLoaded()
+        // Before the idles, whose events follow the state of the graph.
+        var graphs = take(SavedActorGraphs.self, from: store)
+        game.player.restoreGraphs(graphs.removeValue(forKey: .player))
+        game.actorGraphWorld.graphs.restoreGraphs(graphs)
         game.idleWorld.idles.restoreIdlePlays(take(SavedIdlePlay.self, from: store))
         game.scripts.bridge?.restoreTranslations(take(SavedTranslation.self, from: store))
         game.nodeControllers.restoreSequences(take(SavedObjectSequence.self, from: store))

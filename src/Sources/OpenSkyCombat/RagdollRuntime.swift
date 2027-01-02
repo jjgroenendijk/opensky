@@ -73,6 +73,15 @@ public protocol RagdollWorldSeam: AnyObject {
     @discardableResult
     func raiseRagdollEvent(_ name: String, on key: ReferenceKey) -> Bool
 
+    /// The event the death action of `key` picks. Nil for an actor without such an action,
+    /// which falls at once.
+    func deathEvent(of key: ReferenceKey, isInstant: Bool) -> String?
+    /// Whether the graph of `key` still plays the death that `event` started and can reach a
+    /// ragdoll state. An actor it does not carry falls at once.
+    func carriesFall(of key: ReferenceKey, after event: String) -> Bool
+    /// The ragdoll modifiers the graph of `key` ran. Nil uses the runtime's own.
+    func ragdollControls(of key: ReferenceKey) -> RagdollGraphControls?
+
     /// The static world a ragdoll collides with.
     var ragdollStepWorld: DynamicStepWorld { get }
 
@@ -87,11 +96,17 @@ public protocol RagdollWorldSeam: AnyObject {
     /// a fact the store owns.
     func deathState(of key: ReferenceKey) -> ActorDeathState?
 
-    /// Queues `OnDying(akKiller)` and `OnDeath(akKiller)` on the scripts attached to
-    /// `key`. Called inside the death latch, so each fires exactly once.
+    /// The kill step: `OnDying(akKiller)` and what comes with it. Called inside the death
+    /// latch, so it runs once per death.
     /// - Returns: how many events were queued; 0 without a script VM.
     @discardableResult
-    func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int
+    func beginDying(_ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner) -> Int
+    /// The dead moment: the murder report, then `OnDeath(akKiller)`.
+    /// - Returns: how many events were queued; 0 without a script VM.
+    @discardableResult
+    func finishDeath(of key: ReferenceKey, killer: ReferenceKey?) -> Int
+    /// Whether a loaded cell holds the body of `key`.
+    func hasLoadedBody(_ key: ReferenceKey) -> Bool
 
     /// The plugin cell of an actor that no loaded cell holds, or nil. Such an actor
     /// dies without a body to fall.
@@ -104,6 +119,18 @@ public protocol RagdollWorldSeam: AnyObject {
 }
 
 extension RagdollWorldSeam {
+    public func deathEvent(of _: ReferenceKey, isInstant: Bool) -> String? {
+        isInstant ? RagdollGraphNames.ragdoll : RagdollGraphNames.deathAnim
+    }
+
+    public func carriesFall(of _: ReferenceKey, after _: String) -> Bool {
+        true
+    }
+
+    public func ragdollControls(of _: ReferenceKey) -> RagdollGraphControls? {
+        nil
+    }
+
     public func unloadedActorHome(of _: ReferenceKey) -> CellSceneLocation? {
         nil
     }
@@ -117,16 +144,47 @@ nonisolated extension RagdollWorldSeam {
     /// A world with no script layer behind it queues nothing, which is what
     /// every acceptance fake and every synthetic scene genuinely is.
     @discardableResult
-    public func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int {
+    public func beginDying(
+        _ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Int {
+        0
+    }
+
+    @discardableResult
+    public func finishDeath(of key: ReferenceKey, killer: ReferenceKey?) -> Int {
         0
     }
 }
 
+/// An actor between its kill step and its dead moment.
+nonisolated struct DyingActor: Equatable, Sendable {
+    /// The game setting `fDyingTimer` (docs/skyrim/scripting/papyrus-actor-natives.md).
+    static let seconds: Float = 2
+
+    let killer: ReferenceKey?
+    var secondsLeft = seconds
+}
+
+/// A death clip whose bodies fall once the graph reaches its ragdoll state.
+struct DeathClip {
+    let event: String
+    /// The bones in the world at the last two steps, and the time between them.
+    var older: [float4x4] = []
+    var newer: [float4x4] = []
+    var seconds: Float = 0
+}
+
 @MainActor
 public final class RagdollRuntime: DeathReporting {
-    public private(set) var world = RagdollWorld()
+    public internal(set) var world = RagdollWorld()
     /// Deaths whose graph took the death events and is expected to hand off.
-    public private(set) var pendingHandOffs: Set<ReferenceKey> = []
+    public var pendingHandOffs: Set<ReferenceKey> {
+        Set(deathClips.keys)
+    }
+
+    private var deathClips: [ReferenceKey: DeathClip] = [:]
+    /// Actors whose `OnDeath` still waits for the dying timer.
+    var dying: [ReferenceKey: DyingActor] = [:]
     /// How many deaths the graph drove, and how many the fallback had to.
     public private(set) var graphDrivenDeathCount = 0
     public private(set) var fallbackDeathCount = 0
@@ -164,37 +222,64 @@ public final class RagdollRuntime: DeathReporting {
     }
 
     /// One actor's health reached zero. Idempotent, so a per-frame sweep can call it.
-    /// Every death path arrives here, so `OnDying` and `OnDeath` fire once.
+    /// Every death path arrives here, so `OnDying` and `OnDeath` fire once. `OnDeath` waits
+    /// for the dying timer, unless the actor has no loaded body or goes straight to a ragdoll.
     /// - Parameter killer: who caused the death, or nil (the `akKiller` default).
     /// - Returns: true when this call killed the actor.
     @discardableResult
-    public func noteZeroHealth(of key: ReferenceKey, killer: ReferenceKey? = nil) -> Bool {
+    public func noteZeroHealth(
+        of key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Bool {
         guard let seam, seam.deathState(of: key)?.isDead != true else { return false }
         guard let actor = seam.ragdollActor(for: key) else {
             guard let home = seam.unloadedActorHome(of: key) else { return false }
             seam.writeDeathState(Self.dying(seam.deathState(of: key)), for: key, in: home)
-            deathEventsQueued += seam.queueActorDeathEvents(for: key, killer: killer)
+            deathEventsQueued += seam.beginDying(key, killer: killer, manner: manner)
+            deathEventsQueued += seam.finishDeath(of: key, killer: killer)
             return true
         }
         seam.haltDying(key)
         seam.storeDyingAngles(of: key, in: actor.cell)
         seam.writeDeathState(Self.dying(seam.deathState(of: key)), for: key, in: actor.cell)
-        deathEventsQueued += seam.queueActorDeathEvents(for: key, killer: killer)
-        startFall(of: key)
+        deathEventsQueued += seam.beginDying(key, killer: killer, manner: manner)
+        if manner.contains(.straightToRagdoll) {
+            deathEventsQueued += seam.finishDeath(of: key, killer: killer)
+        } else {
+            dying[key] = DyingActor(killer: killer)
+        }
+        startFall(of: key, isInstant: manner.contains(.straightToRagdoll))
         return true
     }
 
-    /// Plays the death events and hands the skeleton to physics on the graph's cue,
-    /// or at once without a graph. Writes no death, so the player's own death uses it.
-    public func startFall(of key: ReferenceKey) {
-        guard let seam, !world.isRagdolling(key), !pendingHandOffs.contains(key) else { return }
-        var accepted = false
-        for name in RagdollGraphNames.deathEvents {
-            accepted = seam.raiseRagdollEvent(name, on: key) || accepted
+    /// Steps the dying timers. A body that unloaded is dead at once, and an actor that was
+    /// resurrected never gets its `OnDeath`.
+    private func advanceDying(by delta: Float, seam: any RagdollWorldSeam) {
+        for key in dying.keys.sorted() {
+            guard var actor = dying[key] else { continue }
+            guard seam.deathState(of: key)?.isDead == true else {
+                dying[key] = nil
+                continue
+            }
+            actor.secondsLeft -= delta
+            guard actor.secondsLeft <= 0 || !seam.hasLoadedBody(key) else {
+                dying[key] = actor
+                continue
+            }
+            dying[key] = nil
+            deathEventsQueued += seam.finishDeath(of: key, killer: actor.killer)
         }
-        if accepted {
+    }
+
+    /// Plays the event of the death action and hands the skeleton to physics on the graph's
+    /// cue, or at once without a graph. Writes no death, so the player's own death uses it.
+    public func startFall(of key: ReferenceKey, isInstant: Bool = false) {
+        guard let seam, !world.isRagdolling(key), deathClips[key] == nil else { return }
+        if
+            let event = seam.deathEvent(of: key, isInstant: isInstant),
+            seam.raiseRagdollEvent(event, on: key)
+        {
             graphDrivenDeathCount += 1
-            pendingHandOffs.insert(key)
+            deathClips[key] = DeathClip(event: event)
         } else {
             fallbackDeathCount += 1
             activate(key, instant: false)
@@ -236,7 +321,9 @@ public final class RagdollRuntime: DeathReporting {
         }
         return handed
     }
+}
 
+extension RagdollRuntime {
     /// A script's ball-and-socket link between two ragdolls' bones.
     public func addLink(_ link: PhysicsLink) -> Bool {
         world.addLink(link)
@@ -272,24 +359,74 @@ public final class RagdollRuntime: DeathReporting {
     /// - Returns: true when a ragdoll now exists for `key`.
     @discardableResult
     public func activate(_ key: ReferenceKey, instant: Bool) -> Bool {
+        guard let seam, !world.isRagdolling(key) else { return false }
+        let controls = seam.ragdollControls(of: key)
+        let blend = controls.map {
+            $0.blendDuration ?? HKBRigidBodyRagdollControlsModifier.vanillaBlendDuration
+        } ?? blendDuration
         guard
-            let seam, !world.isRagdolling(key), let actor = seam.ragdollActor(for: key),
+            let actor = seam.ragdollActor(for: key),
             var instance = RagdollInstance(
                 definition: actor.definition,
                 animatedBoneMatrices: actor.animatedBoneMatrices,
                 actorToWorld: actor.actorToWorld,
-                blendDuration: instant ? 0 : blendDuration,
+                blendDuration: instant ? 0 : blend,
                 cell: actor.cell,
                 actor: actor.reference,
                 key: key,
                 velocity: actor.velocity
             )
         else { return false }
-        instance.motor = motor
-        instance.applyImpulse(actor.impulse)
+        instance.motor = controls.map { $0.powered.map(RagdollMotor.init) } ?? motor
+        // Bodies that followed a clip have its motion, which the push before it does not change.
+        if let clip = deathClips[key], clip.event != RagdollGraphNames.ragdoll, clip.seconds > 0 {
+            instance.carryMotion(from: clip.older, to: clip.newer, seconds: clip.seconds)
+        } else {
+            instance.applyImpulse(actor.impulse)
+        }
         world.add(instance, for: key, in: actor.cell)
-        pendingHandOffs.remove(key)
+        deathClips[key] = nil
         return true
+    }
+
+    /// Notes how each death clip moves its bones, and drops the actors no clip carries.
+    private func advanceDeathClips(by delta: Float, seam: any RagdollWorldSeam) {
+        for key in deathClips.keys.sorted() {
+            guard var clip = deathClips[key], let actor = seam.ragdollActor(for: key) else {
+                deathClips[key] = nil
+                continue
+            }
+            guard seam.carriesFall(of: key, after: clip.event) else {
+                activate(key, instant: false)
+                continue
+            }
+            clip.older = clip.newer
+            clip.newer = actor.animatedBoneMatrices.map { actor.actorToWorld * $0 }
+            clip.seconds = clip.older.isEmpty ? 0 : delta
+            deathClips[key] = clip
+        }
+    }
+
+    /// Gives each ragdoll the motor its graph runs now, and the pose that motor aims at.
+    private func driveMotors(seam: any RagdollWorldSeam) {
+        for key in world.ragdolls.map(\.key) {
+            let controls = seam.ragdollControls(of: key)
+            let motor = controls.map { $0.powered.map(RagdollMotor.init) } ?? motor
+            let target = motor?.isLimp == false ? seam.ragdollActor(for: key) : nil
+            world.drive(key, by: motor, toward: target?.animatedBoneMatrices)
+        }
+    }
+
+    func restore(
+        _ saved: SavedRagdoll, of key: ReferenceKey, near place: SIMD3<Float>, atRest: Bool
+    ) {
+        world.update(key) { $0.restore(saved, near: place, atRest: atRest) }
+    }
+
+    /// Drops every body and death clip of a world that a load replaces.
+    func dropRagdolls() {
+        world.removeAll()
+        deathClips.removeAll()
     }
 
     /// Starts or wakes the ragdoll of a living `key` and adds `speed` units a second to
@@ -347,6 +484,9 @@ public final class RagdollRuntime: DeathReporting {
     /// Advances every live ragdoll and persists whatever came to rest.
     public func advance(by frameTime: Float) {
         guard let seam else { return }
+        advanceDying(by: max(frameTime, 0), seam: seam)
+        advanceDeathClips(by: max(frameTime, 0), seam: seam)
+        driveMotors(seam: seam)
         world.advance(by: frameTime, world: seam.ragdollStepWorld)
         for key in world.drainContactStarts() {
             guard let contactEvent, seam.raiseRagdollEvent(contactEvent, on: key) else {
@@ -364,6 +504,12 @@ public final class RagdollRuntime: DeathReporting {
             guard updated != state else { continue }
             seam.writeDeathState(updated, for: settled.key, in: actor.cell)
         }
+    }
+
+    /// Brings every ragdoll to rest behind a loading screen, but leaves those `skips` names.
+    public func settle(skips: (ReferenceKey) -> Bool) {
+        guard let seam else { return }
+        world.settle(in: seam.ragdollStepWorld, skips: skips)
     }
 
     /// Suspends and resumes stepping without discarding the corpses, which is
@@ -391,7 +537,7 @@ public final class RagdollRuntime: DeathReporting {
     /// Stops simulating one corpse, such as a body the excess-dead rule removed.
     public func removeRagdoll(_ key: ReferenceKey) {
         world.remove(key)
-        pendingHandOffs.remove(key)
+        deathClips[key] = nil
     }
 
     /// Stops simulating every corpse whose cell left `resident`. The death and its
@@ -406,7 +552,8 @@ public final class RagdollRuntime: DeathReporting {
     /// themselves are the store's and survive.
     public func reset() {
         world.removeAll()
-        pendingHandOffs.removeAll()
+        deathClips.removeAll()
+        dying.removeAll()
         graphDrivenDeathCount = 0
         fallbackDeathCount = 0
         deathEventsQueued = 0

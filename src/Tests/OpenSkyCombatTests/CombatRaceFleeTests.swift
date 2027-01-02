@@ -37,6 +37,15 @@ struct CombatRaceFleeTests {
             RiddenMountCombatGate(hasHorseKeyword: true, raceFlags: [], riderIsPlayer: true)
         }
         #expect(!loop.combatMayStart(Self.deer))
+        #expect(loop.combatRider(of: Self.deer) == nil)
+        coordinator.riddenMountGate = { _ in
+            var gate = RiddenMountCombatGate(
+                hasHorseKeyword: true, raceFlags: [], riderIsPlayer: false
+            )
+            gate.npcRider = .generated(77)
+            return gate
+        }
+        #expect(loop.combatRider(of: Self.deer) == .generated(77))
         #expect(FakeCombatWorld().combatMayStart(Self.deer))
     }
 }

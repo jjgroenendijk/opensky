@@ -40,7 +40,7 @@ nonisolated public enum ActorStateGraphNames: Sendable {
     public static let isBeastRace = "IsBeastRace"
     /// The pose matcher a get-up uses: 0 reanimate, 1 get up, 2 swimming. Int32.
     public static let getUpType = "iGetUpType"
-    /// The player's weight as 0 to 1, for the body-weight layer (`ActorGraphNames`). Real.
+    /// The player's weight and worn armour as 0 to 1 (`ActorGraphNames`). Real.
     public static let weaponAdjust = ActorGraphNames.weaponAdjust
     /// Attack blend timing the game gives the player's graphs only; NPC graphs keep 0.
     public static let attackPowerStartTime = "attackPowerStartTime"

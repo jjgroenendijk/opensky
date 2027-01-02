@@ -58,12 +58,16 @@ nonisolated public struct PairedBehaviorClip: BehaviorClip {
     init(_ base: any BehaviorClip, map: PairedTrackMap, prefix: String = "") {
         self.base = base
         self.map = map
-        let parent = prefix.isEmpty ? Self.plainParentTrack : prefix
+        start = Self.start(in: base, prefix: prefix)
+        annotations = base.annotations
+    }
+
+    static func start(in base: any BehaviorClip, prefix: String) -> HKABonePose {
+        let parent = prefix.isEmpty ? plainParentTrack : prefix
         let track = base.trackNames.firstIndex(of: parent)
-        start = track.flatMap { track in
+        return track.flatMap { track in
             base.samples(at: 0).first { $0.boneIndex == track }?.pose
         } ?? .identity
-        annotations = base.annotations
     }
 
     /// The parent track of the actor whose tracks have no prefix.

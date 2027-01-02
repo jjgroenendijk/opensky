@@ -17,6 +17,7 @@ nonisolated public final class FakeActorGraphPort: ActorGraphPort {
     public var movementStateNameResult: String?
     public var poseCalls: [ReferenceKey] = []
     public var poseResult: SkinnedPoseBuffer?
+    public var resumeAfterInstantStopCalls: [ReferenceKey] = []
     public var isStartingCalls: [ReferenceKey] = []
     public var isStartingResult = false
     public var raiseCalls: [(event: String, actor: ReferenceKey)] = []
@@ -45,6 +46,9 @@ nonisolated public final class FakeActorGraphPort: ActorGraphPort {
     public var awaitEventResult: UInt64?
     public var tickCalls: [Float] = []
     public var saveLoadedCallCount = 0
+    public var savedGraphsCallCount = 0
+    public var savedGraphsResult: [ReferenceKey: SavedActorGraphs] = [:]
+    public var restoreGraphsCalls: [[ReferenceKey: SavedActorGraphs]] = []
     public var variableCalls: [(name: String, actor: ReferenceKey)] = []
     public var variableResult: BehaviorVariableValue?
     public var secondsCalls: [SecondsCall] = []
@@ -101,6 +105,10 @@ nonisolated extension FakeActorGraphPort {
     public func pose(of actor: ReferenceKey) -> SkinnedPoseBuffer? {
         poseCalls.append(actor)
         return poseResult
+    }
+
+    public func resumeAfterInstantStop(_ actor: ReferenceKey) {
+        resumeAfterInstantStopCalls.append(actor)
     }
 
     public func isStarting(_ actor: ReferenceKey) -> Bool {
@@ -189,6 +197,15 @@ nonisolated extension FakeActorGraphPort {
 
     public func saveLoaded() {
         saveLoadedCallCount += 1
+    }
+
+    public func savedGraphs() -> [ReferenceKey: SavedActorGraphs] {
+        savedGraphsCallCount += 1
+        return savedGraphsResult
+    }
+
+    public func restoreGraphs(_ saved: [ReferenceKey: SavedActorGraphs]) {
+        restoreGraphsCalls.append(saved)
     }
 
     public func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {

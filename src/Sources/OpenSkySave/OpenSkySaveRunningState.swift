@@ -220,6 +220,16 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.importedDamage = try OpenSkySaveStoryDecoder.decodeImportedDamage(payload)
         case OpenSkySaveFormat.ChunkTag.rides:
             body.side.rides = try OpenSkySaveRides.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.dyingTimes:
+            body.side.dyingTimes = try OpenSkySaveDyingTimes.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.ragdolls:
+            body.side.ragdolls = try OpenSkySaveRagdolls.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.objectBodies:
+            body.side.objectBodies = try OpenSkySaveRagdolls.decodeObjects(payload)
+        case OpenSkySaveFormat.ChunkTag.actorGraphs:
+            body.side.actorGraphs = try OpenSkySaveActorGraphs.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.corpseRises:
+            body.side.corpseRises = try OpenSkySaveCorpseRises.decode(payload)
         default:
             return false
         }
@@ -236,6 +246,11 @@ nonisolated extension OpenSkySaveDecoder.Body {
         merged = OpenSkySaveDeltaMerge.merge(body.side.objectSequences, into: merged)
         merged = OpenSkySaveDeltaMerge.merge(body.side.importedDamage, into: merged)
         merged = OpenSkySaveDeltaMerge.merge(body.side.rides, into: merged)
+        merged = OpenSkySaveDeltaMerge.merge(body.side.dyingTimes, into: merged)
+        merged = OpenSkySaveDeltaMerge.merge(body.side.ragdolls, into: merged)
+        merged = OpenSkySaveDeltaMerge.merge(body.side.objectBodies, into: merged)
+        merged = OpenSkySaveDeltaMerge.merge(body.side.actorGraphs, into: merged)
+        merged = OpenSkySaveDeltaMerge.merge(body.side.corpseRises, into: merged)
         return OpenSkySaveDeltaMerge.merge(body.side.socialStates, into: merged)
     }
 }

@@ -5,6 +5,7 @@
 @testable import OpenSkyActorsInterface
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures
+import OpenSkyCombatInterface
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
@@ -25,7 +26,7 @@ struct RagdollRuntimeTests {
     func aGraphDrivenDeathWaitsForTheHandOff() {
         let (runtime, world) = Self.session(declaring: RagdollGraphNames.deathEvents)
         #expect(runtime.noteZeroHealth(of: Self.key))
-        #expect(world.raised == RagdollGraphNames.deathEvents)
+        #expect(world.raised == [RagdollGraphNames.deathAnim])
         #expect(runtime.isDead(Self.key))
         #expect(runtime.world.ragdollCount == 0)
         #expect(runtime.pendingHandOffs.contains(Self.key))
@@ -38,8 +39,8 @@ struct RagdollRuntimeTests {
     func theHandOffEventSpawnsTheBodies() {
         let (runtime, world) = Self.session(declaring: RagdollGraphNames.deathEvents)
         runtime.noteZeroHealth(of: Self.key)
-        #expect(world.raised == RagdollGraphNames.deathEvents)
-        #expect(runtime.handleGraphEvents([RagdollGraphNames.addRagdollToWorld], on: Self.key))
+        #expect(world.raised == [RagdollGraphNames.deathAnim])
+        #expect(runtime.handleGraphEvents([RagdollGraphNames.ragdoll], on: Self.key))
         #expect(runtime.world.ragdollCount == 1)
         #expect(runtime.pendingHandOffs.isEmpty)
         let instance = runtime.world.instance(for: Self.key)
@@ -74,7 +75,7 @@ struct RagdollRuntimeTests {
     func steeringABodySetsItsVelocity() {
         let (runtime, world) = Self.session(declaring: RagdollGraphNames.deathEvents)
         runtime.noteZeroHealth(of: Self.key)
-        runtime.handleGraphEvents([RagdollGraphNames.addRagdollToWorld], on: Self.key)
+        runtime.handleGraphEvents([RagdollGraphNames.ragdoll], on: Self.key)
         let velocity = SIMD3<Float>(0, 0, 50)
         #expect(runtime.steerBody(1, of: Self.key, velocity: velocity))
         #expect(runtime.world.instance(for: Self.key)?.bodies[1].linearVelocity == velocity)
@@ -88,7 +89,7 @@ struct RagdollRuntimeTests {
     func aGraphlessDeathFallsBackToAnImmediateHandOff() {
         let (runtime, world) = Self.session(declaring: [])
         #expect(runtime.noteZeroHealth(of: Self.key))
-        #expect(world.raised == RagdollGraphNames.deathEvents)
+        #expect(world.raised == [RagdollGraphNames.deathAnim])
         #expect(runtime.world.ragdollCount == 1)
         #expect(runtime.fallbackDeathCount == 1)
         #expect(runtime.graphDrivenDeathCount == 0)
@@ -195,6 +196,74 @@ struct RagdollRuntimeTests {
         #expect(world.raised.isEmpty)
         #expect(runtime.world.ragdollCount == 0)
         #expect(!runtime.noteZeroHealth(of: Self.key))
+    }
+
+    // MARK: - The dying time
+
+    /// Records each `OnDying` and `OnDeath` of a session.
+    @MainActor private final class Moments {
+        let world: FakeRagdollWorld
+        var log: [String] = []
+
+        init(of world: FakeRagdollWorld) {
+            self.world = world
+            world.dyingEvents = { [weak self] _, _ in
+                self?.log.append("dying")
+                return 1
+            }
+            world.deathEvents = { [weak self] _, killer in
+                self?.log.append(killer == nil ? "dead" : "dead by a killer")
+                return 1
+            }
+        }
+    }
+
+    private static func timedSession() -> (RagdollRuntime, Moments) {
+        let (runtime, world) = session(declaring: RagdollGraphNames.deathEvents)
+        return (runtime, Moments(of: world))
+    }
+
+    /// `fDyingTimer` is 2 s.
+    @Test func onDeathFollowsOnDyingAfterTheDyingTime() {
+        let (runtime, moments) = Self.timedSession()
+        let world = moments.world
+        runtime.noteZeroHealth(of: Self.key, killer: .player)
+        #expect(runtime.isDead(Self.key))
+        runtime.advance(by: 1.9)
+        #expect(moments.log == ["dying"])
+        runtime.advance(by: 0.2)
+        runtime.advance(by: 3)
+        #expect(moments.log == ["dying", "dead by a killer"])
+        #expect(runtime.deathEventsQueued == 2)
+        withExtendedLifetime(world) {}
+    }
+
+    @Test func aStraightRagdollIsDeadAtOnce() {
+        let (runtime, moments) = Self.timedSession()
+        let world = moments.world
+        runtime.noteZeroHealth(of: Self.key, killer: nil, manner: .straightToRagdoll)
+        #expect(moments.log == ["dying", "dead"])
+        #expect(world.manners == [.straightToRagdoll])
+        runtime.advance(by: 3)
+        #expect(moments.log.count == 2)
+    }
+
+    @Test func aBodyThatUnloadsIsDeadAtOnce() {
+        let (runtime, moments) = Self.timedSession()
+        let world = moments.world
+        runtime.noteZeroHealth(of: Self.key)
+        world.hasUnloadedBodies = true
+        runtime.advance(by: 0.1)
+        #expect(moments.log == ["dying", "dead"])
+    }
+
+    @Test func aResurrectedActorGetsNoOnDeath() {
+        let (runtime, moments) = Self.timedSession()
+        let world = moments.world
+        runtime.noteZeroHealth(of: Self.key)
+        world.states[Self.key] = nil
+        runtime.advance(by: 3)
+        #expect(moments.log == ["dying"])
     }
 
     // MARK: - Fixture

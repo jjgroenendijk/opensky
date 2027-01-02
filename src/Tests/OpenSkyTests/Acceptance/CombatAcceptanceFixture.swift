@@ -154,7 +154,7 @@ nonisolated enum CombatAcceptanceFixture {
             case .recoil:
                 [(0.20, CombatGraphNames.recoilStop)]
             case .death:
-                [(0.10, RagdollGraphNames.addRagdollToWorld)]
+                [(0.10, RagdollGraphNames.ragdoll)]
             default:
                 []
             }
@@ -199,6 +199,7 @@ nonisolated enum CombatAcceptanceFixture {
             LocomotionGraphNames.events
                 + CombatGraphNames.raisedEvents + CombatGraphNames.observedEvents
                 + ArcheryGraphNames.raisedEvents + ArcheryGraphNames.observedEvents
+                + [RagdollGraphNames.bleedOutStart]
                 + RagdollGraphNames.deathEvents + RagdollGraphNames.handOffEvents
         ).filter { seen.insert($0).inserted }
     }()

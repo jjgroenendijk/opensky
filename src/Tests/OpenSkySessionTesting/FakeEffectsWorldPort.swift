@@ -78,6 +78,7 @@ nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
     public var setMotionTypeResult = false
     public var resetReferenceCalls: [(reference: ReferenceKey, target: ReferenceKey?)] = []
     public var resetReferenceResult = false
+    public var resetContentsCalls: [RuntimeReferenceEntry] = []
     public var createDetectionEventCalls: [CreateDetectionEventCall] = []
     public var fireWeaponCalls: [FireWeaponCall] = []
     public var fireWeaponResult = false
@@ -540,6 +541,10 @@ nonisolated extension FakeEffectsWorldPort {
     public func resetReference(_ reference: ReferenceKey, to target: ReferenceKey?) -> Bool {
         resetReferenceCalls.append((reference: reference, target: target))
         return resetReferenceResult
+    }
+
+    public func resetContents(of entry: RuntimeReferenceEntry) {
+        resetContentsCalls.append(entry)
     }
 
     public func createDetectionEvent(owner: ReferenceKey, level: Float, at position: SIMD3<Float>) {

@@ -34,6 +34,14 @@ enum GameSessionScopeCellReset {
             guard let scope else { return nil }
             return Self.inventoryWithQuestItem(entry, scope: scope, provider: provider)
         }
+        queries.isQuestItem = { [weak scope] item in
+            scope?.inventory.scriptItems.questItems.contains(item) ?? false
+        }
+        queries.isContainer = { entry in
+            guard let baselines = provider.inventoryBaselines else { return false }
+            if case .container = inventoryOwner(of: entry, baselines: baselines) { return true }
+            return false
+        }
         queries.isCleared = { [weak store] scene in
             guard
                 let link = scene.locationLink, let plugin = scene.ownerPluginName,

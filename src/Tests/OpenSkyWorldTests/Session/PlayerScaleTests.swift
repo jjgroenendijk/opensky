@@ -9,7 +9,7 @@ import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRenderCore
-import OpenSkyRendering
+@testable import OpenSkyRendering
 import OpenSkyTagsTesting
 @testable import OpenSkyWorld
 import OpenSkyWorldInterface
@@ -64,6 +64,24 @@ struct PlayerScaleTests {
         )
     }
 
+    /// While an animation object hangs on the player, the view key does nothing.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aHeldObjectLocksTheView() throws {
+        let session = try Self.session(scale: 1)
+        let input = try #require(session.input)
+        session.rigSteps.setPlayerProps(PlayerHeldModels(
+            body: [RenderModel(meshes: [], renderMaterials: [])], locksView: true
+        ))
+        for isLocked in [true, false] {
+            input.pressPointOfView()
+            session.movementSteps.advanceCamera()
+            input.releasePointOfView()
+            session.movementSteps.advanceCamera()
+            #expect((session.movementMode == .walk) == isLocked)
+            session.rigSteps.setPlayerProps(PlayerHeldModels())
+        }
+    }
+
     @Test(
         .enabled(if: OffscreenRendererFixture.hasMetal4Device),
         arguments: [(nil, 1), (0.95, 0.95), (1.08, 1.08)] as [(Float?, Float)]
@@ -96,7 +114,7 @@ struct PlayerScaleTests {
         #expect(abs(session.walkController.capsule.radius - 19.44) < 0.001)
         #expect(abs(session.walkController.capsule.height - 156.6) < 0.001)
         #expect(abs(session.walkController.configuration.stepHeight.value - 33.48) < 0.001)
-        #expect(session.locomotion.jumpScale == 1.08)
+        #expect(session.locomotion.actorScale == 1.08)
 
         session.motion.playerBodySizing = { .person }
         try session.rigSteps.setPlayerBody(Self.body(scale: 1.03, size: SIMD3(44, 28, 128)))
@@ -104,7 +122,7 @@ struct PlayerScaleTests {
         #expect(session.walkController.capsule.radius == 18)
         #expect(session.walkController.capsule.height == 128)
         #expect(session.walkController.configuration.stepHeight.value == 31)
-        #expect(session.locomotion.jumpScale == 1.03)
+        #expect(session.locomotion.actorScale == 1.03)
     }
 
     /// The seat idle's `head` bone is in the unscaled root's space.

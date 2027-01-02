@@ -17,6 +17,8 @@ public struct PapyrusPlayerNatives {
     public var togglePlayerSneaking: (() -> Void)?
     /// Shows or hides the HUD, for `Debug.ToggleMenus`.
     public var toggleMenus: (() -> Void)?
+    /// True while an animation object locks the view, for `IsCamSwitchControlsEnabled`.
+    public var isViewLocked: (() -> Bool)?
 
     public init() {}
 }

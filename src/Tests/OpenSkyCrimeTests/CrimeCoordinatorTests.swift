@@ -206,6 +206,8 @@ struct CrimeCoordinatorTests {
         #expect(coordinator.isPlayerPursued)
         #expect(coordinator.isPursuing(Self.guardKey))
         #expect(!coordinator.isPursuing(.player))
+        #expect(coordinator.chasedCriminal(by: Self.guardKey) == .player)
+        #expect(coordinator.chasedCriminal(by: .player) == nil)
         #expect(world.moved[Self.guardKey] == .zero)
         #expect(world.suspended.contains(Self.guardKey))
         #expect(coordinator.lastGuard.text.contains("pursuing"))

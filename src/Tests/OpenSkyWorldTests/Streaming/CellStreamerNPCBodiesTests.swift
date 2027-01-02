@@ -1,6 +1,7 @@
 // An actor that is a ragdoll stands where its root body is, and the world state learns it at
 // rest or at a save (docs/skyrim/physics/ragdoll.md#where-a-ragdoll-is).
 
+import OpenSkyActorsInterface
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -71,5 +72,40 @@ struct CellStreamerNPCBodiesTests {
         streamer.actors.releaseRiddenActor(Self.actor)
         streamer.actors.raiseFallenActor(Self.actor)
         #expect(streamer.actors.riddenHold(of: Self.actor) == nil)
+    }
+
+    /// A scene that still holds the package asks for its walk again after the death.
+    @Test func aDeathDuringAScenePackagesWalkKeepsTheActorAtItsBody() throws {
+        let streamer = try CellStreamerNPCMovementTests.streamerWithWalker()
+        let store = WorldStateStore()
+        streamer.runtimeStates.bind(to: store)
+        let goal = SIMD3<Float>(150, 30, 0)
+        #expect(streamer.actors.moveActor(Self.actor, to: goal) == .started)
+        streamer.actors.advanceNPCMovement(frameTime: 1.0 / 60)
+        store.set(
+            ActorDeathState.justDied, for: Self.actor, in: .exterior(CellCoordinate(x: 0, y: 0))
+        )
+        let body = SIMD3<Float>(40, 32, 12)
+        streamer.actors.followBody(of: Self.actor, to: body, heading: 0, isAtRest: true)
+        #expect(!streamer.actors.isActorWalking(Self.actor))
+        #expect(streamer.actors.moveActor(Self.actor, to: goal) == .dead)
+        #expect(!streamer.actors.faceActor(Self.actor, towards: goal))
+        #expect(streamer.actors.turnActor(
+            Self.actor, toHeading: 2, within: 0.01, pace: .plain
+        ) == nil)
+        #expect(!streamer.actors.pushActor(Self.actor, velocity: SIMD2(200, 0)))
+        for _ in 0 ..< 60 {
+            streamer.actors.advanceNPCMovement(frameTime: 1.0 / 60)
+        }
+        #expect(streamer.actors.npcTransform(for: Self.actor)?.position == body)
+    }
+
+    /// A walk or a slide that runs when the body first moves ends there.
+    @Test func aBodyEndsASlide() throws {
+        let streamer = try CellStreamerNPCMovementTests.streamerWithWalker()
+        #expect(streamer.actors.knockActor(Self.actor, velocity: SIMD3(300, 0, 0)))
+        let body = SIMD3<Float>(40, 32, 12)
+        streamer.actors.followBody(of: Self.actor, to: body, heading: 0, isAtRest: false)
+        #expect(streamer.actors.npcTransform(for: Self.actor)?.position == body)
     }
 }

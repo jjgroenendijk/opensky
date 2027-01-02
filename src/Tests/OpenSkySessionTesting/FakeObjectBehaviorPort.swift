@@ -17,8 +17,6 @@ nonisolated public final class FakeObjectBehaviorPort: ObjectBehaviorPort {
     public var rows: [ObjectAnimationRow] = []
     public var awaitEventCalls: [(event: String, reference: UInt32)] = []
     public var awaitEventResult: UInt64?
-    public var contactPositionsCalls: [UInt32] = []
-    public var contactPositionsResult: [SIMD3<Float>]?
     public var runningReferences: [UInt32] = []
     public var sendCalls: [(event: String, reference: UInt32)] = []
     public var sendResult = false
@@ -67,11 +65,6 @@ nonisolated extension FakeObjectBehaviorPort {
     public func awaitEvent(_ event: String, on reference: UInt32) -> UInt64? {
         awaitEventCalls.append((event: event, reference: reference))
         return awaitEventResult
-    }
-
-    public func contactPositions(of reference: UInt32) -> [SIMD3<Float>]? {
-        contactPositionsCalls.append(reference)
-        return contactPositionsResult
     }
 
     @discardableResult

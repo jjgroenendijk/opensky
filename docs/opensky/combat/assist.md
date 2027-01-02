@@ -23,9 +23,9 @@ This page says how OpenSky builds each rule.
   taken from its capsule: the centre is the middle, and the radius is half the height.
 - The shot uses the camera's heading and pitch as the character's, because the player character
   turns with the camera.
-- The lock on a ridden dragon gathers the living actors in range when Jump is pressed, locks
-  the first, and keeps the list. When the target drops, the lock moves to the next actor of the
-  list that still lives, and wraps round. A press with no actor in range shows a notification.
+- The lock on a ridden dragon follows
+  [the game's list](../../skyrim/world/dragon-riding.md#the-target-lock). A press with no valid
+  actor shows a notification.
 
 `openskycli game state assist` shows each attacker's `attackTracks` entry with its `aim` and the
 count of `refreshes`, and `autoAim`, the target the last player shot turned toward.

@@ -104,6 +104,10 @@ extension IdlePlacementAdapter {
 
     public func setProps(_ props: [ActorPropAttachment], on actor: ReferenceKey) {
         let streamer = game.streamer
+        guard actor != .player else {
+            streamer.setActorProps(props, on: FormID(PlayerBody.referenceFormID))
+            return
+        }
         guard
             let placed = streamer.referenceEntry(key: actor)?.placedActor
         else { return }
@@ -117,7 +121,7 @@ extension IdlePlacementAdapter {
         guard actor != .player else {
             return PairedActorPose(
                 feet: gameSession.walkController.feetPosition,
-                heading: NPCYawMath.heading(fromYaw: gameSession.freeFlyCamera.yaw)
+                heading: NPCYawMath.heading(fromYaw: gameSession.playerYaw)
             )
         }
         return game.actorWorld.combatActor(key: actor)
@@ -137,7 +141,7 @@ extension IdlePlacementAdapter {
         guard let gameSession = game.gameSession else { return }
         if actor == .player {
             gameSession.placePlayerFeet(at: pose.feet)
-            gameSession.freeFlyCamera.yaw = NPCYawMath.yaw(fromHeading: pose.heading)
+            gameSession.playerYaw = NPCYawMath.yaw(fromHeading: pose.heading)
         } else {
             game.streamer.restActor(actor, at: ReferenceTransformOverride(
                 position: pose.feet, rotation: SIMD3(0, 0, pose.heading)
@@ -230,6 +234,9 @@ extension IdlePlacementAdapter {
         }
         guard let graph = game.actorGraphWorld.graphs.instance(of: actor) else { return }
         graph.clipSets?.idleStopped(isInstant: isInstant, in: graph)
+        if isInstant {
+            game.actorGraphWorld.graphs.resumeAfterInstantStop(actor)
+        }
     }
 
     public func idleEventWouldBeTaken(_ name: String, on actor: ReferenceKey) -> Bool {

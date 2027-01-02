@@ -28,6 +28,7 @@ nonisolated public struct CellCollisionBuild: Sendable {
     public var vehicles: [CellVehicleCollision] = []
     /// The sequence doors' collision, whose leaves move.
     public var doors: [CellDoorCollision] = []
+    public var trapBodies: [CellTrapBody] = []
 }
 
 nonisolated extension NIFCollisionBody {
@@ -50,15 +51,17 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
         location: CellSceneLocation
     ) -> CellCollisionBuild {
         owner.loadPhases.measure(.collision) {
+            let followers = resolved.vehicleFollowers
             let products = owner.collisionBuilder.buildCollisionProducts(
                 refs: resolved.references,
                 location: location,
+                // Without a key a towed cart gets no loose bodies: its tow rig moves it.
                 keys: resolved.entries.reduce(into: [:]) { keys, entry in
+                    guard !followers.contains(entry.formID.rawValue) else { return }
                     keys[entry.formID] = entry.key
                 },
                 motionTypes: resolved.motionTypes
             )
-            let followers = resolved.vehicleFollowers
             let split = CellVehicleCollision.split(
                 products.collision,
                 followers: resolved.references.reduce(into: [:]) { placements, ref in
@@ -69,9 +72,10 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
                     )
                 }
             )
-            let doors = owner.collisionBuilder.doorCollision.splitDoorCollision(
-                split.fixed,
-                refs: resolved.references
+            let doorCollision = owner.collisionBuilder.doorCollision
+            let moving = doorCollision.movingCollisionSources(in: resolved.references)
+            let doors = doorCollision.splitDoorCollision(
+                split.fixed, refs: resolved.references, sources: moving
             )
             let walls = solidPrimitives(refs: resolved.references)
             var solid = doors.fixed.adding(walls)
@@ -86,6 +90,11 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
                 vehicles: split.vehicles,
                 doors: doors.doors
             )
+            build.trapBodies = products.trapBodies.map { body in
+                var body = body
+                body.leaf = moving[body.reference]?.part(body.targetBlock)
+                return body
+            }
             build.pickVolumes = StaticCollisionSet(
                 location: location, shapes: pickVolumes(refs: resolved.references),
                 stats: StaticCollisionStats()

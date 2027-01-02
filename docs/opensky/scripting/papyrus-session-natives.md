@@ -86,7 +86,7 @@ writes `~/Pictures/OpenSky/inn.bmp`.
 ## Actor and reference rules
 
 - `StartDeferredKill` and `EndDeferredKill` hold and release a death
-  ([bleedout](../../skyrim/physics/ragdoll.md#bleedout)). `IsInKillMove` is true while the actor
+  ([bleedout](../../skyrim/physics/bleedout.md)). `IsInKillMove` is true while the actor
   plays either half of a paired kill move.
 - `StartVampireFeed` sends the feed to the vampire scripts and plays the `IdleVampireFeed`
   tree with the target. `StartCannibal` plays the `IdleCannibalFeed` tree and marks the target as
@@ -197,5 +197,5 @@ The sub-graph natives are in [effect graphs](../animation/effect-graphs.md).
 - `OnPlayerBowShot(akWeapon, akAmmo, afPower, abSunGazing)` goes to the player's scripts when an
   arrow leaves the bow.
 - `OnEnterBleedout()` and the trap contact events are on the
-  [bleedout](../../skyrim/physics/ragdoll.md#bleedout) and [trap
+  [bleedout](../../skyrim/physics/bleedout.md) and [trap
   contact](../physics/traps.md#trap-contact) pages.

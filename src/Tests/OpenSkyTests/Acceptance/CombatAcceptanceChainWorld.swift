@@ -202,6 +202,10 @@ extension CombatAcceptanceChain: ProjectileWorld {
 // MARK: - Death and ragdolls
 
 extension CombatAcceptanceChain: RagdollWorldSeam {
+    func hasLoadedBody(_: ReferenceKey) -> Bool {
+        true
+    }
+
     func ragdollActor(for key: ReferenceKey) -> RagdollActor? {
         guard key == Self.opponent else { return nil }
         return RagdollActor(

@@ -8,6 +8,8 @@ nonisolated public enum SubGraphID: Hashable, Comparable, Sendable {
     case effect(Int)
     /// An armour addon model an actor wears, by the addon's form ID.
     case armorAddon(ReferenceKey, armature: UInt32)
+    /// A bow or a crossbow an actor has equipped.
+    case weapon(ReferenceKey, model: String)
 }
 
 nonisolated public enum SubGraphAnchor: Equatable, Sendable {

@@ -104,13 +104,13 @@ A reason to fight is one of these:
 - it is a friend of the victim and not of the attacker;
 - it is a friend of both and cares about the faction.
 
-When its detection values for the two do not exist yet, the witness stays on the list and tries again
-at a later update.
+When its detection values for the two do not exist yet, the witness stays on the list and tries
+again at a later update.
 
 - **Guards.** A guard with the Alarm package pursues. So a guard of the crime faction starts a fight
   through this path only when it no longer detects the attacker.
-- **Anger.** A witness becomes angry with the player only when it starts combat here and the attacker
-  is the player. One that only raises the alarm does not.
+- **Anger.** A witness becomes angry with the player only when it starts combat here and the
+  attacker is the player. One that only raises the alarm does not.
 - **Lines.** At most 2 witness lines are said for one crime. The victim also says an Assault line at
   the blow itself, whether it detects the attacker or not. A speaker must be alive and have a crime
   faction, so an animal says nothing.
@@ -123,9 +123,9 @@ An assault is reported in one of two cases:
   the victim;
 - the victim lives and detects the attacker.
 
-An [assault alarm from a script](script-alarms.md) follows the same rule without a blow. When a guard
-starts to fight only because it detects the victim, and the crime has no gold yet, the gold is
-charged at the guard's next update.
+An [assault alarm from a script](script-alarms.md) follows the same rule without a blow. A witness
+that starts to fight only because it detects the victim can still [charge the gold
+later](#the-later-charge-of-a-witness).
 
 When the attacker is the player and the assault is reported:
 
@@ -133,6 +133,40 @@ When the attacker is the player and the assault is reported:
 - the victim becomes angry, also when it is a guard;
 - the crime faction becomes an enemy of the player;
 - every loaded guard of that faction that detects the player starts to fight at once.
+
+### The later charge of a witness
+
+Any witness, not only a guard, can turn on the player because of a blow that added no gold, as one
+against a [raised actor](../magic/raising-a-corpse.md#the-second-death):
+
+1. At one update the witness turns on the player. It becomes angry, starts combat, and gets a search
+   point of 40 s at the player's place.
+2. At its next update it is tested, one time. It charges when it is in combat, it is searching, and
+   the crime has no gold yet.
+3. It forgets the crime, charged or not.
+
+"Searching" is the state in which `GetCombatState` returns 2: the whole combat group has lost every
+target ([search](../combat/search.md)). The search point does not start it. A witness that starts a
+new fight in a group of its own is not searching yet, so it never charges. In practice only a
+witness whose group was already searching when it turned adds the gold.
+
+The gold is the assault value of the witness's own crime faction. A witness without a crime faction
+charges nothing. The charge is made once for each crime, because the next witness finds its gold.
+When the assault value is 0 the crime still has no gold, so the next witness can charge too. It then
+uses the faction that the first witness put on the crime.
+
+| Effect | The later charge | A reported assault |
+| --- | --- | --- |
+| Violent crime gold | Yes | Yes |
+| The notice of added gold | Yes, for an amount above 0 | Yes |
+| The faction is an enemy of the player for 24 game hours | Yes, also for an amount of 0 | Yes |
+| The "being arrested" mark is cleared | Yes | Yes |
+| The faction seeks the arrest | No | Yes |
+| Every guard of the faction that detects the player fights at once | No | Yes |
+| The alarm spreads to others | No | Yes |
+| The victim becomes angry | No | Yes |
+
+So no guard is sent. Guards react later, by the normal rules for a player with crime gold.
 
 ## When guards seek the arrest
 
@@ -165,15 +199,15 @@ seeks the arrest:
 1. The player's teammates stop fighting.
 2. The player is marked as surrendered. The count of guards that pursue goes to 0, and the guard's
    faction no longer seeks the arrest.
-3. Every guard on the player's list stops its combat. It gets the player's latest reported assault or
-   murder as its alarm, unless its faction ignores that crime.
+3. Every guard on the player's list stops its combat. It gets the player's latest reported assault
+   or murder as its alarm, unless its faction ignores that crime.
 
 Then the normal [approach of the guards](reports.md#guards) follows, with the limit of 4 guards and
-the move of the gold to the guard's faction. Other enemies, such as bandits in the same fight, do not
-stop.
+the move of the gold to the guard's faction. Other enemies, such as bandits in the same fight, do
+not stop.
 
-When the player draws the weapons again while surrendered, the faction seeks the arrest again, and the
-guards that detect the player attack.
+When the player draws the weapons again while surrendered, the faction seeks the arrest again, and
+the guards that detect the player attack.
 
 ## A crime deleted by a yield
 
@@ -184,21 +218,21 @@ against its members.
 - The crime no longer waits for its witnesses. Killing them no longer takes the gold off, and no
   `ADCR` event is sent for it.
 - "Assaults" does not go down.
-- The crime leaves the memories and the Alarm packages of its witnesses. A package that held only this
-  crime ends.
+- The crime leaves the memories and the Alarm packages of its witnesses. A package that held only
+  this crime ends.
 - The victim's anger is cleared. When no other crime has that faction, the faction is no enemy any
   more and no longer seeks the arrest.
 
 ## The "being arrested" mark
 
 The mark on the player ends the pursuit of every guard. `StopCombatAlarm` on the player
-[sets it](../scripting/papyrus-actor-natives.md#stopcombat-and-stopcombatalarm). While it is on, each
-loaded actor does this at its AI update:
+[sets it](../scripting/papyrus-actor-natives.md#stopcombat-and-stopcombatalarm). While it is on,
+each loaded actor does this at its AI update:
 
 - it ends the enemy state of the faction of every crime it knows;
 - it loses its own anger;
 - it ends the "seeks the arrest" state of its own crime faction;
 - it forgets the crimes it knows.
 
-A faction whose crimes no loaded actor knows stays an enemy until its 24 game hours are over. The mark
-stays until the next crime by the player that is reported or charged, or until an arrest event.
+A faction whose crimes no loaded actor knows stays an enemy until its 24 game hours are over. The
+mark stays until the next crime by the player that is reported or charged, or until an arrest event.

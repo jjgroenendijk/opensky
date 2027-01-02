@@ -64,12 +64,12 @@ struct RagdollCoordinatorTests {
             controls: RagdollGraphControls(),
             delta: 1 / 60
         )
-        #expect(first.first == .reportMurder(Self.far))
-        #expect(!second.contains(.reportMurder(Self.far)))
+        #expect(first.first == .actorDied(Self.far))
+        #expect(!second.contains(.actorDied(Self.far)))
         #expect(coordinator.deathState(of: Self.far)?.isDead == true)
         #expect(coordinator.deathState(of: Self.near) == nil)
         let runtime = try #require(coordinator.runtime)
-        #expect(runtime.deathEventsQueued == 2)
+        #expect(runtime.deathEventsQueued == 1)
         #expect(runtime.fallbackDeathCount == 1)
     }
 
@@ -84,51 +84,6 @@ struct RagdollCoordinatorTests {
             session.coordinator.closestHitNodes(of: Self.near, to: point)
                 == ["Bone2", "Bone1", "Bone0"]
         )
-    }
-
-    /// An essential actor kneels once, does not die, and stands after `fEssentialDeathTime`.
-    @Test
-    func anEssentialActorBleedsOutAndRecovers() {
-        let session = Self.session()
-        let coordinator = session.coordinator
-        session.world.zeroHealth = [Self.far]
-        session.world.essentials = [Self.far]
-        let controls = RagdollGraphControls()
-        let entered = coordinator.advance(events: [], controls: controls, delta: 1)
-        #expect(entered == [.enterBleedout(Self.far)])
-        #expect(coordinator.isDownedEssential(Self.far))
-        #expect(!coordinator.isDownedEssential(Self.near))
-        #expect(coordinator.advance(events: [], controls: controls, delta: 1).isEmpty)
-        #expect(coordinator.deathState(of: Self.far) == nil)
-        session.world.zeroHealth = []
-        let recovered = coordinator.advance(events: [], controls: controls, delta: 19)
-        #expect(recovered == [.leaveBleedout(Self.far)])
-        #expect(!coordinator.bleedout.contains(Self.far))
-    }
-
-    /// `SetNoBleedoutRecovery(true)` keeps the actor down past the timer and full health.
-    @Test
-    func aHeldActorKeepsKneeling() {
-        var tracker = BleedoutTracker()
-        let entered = tracker.enter(Self.far)
-        #expect(entered)
-        let held = tracker.advance(by: 60, settings: .vanilla) { _ in true }
-        #expect(held.isEmpty)
-        let released = tracker.advance(by: 0, settings: .vanilla)
-        #expect(released == [Self.far])
-    }
-
-    /// The class ratio, not zero health, starts a bleedout (CK "Class").
-    @Test
-    func anEssentialActorKneelsAtItsBleedoutShare() {
-        let session = Self.session()
-        session.world.essentials = [Self.far]
-        session.world.healthFractions = [Self.far: 0.5]
-        let controls = RagdollGraphControls()
-        #expect(session.coordinator.advance(events: [], controls: controls, delta: 1).isEmpty)
-        session.world.healthFractions = [Self.far: 0.1]
-        let entered = session.coordinator.advance(events: [], controls: controls, delta: 1)
-        #expect(entered == [.enterBleedout(Self.far)])
     }
 
     @Test
@@ -190,13 +145,15 @@ struct RagdollCoordinatorTests {
     }
 
     @Test
-    func onlyThePlayerGraphTakesRagdollEvents() {
+    func eachGraphTakesItsOwnRagdollEvents() {
         let session = Self.session()
         let coordinator = session.coordinator
         let world = session.world
         world.declaredPlayerEvents = ["Death"]
         #expect(coordinator.raiseRagdollEvent("Death", on: .player))
         #expect(!coordinator.raiseRagdollEvent("Death", on: Self.near))
+        world.declaredActorEvents = ["Death"]
+        #expect(coordinator.raiseRagdollEvent("Death", on: Self.near))
     }
 
     @Test

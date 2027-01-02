@@ -18,6 +18,18 @@ nonisolated public struct MagicAimRay: Equatable, Sendable {
 }
 
 /// A loose rigid body as Telekinesis steers it.
+nonisolated public struct MagicHeldObject: Hashable, Sendable {
+    public let key: ReferenceKey
+    /// Which body of an object with several the spring holds.
+    public let part: Int?
+
+    public init(_ key: ReferenceKey, part: Int? = nil) {
+        self.key = key
+        self.part = part
+    }
+}
+
+/// The body a magic hold pulls.
 nonisolated public struct MagicHeldBody: Equatable, Sendable {
     public let position: SIMD3<Float>
     public let velocity: SIMD3<Float>
@@ -26,6 +38,8 @@ nonisolated public struct MagicHeldBody: Equatable, Sendable {
     public let heaviestContact: Float?
     /// The player stands on it.
     public var carriesPlayer = false
+    /// Its model has the "complex" bit, which gives it the spring of an actor.
+    public var isComplex = false
 
     public init(
         position: SIMD3<Float>, velocity: SIMD3<Float>, mass: Float, heaviestContact: Float? = nil

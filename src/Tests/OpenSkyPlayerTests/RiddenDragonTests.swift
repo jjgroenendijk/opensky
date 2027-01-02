@@ -60,15 +60,15 @@ private final class FakeDragonMountWorld: MountWorld {
     }
 
     func lockCandidates() -> [ReferenceKey] {
-        inRange ?? inView.map { [$0] } ?? []
+        inRange ?? inView.map { [$0, Self.other] } ?? []
     }
 
     func allowsFlyingMountLandingRequests() -> Bool {
         allowsLanding
     }
 
-    func switchCandidates() -> [ReferenceKey] {
-        inView.map { [$0, Self.other] } ?? []
+    func canLock(_ key: ReferenceKey) -> Bool {
+        livingActorFeet(key) != nil
     }
 
     func livingActorFeet(_ key: ReferenceKey) -> SIMD3<Float>? {
@@ -295,9 +295,9 @@ struct RiddenDragonTests {
         _ = orders.toggleAttack()
         orders.passLock { $0 == keys[2] }
         #expect(orders.lockedTarget == keys[2], "the dead second candidate is passed over")
-        #expect(!orders.isAttacking && orders.lockCandidates == [keys[1], keys[2]])
-        orders.passLock { $0 == keys[1] }
-        #expect(orders.lockedTarget == keys[1], "the list wraps round")
+        #expect(!orders.isAttacking && orders.lockCandidates == keys)
+        orders.passLock { $0 == keys[0] }
+        #expect(orders.lockedTarget == keys[0], "the list wraps round")
         orders.passLock { _ in false }
         #expect(orders.lockedTarget == nil && orders.lockCandidates.isEmpty)
     }
@@ -359,21 +359,34 @@ struct RiddenDragonTests {
 }
 
 extension RiddenDragonTests {
-    @Test func switchTargetCyclesTheActorsInViewAndCallsTheAttackOff() {
+    @Test func switchTargetStepsThroughTheListOfTheLockAndCallsTheAttackOff() {
+        let keys = (1 ... 3).map { ReferenceKey.generated(UInt64($0)) }
         var orders = RiddenDragonOrders()
-        let first = ReferenceKey.generated(1)
-        let second = ReferenceKey.generated(2)
-        let none = orders.switchTarget(among: [], forward: true)
-        let switched = orders.switchTarget(among: [first, second], forward: true)
-        #expect(!none && switched)
-        #expect(orders.lockedTarget == first && orders.switchedTarget == first)
+        let unlocked = orders.switchTarget(forward: true)
+        #expect(!unlocked && orders.lockedTarget == nil, "it works only while a lock is on")
+        _ = orders.pressLock { keys }
         _ = orders.toggleAttack()
-        _ = orders.switchTarget(among: [first, second], forward: true)
-        #expect(orders.lockedTarget == second && !orders.isAttacking)
-        _ = orders.switchTarget(among: [first, second], forward: true)
-        #expect(orders.lockedTarget == first, "it wraps round")
-        _ = orders.switchTarget(among: [first, second], forward: false)
-        #expect(orders.lockedTarget == second)
+        let switched = orders.switchTarget(forward: true)
+        #expect(switched && orders.lockedTarget == keys[1] && !orders.isAttacking)
+        #expect(orders.switchedTarget == keys[1])
+        _ = orders.switchTarget(forward: true) { $0 != keys[2] }
+        #expect(orders.lockedTarget == keys[0], "it skips the third and goes round")
+        _ = orders.switchTarget(forward: false)
+        #expect(orders.lockedTarget == keys[2], "it goes round backward too")
+        let alone = orders.switchTarget(forward: true) { _ in false }
+        #expect(!alone && orders.lockedTarget == keys[2])
+    }
+
+    @Test func theLockTakesTheFirstValidActor() {
+        let keys = (1 ... 2).map { ReferenceKey.generated(UInt64($0)) }
+        var orders = RiddenDragonOrders()
+        let list = { keys }
+        let isNobody = { (_: ReferenceKey) in false }
+        let isSecond = { $0 == keys[1] }
+        let none = orders.pressLock(list, isValid: isNobody)
+        #expect(!none && orders.lockedTarget == nil)
+        let found = orders.pressLock(list, isValid: isSecond)
+        #expect(found && orders.lockedTarget == keys[1] && orders.lockCandidates == keys)
     }
 
     @Test func theHotkeysSwitchOnlyWhileRidingADragon() {
@@ -382,10 +395,15 @@ extension RiddenDragonTests {
         #expect(!idle.switchDragonTarget(forward: true))
         let (mounts, seatedWorld) = seated()
         seatedWorld.inView = FakeDragonMountWorld.enemy
+        seatedWorld.otherFeet = SIMD3(500, 0, 0)
         #expect(mounts.switchDragonTarget(forward: true))
-        #expect(mounts.dragonOrders.switchedTarget == FakeDragonMountWorld.enemy)
+        #expect(mounts.dragonOrders.switchedTarget == nil, "no lock is on")
+        fly(mounts, seconds: 6)
+        fly(mounts, seconds: 1.0 / 30) { $0.jump = true }
         #expect(mounts.switchDragonTarget(forward: true))
         #expect(mounts.dragonOrders.switchedTarget == FakeDragonMountWorld.other)
+        #expect(mounts.switchDragonTarget(forward: true))
+        #expect(mounts.dragonOrders.switchedTarget == FakeDragonMountWorld.enemy)
     }
 }
 

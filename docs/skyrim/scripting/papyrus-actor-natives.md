@@ -29,7 +29,11 @@ The dead moment comes at once, in the same step as `OnDying`, when:
 - the actor is not loaded, has no body, or is far from the player;
 - the death goes straight to a ragdoll, as when a dragon drops its victim.
 
-It also comes at once when the body unloads, is disabled, or is deleted during the timer.
+It also comes at once when the body unloads, is disabled, or is deleted during the timer, and when
+the actor leaves the High [process level](../ai/ai-process-levels.md).
+
+A save keeps the seconds that are left, and the count goes on after the load. When the game was
+saved just as the ragdoll began, `OnDeath` comes during the load.
 
 | Case | `OnDying` | `OnDeath` |
 | --- | --- | --- |
@@ -40,7 +44,9 @@ It also comes at once when the body unloads, is disabled, or is deleted during t
 | Not loaded | In the kill step | In the same step, after `OnDying` |
 | Death animation | At the start of the clip | After 2.0 s, or the longer of the clip and 2.0 s for a graph with no ragdoll |
 
-`OnDying` comes without `OnDeath` only when the actor is resurrected during the timer.
+`OnDying` comes without `OnDeath` when the actor is resurrected during the timer, and at every later
+death of an actor that a Reanimate effect raised
+([the second death](../magic/raising-a-corpse.md#the-second-death)).
 
 Example: a bandit dies from an arrow. `OnDying` comes at the hit, and the player can loot at once.
 `OnDeath` comes 2.0 seconds later.
@@ -59,7 +65,9 @@ the feet ([where a ragdoll is](../physics/ragdoll.md#where-a-ragdoll-is)).
 | The report of a murder | Dead, just before `OnDeath` |
 | The quest kill event of a murder | Dead, inside that report. It says if the crime was reported |
 
-A reanimated body gets no death items. When the player is the killer, each person who is a friend or
+At the second death of a raised actor no death items are added. The weapon drop and the dead count
+still come, and the quest kill event comes at the dying moment, because the death is never a murder.
+When the player is the killer, each person who is a friend or
 better of the victim becomes a Foe (-2) of the player.
 
 Between the two moments `IsDead` is true and the `GetDead` condition is 1, `IsInCombat` is false,
@@ -74,13 +82,25 @@ They return nothing.
   events are.
 - `KillEssential` turns off Essential on the base record, but only when the base is Unique. Then it
   calls `Kill`.
-- An essential actor goes into [bleedout](../physics/ragdoll.md#essential-actor-down), with no
+- An essential actor goes into [bleedout](../physics/bleedout.md#essential-actor-down), with no
   `OnDying` and no `OnDeath`. A protected actor does the same, unless the player is the killer.
+  Both marks are off while the actor is raised.
 - An invulnerable actor is not killed. The script log says "is invulnerable and cannot be killed.",
   after the actor's name.
 - A child is not killed, and an actor that is already dying or dead is ignored. Neither writes to
   the log.
-- During a deferred kill the death waits until the hold ends.
+- During a deferred kill the death waits until the hold ends. The same happens while the actor [gets
+  on or off a mount](../world/mount-death.md). The late death names the player as the killer, and a
+  `KillSilent` loses its silence.
+
+## SetNoBleedoutRecovery
+
+`SetNoBleedoutRecovery(true)` works in both states of [bleedout](../physics/bleedout.md). The actor
+stays down until a script clears it: the recovery timer does not count, and healing does not end the
+state. A hit that empties `Health` still kills an actor in plain bleedout.
+
+`OnEnterBleedout` is sent once, at the start of either state. A protected actor that goes from plain
+bleedout to the down state gets no second event.
 
 ## StartSneaking
 
@@ -133,11 +153,24 @@ These refusals write nothing:
 - the caller is a mount with a rider, and its race cannot fight mounted. An NPC rider gets the call
   instead;
 - the player already fights the maximum number of actors;
-- one internal mark of the caller. What sets it is not known.
+- the caller is [arrested](#guards-groups-and-teammates);
+- a guard or a teammate is the caller, in the cases [below](#guards-groups-and-teammates).
 
 The game does not test for a disabled, commanded, or unloaded actor, a child, a ghost, or AI that is
 off. An actor with its AI off gets the call but does not act. Being in the same faction matters only
 when it makes the two friends or allies.
+
+### Guards, groups, and teammates
+
+- **Arrested.** `IsArrested` is true only for a player who yields to a guard.
+- **A guard that runs an arrest package** refuses the player, unless the two are enemies or its
+  Aggression is 1 or more.
+- **A target in the caller's own combat group** is not added to the target list. The player is the
+  exception: then the group splits.
+- **A teammate against the player** refuses, unless it is angry with the player, or would attack for
+  a crime and has an Aggression above 0.
+- **A teammate against anyone else** accepts, and any NPC accepts a teammate as the target.
+- **A caller in the player's combat group**: each member of the group is asked, and must accept.
 
 ### What changes
 

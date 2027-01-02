@@ -1008,7 +1008,7 @@ targets += feature(
     "OpenSkySave",
     dependencies: [
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsESS", "OpenSkyFormatsPEX",
-        "OpenSkyGameData",
+        "OpenSkyGameData", "OpenSkyBehavior",
         "OpenSkyWorldState",
         "OpenSkyConditions", "OpenSkyActorsInterface", "OpenSkyCrimeInterface",
         "OpenSkyDialogueInterface",
@@ -1018,7 +1018,7 @@ targets += feature(
     ],
     tests: [
         "OpenSkyFormatsTesting", "OpenSkyActorsInterface", "OpenSkyCrimeInterface",
-        "OpenSkyConditions",
+        "OpenSkyConditions", "OpenSkyBehavior",
         "OpenSkyWorldInterface", "OpenSkyFactionsInterface", "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsESS", "OpenSkyFormatsPEX", "OpenSkyGameData",
         "OpenSkyInventoryInterface",
@@ -1253,7 +1253,7 @@ targets += composition(
         "OpenSkyRenderCore", "OpenSkyRendering", "OpenSkyRuntimeState", "OpenSkyScriptingInterface",
         "OpenSkySessionInterface",
         "OpenSkyTerrain", "OpenSkyWorld", "OpenSkyWorldInterface", "OpenSkyWorldState",
-        "OpenSkyWorldConditions"
+        "OpenSkyWorldConditionFunctions", "OpenSkyWorldConditions"
     ],
     tests: [
         "OpenSkyCrimeInterface",

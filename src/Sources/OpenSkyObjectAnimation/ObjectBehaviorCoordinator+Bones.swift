@@ -1,4 +1,4 @@
-// The posed bones of a running object graph, for trap contact and the agent readout.
+// The posed bones of a running object graph, for its collision and the agent readout.
 
 import Foundation
 import OpenSkyActorPresentation
@@ -9,13 +9,6 @@ import OpenSkyWorldInterface
 public import simd
 
 extension ObjectBehaviorCoordinator {
-    /// Points on the object's moving parts in its own space, from the pose last
-    /// published. Nil when `reference` runs no graph.
-    public func contactPositions(of reference: UInt32) -> [SIMD3<Float>]? {
-        guard let shape = running[reference]?.object.contactShape else { return nil }
-        return boneMatrices(of: reference).map(shape.positions(posed:))
-    }
-
     /// Each bone's transform in the object's own space, from the pose last published. A
     /// mesh with nodes the graph does not name adds them after the graph's bones.
     public func boneMatrices(of reference: UInt32) -> [simd_float4x4]? {

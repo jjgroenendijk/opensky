@@ -208,7 +208,10 @@ struct ActorGraphRealDataTests {
                 instance.setVariable(value, named: name)
             }
             if step == 0 {
-                for event in ActorGraphCore.events(from: .still, to: walking) {
+                for action in ActorGraphCore.actions(from: .still, to: walking) {
+                    guard
+                        let event = LocomotionActionFacts().plainEvent(for: action)
+                    else { continue }
                     instance.raiseEvent(named: event)
                 }
             }

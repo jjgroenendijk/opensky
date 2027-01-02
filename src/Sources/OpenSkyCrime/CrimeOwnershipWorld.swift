@@ -87,7 +87,11 @@ final class CrimeOwnershipWorld: CrimeWorld {
     }
 
     func favourAllowance(in faction: ReferenceKey) -> Int32? {
-        runtime?.favourAllowance(in: faction) { [world] in world.factionMemberships(of: $0) }
+        runtime?.favourAllowance(in: faction) { [world, runtime] friend in
+            let bases = runtime?.memberships(ofBase: friend) ?? []
+            let placed = world.factionMemberships(of: friend)
+            return ([placed].compactMap(\.self) + bases).first { $0.isMember(of: faction) }
+        }
     }
 
     func ignoresCrime(_ event: CrimeEvent, witness: ReferenceKey) -> Bool {

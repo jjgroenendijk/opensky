@@ -132,6 +132,8 @@ nonisolated struct BehaviorTransition: Equatable, Sendable {
     /// With `FLAG_DELAY_STATE_CHANGE`, the destination. The machine stays in
     /// `fromStateId` until the blend ends.
     var delayedStateId: Int?
+    /// The side the effect keeps silent while it runs; nil when both sides hear events.
+    var silentSide: BehaviorSilentSide?
 
     var isUninterruptibleWhilePlaying: Bool {
         transitionFlags & BehaviorTransitionFlag.uninterruptibleWhilePlaying != 0

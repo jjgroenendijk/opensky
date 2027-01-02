@@ -10,6 +10,8 @@ nonisolated public struct PairedAnimationPlay: Equatable, Sendable {
     public let partner: ReferenceKey
     /// The `IDLE` that started it, by editor ID.
     public let idle: String
+    /// The same `IDLE` by plugin name, for a save; nil for a pair no `IDLE` started.
+    public var idleID: ResolvedFormID?
     /// The `IDLE`'s event, which the lead's graph got.
     public let event: String
     public let start: Float

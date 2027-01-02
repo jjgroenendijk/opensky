@@ -73,6 +73,9 @@ struct PapyrusNativeActorTests {
         ragdollWorld.store = session.worldState
         // The one thing the fake does not fake: the death's script events go to
         // the real world runtime, which is what the acceptance gate is about.
+        ragdollWorld.dyingEvents = { [weak world = session.world] key, killer in
+            world?.queueActorDying(actor: key, killer: killer) ?? 0
+        }
         ragdollWorld.deathEvents = { [weak world = session.world] key, killer in
             world?.queueActorDeath(actor: key, killer: killer) ?? 0
         }
@@ -239,7 +242,9 @@ struct PapyrusNativeActorTests {
         #expect(call(
             "IsDead", fixture, receiver: fixture.receiver, returnType: .boolean
         ) == .returned(.boolean(true)))
-        #expect(fixture.ragdoll.deathEventsQueued == 2)
+        PapyrusWorldFixture.drain(fixture.session.world)
+        #expect(fixture.session.dispatch.notes == ["ondying"])
+        fixture.ragdoll.advance(by: 2)
         PapyrusWorldFixture.drain(fixture.session.world)
         #expect(fixture.session.dispatch.notes == ["ondying", "ondeath"])
         // A second fatal blow on a corpse latches nothing and raises nothing:
@@ -253,23 +258,23 @@ struct PapyrusNativeActorTests {
         #expect(fixture.ragdoll.deathEventsQueued == 2)
     }
 
-    @Test func killRoutesThroughTheSameDeathPathAndEmptiesHealth() throws {
+    @Test func killRoutesThroughTheSameDeathPathAndKeepsHealth() throws {
         let fixture = try Self.fixture()
         let killer = fixture.session.world.objectHandle(
             for: .plugin(name: PapyrusWorldFixture.pluginName, objectID: Self.killerID)
         )
         call("Kill", fixture, receiver: fixture.receiver, arguments: [.object(killer)])
-        // Health first, so `GetActorValue` and `IsDead` cannot disagree.
         #expect(call(
             "GetActorValue", fixture, receiver: fixture.receiver,
             arguments: [.string("Health")], returnType: .float
-        ) == .returned(.float(0)))
+        ) == .returned(.float(Self.fullHealth)))
         #expect(call(
             "IsDead", fixture, receiver: fixture.receiver, returnType: .boolean
         ) == .returned(.boolean(true)))
         // The same latch, the same events, and the same graph events the 15.6
         // sweep raises — this is one death path, not a second one.
-        #expect(fixture.ragdollWorld.raised == RagdollGraphNames.deathEvents)
+        #expect(fixture.ragdollWorld.raised == [RagdollGraphNames.deathAnim])
+        fixture.ragdoll.advance(by: 2)
         #expect(fixture.ragdoll.deathEventsQueued == 2)
         PapyrusWorldFixture.drain(fixture.session.world)
         #expect(fixture.session.dispatch.notes == ["ondying", "ondeath"])
@@ -281,6 +286,7 @@ struct PapyrusNativeActorTests {
         #expect(call(
             "IsDead", fixture, receiver: fixture.receiver, returnType: .boolean
         ) == .returned(.boolean(true)))
+        fixture.ragdoll.advance(by: 2)
         PapyrusWorldFixture.drain(fixture.session.world)
         #expect(fixture.session.dispatch.notes == ["ondying", "ondeath"])
     }
@@ -304,7 +310,9 @@ struct PapyrusNativeActorTests {
     }
 
     // MARK: - OnHit
+}
 
+extension PapyrusNativeActorTests {
     @Test func aLandedBlowQueuesOnHitOnTheTargetsScripts() throws {
         let fixture = try Self.fixture()
         let queued = fixture.session.world.queueOnHit(ScriptHitEvent(

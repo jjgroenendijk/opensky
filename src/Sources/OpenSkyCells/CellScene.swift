@@ -133,6 +133,8 @@ nonisolated public struct CellScene: Sendable {
     public var drawnReferences: [UInt32: [DrawnReference]] = [:]
     /// Towed carts whose wheels turn, posed through their buffers.
     public var animatedVehicles: [CellAnimatedVehicle] = []
+    /// The objects with joints, whose nodes follow their bodies.
+    public var jointedProps: [CellAnimatedVehicle] = []
     /// The collision of the vehicle followers, outside `staticCollision`.
     public var vehicleCollision: [CellVehicleCollision] = []
     public var sequenceDoors: [CellSequenceDoor] = []
@@ -142,6 +144,8 @@ nonisolated public struct CellScene: Sendable {
     public var attachedReferences: [CellAttachedReference] = []
     /// The sequence doors' collision, moved with their leaves.
     public var doorCollision: [CellDoorCollision] = []
+    /// The bodies that can hit as a trap, moved with their parts.
+    public var trapBodies: [CellTrapBody] = []
     /// Swimmable water and currents (docs/skyrim/physics/water-physics.md).
     public var waterVolumes: WaterVolumeSet = .empty
 

@@ -32,16 +32,24 @@ extension PapyrusWorldRuntime.ScriptEvents {
         )
     }
 
-    /// Queues `OnDying(akKiller)` then `OnDeath(akKiller)` on each script of `actor`, from
-    /// one call: there is one death moment, and inventing a dying duration is worse.
-    /// `OnDying` still comes first. Returns the count across both names.
+    /// Queues `OnDying(akKiller)` on each script of `actor`. Returns the count.
+    @discardableResult
+    public func queueActorDying(actor: ReferenceKey, killer: ReferenceKey?) -> Int {
+        queueActorEvent(
+            PapyrusEngineEvents.onDying, on: actor, arguments: [killerArgument(killer)]
+        )
+    }
+
+    /// Queues `OnDeath(akKiller)` on each script of `actor`. Returns the count.
     @discardableResult
     public func queueActorDeath(actor: ReferenceKey, killer: ReferenceKey?) -> Int {
-        let arguments: [PapyrusValue] = [
-            killer.map { .object(world.objectHandle(for: $0)) } ?? .none
-        ]
-        return queueActorEvent(PapyrusEngineEvents.onDying, on: actor, arguments: arguments)
-            + queueActorEvent(PapyrusEngineEvents.onDeath, on: actor, arguments: arguments)
+        queueActorEvent(
+            PapyrusEngineEvents.onDeath, on: actor, arguments: [killerArgument(killer)]
+        )
+    }
+
+    private func killerArgument(_ killer: ReferenceKey?) -> PapyrusValue {
+        killer.map { .object(world.objectHandle(for: $0)) } ?? .none
     }
 
     /// Queues `OnEnterBleedout()` on each script of `actor`. Returns the count.

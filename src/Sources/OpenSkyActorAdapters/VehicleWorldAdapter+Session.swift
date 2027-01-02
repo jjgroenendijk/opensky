@@ -45,8 +45,8 @@ extension VehicleWorldAdapter {
 
     private func registerVehicles(stage: SessionStage) {
         let gameSession = stage.gameSession
-        if let wheels = WheelTick(owner: self).wheelLoader() {
-            gameSession.assetDrains.register(.vehicleWheels) { _ in wheels.drain() }
+        if let rigs = cartRigLoader() {
+            gameSession.assetDrains.register(.cartRigs) { _ in rigs.drain() }
         }
         gameSession.worldTick.register(.riderDismounts) { [weak self] delta in
             guard let self else { return }
@@ -68,23 +68,18 @@ extension VehicleWorldAdapter {
 }
 
 extension VehicleWorldAdapter {
-    /// Loads the wheel contacts of vehicle meshes.
-    struct WheelTick {
-        let owner: VehicleWorldAdapter
-    }
-}
-
-extension VehicleWorldAdapter.WheelTick {
-    /// The loader of wheel contacts, or nil without the game files.
-    func wheelLoader() -> AssetLoader<String, VehicleWheelSet>? {
-        guard let files = owner.game.actorRecords?.scriptFileSystem else {
-            return nil
+    /// The loader of the carts' physics parts, or nil without the game files.
+    func cartRigLoader() -> AssetLoader<String, CartRigDefinition?>? {
+        guard let files = game.actorRecords?.scriptFileSystem else { return nil }
+        let materials = game.actorRecords?.materialTypes
+        let rigs = AssetLoader<String, CartRigDefinition?> { path in
+            let file = try NIFFile(data: files.contents(forPath: path))
+            var rig = CartRigDefinition(model: file.collisionModel(), materials: materials)
+            rig?.shafts = try CartShafts(file: file)
+            return rig
         }
-        let wheels = AssetLoader<String, VehicleWheelSet> { path in
-            try VehicleWheels.wheelSet(in: NIFFile(data: files.contents(forPath: path)))
-        }
-        owner.wheelContacts.wheels = wheels
-        return wheels
+        cartRigs.rigs = rigs
+        return rigs
     }
 }
 

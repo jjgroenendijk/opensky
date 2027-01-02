@@ -11,7 +11,7 @@ nonisolated public enum RigidAttachment: Sendable {
     /// `bone` must be spelled as the Havok rig spells it (`Weapon`). An
     /// identity `restTransform` leaves an unanimated model at the actor origin.
     /// A mesh skinned to bones the actor lacks (`actorHasBone` false), such as a
-    /// bow and its string, is first baked into its bind shape.
+    /// bow and its string, keeps them as its `modelRig`.
     public static func skinned(
         _ model: Model,
         to bone: String,
@@ -21,6 +21,9 @@ nonisolated public enum RigidAttachment: Sendable {
         Model(
             meshes: model.meshes.map { mesh in
                 let ownRig = mesh.skinning.map { !$0.boneNames.allSatisfy(actorHasBone) } ?? false
+                if ownRig, let rigged = rigged(mesh, to: bone, restTransform: restTransform) {
+                    return rigged
+                }
                 return skinned(
                     ownRig ? bakedBindPose(mesh) : mesh,
                     to: bone, restTransform: restTransform, local: mesh.transform
@@ -36,6 +39,42 @@ nonisolated public enum RigidAttachment: Sendable {
     /// becomes relative to the node, so the rest pose draws it where it was.
     public static func skinned(_ mesh: Mesh, toNode bone: String, nodeRest: float4x4) -> Mesh {
         skinned(mesh, to: bone, restTransform: nodeRest, local: nodeRest.inverse * mesh.transform)
+    }
+
+    /// `mesh` with its weights kept and every bone hung from `bone` at its bind place. Nil
+    /// for a skin with no runtime data.
+    private static func rigged(_ mesh: Mesh, to bone: String, restTransform: float4x4) -> Mesh? {
+        guard
+            let skin = mesh.skinning, !skin.boneNames.isEmpty,
+            skin.skinToBoneMatrices.count == skin.bindPoseMatrices.count,
+            skin.boneNames.count == skin.bindPoseMatrices.count
+        else { return nil }
+        let local = mesh.transform
+        let inverseLocal = local.inverse
+        // From skin space to the model's root, with the bones at rest.
+        let rest = skin.bindPoseMatrices.map { local * $0 }
+        let spheres: [SIMD4<Float>] = skin.boneSpheres.count == rest.count
+            ? zip(skin.boneSpheres, zip(rest, skin.skinToBoneMatrices)).map { sphere, place in
+                let moved = BoundingSphere(
+                    center: SIMD3(sphere.x, sphere.y, sphere.z), radius: sphere.w
+                ).transformed(by: place.0 * place.1.inverse)
+                return SIMD4(moved.center, moved.radius)
+            } : []
+        var skinning = MeshSkinning(
+            weights: skin.weights, boneIndices: skin.boneIndices,
+            bindPoseMatrices: rest.map { inverseLocal * restTransform * $0 },
+            boneNames: Array(repeating: bone, count: rest.count),
+            rootParentToSkin: inverseLocal, skinToBoneMatrices: rest, boneSpheres: spheres
+        )
+        skinning.modelRig = MeshModelRig(
+            boneNames: skin.boneNames, skinToBoneMatrices: skin.skinToBoneMatrices
+        )
+        return Mesh(
+            name: mesh.name, transform: local, positions: mesh.positions, normals: mesh.normals,
+            tangents: mesh.tangents, bitangents: mesh.bitangents, uvs: mesh.uvs,
+            colors: mesh.colors, indices: mesh.indices, materialSlot: mesh.materialSlot,
+            skinning: skinning
+        )
     }
 
     /// `mesh` with its skin removed and each vertex placed where the bind palette

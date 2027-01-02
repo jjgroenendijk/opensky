@@ -7,6 +7,7 @@ public import simd
 
 /// Stores each property and records each call to `SkinnedPosePlaybackPort`.
 nonisolated public final class FakeSkinnedPosePlaybackPort: SkinnedPosePlaybackPort {
+    public var bendModelBonesCalls: [[String: float4x4]] = []
     public var animatedBoneMatrices: [float4x4]?
     public var animatedBonesByName: [String: float4x4]?
     public var poseValue: SkinnedPoseBuffer?
@@ -18,6 +19,10 @@ nonisolated public final class FakeSkinnedPosePlaybackPort: SkinnedPosePlaybackP
 }
 
 nonisolated extension FakeSkinnedPosePlaybackPort {
+    public func bendModelBones(_ bones: [String: float4x4]) {
+        bendModelBonesCalls.append(bones)
+    }
+
     public var pose: SkinnedPoseBuffer {
         get {
             guard let poseValue

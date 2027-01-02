@@ -36,28 +36,26 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         // shelf fell through the world.
         let simulates = Self.simulates(under: placement.motionType)
         let simulated = owner.simulatesDynamicBodies ? solid.filter { simulates($0.element) } : []
-        let dynamic = dynamicPlacement(
-            bodies: simulated.map(\.element),
-            placement: placement,
-            materialTypes: materialTypes,
-            navigationPieces: placement.isNavmeshObstacle
-                ? localPieces(
-                    obstaclePieces(simulated, placement: placement, modelKey: modelKey),
-                    placement: placement
-                )
-                : []
-        )
-        if let dynamic {
-            accumulator.dynamicBodies.append(dynamic)
+        let navigationPieces = movingPieces(simulated, placement: placement, modelKey: modelKey)
+        let dynamic = jointedPlacements(
+            of: model, placement: placement, materialTypes: materialTypes,
+            navigationPieces: navigationPieces
+        ) ?? dynamicPlacement(
+            bodies: simulated.map(\.element), placement: placement,
+            materialTypes: materialTypes, navigationPieces: navigationPieces
+        ).map { [$0] } ?? []
+        accumulator.dynamicBodies += dynamic.map { placed in
+            var placed = placed
+            placed.definition.isComplex = model.isComplex
+            return placed
         }
-        let remaining = dynamic == nil ? solid : solid.filter { !simulates($0.element) }
+        let remaining = dynamic.isEmpty ? solid : solid.filter { !simulates($0.element) }
+        let fixed = model.bodies.enumerated().filter { dynamic.isEmpty || !simulates($0.element) }
         if placement.isNavmeshObstacle {
             // A navmesh cut box such as an `L_NAVCUT` body blocks no one, so every fixed
             // body counts here, not only the solid ones.
-            let fixed = model.bodies.enumerated()
-                .filter { dynamic == nil || !simulates($0.element) }
             accumulator.navigationObstacles += obstaclePieces(
-                Array(fixed), placement: placement, modelKey: modelKey
+                fixed, placement: placement, modelKey: modelKey
             )
         }
         if placement.isCuttingDoor {
@@ -69,6 +67,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             let boxes = fixedBodyBounds(of: model, placement: placement, modelKey: modelKey)
             accumulator.include(fixedBodies: boxes)
         }
+        accumulator.trapBodies += Self.trapBodies(among: fixed, of: model, placement: placement)
         for (bodyIndex, body) in remaining {
             let keyframed = Self.keyframedBody(body, of: model, placement: placement)
             for (shapeIndex, shape) in body.shapes.enumerated() {
@@ -89,6 +88,18 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         }
     }
 
+    nonisolated private static func trapBodies(
+        among fixed: [(offset: Int, element: NIFCollisionBody)], of model: NIFCollisionModel,
+        placement: CellCollisionPlacement
+    ) -> [CellTrapBody] {
+        fixed.filter(\.element.isTrapBody).map { index, body in
+            body.trapBody(
+                at: index, placement: placement,
+                motionNumber: motionNumber(of: body, in: model, placement: placement)
+            )
+        }
+    }
+
     /// Whether `body` is fixed on this reference. A script can change a body without mass
     /// only to keyframed or fixed.
     nonisolated private static func isFixed(
@@ -101,6 +112,19 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             else { return false }
         }
         return body.isFixed || (placement.isStatic && model.hasHavokFlag)
+    }
+
+    /// The number a trap tells its scripts for a body the dynamic world does not simulate.
+    nonisolated private static func motionNumber(
+        of body: NIFCollisionBody, in model: NIFCollisionModel, placement: CellCollisionPlacement
+    ) -> Int32 {
+        if body.carrier == .shapePhantom { return TrapBody.volumeMotion }
+        if placement.isAttached { return Int32(NIFMotionSystem.keyframed.rawValue) }
+        if isFixed(body, of: model, placement: placement) {
+            return Int32(NIFMotionSystem.fixed.rawValue)
+        }
+        return simulates(under: placement.motionType)(body)
+            ? body.dynamics.movingMotionNumber : Int32(NIFMotionSystem.keyframed.rawValue)
     }
 
     /// The keyframed state of `body`, or nil when it is fixed or moves freely.
@@ -133,7 +157,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             return body.shapes.enumerated().flatMap { shapeIndex, shape in
                 owner.collisionPartitionCache.partitions(
                     key: CellCollisionPartitionKey(modelKey, bodyIndex, shapeIndex),
-                    geometry: shape.geometry
+                    geometry: shape.geometry, welding: shape.welding
                 ).partitions.map {
                     $0.localBounds.transformed(
                         by: placement.transform * body.transform * shape.transform
@@ -157,7 +181,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             let bounds = body.shapes.enumerated().flatMap { shapeIndex, shape in
                 owner.collisionPartitionCache.partitions(
                     key: CellCollisionPartitionKey(modelKey, bodyIndex, shapeIndex),
-                    geometry: shape.geometry
+                    geometry: shape.geometry, welding: shape.welding
                 ).partitions.map { $0.localBounds.transformed(by: shape.transform) }
             }
             guard let first = bounds.first else { return nil }
@@ -173,6 +197,16 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
 
     /// Moves `pieces` from the world into the reference's frame, keeping its scale, so a
     /// loose body can carry them.
+    nonisolated private func movingPieces(
+        _ bodies: [(offset: Int, element: NIFCollisionBody)], placement: CellCollisionPlacement,
+        modelKey: String
+    ) -> [NavigationObstaclePiece] {
+        guard placement.isNavmeshObstacle else { return [] }
+        return localPieces(
+            obstaclePieces(bodies, placement: placement, modelKey: modelKey), placement: placement
+        )
+    }
+
     nonisolated private func localPieces(
         _ pieces: [NavigationObstaclePiece], placement: CellCollisionPlacement
     ) -> [NavigationObstaclePiece] {
@@ -186,7 +220,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
 
     /// Which bodies simulate: the model's own choice, every body with a movable mass after
     /// `SetMotionType(Motion_Dynamic)`, or none after the two that hold.
-    nonisolated private static func simulates(
+    nonisolated static func simulates(
         under motionType: ReferenceMotionType?
     ) -> (NIFCollisionBody) -> Bool {
         switch motionType {
@@ -197,8 +231,8 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     }
 
     /// One placed reference's simulated body, or nil where the whole reference stays
-    /// static. A model whose simulated bodies are joined by constraints stays static:
-    /// without a solver, a hanging rack would fall out of the world.
+    /// static. A model with joints the solver does not know stays static: without them, a
+    /// hanging rack would fall out of the world.
     nonisolated private func dynamicPlacement(
         bodies: [NIFCollisionBody],
         placement: CellCollisionPlacement,
@@ -214,6 +248,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             )
         else { return nil }
         definition.navigationPieces = navigationPieces
+        definition.skipsSettling = placement.skipsSettling
         return DynamicBodyPlacement(
             key: key,
             reference: placement.reference,
@@ -237,7 +272,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     ) {
         let partitioning = owner.collisionPartitionCache.partitions(
             key: placement.key,
-            geometry: shape.geometry
+            geometry: shape.geometry, welding: shape.welding
         )
         accumulator.stats.decodeFailureCount += partitioning.failureCount
         guard !partitioning.partitions.isEmpty else { return }

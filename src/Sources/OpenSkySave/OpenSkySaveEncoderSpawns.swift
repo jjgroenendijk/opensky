@@ -38,6 +38,12 @@ nonisolated enum OpenSkySaveSpawnsWriter {
             for each in spawned {
                 payload.writeString(each.spawn.model ?? "")
             }
+            for each in spawned {
+                payload.writeUInt8(each.spawn.dropper == nil ? 0 : 1)
+                if let dropper = each.spawn.dropper {
+                    payload.writeKey(dropper)
+                }
+            }
         }
     }
 

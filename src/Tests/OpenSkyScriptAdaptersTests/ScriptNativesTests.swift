@@ -40,6 +40,8 @@ struct ScriptNativesTests {
         #expect(natives.combatRuntime?() == nil)
         natives.endAlert?(Self.actor)
         #expect(host.fakeCrime.endAlertCalls == [Self.actor])
+        natives.forgetSeenCrimes?(Self.actor)
+        #expect(host.fakeCrime.forgetSeenCrimesCalls == [Self.actor])
         natives.stopPlayerRest?()
         #expect(host.fakeSleepWait.stopRestCallCount == 1)
         natives.forgetCrimes?(Self.actor)
@@ -90,6 +92,7 @@ struct ScriptNativesTests {
         bridge.natives.player.togglePlayerSneaking?()
         bridge.natives.player.toggleMenus?()
         _ = bridge.natives.player.playersLastMount?()
+        #expect(bridge.natives.player.isViewLocked?() == false)
         #expect(host.fakePlayer.isSneaking)
         #expect(host.fakeMountWorld.dismountCalls == [.player])
     }

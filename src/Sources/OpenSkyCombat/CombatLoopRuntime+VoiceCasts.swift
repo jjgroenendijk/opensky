@@ -82,7 +82,7 @@ extension CombatLoopRuntime.FighterMagicSteps {
         noteRestored(item, in: place, now: now)
     }
 
-    /// The `Health` sum is not tested in bleedout.
+    /// The `Health` sum is not tested in plain bleedout.
     func noteRestored(
         _ item: CombatMagicItem, in place: CombatFighterMagic.Place,
         now: CombatLoopRuntime.SituationReads
@@ -97,7 +97,7 @@ extension CombatLoopRuntime.FighterMagicSteps {
             .limit(of: kind)
         owner.magics[key]?.noteRestored(
             item, in: place,
-            cap: isHealth && share <= 0
+            cap: isHealth && world.combatMagic.isInPlainBleedout(key)
                 ? .infinity : (limit + CombatMagicTest.restoreSlack) * maximum
         )
     }

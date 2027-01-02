@@ -20,12 +20,14 @@ public struct RelationshipRuntime: RelationshipAccess {
     private let worldState: WorldStateStore
     /// Hears the observer and the target of each `setRank`.
     private let rankSet: ((ReferenceKey, ReferenceKey) -> Void)?
+    private let baseKeys: FactionBaseKeys?
 
     public init(
-        store: WorldStateStore, relationships: RelationshipStore,
+        store: WorldStateStore, relationships: RelationshipStore, baseKeys: FactionBaseKeys? = nil,
         rankSet: ((ReferenceKey, ReferenceKey) -> Void)? = nil
     ) {
         self.rankSet = rankSet
+        self.baseKeys = baseKeys
         worldState = store
         self.relationships = relationships
     }
@@ -34,7 +36,13 @@ public struct RelationshipRuntime: RelationshipAccess {
 
     /// `key`'s scripted overrides, empty when nothing has ever written one.
     public func state(of key: ReferenceKey) -> ActorRelationshipState {
-        worldState.component(ActorRelationshipState.self, for: key) ?? ActorRelationshipState()
+        worldState.component(ActorRelationshipState.self, for: recordKey(of: key))
+            ?? ActorRelationshipState()
+    }
+
+    /// The base record of `key`, under which its ranks are stored and named.
+    public func recordKey(of key: ReferenceKey) -> ReferenceKey {
+        baseKeys?.relationshipKey(of: key) ?? key
     }
 
     /// The signed Creation Kit rank between two actors, "4: Lover ... -4:
@@ -61,16 +69,16 @@ public struct RelationshipRuntime: RelationshipAccess {
     /// so the second read is a fallback for a component written by an older
     /// build rather than a disagreement this one can produce.
     public func storedRank(of observer: ReferenceKey, toward target: ReferenceKey) -> Int8? {
-        state(of: observer).rank(toward: target)
-            ?? state(of: target).rank(toward: observer)
+        state(of: observer).rank(toward: recordKey(of: target))
+            ?? state(of: target).rank(toward: recordKey(of: observer))
     }
 
     // MARK: - Writing
 
     /// Sets the rank between two actors in both components, as `SetRelationshipRank`
-    /// does (<https://ck.uesp.net/wiki/SetRelationshipRank_-_Actor>). `RELA` stores
-    /// one record per pair, so either actor can answer alone. An actor set against
-    /// itself is refused.
+    /// does (<https://ck.uesp.net/wiki/SetRelationshipRank_-_Actor>). The pair is the two
+    /// base records, so two actors with one base share a rank. An actor set against itself
+    /// is refused.
     /// - Returns: true when stored state changed.
     @discardableResult
     public func setRank(
@@ -81,10 +89,12 @@ public struct RelationshipRuntime: RelationshipAccess {
     ) -> Bool {
         guard observer != target else { return false }
         let mine = write(
-            state(of: observer).setting(rank, toward: target), for: observer, in: cells.observer
+            state(of: observer).setting(rank, toward: recordKey(of: target)),
+            for: observer, in: cells.observer
         )
         let theirs = write(
-            state(of: target).setting(rank, toward: observer), for: target, in: cells.target
+            state(of: target).setting(rank, toward: recordKey(of: observer)),
+            for: target, in: cells.target
         )
         rankSet?(observer, target)
         return mine || theirs
@@ -101,10 +111,11 @@ public struct RelationshipRuntime: RelationshipAccess {
         in cell: CellSceneLocation?
     ) -> Bool {
         guard state != self.state(of: key) else { return false }
+        let record = recordKey(of: key)
         if state.isEmpty {
-            worldState.reset(.relationships, for: key)
+            worldState.reset(.relationships, for: record)
         } else {
-            worldState.set(state, for: key, in: cell)
+            worldState.set(state, for: record, in: record == key ? cell : nil)
         }
         return true
     }

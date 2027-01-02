@@ -11,7 +11,7 @@ struct PlayerDeathTests {
     @Test
     func aPlayerWhoIsNotEssentialDiesAndReloadsAfterTheDelay() {
         var death = PlayerDeath()
-        let dead = PlayerHealthSample(share: 0, isEssential: false)
+        let dead = PlayerHealthSample(points: 0, atZero: .dies)
         #expect(death.advance(by: 0.1, health: dead) == [.die])
         #expect(death.isDead)
         #expect(death.advance(by: 4, health: dead).isEmpty)
@@ -22,16 +22,31 @@ struct PlayerDeathTests {
     }
 
     @Test
-    func anEssentialPlayerKneelsAndStandsOnceHealed() {
+    func anEssentialPlayerStandsWhenHealthRisesToOne() {
         var death = PlayerDeath()
-        #expect(death
-            .advance(by: 0.1, health: .init(share: 0, isEssential: true)) == [.enterBleedout])
+        func step(_ points: Float, isHeld: Bool = false) -> [PlayerDeathCommand] {
+            death.advance(
+                by: 30,
+                health: PlayerHealthSample(points: points, atZero: .bleedsOut, isHeld: isHeld)
+            )
+        }
+        #expect(step(-9) == [.enterBleedout])
         #expect(death.isBleedingOut)
         #expect(death.incomingDamageMult == 0)
-        let healed = PlayerHealthSample(share: 0.5, isEssential: true, bleedoutRatio: 0.1)
-        #expect(death.advance(by: 1, health: healed).isEmpty)
-        #expect(death.advance(by: 5, health: healed) == [.leaveBleedout(restoreHealth: false)])
+        #expect(step(0.9).isEmpty, "there is no timer")
+        #expect(step(1.5, isHeld: true).isEmpty, "SetNoBleedoutRecovery keeps the player down")
+        #expect(step(1.5) == [.leaveBleedout])
         #expect(!death.isBleedingOut)
+    }
+
+    @Test
+    func aHelplessOrDeferredPlayerDoesNotGoDown() {
+        var death = PlayerDeath()
+        let spared = death.advance(by: 1, health: .init(points: 0, atZero: .spared))
+        let deferred = death.advance(by: 1, health: .init(points: 0, atZero: .deferred))
+        #expect(spared == [.spareHealth])
+        #expect(deferred.isEmpty)
+        #expect(death.phase == .alive)
     }
 
     @Test
@@ -42,18 +57,5 @@ struct PlayerDeathTests {
         let damage = settings.damage(height: 900, speed: 900, isPlayer: true)
         #expect(abs(damage - powf(30, 1.45)) < 0.01)
         #expect(settings.damage(height: 900, speed: 900, isPlayer: false) > damage)
-    }
-
-    @Test
-    func aKneelingActorStandsEarlyOnlyAfterTheMinimum() {
-        var tracker = BleedoutTracker()
-        let actor = ReferenceKey.player
-        _ = tracker.enter(actor)
-        let settings = DeathSettings.vanilla
-        #expect(tracker.advance(by: 1, settings: settings, recovered: { _ in true }).isEmpty)
-        let late = tracker.advance(
-            by: settings.bleedoutMinSeconds, settings: settings, recovered: { _ in true }
-        )
-        #expect(late == [actor])
     }
 }

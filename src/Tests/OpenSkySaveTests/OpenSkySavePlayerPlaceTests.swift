@@ -53,6 +53,12 @@ struct OpenSkySavePlayerPlaceTests {
                 cell: .exterior(CellCoordinate(x: 7, y: 8)), feet: .zero, yaw: 0,
                 worldspace: "Tamriel",
                 zoom: SaveCameraZoom(target: 1, saved: 0.5, offset: SIMD3(0, -100, 20))
+            ),
+            SavePlayerPlace(
+                cell: .interior(FormID(0x1605E)), feet: .zero, yaw: 0,
+                zoom: SaveCameraZoom(
+                    target: 1, saved: 0.5, offset: .zero, freeTurn: SIMD2(-0.32, 0.1)
+                )
             )
         ]
         for place in places {

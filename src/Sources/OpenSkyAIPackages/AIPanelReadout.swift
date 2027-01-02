@@ -23,6 +23,8 @@ nonisolated enum AINavigationReadout: Sendable {
             "Cannot move \(actor): no navmesh path — \(missText(reason))."
         case .ridden:
             "Cannot move \(actor): the player rides it."
+        case .dead:
+            "Cannot move \(actor): it is dead."
         }
     }
 

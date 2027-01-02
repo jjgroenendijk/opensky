@@ -74,6 +74,7 @@ struct ActorStateGraphCoreTests {
         inputs.setCamera(position: SIMD3(1, 2, 3), forward: SIMD3(0, 1, 0), pitch: 0.25)
         inputs.castingRight = true
         inputs.weight = 100
+        inputs.wornWeaponAdjust = 0.5
         let writes = Dictionary(
             uniqueKeysWithValues: ActorStateGraphCore.writes(
                 inputs, sprintAllowed: false, wantsBlock: true

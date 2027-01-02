@@ -56,7 +56,7 @@ extension DragonFlightWorldAdapter: DragonGrabWorld {
         bridge.updateScriptedState(of: target) {
             $0.setFlag(ScriptedStateName.deferredKill, nil)
         }
-        bridge.killActor(target, killer: actor)
+        bridge.killActor(target, killer: actor, manner: .straightToRagdoll)
     }
 
     public func carryGrabTarget(_ target: ReferenceKey, by actor: ReferenceKey, node: String) {

@@ -38,6 +38,15 @@ extension NPCMovementRuntime {
         slides[actor] = nil
     }
 
+    /// Parks a sliding actor where it is.
+    public mutating func endSlide(of actor: ReferenceKey) {
+        guard let slide = slides.removeValue(forKey: actor) else { return }
+        parked[actor] = NPCParkedMovement(
+            readout: slide.readout(as: .halted), transform: slide.transform,
+            formID: slide.formID, scale: slide.scale, drawnPlacement: slide.authoredPlacement
+        )
+    }
+
     /// Ends the walk of an actor that lies. True when it had one.
     mutating func stopFallen(_ actor: ReferenceKey) -> Bool {
         guard fallen.removeValue(forKey: actor) != nil else { return false }

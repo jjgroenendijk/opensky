@@ -169,6 +169,12 @@ public final class CrimeCoordinator {
         pursuitTargets[actor] != nil
     }
 
+    public func chasedCriminal(by actor: ReferenceKey) -> ReferenceKey? {
+        guard pursuitTargets[actor] == nil else { return .player }
+        return alarm.witnesses[actor]
+            .flatMap { $0.role == .pursue ? alarm.criminal(of: $0) : nil }
+    }
+
     public internal(set) var lastCrime = CrimeNote.idle
     /// The crime names the bounty readout uses.
     public let crimeTexts: CrimeTexts
@@ -307,12 +313,13 @@ public final class CrimeCoordinator {
 
     /// A death is murder when the player struck the victim first, or a teammate that
     /// struck first killed it: the player answers for both. A one-hit kill is murder
-    /// only (docs/skyrim/crime/bounty.md), so its assault is taken back.
+    /// only (docs/skyrim/crime/bounty.md), so its assault is taken back. A commanded actor
+    /// has no crime faction, so its death is no murder.
     public func reportMurder(of victim: ReferenceKey, by killer: ReferenceKey? = nil) {
         guard
             victim != .player, killer != nil || !struckWithoutKiller.contains(victim),
             assaultedActors.contains(victim) || isTeammateMurder(of: victim, by: killer),
-            murders[victim] == nil,
+            murders[victim] == nil, world.commander(of: victim) == nil,
             let reporter
         else { return }
         if let assault = assaultBlows.removeValue(forKey: victim), assault.blows == 1 {
@@ -332,7 +339,10 @@ public final class CrimeCoordinator {
     /// reported when the murder cost gold.
     public func killStatus(of victim: ReferenceKey, by killer: ReferenceKey?) -> StoryKillStatus {
         let isPlayerMurder = killer == .player && assaultedActors.contains(victim)
-        guard isPlayerMurder || isTeammateMurder(of: victim, by: killer) else {
+        guard
+            world.commander(of: victim) == nil,
+            isPlayerMurder || isTeammateMurder(of: victim, by: killer)
+        else {
             return .notMurder
         }
         return (murders[victim]?.gold ?? 0) > 0 ? .reportedMurder : .murder

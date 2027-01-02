@@ -27,6 +27,10 @@ extension IdleWorldAdapter {
         placement.idleActors()
     }
 
+    public var isIdleWorldCovered: Bool {
+        game.loadingScreens.isCovering
+    }
+
     public var idleAnimationTime: Float? {
         placement.idleAnimationTime
     }
@@ -59,6 +63,16 @@ extension IdleWorldAdapter {
 
     public func placePairedActor(_ actor: ReferenceKey, at pose: PairedActorPose) {
         placement.placePairedActor(actor, at: pose)
+    }
+
+    public func pairedHalf(
+        onEvent name: String, of actor: ReferenceKey
+    ) -> BehaviorSynchronizedMark? {
+        placement.pairedHalf(onEvent: name, of: actor)
+    }
+
+    public func hasRoom(for actor: ReferenceKey, at mark: PairedActorPose) -> Bool {
+        placement.hasRoom(for: actor, at: mark)
     }
 
     public func synchronizedMark(of actor: ReferenceKey) -> BehaviorSynchronizedMark? {

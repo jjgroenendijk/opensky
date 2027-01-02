@@ -17,6 +17,7 @@ extension PackageCoordinator {
     func keepRide(of rider: ReferenceKey, runtime: inout ActorPackageRuntime) {
         let sits = boardings.removeValue(forKey: rider) == nil && !gettingOff.contains(rider)
         gettingOff.remove(rider)
+        seatChanges[rider] = nil
         guard let mount = mounts.removeValue(forKey: rider) else { return }
         runtime.setRidden(false, actor: mount)
         let isAround = (world as? any OffscreenScheduleWorld)?.offscreenActors()

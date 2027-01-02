@@ -122,6 +122,16 @@ extension WorldItemRuntime {
         )
     }
 
+    /// A container's reset deletes the objects it dropped.
+    func noteDropper(_ holder: InventoryHolder, of key: ReferenceKey) {
+        guard
+            case .container = holder.owner,
+            var spawn = store.component(ReferenceSpawnState.self, for: key)
+        else { return }
+        spawn.dropper = holder.key
+        store.set(spawn, for: key, in: spawn.location)
+    }
+
     /// The copies a reference in the world holds after a drop. A record with an owner of
     /// its own needs the word that nobody owns it now.
     func resting(_ copies: [ItemCopy], as key: ReferenceKey) -> [ItemCopy] {

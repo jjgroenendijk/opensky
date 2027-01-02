@@ -16,7 +16,10 @@ public protocol StoryWorldPort: AnyObject, PapyrusStoryBridge {
     func questAccess(
         store: WorldStateStore, quests: QuestStore, locations: LocationStore?
     ) -> any QuestAccess
-    func reportKill(victim: ReferenceKey, killer: ReferenceKey?)
+    /// The kill step of a death. A silent one sends no kill event.
+    func reportDying(victim: ReferenceKey, killer: ReferenceKey?, isSilent: Bool)
+    /// The dead moment: the murder, and the kill event that waited for it.
+    func reportDeath(victim: ReferenceKey, killer: ReferenceKey?)
     func rerunSessionStart()
     /// The start-game pass over the restored state: it starts the quests a save lacks.
     func runSessionStart()

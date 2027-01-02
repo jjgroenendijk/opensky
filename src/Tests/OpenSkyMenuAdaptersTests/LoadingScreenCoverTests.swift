@@ -64,6 +64,16 @@ struct LoadingScreenCoverTests {
         #expect(scene.camera?.view.position == [-50, 625, 115])
     }
 
+    @Test func theBodiesSettleBeforeTheFirstCoverLifts() {
+        let loading = loading()
+        loading.coverSessionStart()
+        loading.liftStartCoverIfReady()
+        #expect(host.fakeStreamer.beginBodyArrivalCallCount == 0, "the area is not in yet")
+        host.fakeStreamer.startAreaReady = true
+        loading.liftStartCoverIfReady()
+        #expect(host.fakeStreamer.beginBodyArrivalCallCount == 1)
+    }
+
     @Test func laterTipsComeFromTheCoordinator() {
         let loading = loading()
         loading.state.movieText = "First"

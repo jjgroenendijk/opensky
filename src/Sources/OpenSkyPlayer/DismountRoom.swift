@@ -1,4 +1,6 @@
-// Whether the player has room to get off a mount, and where a rider of a flying mount lands
+// Whether the player has room to get off a mount, whether an actor of a pair has room at its mark
+// (docs/skyrim/animation/paired-animations.md#the-test-for-room), and where a rider of a flying
+// mount lands
 // (docs/skyrim/world/riding.md#the-test-before-the-player-gets-off).
 
 import OpenSkyFormatsCore
@@ -38,6 +40,20 @@ nonisolated public struct DismountRoom {
             && terrainOverlap(at: place).depth <= limit
             && !collider.isStopped(from: saddle, displacement: place - saddle, query: blocking)
             && !terrainStops(from: saddle, to: place)
+    }
+
+    /// Whether an actor of a pair fits with its feet at `mark`, turned to `yaw`, and stands in
+    /// nothing now. A wall it only passes on the way to the mark does not count.
+    public func isFree(
+        mark: SIMD3<Float>, from place: SIMD3<Float>, yaw: Float, longBody: LongBodyShape?
+    ) -> Bool {
+        let body = longBody.map { CapsuleWorldCollider(longBody: $0, axes: BodyAxes(yaw: yaw)) }
+            ?? CapsuleWorldCollider(capsule: capsule)
+        let blocking = { (bounds: ModelBounds) in query(bounds).filter(\.blocksDismount) }
+        let limit = min(Self.allowedOverlap, Self.allowedRadiusShare * capsule.radius)
+        return terrainOverlap(at: mark).depth <= limit && [mark, place].allSatisfy {
+            body.deepestOverlap(at: $0, query: blocking) <= limit
+        }
     }
 
     /// The feet of a rider that leaves a flying mount at `feet`: above the ground that lies

@@ -120,7 +120,7 @@ struct ActorMountPlayerTests {
             == MountSettings.vanilla.lookPitchRange(on: .horse, weaponOut: true))
         #expect(mounts.sittingMaximumLookDown == MountSettings.vanilla.sittingMaximumLookDown)
         #expect(mounts.lockCandidates().isEmpty)
-        #expect(mounts.switchCandidates().isEmpty)
+        #expect(!mounts.canLock(Self.actor))
         #expect(mounts.allowsFlyingMountLandingRequests())
         #expect(mounts.cameraOffset == nil)
         #expect(mounts.riddenMountGate(of: Self.actor) == nil, "nothing rides it")
@@ -190,6 +190,32 @@ struct ActorMountPlayerTests {
         #expect(mounts.livingActorFeet(Self.actor) == nil)
     }
 
+    @Test func theLockRefusesAnActorThatSitsOrIsDead() {
+        let mounts = MountWorldAdapter(game: host, stage: nil)
+        host.fakeIdleWorld.idles = host.fakeIdles
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(key: Self.actor, feet: .one)
+        #expect(mounts.canLock(Self.actor))
+        #expect(!mounts.canLock(.player))
+        host.fakeIdles.furnitureResolutionValue = FurnitureConditionResolution(uses: [
+            Self.actor: FurnitureUse(
+                sitState: .sitting, animationType: 1, entry: 1, furniture: nil
+            )
+        ])
+        #expect(!mounts.canLock(Self.actor))
+        host.fakeIdles.furnitureResolutionValue = .empty
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: .one, isDead: true
+        )
+        #expect(!mounts.canLock(Self.actor))
+    }
+
+    @Test func thePairEndReachesAMountThatIsNotRiddenAnyMore() {
+        let graphs = FakeActorGraphPort()
+        host.fakeActorGraphWorld.graphs = graphs
+        MountWorldAdapter(game: host, stage: nil).run([.endPair(Self.actor)])
+        #expect(graphs.raiseCalls.map(\.event) == ["PairEnd"])
+    }
+
     @Test func withoutASessionThePlayerReadsHaveDefaults() {
         let player = PlayerWorldAdapter(game: host, stage: nil)
         host.fakeCombat.isWeaponDrawn = true
@@ -250,7 +276,9 @@ struct ActorMountPlayerTests {
             "You are carrying too much to be able to run."
         ])
     }
+}
 
+extension ActorMountPlayerTests {
     @Test func withoutActorRecordsAnActorHasNoName() {
         let actors = ActorWorldAdapter(game: host, stage: nil)
         #expect(actors.displayName(of: Self.actor, base: FormID(0x20)) == nil)
@@ -273,10 +301,14 @@ struct ActorMountPlayerTests {
     @Test func withoutPlaybackOrIdlesAVehicleReadsNothing() {
         let vehicles = VehicleWorldAdapter(game: host, stage: nil)
         #expect(vehicles.vehicleBone(of: .player, named: "NPC Head [Head]") == nil)
-        host.playbacks[Self.actor] = FakeActorAnimationPlaybackPort()
+        let playback = FakeActorAnimationPlaybackPort()
+        host.playbacks[Self.actor] = playback
         #expect(vehicles.vehicleBone(of: Self.actor, named: "NPC Head [Head]") == nil)
         #expect(vehicles.vehicleGround(at: SIMD3(0, 0, 100), excluding: [Self.actor]) == nil)
-        vehicles.spinVehicleWheels(of: Self.actor, turns: VehicleWheelTurns())
+        vehicles.run([.movePartsOfCart(Self.actor, moves: [:])])
+        let bones = ["HarnessLeftBone": matrix_identity_float4x4]
+        vehicles.run([.hangHarness(Self.actor, bones: bones)])
+        #expect(playback.hangBonesCalls.map(\.count) == [1])
         #expect(host.fakeStreamer.residentAnimatedVehiclesCallCount == 0)
         let idle = ResolvedFormID(plugin: "base.esm", objectID: 0x30)
         host.fakeIdleWorld.idles = host.fakeIdles

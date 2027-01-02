@@ -354,13 +354,14 @@ public enum BehaviorFixture {
         root: HKXPointerTarget?,
         table: BehaviorObjectTable,
         data: HKBBehaviorGraphData = BehaviorFixture.graphData(),
-        clips: any BehaviorClipSource = EmptyBehaviorClipSource()
+        clips: any BehaviorClipSource = EmptyBehaviorClipSource(),
+        skeleton: BehaviorSkeleton = BehaviorFixture.skeleton()
     ) -> BehaviorGraphInstance {
         BehaviorGraphInstance(
             root: root,
             data: data,
             source: table,
-            skeleton: skeleton(),
+            skeleton: skeleton,
             clips: clips
         )
     }
@@ -381,14 +382,18 @@ public enum BehaviorFixture {
             "right": BehaviorStaticClip(samples: [sample(bone: 1, x: right)])
         ])
     }
+}
 
-    // MARK: - Clips
+// MARK: - Clips
 
-    /// Travel of 30 units along +X in one second.
-    private static let rampFrame = HKADefaultAnimatedReferenceFrame(
-        up: SIMD4(0, 0, 1, 0), forward: SIMD4(0, 1, 0, 0), duration: 1,
-        samples: [SIMD4(0, 0, 0, 0), SIMD4(30, 0, 0, 0)], unresolved: []
-    )
+extension BehaviorFixture {
+    /// Travel of 30 units along +X in one second, and `turn` radians to the left.
+    private static func rampFrame(turn: Float) -> HKADefaultAnimatedReferenceFrame {
+        HKADefaultAnimatedReferenceFrame(
+            up: SIMD4(0, 0, 1, 0), forward: SIMD4(0, 1, 0, 0), duration: 1,
+            samples: [SIMD4(0, 0, 0, 0), SIMD4(30, 0, 0, turn)], unresolved: []
+        )
+    }
 
     /// The shared synthetic spline clip: one second long, one transform track
     /// whose translation.x ramps 0 to 30, bound onto `boneIndex`. Bone 1 by
@@ -397,6 +402,7 @@ public enum BehaviorFixture {
     public static func splineClip(
         boneIndex: Int = 1,
         carriesExtractedMotion: Bool = false,
+        turn: Float = 0,
         annotations: [(time: Float, text: String)] = []
     ) throws -> SplineBehaviorClip {
         var fixture = HKASplineAnimationFixture()
@@ -418,7 +424,7 @@ public enum BehaviorFixture {
                 floatTrackToSlotIndices: [],
                 blendHint: 0
             ),
-            referenceFrame: carriesExtractedMotion ? rampFrame : nil
+            referenceFrame: carriesExtractedMotion ? rampFrame(turn: turn) : nil
         )
     }
 }

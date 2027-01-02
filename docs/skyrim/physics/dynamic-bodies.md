@@ -23,7 +23,9 @@ When a moving body stops being simulated is on [how bodies come to rest](rest.md
 ## The player's shove
 
 The game scales the push of the player by the body's mass and collision layer.
-Masses are in kilograms, which Havok uses too:
+The mass is that of the touched body alone, also in an
+[object with several bodies](objects-with-several-bodies.md). Masses are in kilograms, which Havok
+uses too:
 
 | Body | Factor |
 | --- | --- |

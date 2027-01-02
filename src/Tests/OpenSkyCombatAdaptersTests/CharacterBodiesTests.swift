@@ -14,7 +14,7 @@ import Testing
 @MainActor
 struct CharacterBodiesTests {
     private let host = CombatHost()
-    private let idles = FakeIdlePort()
+    private let idles = FakeIdlePort.standing()
     private var adapter: RagdollWorldAdapter {
         RagdollWorldAdapter(game: host)
     }

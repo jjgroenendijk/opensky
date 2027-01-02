@@ -76,6 +76,8 @@ public protocol GameSessionPort: AnyObject {
     var sessionFOVYRadians: Float { get }
     func setCinematicCamera(_ pose: CinematicCameraPose?, shakeOffset: SIMD3<Float>)
     func setDialogueCameraFocus(_ focus: DialogueCameraFocus?)
+    /// The camera on a player in bleedout or death.
+    func setDownedView(_ change: DownedViewChange)
     /// The speaker a conversation looks at, or nil when none is open.
     func setDialogueSpeakerAim(_ aim: SIMD3<Float>?)
     /// How far the turn to the speaker has come, 0 to 1, or nil when no turn runs.
@@ -111,6 +113,27 @@ public protocol GameSessionPort: AnyObject {
 extension GameSessionPort {
     public func setCinematicCamera(_ pose: CinematicCameraPose?) {
         setCinematicCamera(pose, shakeOffset: .zero)
+    }
+}
+
+extension GameSessionPort {
+    /// The player's own view. While the drawn picture differs, as in the free turn, this
+    /// is the camera behind it (docs/skyrim/camera/player-camera.md#the-free-turn).
+    public var playerCamera: FreeFlyCamera {
+        get { motion.ownCamera ?? freeFlyCamera }
+        set {
+            if motion.ownCamera == nil {
+                freeFlyCamera = newValue
+            } else {
+                motion.ownCamera = newValue
+            }
+        }
+    }
+
+    /// The way the player's body faces, which the drawn camera may not.
+    public var playerYaw: Float {
+        get { playerCamera.yaw }
+        set { playerCamera.yaw = newValue }
     }
 }
 

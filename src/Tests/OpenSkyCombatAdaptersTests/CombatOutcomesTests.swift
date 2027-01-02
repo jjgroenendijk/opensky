@@ -19,7 +19,7 @@ import Testing
 @MainActor
 struct CombatOutcomesTests {
     private let host = CombatHost()
-    private let idles = FakeIdlePort()
+    private let idles = FakeIdlePort.standing()
     private var adapter: CombatWorldAdapter {
         CombatWorldAdapter(game: host)
     }

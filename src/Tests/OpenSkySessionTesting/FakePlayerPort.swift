@@ -16,6 +16,9 @@ nonisolated public final class FakePlayerPort: PlayerPort {
     public var raceGraphFailureReason: String?
     public var refreshBodyCallCount = 0
     public var saveLoadedCallCount = 0
+    public var savedGraphsCallCount = 0
+    public var savedGraphsResult: SavedActorGraphs?
+    public var restoreGraphsCalls: [SavedActorGraphs?] = []
 
     public init() {}
 }
@@ -44,5 +47,14 @@ nonisolated extension FakePlayerPort {
 
     public func saveLoaded() {
         saveLoadedCallCount += 1
+    }
+
+    public func savedGraphs() -> SavedActorGraphs? {
+        savedGraphsCallCount += 1
+        return savedGraphsResult
+    }
+
+    public func restoreGraphs(_ saved: SavedActorGraphs?) {
+        restoreGraphsCalls.append(saved)
     }
 }

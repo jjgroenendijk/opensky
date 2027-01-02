@@ -6,11 +6,11 @@ public import OpenSkyGameData
 public import simd
 
 nonisolated extension DynamicBody {
-    /// Whether two bodies can touch: two in one collision group cannot
-    /// (docs/skyrim/formats/nif-collision.md).
+    /// Whether two bodies can touch: two in one collision group cannot, and the bodies of
+    /// one object have one group (docs/skyrim/formats/nif-collision.md).
     func meets(_ other: DynamicBody) -> Bool {
-        definition.collisionGroup == 0
-            || definition.collisionGroup != other.definition.collisionGroup
+        key != other.key && (definition.collisionGroup == 0
+            || definition.collisionGroup != other.definition.collisionGroup)
     }
 }
 
@@ -37,6 +37,6 @@ nonisolated extension DynamicBodyWorld {
 
     /// The bodies of references, without the debris.
     public var referenceBodies: [DynamicBody] {
-        bodies.filter { !$0.isDebris }
+        bodies.filter { !$0.isDebris && !$0.isAnchor }
     }
 }

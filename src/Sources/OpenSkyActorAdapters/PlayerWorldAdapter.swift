@@ -40,8 +40,8 @@ public protocol PlayerWorldHost: AnyObject, SendableMetatype {
 
 /// Answers `PlayerWorld` and `FaceMorphWorld` from the session systems `game` owns.
 /// Every host a `PlayerWorldAdapter` part reads, all one object.
-public typealias PlayerWorldHosts = PlayerBodyTurnHost & PlayerFaceHost & PlayerFirstPersonHost
-    & PlayerLooksHost & PlayerWorldHost
+public typealias PlayerWorldHosts = HeadLookFactsHost & PlayerBodyTurnHost & PlayerFaceHost
+    & PlayerFirstPersonHost & PlayerLooksHost & PlayerWorldHost
 
 public final class PlayerWorldAdapter {
     public let game: any PlayerWorldHost
@@ -61,7 +61,9 @@ public final class PlayerWorldAdapter {
     }
 
     var looks: PlayerLooksAdapter {
-        PlayerLooksAdapter(game: hosts, face: face)
+        PlayerLooksAdapter(
+            game: hosts, face: face, facts: HeadLookFactsAdapter(game: hosts)
+        )
     }
 
     var bodyTurn: PlayerBodyTurnAdapter {

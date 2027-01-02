@@ -244,14 +244,14 @@ s starts its clip after 3 s, short of the mark.
 After an idle with a target is picked, and before any actor gets its event, the game tests that the
 body of each actor that will move has room. It runs only when the lead's generator has no
 `m_bApplyMotionFromRoot`, and it skips each actor whose own generator has that flag. So getting on
-or off a mount is not tested here. The things that block are the same as for
-[getting off a mount](../world/riding.md#the-test-before-the-player-gets-off). A missing floor, a
-drop, and the height difference do not matter.
+or off a mount is not tested here. The same things block as for
+[getting off](../world/riding.md#the-test-before-the-player-gets-off), but not a floor or a drop.
 
 1. The body is put at the mark with its present turn. It must not be more than 7 units deep in
    something that blocks, or 0.9 times its radius when that is smaller.
-2. The body moves in a straight line to the mark. At each place where it touches something, it must
-   not be deeper than the same limit. A touch alone does not refuse.
+2. The body moves in a straight line from its present place to the mark. Where a touch begins, it
+   must not be deeper than that limit. So a thin wall between the two refuses nothing. It does
+   refuse a dismount, where a touch is enough.
 
 When the test fails, no actor gets an event and no other idle is tried:
 

@@ -2,7 +2,7 @@ import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 import OpenSkyCells
 import OpenSkyCombat
-public import OpenSkyCombatInterface
+import OpenSkyCombatInterface
 import OpenSkyCrimeInterface
 import OpenSkyEffects
 import OpenSkyFormatsCore
@@ -25,42 +25,73 @@ import simd
 @MainActor
 public protocol RagdollDeathsHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
+    var combat: any CombatPort { get }
     var containerMenu: any ContainerMenuPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var inventory: any InventoryPort { get }
     var magic: any MagicPort { get }
-    var magicWorld: any MagicWorldPort { get }
     var scripts: any ScriptPort { get }
     var storyWorld: any StoryWorldPort { get }
     var streamer: any CellStreamerPort { get }
-    var combatRecords: (any CombatRecordsPort)? { get }
-    var worldState: any WorldStateStorePort { get }
 }
 
 /// Part of `RagdollWorldAdapter`, over its own narrow host.
 public struct RagdollDeathsAdapter {
     public let game: any RagdollDeathsHost
     let poseReads: RagdollPoseReadsAdapter
+    let kills: KillCountAdapter
 }
 
 extension RagdollDeathsAdapter {
     /// - Parameter weapon: what dealt the killing hit, when the killer dealt it.
-    func queueActorDeathEvents(
-        for key: ReferenceKey, killer striker: ReferenceKey?, weapon: FormID?
+    func beginDying(
+        _ key: ReferenceKey, killer striker: ReferenceKey?, weapon: FormID?, manner: DeathManner
     ) -> Int {
-        let killer = striker.flatMap { isObject($0) ? nil : $0 }
-        if game.scripts.bridge?.silentDeath != key {
-            game.storyWorld.reportKill(victim: key, killer: killer)
-        }
+        let killer = actorKiller(striker)
+        let isSecondDeath = isDeathHandled(of: key)
+        game.storyWorld.reportDying(
+            victim: key, killer: killer, isSilent: manner.contains(.silent)
+        )
         game.scripts.bridge?.recordKill(victim: key, killer: killer)
         game.magic.soulTrapping.noteDeath(of: key, killer: killer, weapon: weapon)
-        if killer == .player {
-            countKill(of: key)
+        if killer.map(credited) == .player, let holder = poseReads.holder(of: key) {
+            kills.countKill(of: key, holder: holder)
         }
         game.scripts.bridge?.checkLocation(afterDeathOf: key)
-        grantDeathItem(to: key)
+        let queued = game.scripts.runtime?.queueActorDying(actor: key, killer: killer) ?? 0
+        if !isSecondDeath {
+            grantDeathItem(to: key)
+        }
+        return queued
+    }
+
+    func finishDeath(of key: ReferenceKey, killer striker: ReferenceKey?) -> Int {
+        guard !isDeathHandled(of: key) else { return 0 }
+        game.scripts.bridge?.updateScriptedState(of: key) {
+            $0.setFlag(ScriptedStateName.deathHandled, true)
+        }
+        let killer = actorKiller(striker)
+        game.storyWorld.reportDeath(victim: key, killer: killer)
         return game.scripts.runtime?.queueActorDeath(actor: key, killer: killer) ?? 0
+    }
+
+    /// True for an actor that a Reanimate effect raised
+    /// (docs/skyrim/magic/raising-a-corpse.md#the-second-death).
+    private func isDeathHandled(of key: ReferenceKey) -> Bool {
+        game.scripts.bridge?.scriptedState(of: key).flag(ScriptedStateName.deathHandled) == true
+    }
+
+    /// A follower's kill counts for the player, and a commanded actor's for its commander
+    /// (docs/skyrim/magic/raising-a-corpse.md#the-second-death).
+    private func credited(_ killer: ReferenceKey) -> ReferenceKey {
+        let isTeammate = game.scripts.bridge?.scriptedState(of: killer)
+            .flag(ScriptedStateName.playerTeammate) == true
+        return isTeammate ? .player : game.combat.loop?.commanders[killer] ?? killer
+    }
+
+    private func actorKiller(_ striker: ReferenceKey?) -> ReferenceKey? {
+        striker.flatMap { isObject($0) ? nil : $0 }
     }
 
     /// A trap or another object is never a killer
@@ -70,22 +101,6 @@ extension RagdollDeathsAdapter {
             return false
         }
         return entry.placedActor == nil
-    }
-
-    private func countKill(of victim: ReferenceKey) {
-        guard let holder = poseReads.holder(of: victim) else { return }
-        let magicWorld = game.magicWorld
-        let bridge = game.scripts.bridge
-        let bunnies = game.combatRecords?.miscStatSources.bunnyFaction
-        let stats = KillStats.stats(
-            hasKeyword: { magicWorld.actorHasKeyword($0, on: holder) },
-            isBunny: bunnies.flatMap { bridge?.isInFaction(victim, faction: $0) } ?? false,
-            inBeastForm: bridge?.scriptedState(of: .player)
-                .flag(ScriptedStateName.beastForm) == true
-        )
-        for stat in stats {
-            game.worldState.incrementMiscStat(stat)
-        }
     }
 
     /// The death item rolls at the actor's own level (docs/skyrim/items/leveled-lists.md).

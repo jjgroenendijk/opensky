@@ -37,6 +37,8 @@ nonisolated public struct CellCollisionPlacement: Sendable {
     public var isAttached = false
     /// The base has header flag 0x02000000: its bodies on a navmesh-cutting layer cut.
     public var isNavmeshObstacle = false
+    /// See `PlacedReference.skipsSettling`.
+    public var skipsSettling = false
     /// A door that is no load door and no sliding door: its bodies cut while it is not closed.
     public var isCuttingDoor = false
 
@@ -69,6 +71,7 @@ nonisolated public struct CellCollisionAccumulator: Sendable {
     public var doorPieces: [NavigationObstaclePiece] = []
     /// The box around the bodies fixed in place.
     public var fixedBodyBounds: ModelBounds?
+    var trapBodies: [CellTrapBody] = []
 
     mutating func include(fixedBodies boxes: [ModelBounds]) {
         fixedBodyBounds = boxes.reduce(fixedBodyBounds) { whole, box in
@@ -94,6 +97,7 @@ nonisolated public struct CellCollisionAccumulator: Sendable {
 nonisolated public struct CellCollisionProducts: Sendable {
     public var collision: StaticCollisionSet
     public var dynamicBodies: [DynamicBodyPlacement] = []
+    public var trapBodies: [CellTrapBody] = []
 }
 
 nonisolated public struct CellCollisionPartitionKey: Hashable, Sendable {
@@ -115,12 +119,13 @@ nonisolated public struct CellCollisionPartitionCache: Sendable {
 
     mutating func partitions(
         key: CellCollisionPartitionKey,
-        geometry: NIFCollisionGeometry
+        geometry: NIFCollisionGeometry,
+        welding: [NIFTriangleWelding] = []
     ) -> StaticCollisionPartitionResult {
         if let cached = entries[key] {
             return cached
         }
-        let partitions = StaticCollisionShape.partitions(for: geometry)
+        let partitions = StaticCollisionShape.partitions(for: geometry, welding: welding)
         entries[key] = partitions
         return partitions
     }
@@ -262,6 +267,7 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
             placement.isAttached = ref.details.links["XATR"] != nil
             placement.hasScriptedMotion = motionTypes[ref.formID] != nil
             placement.isNavmeshObstacle = base.isNavmeshObstacle
+            placement.skipsSettling = ref.skipsSettling
             placement.isCuttingDoor = ref.teleportDestination == nil
                 && modelBaseIndex[ref.base.rawValue].map {
                     $0.recordType == "DOOR" && !$0.isSlidingDoor
@@ -377,7 +383,10 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
         collision.navigationObstacles = accumulator.navigationObstacles
         collision.doorPieces = accumulator.doorPieces
         collision.fixedBodyBounds = accumulator.fixedBodyBounds
-        return CellCollisionProducts(collision: collision, dynamicBodies: accumulator.dynamicBodies)
+        return CellCollisionProducts(
+            collision: collision, dynamicBodies: accumulator.dynamicBodies,
+            trapBodies: accumulator.trapBodies
+        )
     }
 
     nonisolated public func evictCollisionPartitions(dropping keys: Set<String>) {

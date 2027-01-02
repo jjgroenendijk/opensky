@@ -132,13 +132,25 @@ public protocol RagdollSessionWorld: AnyObject {
     func ragdollPose(of key: ReferenceKey) -> RagdollActorPose?
     /// The animated pose by bone name, which a ragdoll blends from.
     func animatedPose(of key: ReferenceKey) -> [String: float4x4]?
-    /// Only the player has a graph. True when the graph declared the name.
+    /// True when the player's graph declared the name.
     func raisePlayerGraphEvent(_ name: String) -> Bool
+    /// True when the NPC's graph took the event.
+    func raiseActorGraphEvent(_ name: String, on key: ReferenceKey) -> Bool
+    /// The event that the idle tree of `action` picks for the actor.
+    func actionEvent(_ action: String, for key: ReferenceKey) -> String?
+    /// Whether the NPC's graph still plays what `event` started and has a ragdoll state.
+    func carriesFall(of key: ReferenceKey, after event: String) -> Bool
+    /// The ragdoll modifiers the NPC's graph ran; the defaults without a graph.
+    func ragdollControls(of key: ReferenceKey) -> RagdollGraphControls
     /// Puts the player's graph back in its start states, out of a death or a bleedout.
     func restartPlayerGraph()
     var ragdollStepWorld: DynamicStepWorld { get }
+    /// The kill step of a death: everything that comes with `OnDying`.
     /// - Returns: how many script events were queued; 0 without a script VM.
-    func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int
+    func beginDying(_ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner) -> Int
+    /// The dead moment: the murder report, then `OnDeath`.
+    /// - Returns: how many script events were queued; 0 without a script VM.
+    func finishDeath(of key: ReferenceKey, killer: ReferenceKey?) -> Int
     /// The crosshair actor, else the resident actor nearest the player.
     var selectedRagdollActor: ReferenceKey? { get }
     /// Nil without a renderer.
@@ -174,10 +186,16 @@ public protocol RagdollSessionWorld: AnyObject {
     func removeCorpse(_ key: ReferenceKey)
     /// Whether zero health kills the actor now, holds the death, or starts a bleedout.
     func zeroHealthOutcome(of key: ReferenceKey, killer: ReferenceKey?) -> ZeroHealthOutcome
-    /// Current health over maximum health, or nil when unknown.
-    func healthFraction(of key: ReferenceKey) -> Float?
-    /// The class's bleedout ratio (CK "Class"), or nil when the class is unknown.
-    func bleedoutThreshold(of key: ReferenceKey) -> Float?
+    /// Nil when the actor's health is unknown.
+    func bleedoutHealth(of key: ReferenceKey) -> BleedoutHealth?
+    /// Whether the actor is down for a limited time: it fought the player, or is hostile to
+    /// the player.
+    func timesBleedout(of key: ReferenceKey) -> Bool
+    /// Whether the actor is not essential, not on furniture, not getting on or off a mount,
+    /// and not reanimated.
+    func canBleedOutPlainly(_ key: ReferenceKey) -> Bool
+    /// Adds health; 0 or less changes nothing.
+    func raiseHealth(by points: Float, of key: ReferenceKey)
     /// Papyrus `SetNoBleedoutRecovery(true)` keeps the actor kneeling.
     func blocksBleedoutRecovery(of key: ReferenceKey) -> Bool
     /// Refills the health of a kneeling actor for `seconds`, in which it regains `share` of
@@ -195,6 +213,18 @@ public protocol RagdollSessionWorld: AnyObject {
 }
 
 extension RagdollSessionWorld {
+    public func raiseActorGraphEvent(_: String, on _: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func carriesFall(of _: ReferenceKey, after _: String) -> Bool {
+        false
+    }
+
+    public func ragdollControls(of _: ReferenceKey) -> RagdollGraphControls {
+        RagdollGraphControls()
+    }
+
     public func unloadedActorHome(of _: ReferenceKey) -> CellSceneLocation? {
         nil
     }
@@ -218,13 +248,19 @@ extension RagdollSessionWorld {
         .dies
     }
 
-    public func healthFraction(of _: ReferenceKey) -> Float? {
+    public func bleedoutHealth(of _: ReferenceKey) -> BleedoutHealth? {
         nil
     }
 
-    public func bleedoutThreshold(of _: ReferenceKey) -> Float? {
-        nil
+    public func timesBleedout(of _: ReferenceKey) -> Bool {
+        false
     }
+
+    public func canBleedOutPlainly(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func raiseHealth(by _: Float, of _: ReferenceKey) {}
 
     public func blocksBleedoutRecovery(of _: ReferenceKey) -> Bool {
         false

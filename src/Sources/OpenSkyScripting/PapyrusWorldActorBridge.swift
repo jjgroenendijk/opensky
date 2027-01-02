@@ -6,6 +6,7 @@
 
 import Foundation
 public import OpenSkyActorsInterface
+public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 
@@ -128,6 +129,9 @@ public protocol PapyrusWorldActorBridge: Sendable {
     @discardableResult
     func startActorCombat(_ key: ReferenceKey, target: ReferenceKey) -> Bool
 
+    /// Why `StartCombat` fails with a line in the script log, or nil when it logs nothing.
+    func startCombatRefusal(of key: ReferenceKey, against target: ReferenceKey) -> String?
+
     /// Ends `key`'s fight and hands it back to its package, leaving its stored
     /// hostility alone.
     ///
@@ -174,9 +178,10 @@ public protocol PapyrusWorldActorBridge: Sendable {
     @discardableResult
     func modifyPlayerPerkPoints(by delta: Int) -> Int?
 
-    /// Kills `key`, attributing it to `killer` when named. Health is emptied first,
-    /// so the death takes the fatal-blow route.
+    /// Kills `key`, attributing it to `killer` when named. An essential or protected actor
+    /// goes down instead, and an invulnerable actor or a child is not killed.
     /// - Returns: true when this call killed the actor; false for one already dead.
     @discardableResult
-    func killActor(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool
+    func killActor(_ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner) -> Bool
+    func isInvulnerable(_ key: ReferenceKey) -> Bool
 }

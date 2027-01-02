@@ -35,18 +35,26 @@ extension RagdollWorldAdapter {
         recovery.zeroHealthOutcome(of: key, killer: killer)
     }
 
-    public func healthFraction(of key: ReferenceKey) -> Float? {
-        recovery.healthFraction(of: key)
+    public func bleedoutHealth(of key: ReferenceKey) -> BleedoutHealth? {
+        recovery.bleedoutHealth(of: key)
+    }
+
+    public func timesBleedout(of key: ReferenceKey) -> Bool {
+        recovery.timesBleedout(of: key)
+    }
+
+    public func canBleedOutPlainly(_ key: ReferenceKey) -> Bool {
+        recovery.canBleedOutPlainly(key)
+    }
+
+    public func raiseHealth(by points: Float, of key: ReferenceKey) {
+        recovery.raiseHealth(by: points, of: key)
     }
 
     public func startCorpseRise(
         _ key: ReferenceKey, feet: SIMD3<Float>, yaw: Float?
     ) -> CorpseRiseStart {
         recovery.startCorpseRise(key, feet: feet, yaw: yaw)
-    }
-
-    public func bleedoutThreshold(of key: ReferenceKey) -> Float? {
-        recovery.bleedoutThreshold(of: key)
     }
 
     public func blocksBleedoutRecovery(of key: ReferenceKey) -> Bool {
@@ -148,8 +156,25 @@ extension RagdollWorldAdapter {
         poseReads.raisePlayerGraphEvent(name)
     }
 
+    public func raiseActorGraphEvent(_ name: String, on key: ReferenceKey) -> Bool {
+        recovery.game.actorGraphWorld.graphs.raise(name, on: key)
+    }
+
+    public func actionEvent(_ action: String, for key: ReferenceKey) -> String? {
+        game.idleWorld.idles.actionEvent(action, for: key)
+    }
+
+    public func carriesFall(of key: ReferenceKey, after event: String) -> Bool {
+        recovery.carriesFall(of: key, after: event)
+    }
+
+    public func ragdollControls(of key: ReferenceKey) -> RagdollGraphControls {
+        recovery.ragdollControls(of: key)
+    }
+
     public func restartPlayerGraph() {
         poseReads.restartPlayerGraph()
+        playerFall.stopSlowTimeLoop()
     }
 
     public var ragdollStepWorld: DynamicStepWorld {
@@ -160,11 +185,18 @@ extension RagdollWorldAdapter {
         poseReads.unloadedActorHome(of: key)
     }
 
-    public func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int {
+    public func beginDying(
+        _ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Int {
         let hit = game.ragdoll.lastHit(on: key)
-        return deaths.queueActorDeathEvents(
-            for: key, killer: killer, weapon: hit?.attacker == killer ? hit?.weapon : nil
+        return deaths.beginDying(
+            key, killer: killer, weapon: hit?.attacker == killer ? hit?.weapon : nil,
+            manner: manner
         )
+    }
+
+    public func finishDeath(of key: ReferenceKey, killer: ReferenceKey?) -> Int {
+        deaths.finishDeath(of: key, killer: killer)
     }
 
     public var selectedRagdollActor: ReferenceKey? {

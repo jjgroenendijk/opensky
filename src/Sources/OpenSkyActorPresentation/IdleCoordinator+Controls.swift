@@ -1,5 +1,6 @@
 // The Idles section's controls over the idle coordinator.
 
+public import OpenSkyConditions
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyWorldConditionFunctions
@@ -74,9 +75,12 @@ extension IdleCoordinator {
     }
 
     /// The graph event of the idle that the tree of `action` picks for `actor`.
-    public func actionEvent(_ action: String, for actor: ReferenceKey) -> String? {
+    public func actionEvent(
+        _ action: String, for actor: ReferenceKey,
+        adjusting: ((inout ConditionContext) -> Void)? = nil
+    ) -> String? {
         guard let store else { return nil }
-        return selector(for: actor, target: nil)
+        return selector(for: actor, target: nil, adjust: adjusting)
             .select(roots: store.roots(underAction: action)).chosen?.record.animationEvent
     }
 
@@ -113,10 +117,12 @@ extension IdleCoordinator {
             let target, target != actor, let chosen = selection.chosen,
             let event = chosen.record.animationEvent, PairedAnimationCore.isPaired(event: event)
         {
-            return PairedStart(owner: self).fire(PairedAnimationPlay(
+            var play = PairedAnimationPlay(
                 lead: actor, partner: target, idle: chosen.record.editorID ?? chosen.id.description,
                 event: event, start: now
-            ), trace: selection.trace)
+            )
+            play.idleID = chosen.id
+            return PairedStart(owner: self).fire(play, trace: selection.trace)
         }
         let report = play(selection, on: actor, source: "fired", now: now)
         if let target, let chosen = selection.chosen {

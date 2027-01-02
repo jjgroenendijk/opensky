@@ -56,7 +56,7 @@ struct RagdollPlayerFallTests {
         #expect(!runtime.world.isRagdolling(.player))
         #expect(runtime.pendingHandOffs.contains(.player))
         _ = coordinator.advance(
-            events: ["AddRagdollToWorld"], controls: RagdollGraphControls(), delta: 1 / 60
+            events: [RagdollGraphNames.ragdoll], controls: RagdollGraphControls(), delta: 1 / 60
         )
         #expect(runtime.world.isRagdolling(.player))
     }

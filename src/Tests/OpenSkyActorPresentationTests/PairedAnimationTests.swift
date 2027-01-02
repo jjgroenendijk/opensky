@@ -83,6 +83,7 @@ final class PairedIdleWorld: IdleWorld {
     }
 
     var startingGraphs: Set<ReferenceKey> = []
+    var isIdleWorldCovered = false
 
     func isGraphStarting(_ actor: ReferenceKey) -> Bool {
         startingGraphs.contains(actor)
@@ -148,6 +149,21 @@ final class PairedIdleWorld: IdleWorld {
         poses[actor] = pose
     }
 
+    var halves: [String: BehaviorSynchronizedMark] = [:]
+    var hasRoom = true
+    private(set) var roomTests: [(actor: ReferenceKey, mark: PairedActorPose)] = []
+
+    func pairedHalf(
+        onEvent name: String, of _: ReferenceKey
+    ) -> BehaviorSynchronizedMark? {
+        halves[name]
+    }
+
+    func hasRoom(for actor: ReferenceKey, at mark: PairedActorPose) -> Bool {
+        roomTests.append((actor, mark))
+        return hasRoom
+    }
+
     func synchronizedMark(of actor: ReferenceKey) -> BehaviorSynchronizedMark? {
         marks[actor]
     }
@@ -209,6 +225,37 @@ struct PairedAnimationTests {
         #expect(world.raised.map(\.actor) == [Self.killer, Self.victim])
         #expect(world.raised.map(\.event) == ["pa_KillMoveC", "KillMoveC"])
         #expect(idles.pairedAnimation(of: Self.victim)?.isKillMove == true)
+    }
+
+    /// The victim's half leads, so the killer is the one that needs room, at its mark.
+    @Test func aPairWithoutRoomSendsNoEvent() throws {
+        let world = PairedIdleWorld()
+        world.takesEvent = [Self.killer, Self.victim]
+        world.poses = [
+            Self.killer: PairedActorPose(feet: SIMD3(0, 300, 0), heading: 0),
+            Self.victim: PairedActorPose(feet: SIMD3(100, 0, 0), heading: 0)
+        ]
+        world.halves = [
+            "pa_KillMoveC": BehaviorSynchronizedMark(
+                getToMarkTime: 0, reorientsSupportCharacter: true
+            ),
+            "KillMoveC": BehaviorSynchronizedMark(
+                getToMarkTime: 0, reorientsSupportCharacter: true, leadsPair: true
+            )
+        ]
+        world.hasRoom = false
+        let idles = IdleCoordinator(world: world, data: nil)
+        let start = IdleCoordinator.PairedStart(owner: idles)
+        #expect(start.fire(Self.play(), trace: []).failure == "no room for the pair")
+        #expect(world.raised.isEmpty)
+        #expect(idles.pairs.isEmpty)
+        let test = try #require(world.roomTests.first)
+        #expect(test.actor == Self.killer)
+        #expect(test.mark.feet == SIMD3(100, 0, 0))
+
+        world.halves["pa_KillMoveC"]?.movesActor = true
+        #expect(start.fire(Self.play(), trace: []).failure == nil, "its clip moves it")
+        #expect(world.roomTests.count == 1)
     }
 
     @Test func thePartnerReachesTheMarkOverTheGetToMarkTime() {
@@ -386,7 +433,9 @@ struct PairedAnimationTests {
         idles.approachMarks(now: 3)
         #expect(idles.pairs.first?.isAtMark == true)
     }
+}
 
+extension PairedAnimationTests {
     /// The 3 s run on the real-time clock from the last joiner, so a menu that stops the
     /// game clock uses them up.
     @Test func theMarkWaitRunsOnTheRealTimeClock() {

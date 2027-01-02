@@ -19,6 +19,7 @@ private final class FakeMountWorld: MountWorld {
     var taken: [ReferenceKey] = []
     var hasRoom = true
     var graphTakes = true
+    var playsPair = false
     var testedPlaces: [SIMD3<Float>] = []
 
     func isCellLoaded(at _: SIMD3<Float>) -> Bool {
@@ -56,6 +57,10 @@ private final class FakeMountWorld: MountWorld {
         graphTakes
     }
 
+    func playsPairedClip() -> Bool {
+        playsPair
+    }
+
     func placeOfRider(offFlyingMount: Bool) -> SIMD3<Float>? {
         SIMD3(4, 112, offFlyingMount ? 30 : 0)
     }
@@ -66,10 +71,6 @@ private final class FakeMountWorld: MountWorld {
 
     func allowsFlyingMountLandingRequests() -> Bool {
         true
-    }
-
-    func switchCandidates() -> [ReferenceKey] {
-        []
     }
 
     func livingActorFeet(_: ReferenceKey) -> SIMD3<Float>? {
@@ -113,7 +114,7 @@ struct MountCoordinatorTests {
         #expect(mounts.phase == .mounting(elapsed: 0))
         #expect(mounts.drive?.isSteerable == false)
         #expect(mounts.handleRiderEvents(["pairedStop"]) == [
-            .seatPlayer(Self.horse, bone: "SaddleBone"), .raiseOnPlayer("PairEnd")
+            .seatPlayer(Self.horse, bone: "SaddleBone")
         ])
         #expect(mounts.phase == .riding)
         #expect(mounts.drive?.isSteerable == true)
@@ -166,14 +167,14 @@ struct MountCoordinatorTests {
         let mounts = MountCoordinator(world: world)
         _ = mounts.mount(Self.horse)
         _ = mounts.handleRiderEvents(["pairedStop"])
+        #expect(mounts.advancePair() == [.endPair(Self.horse)])
         #expect(
             mounts.dismount() == [.boardPlayer(Self.horse), .raiseOnPlayer("HorseExit")]
         )
         let done = mounts.handleRiderEvents(["HorseExitOut"])
-        #expect(done.first == .raiseOnPlayer("PairEnd"))
-        #expect(done[1] == .detachPlayer)
+        #expect(done.first == .detachPlayer)
         #expect(done.last == .releaseMount(Self.horse))
-        guard done.count == 4, case let .placePlayer(feet, _) = done[2] else {
+        guard done.count == 3, case let .placePlayer(feet, _) = done[1] else {
             Issue.record("no place command")
             return
         }
@@ -182,6 +183,58 @@ struct MountCoordinatorTests {
         #expect(abs((world.testedPlaces.first?.y ?? 0) - 50) < 0.001)
         #expect(!mounts.isActive)
         #expect(mounts.lastMount == Self.horse)
+    }
+
+    /// The pair ends after the blend out of the clip, not at the event that seats the rider or
+    /// takes it off.
+    @Test func thePairEndsWhenThePlayersClipStops() {
+        let world = world()
+        let mounts = MountCoordinator(world: world)
+        #expect(mounts.advancePair().isEmpty)
+        _ = mounts.mount(Self.horse)
+        #expect(mounts.advancePair().isEmpty, "the clip has not started yet")
+        world.playsPair = true
+        #expect(mounts.advancePair().isEmpty)
+        _ = mounts.handleRiderEvents(["pairedStop"])
+        #expect(mounts.advancePair().isEmpty, "the graph still blends out")
+        world.playsPair = false
+        #expect(mounts.advancePair() == [.endPair(Self.horse)])
+        #expect(mounts.advancePair().isEmpty)
+        _ = mounts.dismount()
+        world.playsPair = true
+        #expect(mounts.advancePair().isEmpty)
+        _ = mounts.handleRiderEvents(["HorseExitOut"])
+        #expect(!mounts.isActive && mounts.advancePair().isEmpty)
+        world.playsPair = false
+        #expect(mounts.advancePair() == [.endPair(Self.horse)], "the ride is over already")
+    }
+
+    @Test func aClipThatNeverPlaysEndsItsPairWithThePhase() {
+        let world = world()
+        let mounts = MountCoordinator(world: world)
+        _ = mounts.mount(Self.horse)
+        _ = mounts.fallOff()
+        #expect(mounts.mount(Self.horse).first == .endPair(Self.horse), "a new pair ends it")
+        _ = mounts.fallOff()
+        #expect(mounts.advancePair() == [.endPair(Self.horse)])
+    }
+
+    @Test func neitherDiesWhileThePlayerGetsOnOrOff() {
+        let world = world()
+        let mounts = MountCoordinator(world: world)
+        #expect(!mounts.holdsDeath(of: .player))
+        _ = mounts.mount(Self.horse)
+        #expect(mounts.holdsDeath(of: .player))
+        #expect(mounts.holdsDeath(of: Self.horse))
+        _ = mounts.handleRiderEvents(["pairedStop"])
+        #expect(!mounts.holdsDeath(of: Self.horse))
+        _ = mounts.dismount()
+        #expect(mounts.holdsDeath(of: Self.horse))
+        _ = mounts.advance(
+            input: CameraInput(dt: 8), cameraYaw: 0, weaponDrawn: false, world: Self.flat
+        )
+        #expect(mounts.phase.isChangingSeat, "the clip may take 15 seconds")
+        #expect(!mounts.holdsDeath(of: Self.horse))
     }
 
     @Test func aPhaseWithoutItsEventEndsOnTheTimeout() {
@@ -281,7 +334,9 @@ struct MountCoordinatorTests {
         #expect(drift(speed: 200, ground: nil) > 20)
         #expect(drift(speed: 500, ground: 0) > 100)
     }
+}
 
+extension MountCoordinatorTests {
     @Test func anOwnedHorseIsATheftOnceTheClipStarts() {
         let world = world(ownership: .other)
         let mounts = MountCoordinator(world: world)

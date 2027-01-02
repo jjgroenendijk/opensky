@@ -20,17 +20,19 @@ public import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
-/// What `ObjectAnimationWorldAdapter` reads from the session. `GameViewController` conforms.
 /// What the trap contact and `HitShader` steps read beside `ObjectAnimationWorldHost`.
 @MainActor
 public protocol ObjectTrapContactHost: AnyObject, SendableMetatype {
     var aiWorld: any AIWorldPort { get }
     var combatWorld: any CombatWorldPort { get }
+    var playerGrab: any PlayerGrabPort { get }
+    var ragdoll: any RagdollPort { get }
 }
 
 /// Every host an `ObjectAnimationWorldAdapter` reads, all one object.
 public typealias ObjectAnimationWorldHosts = ObjectAnimationWorldHost & ObjectTrapContactHost
 
+/// What `ObjectAnimationWorldAdapter` reads from the session. `GameViewController` conforms.
 public protocol ObjectAnimationWorldHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var actorGraphWorld: any ActorGraphWorldPort { get }

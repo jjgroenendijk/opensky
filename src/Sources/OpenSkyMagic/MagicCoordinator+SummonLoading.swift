@@ -1,5 +1,5 @@
 // The bonds between casters and their actors after a load
-// (docs/skyrim/magic/archetypes.md#raising-a-corpse).
+// (docs/skyrim/magic/raising-a-corpse.md).
 
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -13,6 +13,8 @@ extension MagicCoordinator.SummonCommands {
         coordinator.arrivalClips = SummonArrivalClips()
         coordinator.fadingSummons = []
         coordinator.commanded = []
+        coordinator.takenSouls = []
+        coordinator.presentActors = PresentActors()
         let store = coordinator.effects?.store
         let bonds = coordinator.world.savedBonds()
             .sorted { ($0.sequence, $0.actor) < ($1.sequence, $1.actor) }
@@ -59,6 +61,12 @@ extension MagicCoordinator.SummonCommands {
                 coordinator.world.skipSummonPortal(portal.artID, by: effect.elapsed)
             }
         }
+    }
+
+    /// An actor that left the loaded area has its soul again.
+    func dropAbsentSouls() {
+        guard !coordinator.takenSouls.isEmpty else { return }
+        coordinator.takenSouls.formIntersection(coordinator.world.residentActorKeys())
     }
 
     /// The get-up of a corpse that was saved in it goes on once its body has loaded.

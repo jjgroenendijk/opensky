@@ -150,10 +150,36 @@ Example: `HorseRace` has `D` = 1 and `G` = 0.25. A horse at its run speed `R` br
 units/s², so it stops in 1 s and travels `R / 2` units on the way. Its turn rate builds up to the
 full rate in a quarter of a second.
 
-The player on foot is different. Its velocity moves straight toward the wanted velocity at the
-top speed divided by 0.18 per second, so a start or stop takes 0.18 s. Its speed can also drop
-by at most 500 units in one frame. A ridden horse uses the same rule with 1.0 s instead of
-0.18 s.
+### The player on foot
+
+The player's velocity is kept as a speed and an angle from its own facing. So a turn of the player
+takes the velocity along at once, and only a change of the input goes through an acceleration.
+
+| View | Rule |
+| --- | --- |
+| First person | The velocity becomes the wanted one in the same frame |
+| Third person | The velocity moves straight toward the wanted one by at most `top speed / 0.25 s x dt` |
+
+The top speed is the forward run speed of the movement type in use, after the speed multiplier and
+the carried weight. It does not depend on the wish: it is the same for a walk, a step sideways, and
+a stop. A sprint uses the forward run speed of the sprint type, and sneaking that of the sneak type.
+
+Example: a top speed of 370 gives 1480 units per second squared, which is 24.7 units per second in a
+frame of 1/60 s. A start to full speed takes 0.25 s.
+
+- A wish of more than 500 units per second below the present speed counts as the present speed
+  less 500 in that frame. In normal play the ramp is smaller, so this does not show.
+- In the air the rule gives the wanted velocity, and the body moves 30% of the way to it in each
+  physics update of the character. In water the body follows it fully.
+- Root motion gives the velocity itself. The ramp starts from there when the clip ends.
+
+In a stop the wish keeps its last direction, and its speed is 0.
+
+In third person the wish itself is also late, by 0.14 s
+([fast changes](../animation/locomotion-graph.md#fast-changes-in-third-person)).
+
+A ridden horse uses the normal rule above, with the values of its race and its own turning. Its
+direction is the input plus the heading of the camera.
 
 ## Graph variables
 

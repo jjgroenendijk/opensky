@@ -40,6 +40,9 @@ nonisolated public final class FakeCellStreamerCollisionPort: CellStreamerCollis
     public var movingPartResult: Int?
     public var movingPoseCalls: [(reference: FormID, part: Int?)] = []
     public var movingPoseResult: float4x4?
+    public var trapReferences: [FormID] = []
+    public var trapBodiesCalls: [FormID] = []
+    public var trapBodiesResult: [Int: TrapBody] = [:]
     public var waterCalls: [SIMD3<Float>] = []
     public var waterResult: WaterReading?
     public var setScriptedMovesCalls: [[FormID: ScriptedCollisionMove]] = []
@@ -127,6 +130,11 @@ nonisolated extension FakeCellStreamerCollisionPort {
     public func movingPose(of reference: FormID, part: Int?) -> float4x4? {
         movingPoseCalls.append((reference: reference, part: part))
         return movingPoseResult
+    }
+
+    public func trapBodies(of reference: FormID) -> [Int: TrapBody] {
+        trapBodiesCalls.append(reference)
+        return trapBodiesResult
     }
 
     public func water(at point: SIMD3<Float>) -> WaterReading? {

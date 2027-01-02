@@ -17,6 +17,8 @@ public final class SessionRigs {
     /// The conversation camera's focus, framing and saved player pose. An override on top
     /// of `movementMode`, never a mode (GameSession+DialogueCamera.swift).
     public var dialogueCameraState = RendererDialogueCameraState()
+    /// The camera on a player in bleedout or death, under a kill cam.
+    public var downedView = DownedView()
     /// The kill-cam pose and camera shake, applied over the dialogue camera.
     public var cinematicCameraState = RendererCinematicCameraState()
     /// The player's rendered body, attached once the app has assembled it and
@@ -26,6 +28,14 @@ public final class SessionRigs {
     /// rings and manages residency; assigning it directly would draw from
     /// buffers the GPU has not been told about.
     public var playerBody: PlayerBody?
+    /// The animation objects the player holds, which a new body or new arms take over.
+    var playerProps = PlayerHeldModels()
+    /// While an animation object hangs on the player, the view key and the zoom into the
+    /// other view do nothing.
+    public var isViewLocked: Bool {
+        playerProps.locksView
+    }
+
     /// The player's first-person arms, held like `playerBody`. Set through
     /// `setPlayerFirstPersonRig`.
     public var playerFirstPersonRig: PlayerFirstPersonRig?

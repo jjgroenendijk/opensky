@@ -76,15 +76,15 @@ kg. Both peak between 1 and 10 kg. This shows the values are read at the right o
 
 ## Fixed, keyframed, or moving
 
-A fixed body never moves. A keyframed body moves only when an animation or a script moves it. The game
-decides this in steps.
+A fixed body never moves. A keyframed body moves only when an animation or a script moves it. The
+game decides this in steps.
 
 1. The number in the file, as in the table above.
-2. A body with mass 0 is corrected by its layer. On layer 2 (animated static) and 28 (small transparent
-   animated) the number stays. On layer 14 (trap) and 29 (ward) it becomes keyframed. On every other
-   layer it becomes fixed. A body with a mass keeps its number: 4 stays keyframed and 5 stays fixed.
-   A keyframed body keeps its mass, so a script can make it dynamic later. A body with a mass and an
-   invalid quality gets the quality "moving".
+2. A body with mass 0 is corrected by its layer. On layer 2 (animated static) and 28 (small
+   transparent animated) the number stays. On layer 14 (trap) and 29 (ward) it becomes keyframed. On
+   every other layer it becomes fixed. A body with a mass keeps its number: 4 stays keyframed and 5
+   stays fixed. A keyframed body keeps its mass, so a script can make it dynamic later. A body with
+   a mass and an invalid quality gets the quality "moving".
 3. The base object of the reference, when its 3D is attached. For a `STAT` or `SCOL` whose mesh
    root has the Havok bit (`BSXFlags` 0x2), all bodies become fixed, whatever their mass or number.
    Other bases keep the result of step 2.
@@ -131,6 +131,23 @@ The motor (`bhkConstraintMotorCInfo`) starts with a type byte:
 `bhkBreakableConstraint` wraps another joint: after its constraint info come the inner type
 (uint32), a repeated constraint info (16 bytes), the inner data, a float32 break
 threshold, and a uint8 "remove when broken" flag.
+
+Each solve, the game takes the impulse of every row of the joint, pulls and turns alike, and
+compares the root of the sum of their squares with the threshold, in Havok impulse units. A greater
+value breaks the joint in that step. Impulses of earlier steps do not add up, and there is no
+chance. Example: rows of 3, 4, and 12 give 13, so a threshold of 12.5 breaks.
+
+| "Remove when broken" | After the break |
+| --- | --- |
+| Set | The joint is off at once and leaves the world at the next solve |
+| Not set | The joint stays in the world but does nothing, and nothing switches it on again |
+
+A break is not saved and does not last through a cell unload. The model is built again from the
+file, so the joint is whole again.
+
+The impulse of the solve that breaks the joint still acts. The threshold is 10 when a joint gives
+none. A break makes no sound, sends no script event, and wakes no body: a joint is solved only while
+its bodies are awake. Afterwards each body rests by the normal rule.
 
 `bhkBallSocketConstraintChain` joins a list of bodies with one ball-and-socket joint per
 link: a uint32 pivot count, that many `Vector4` pivots (two per link), float32 tau,

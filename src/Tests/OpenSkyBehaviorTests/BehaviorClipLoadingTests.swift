@@ -224,6 +224,19 @@ struct BehaviorClipLoadingTests {
         #expect(source.loadedCount == 1)
     }
 
+    /// A rule that cannot wait reads the clip itself, and the worker's own answer comes too late.
+    @Test func aClipThatIsNeededNowIsReadAtOnce() throws {
+        let clip = try BehaviorFixture.splineClip()
+        let source = InstallBehaviorClipSource(
+            paths: ["meshes\\actors\\character\\animations\\kill.hkx"],
+            worker: SerialAssetLoadWorker<String, SplineBehaviorClip> { _ in clip }
+        )
+        #expect(source.clipNow(named: "Kill.hkx", bindingIndex: -1)?.duration == clip.duration)
+        #expect(!source.isLoading(named: "Kill.hkx", bindingIndex: -1))
+        #expect(source.clipNow(named: "missing.hkx", bindingIndex: -1) == nil)
+        #expect(source.loadedCount == 1)
+    }
+
     @Test func aFailedInstallLoadIsAMissAndIsNotRequestedAgain() {
         let source = InstallBehaviorClipSource(
             paths: ["meshes\\actors\\character\\animations\\walk.hkx"],

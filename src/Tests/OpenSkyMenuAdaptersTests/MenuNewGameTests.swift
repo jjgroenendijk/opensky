@@ -54,6 +54,7 @@ struct MenuNewGameTests {
         try menus.startNewGame(AgentNewGameRequest(start: "cell:QASmoke", opensRaceMenu: false))
         #expect(host.fakeMessages.closeAllCallCount == 1)
         #expect(host.fakeRagdoll.resetForLoadCallCount == 1)
+        #expect(host.fakeStreamer.beginBodyArrivalCallCount == 1, "the bodies settle first")
     }
 
     /// A new game started during the opening ride leaves the carts and the cart HUD behind.

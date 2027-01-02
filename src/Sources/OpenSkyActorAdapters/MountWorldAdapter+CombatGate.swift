@@ -12,8 +12,8 @@ extension MountWorldAdapter {
     /// The gate's facts for `key` while something rides it, else nil.
     public func riddenMountGate(of key: ReferenceKey) -> RiddenMountCombatGate? {
         let ridesPlayer = mounts.isActive && mounts.drive?.mount == key
-        guard ridesPlayer || game.vehicleWorld.vehicles.core.mounts.values.contains(key)
-        else { return nil }
+        let rider = game.vehicleWorld.vehicles.core.mounts.first { $0.value == key }?.key
+        guard ridesPlayer || rider != nil else { return nil }
         let holder = game.magicWorld.actorValueHolder(for: key)
         let race = MountDismountReads(game: game, candidateHost: candidateHost).race(of: key)
         var gate = RiddenMountCombatGate(
@@ -23,6 +23,7 @@ extension MountWorldAdapter {
             raceFlags: race.map { $0.details.properties?.behaviourFlags ?? [] },
             riderIsPlayer: ridesPlayer
         )
+        gate.npcRider = rider == .player ? nil : rider
         if case .dismounting = mounts.phase, ridesPlayer {
             gate.riderGettingOff = true
         }

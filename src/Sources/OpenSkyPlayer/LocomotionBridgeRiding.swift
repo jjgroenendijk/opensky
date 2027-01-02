@@ -20,6 +20,7 @@ nonisolated extension LocomotionBridge {
             status.isGrounded = true
         }
         guard deltaTime > 0 else { return }
+        takeRestoredMotion()
         let stance = MountGraphNames.combatStanceEvent(
             from: wasCombatStance, to: actorState.weaponDrawn
         )
@@ -56,6 +57,6 @@ nonisolated extension LocomotionBridge {
         _ = advanceGraph(deltaTime: deltaTime)
         wasMoving = mount.isMoving
         wasSprinting = mount.isSprinting
-        wasGrounded = true
+        footing = ActorFooting()
     }
 }

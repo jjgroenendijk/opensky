@@ -159,7 +159,7 @@ struct KnockdownTests {
         #expect(coordinator.knockDown(.player, from: .zero, magnitude: 5, downTime: 15))
         #expect(coordinator.knockdowns.isKnockedDown(.player))
         _ = coordinator.advancePlayerDeath(
-            by: 1, health: PlayerHealthSample(share: 0, isEssential: false, bleedoutRatio: nil)
+            by: 1, health: PlayerHealthSample(points: 0, atZero: .dies)
         )
         _ = coordinator.advance(events: [], controls: RagdollGraphControls(), delta: 1 / 60)
         #expect(!coordinator.knockdowns.isKnockedDown(.player))

@@ -5,7 +5,7 @@ import OpenSkyActorPresentation
 import OpenSkyCells
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-import OpenSkyPhysics
+public import OpenSkyPhysics
 import OpenSkyWorldInterface
 public import simd
 
@@ -27,6 +27,43 @@ extension CellStreamer.CollisionSteps {
         return collision.pose(
             ofLeaf: part, leafDeltas: streamer.sequenceDoorLeaves[reference.rawValue]
         )
+    }
+
+    /// The references whose bodies can hit as a trap, in order.
+    public var trapReferences: [FormID] {
+        let placed = trapScenes.flatMap { $0.trapBodies.map(\.reference) }
+        let loose = streamer.dynamicBodies.referenceBodies
+            .filter { TrapBody.layers.contains($0.definition.collisionLayer & 0x7F) }
+            .map(\.reference)
+        return Set(placed + loose).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    /// The bodies of `reference` that can hit, where they are now. A simulated body is at -1.
+    public func trapBodies(of reference: FormID) -> [Int: TrapBody] {
+        let deltas = streamer.sequenceDoorLeaves[reference.rawValue]
+        let scripted = streamer.npcMovementState.scriptedMoves[reference]
+        var bodies: [Int: TrapBody] = [:]
+        for body in trapScenes.lazy.flatMap(\.trapBodies) where body.reference == reference {
+            bodies[body.index] = body.posed(
+                leafDeltas: deltas, scripted: scripted, parentMove: parentMove(of: reference)
+            )
+        }
+        bodies[-1] = streamer.dynamicBodies.referenceBodies
+            .first { $0.reference == reference }?.trapBody
+        return bodies
+    }
+
+    private var trapScenes: [CellScene] {
+        streamer.interiorScene.map { [$0] } ?? Array(streamer.composition.cells.values)
+    }
+
+    private func parentMove(of child: FormID) -> float4x4? {
+        let parent = trapScenes.lazy.flatMap(\.doorCollision).first { $0.children.contains(child) }
+        return parent.flatMap {
+            $0.childMove(
+                of: child, leafDeltas: streamer.sequenceDoorLeaves[$0.reference.rawValue]
+            )
+        }
     }
 
     private func movingCollision(of reference: FormID) -> CellDoorCollision? {

@@ -25,4 +25,12 @@ nonisolated public struct ActorPropLoadResult: Sendable {
     public let result: Result<RenderModel, any Error>
     /// What the load put in the caches, which no cell build lists.
     public let assets: CellAssets
+
+    public init(
+        request: ActorPropRequest, result: Result<RenderModel, any Error>, assets: CellAssets
+    ) {
+        self.request = request
+        self.result = result
+        self.assets = assets
+    }
 }

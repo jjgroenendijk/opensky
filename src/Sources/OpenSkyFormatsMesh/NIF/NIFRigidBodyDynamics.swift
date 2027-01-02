@@ -133,6 +133,21 @@ nonisolated public struct NIFRigidBodyDynamics: Sendable, BitwiseCopyable {
         motionSystem != nil && hasMass
     }
 
+    public static let boxMotion = Int32(NIFMotionSystem.boxInertia.rawValue)
+
+    /// The motion number of the body while it moves freely. A plain dynamic body, and one
+    /// that a script makes dynamic, picks its number by its inertia.
+    public var movingMotionNumber: Int32 {
+        if let motionSystem, motionSystem != .dynamic, motionSystem.isSimulated {
+            return Int32(motionSystem.rawValue)
+        }
+        let inertia = SIMD3(
+            inertiaTensor.columns.0.x, inertiaTensor.columns.1.y, inertiaTensor.columns.2.z
+        )
+        return simd_reduce_min(inertia) > 0.8 * simd_reduce_max(inertia)
+            ? Int32(NIFMotionSystem.sphereInertia.rawValue) : Self.boxMotion
+    }
+
     /// A phantom has no mass and a fixed motion: physics never moves it.
     static let phantom = NIFRigidBodyDynamics(
         mass: 0, inertiaTensor: float3x3(0), centerOfMass: .zero, linearVelocity: .zero,

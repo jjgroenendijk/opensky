@@ -171,7 +171,7 @@ bounces, until `recoilStop`. `IsStaggered` (701) is 1 from the moment the stagge
 `staggerStop`, or until a safety limit of 3 seconds. Both are the same for the player and NPCs.
 
 `IsBleedingOut` (580) is 1 while an essential actor is down, and while an actor is in
-[bleedout](../physics/ragdoll.md#bleedout), for the player and NPCs alike. It stays 1 when an actor
+[bleedout](../physics/bleedout.md), for the player and NPCs alike. It stays 1 when an actor
 in bleedout starts to die, until the kill is finished. The script function of that name does not
 have this last case. An actor that dies directly answers 0, and so does a corpse. An essential actor
 that is down stands up when it drops below the High level.
@@ -206,10 +206,10 @@ enemy](../combat/approach.md#sprint).
 The water height is that of the water the actor is in, placed water included, else the cell's water
 height, else the worldspace's. So a placed water object can make the actor wet, but the damage flag
 still comes from the water type of the cell. The mark for "in water" is updated only for living
-actors with a loaded body in an attached cell, in an update shorter than 900 seconds. All others keep
-the last one with no time limit: after an unload, a detach, or a death. The save holds the mark, and
-only a reset of the actor clears it. The water type is read at the call. An actor with no cell
-answers 0.
+actors with a loaded body in an attached cell, in an update shorter than 900 seconds. All others
+keep the last one with no time limit: after an unload, a detach, or a death. The save holds the
+mark, and only a reset of the actor clears it. The water type is read at the call. An actor with no
+cell answers 0.
 
 `IsSneaking` and `IsSprinting` are not meant for a reference that is not an actor.
 

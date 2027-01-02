@@ -24,19 +24,19 @@ nonisolated public enum RagdollGraphNames: Sendable {
     /// The clip's mark that the actor has got up.
     public static let getUpEnd = "GetUpEnd"
 
-    /// Every event the ragdoll runtime raises when an actor dies, in the order
-    /// it raises them. Bleedout first, then the death clip: an actor that
-    /// crosses zero health enters bleedout and the death animation follows from
-    /// it, which is the order the census's own state names imply.
-    public static let deathEvents = [bleedOutStart, deathAnim]
+    /// The action of a kill, whose idle tree picks one of `deathEvents`.
+    public static let deathAction = "ActionDeathWait"
+    /// The action of a death that goes straight to a ragdoll.
+    public static let instantDeathAction = "ActionRagdollInstant"
+    /// The events that the idle trees of a death pick from.
+    public static let deathEvents = [ragdoll, deathAnim]
 
     // MARK: - Events observed coming back out
 
-    /// The clip annotation that marks the frame the physics takes the skeleton
-    /// over. This is the hand-off the runtime spawns a ragdoll on.
+    /// The clip puts the bodies in the world, where they still follow it.
     public static let addRagdollToWorld = "AddRagdollToWorld"
-    /// The NPC-side spelling of the same annotation.
-    public static let npcAddRagdollToWorld = "NPCAddRagdollToWorld"
+    /// The graph entered its full ragdoll state.
+    public static let removeCharacterController = "RemoveCharacterControllerFromWorld"
     /// The plain hand-off, which blends over the controlling modifier's
     /// `m_durationToBlend`.
     public static let ragdoll = "Ragdoll"
@@ -45,7 +45,7 @@ nonisolated public enum RagdollGraphNames: Sendable {
 
     /// Every event that hands the skeleton to the physics.
     public static let handOffEvents = [
-        addRagdollToWorld, npcAddRagdollToWorld, ragdoll, ragdollInstant
+        removeCharacterController, ragdoll, ragdollInstant
     ]
 
     /// Whether `name` is a hand-off, and whether it asks for an instant one.

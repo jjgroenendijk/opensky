@@ -1,6 +1,7 @@
 import OpenSkyAudio
 import OpenSkyCombat
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMenusInterface
@@ -8,6 +9,7 @@ import OpenSkyRenderCore
 import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 import OpenSkyWorld
+import OpenSkyWorldInterface
 
 /// What `RagdollPlayerFallAdapter` reads from the session.
 @MainActor
@@ -28,30 +30,24 @@ public protocol RagdollPlayerFallHost: AnyObject, SendableMetatype {
 struct RagdollPlayerFallAdapter {
     let game: any RagdollPlayerFallHost
     let recovery: RagdollRecoveryAdapter
+    /// The side the bleedout camera starts from.
+    let cameraSides: DownedCameraSides
 }
 
 extension RagdollPlayerFallAdapter {
     func advancePlayerDeath(delta: Float) {
-        guard let share = recovery.healthFraction(of: .player) else { return }
-        let sample = PlayerHealthSample(
-            share: share, isEssential: isPlayerEssential,
-            bleedoutRatio: recovery.bleedoutThreshold(of: .player)
-        )
+        let isHeld = recovery.blocksBleedoutRecovery(of: .player)
         if game.ragdoll.playerDeath.isBleedingOut {
-            let settings = game.ragdoll.deathSettings
-            let regen = settings.bleedoutRefill(
-                threshold: sample.bleedoutRatio ?? settings.bleedoutThreshold, delta: delta
-            )
-            recovery.refillInBleedout(share: regen, seconds: delta, of: .player)
+            game.ragdoll.recoverHealth(of: .player, delta: delta, isHeld: isHeld)
         }
+        guard let health = recovery.bleedoutHealth(of: .player) else { return }
+        let sample = PlayerHealthSample(
+            points: health.current,
+            atZero: recovery.zeroHealthOutcome(of: .player, killer: nil), isHeld: isHeld
+        )
         for command in game.ragdoll.advancePlayerDeath(by: delta, health: sample) {
             run(command)
         }
-    }
-
-    /// A script's `SetEssential` on the player's base, `Player` (0x7), or a quest alias.
-    private var isPlayerEssential: Bool {
-        game.scripts.bridge?.actorFlags(of: .player)?.contains(.essential) == true
     }
 
     private var deathTexts: GameSettingTexts<PlayerDeathText> {
@@ -69,23 +65,45 @@ extension RagdollPlayerFallAdapter {
         switch command {
         case .enterBleedout:
             setPlayerBleedingOut(true)
+            _ = game.scripts.bridge?.stopActorCombat(.player)
             game.gameSession?.locomotion.raise(RagdollGraphNames.bleedOutStart)
+            showDownedPlayer(slowsTime: true)
+            game.audio.soundDirector?.playAnimationSound(
+                editorID: Self.slowTimeLoop, source: .player, node: nil, at: nil
+            )
             game.hud.showNotification(deathTexts[.bleedingOut])
             game.scripts.runtime?.queueEnterBleedout(actor: .player)
-        case let .leaveBleedout(restoreHealth):
+        case .spareHealth:
+            recovery.spareHealth(of: .player)
+        case .leaveBleedout:
             setPlayerBleedingOut(nil)
-            if restoreHealth {
-                recovery.refillHealth(of: .player)
+            if !game.ragdoll.knockdowns.isKnockedDown(.player) {
+                game.gameSession?.locomotion.raise(RagdollGraphNames.bleedOutStop)
             }
-            game.gameSession?.locomotion.raise(RagdollGraphNames.bleedOutStop)
+            game.gameSession?.setDownedView(.end)
+            stopSlowTimeLoop()
         case .die:
             _ = game.scripts.bridge?.stopActorCombat(.player)
             showPlayerFall()
+            showDownedPlayer(slowsTime: false)
             game.audio.musicDirector?.playSpecialMusic(.death)
             game.hud.showNotification(deathTexts[.reloading])
         case .reloadNewestSave:
             reloadNewestSave()
         }
+    }
+
+    private static let slowTimeLoop = "MAGShoutSlowTimeActiveLP"
+
+    func stopSlowTimeLoop() {
+        game.audio.soundDirector?.stopAnimationSound(
+            editorID: Self.slowTimeLoop, source: .player
+        )
+    }
+
+    private func showDownedPlayer(slowsTime: Bool) {
+        let side = cameraSides.next()
+        game.gameSession?.setDownedView(.begin(side: side, slowsTime: slowsTime))
     }
 
     /// The body falls as a ragdoll. A first-person eye sits inside the head, so the

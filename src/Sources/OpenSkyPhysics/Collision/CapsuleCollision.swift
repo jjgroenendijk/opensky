@@ -117,7 +117,8 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
                 part: part,
                 motion: motion,
                 mesh: (vertices, indices),
-                transform: shape.transform
+                transform: shape.transform,
+                welding: shape.welding
             )
         case let .convexVertices(vertices, hullIndices):
             if let exit = ConvexExit.contact(
@@ -171,7 +172,8 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
         part: BodyCapsule,
         motion: SIMD3<Float>,
         mesh: (vertices: [SIMD3<Float>], indices: [UInt32]),
-        transform: float4x4
+        transform: float4x4,
+        welding: [NIFTriangleWelding] = []
     ) -> [CapsuleCollisionContact] {
         let (vertices, indices) = mesh
         var result: [CapsuleCollisionContact] = []
@@ -201,7 +203,8 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
                 let contact = triangleContact(
                     part: part,
                     motion: motion,
-                    triangle: triangle
+                    triangle: triangle,
+                    welding: welding.isEmpty ? nil : welding[offset / 3]
                 ) else { continue }
             result.append(contact)
         }
@@ -211,12 +214,18 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
     private func triangleContact(
         part: BodyCapsule,
         motion: SIMD3<Float>,
-        triangle: CollisionTriangle
+        triangle: CollisionTriangle,
+        welding: NIFTriangleWelding?
     ) -> CapsuleCollisionContact? {
         let closest = Self.closestSegmentTriangle(part.segment, triangle)
         let delta = closest.segment - closest.surface
         let distance = simd_length(delta)
         guard distance <= part.radius + Self.contactTolerance else { return nil }
+        if let welding, distance > Float.ulpOfOne {
+            return Self.weldedContact(
+                part: part, closest: closest, triangle: triangle, welding: welding
+            )
+        }
         let normal: SIMD3<Float>
         if distance > Float.ulpOfOne {
             normal = delta / distance
@@ -288,7 +297,9 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
         return CapsuleCollisionContact(normal: normal, depth: combinedRadius - distance)
             .touching(obstaclePoint + normal * radii.obstacle)
     }
+}
 
+nonisolated extension CapsuleWorldCollider {
     init(parts: [BodyCapsule], probe: StepProbeOrigin) {
         self.parts = parts
         self.probe = probe

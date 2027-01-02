@@ -158,6 +158,16 @@ struct GameSessionScopeBuild {
         }
     }
 
+    /// What the player's animations hang on its body, and on the arms in first person.
+    private func connectPlayerProps(gameSession: GameSession) {
+        scope.streamer.events.onPlayerPropsChanged = { [weak gameSession] held in
+            gameSession?.rigSteps.setPlayerProps(held)
+        }
+        scope.streamer.events.isFirstPersonView = { [weak gameSession] in
+            gameSession?.movementMode == .walk
+        }
+    }
+
     private func registerFrame(gameSession: GameSession) {
         scope.streamer.profiler = gameSession.renderer.profiler
         // Published inside the frame's own update, so the poses the pass uploads
@@ -165,6 +175,7 @@ struct GameSessionScopeBuild {
         scope.streamer.events.onDynamicPosesChanged = { [weak gameSession] deltas in
             gameSession?.instancePoses.dynamicDeltas = deltas
         }
+        connectPlayerProps(gameSession: gameSession)
         connectLoadDoors()
         scope.streamer.events.onRandomDoorLeadsNowhere = { [weak scope] in
             _ = scope?.messages.postWorldNotice(.randomDoorLeadsNowhere)

@@ -9,6 +9,7 @@ import OpenSkyFeaturesTesting
 @testable import OpenSkyGameData
 @testable import OpenSkyMagic
 @testable import OpenSkyMagicInterface
+import OpenSkyPhysics
 import simd
 import Testing
 
@@ -181,6 +182,15 @@ struct MagicHoldEffectTests {
         aim(at: [Self.rock], distance: 60)
         Self.cast(Effect.telekinesis, on: .player, coordinator)
         #expect(coordinator.holdEffects.playerHoldsSomething)
+    }
+
+    /// The "complex" bit of the model gives an object the spring of an actor.
+    @Test(arguments: [false, true])
+    func theModelPicksTheSpring(isComplex: Bool) {
+        var body = MagicHeldBody(position: .zero, velocity: .zero, mass: 2)
+        body.isComplex = isComplex
+        let spring = MagicHoldSpring.spring(for: body)
+        #expect(spring.settings.objectDamping == (isComplex ? 0.7 : 0.95))
     }
 
     /// Only the first object lets the ray pass, and only it can lose the hold.

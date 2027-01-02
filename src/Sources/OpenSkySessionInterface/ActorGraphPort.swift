@@ -13,6 +13,7 @@ public protocol ActorGraphPort: AnyObject {
     func movementStateName(of actor: ReferenceKey) -> String?
     func pose(of actor: ReferenceKey) -> SkinnedPoseBuffer?
     /// The actor runs no graph yet, and nothing says that it cannot.
+    func resumeAfterInstantStop(_ actor: ReferenceKey)
     func isStarting(_ actor: ReferenceKey) -> Bool
     @discardableResult func raise(_ event: String, on actor: ReferenceKey) -> Bool
     /// Whether a transition started on the event since `raise` sent it; nil until the
@@ -43,6 +44,10 @@ public protocol ActorGraphPort: AnyObject {
     func tick(deltaTime: Float)
     /// Called once a save is restored, before its actors show.
     func saveLoaded()
+    /// What a save keeps of every actor's graph.
+    func savedGraphs() -> [ReferenceKey: SavedActorGraphs]
+    /// Ends the running graphs; each actor's next one goes on from its part of `saved`.
+    func restoreGraphs(_ saved: [ReferenceKey: SavedActorGraphs])
     func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue?
     func seconds(until mark: String, after event: String, on actor: ReferenceKey) -> Float?
     /// The root travel the actor's graph gave since the last call, whatever drives the

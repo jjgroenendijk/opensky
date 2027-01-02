@@ -133,8 +133,8 @@ public struct ActorValueRuntime: ActorValueAccess {
 
     // MARK: - Mutating
 
-    /// Takes `amount` off one of `holder`'s values, floored at zero. The first write
-    /// stores the full state (120 - 20 stores 100, not -20).
+    /// Takes `amount` off one of `holder`'s values; only health goes below zero. The first
+    /// write stores the full state (120 - 20 stores 100, not -20).
     /// - Returns: the state as stored afterwards.
     @discardableResult
     public func damage(

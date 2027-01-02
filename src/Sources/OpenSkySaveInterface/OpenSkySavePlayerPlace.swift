@@ -35,10 +35,16 @@ nonisolated public struct SaveCameraZoom: Equatable, Sendable {
 
     /// The offset beside the orbit point the camera shows or glides to; nil in an older save.
     public let offset: SIMD3<Float>?
+    /// The camera's turn around the player, yaw and pitch in radians; nil without one. A
+    /// save keeps it only with an offset.
+    public let freeTurn: SIMD2<Float>?
 
-    public init(target: Float, saved: Float, offset: SIMD3<Float>? = nil) {
+    public init(
+        target: Float, saved: Float, offset: SIMD3<Float>? = nil, freeTurn: SIMD2<Float>? = nil
+    ) {
         self.target = target
         self.saved = saved
         self.offset = offset
+        self.freeTurn = freeTurn
     }
 }

@@ -16,15 +16,30 @@ unit is about 70 game units. Masses are in Havok kilograms.
 
 ## When the tether starts
 
-`TetherToHorse(horse)` on the cart queues a task. The task does three things, in this order:
+`TetherToHorse(horse)` on the cart queues a task. The task does these things, in this order:
 
 1. It moves the horse. The horse takes the cart's three stored angles, but it is drawn with the
    heading only, and its own tilt from the next frame. It stands 200 units ahead of the cart's
    origin, on the cart's +Y axis, at its own height.
-2. It sets the mass of every rigid body in the cart's model to 130. The inertia and the centre of
-   mass stay as the file gives them, so the carriage keeps the inertia of a 12,000 kg body.
+2. It goes through the rigid bodies in the cart's model. For each one it sets the mass to 130 and
+   turns off deactivation. The inertia and the centre of mass stay as the file gives them, so the
+   carriage keeps the inertia of a 12,000 kg body.
 3. It builds the hitch, described below.
-4. It turns off deactivation on every body of the cart.
+
+The bodies are dynamic from the model file as soon as the cart loads. The tether changes only their
+mass and their rest.
+
+## Before the tether
+
+The bodies and joints of a cart without a horse are simulated as well, but the cart is seen standing
+still. Behind a loading screen, the game
+[settles](../physics/rest.md#settling-behind-a-loading-screen) it for 4 seconds and then puts it to
+rest. A reference with the "Don't Havok Settle" flag keeps its placed pose, or its saved pose when
+it moved earlier.
+
+A cart whose cell attaches while the player walks does not settle first. It starts awake, and rests
+by the normal rule after 0.4 s or 1.6 s of stillness. After that only the normal causes wake it,
+such as a hit, a push, a grab, or a moving body. The tether wakes it and keeps it awake.
 
 ## The cart's bodies
 
@@ -100,8 +115,8 @@ Nothing else acts on a tethered cart. No rule keeps the carriage level, limits h
 can climb, or breaks the hitch, and nothing tells the horse or its AI that the cart is blocked. The
 horse feels no force from the cart: the hitch pulls the cart after the helper, which the horse's
 animation drives, and the horse and the cart share a collision group. So a horse whose cart is
-caught on a wall or a gate leaf keeps walking, and the solver drags the cart after it: along, turned,
-pressed into the obstacle, or up it. The anti-tip push acts only past 45 degrees.
+caught on a wall or a gate leaf keeps walking, and the solver drags the cart after it: along,
+turned, pressed into the obstacle, or up it. The anti-tip push acts only past 45 degrees.
 
 When the horse stops, the helper stops, and the hitch holds the shaft tip. No brake acts. The
 cart loses its speed to wheel friction and damping.
@@ -172,17 +187,37 @@ The cart's 3D and the rider's root take the carriage body's pose at the end of t
 Nothing interpolates between steps and nothing smooths the pose. So the cart judders when the frame
 rate is not 60: above 60 some frames repeat a pose, and between 30 and 60 frames alternate between
 1 and 2 steps. A seated player's view rides with the cart, so the judder shows as the scenery and
-the horse stepping against the view ([camera on a vehicle](../camera/vehicle-camera.md#why-the-view-bobs)).
+the horse stepping against the view ([camera on a
+vehicle](../camera/vehicle-camera.md#why-the-view-bobs)).
 
 ## The harness and the shafts
 
 The harness bones `HarnessLeftBone` and `HarnessRightBone` come from the horse's harness mesh,
-`actors\horse\character assets\harness.nif`. They are not in the horse's skeleton. The game moves
-them under the cart's `FrontHorseCarriage01` node, at (±50, 163, 13). So the harness is drawn
-hanging from the shafts. This changes only the picture.
+`actors\horse\character assets\harness.nif`. They are not in the horse's skeleton, so until the
+tether they hang on the root of the horse's model, at their rest places: left (-46.19, 15.03,
+119.82), right (46.78, 15.03, 119.82). They then move with the horse as a whole, not with its spine.
 
-Each frame the game turns `FrontHorseCarriage01`, the shafts, from its own place toward a point 20
-units below `HorseSpine2`. This also changes only the picture.
+`TetherToHorse` moves them once, after it has placed the horse and before it builds the hitch. Each
+bone becomes a child of the cart's `FrontHorseCarriage01` node, the left one at (-50, 163, 13) and
+the right one at (50, 163, 13). A bone keeps its own rotation and scale, which are none and 1, so it
+takes those of the node. The harness is then drawn hanging from the shafts. This changes only the
+picture.
+
+- When the node or one of the two bones is missing, neither bone moves. The rest of the tether goes
+  on.
+- When the model of the cart or the horse is not loaded, the call only places and turns the horse.
+  It makes no tether, moves no bone, and does not try again.
+- `TetherToHorse(None)` gives the script error "Cannot Tether to nothing".
+- Nothing moves the bones back, also not the death of the horse. The next load of the horse brings
+  new bones at their rest places, and a script must tether again.
+
+Example: the horse loads first, with the two ends of the harness at its flanks, 120 units above its
+feet. The cart loads, its script tethers, and in one frame the ends jump to the shafts.
+
+Each frame the game turns `FrontHorseCarriage01`, the shafts, in the frame of `FrontBar`. Its +Y
+axis then points at the place of `HorseSpine2`, moved 20 units along the down axis of `FrontBar`.
+The turn is the shortest one from +Y to that direction and replaces the rotation of the node, so the
+shafts get no roll of their own. The node keeps its place. This also changes only the picture.
 
 ## The lag in the game
 
@@ -204,3 +239,5 @@ The cart's speed follows the horse's within about 0.1 s, the distance changes by
 2 units during the stop, and the cart then stands with the line still stretched. It does not roll
 on toward the horse, and it does not settle back to 209.9. The rough-ground spread comes and goes
 within a second.
+
+No rule gives the 209.9 units of the first row. The geometry of the rig gives about 217.9.

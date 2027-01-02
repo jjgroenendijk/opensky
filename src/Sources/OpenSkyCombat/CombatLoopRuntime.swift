@@ -9,6 +9,7 @@ public import OpenSkyActorsInterface
 public import OpenSkyCombatInterface
 import OpenSkyConditions
 public import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyWorldInterface
 import simd
 
@@ -385,10 +386,34 @@ extension CombatLoopRuntime {
     ///   starter, a dead or an absent actor, and a target the actor does not accept.
     @discardableResult
     public func startCombat(_ actor: ReferenceKey, with target: ReferenceKey) -> Bool {
-        guard groupSteps?.startFight(actor, against: target, cause: .script) == true
+        guard let world else { return false }
+        // The NPC on a mount that may not fight gets the call instead.
+        let starter = world.combatMayStart(actor) ? actor : world.combatRider(of: actor) ?? actor
+        guard
+            !isKeptFromFight(starter, against: target, world: world),
+            groupSteps?.startFight(starter, against: target, cause: .script) == true
         else { return false }
-        record(.scriptStarted(actor))
+        record(.scriptStarted(starter))
         return true
+    }
+
+    private func isKeptFromFight(
+        _ actor: ReferenceKey, against target: ReferenceKey, world: any CombatLoopWorld
+    ) -> Bool {
+        let targetSwims = target == .player
+            ? world.combatPlayer.isSwimming
+            : world.combatActor(key: target)?.isSwimming == true
+        return world.combatGroups.isHelpless(actor)
+            || target == .player && arrestsInstead(actor, world: world)
+            || !world.combatGroups.reaches(targetThatSwims: targetSwims, actor)
+    }
+
+    /// A guard that runs an arrest package fights the player only as an enemy, or with an
+    /// Aggression of 1 or more (docs/skyrim/scripting/papyrus-actor-natives.md).
+    private func arrestsInstead(_ actor: ReferenceKey, world: any CombatLoopWorld) -> Bool {
+        world.combatGroups.isArrestingPlayer(actor)
+            && world.combatReaction(toPlayerOf: actor) != .enemy
+            && world.combatAggression(of: actor) < 1
     }
 
     /// `StopCombat`: ends `actor`'s fight and hands it back to its package. How it feels about

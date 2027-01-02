@@ -21,7 +21,6 @@ struct PlayerGrabAdapterTests {
     private let session = FakeGameSessionPort()
     private let crate: ReferenceKey
     private static let reference = FormID(0x77)
-    private static let base = FormID(0x700)
     private static let corpse = ReferenceKey.generated(9)
 
     init() throws {
@@ -59,17 +58,47 @@ struct PlayerGrabAdapterTests {
 
     @Test func holdingActivateOnTheObjectGrabsItAndReleasingLetsGo() throws {
         try aimAtCrate()
-        host.itemWeights[Self.base] = 80
         let grab = adapter()
         #expect(grab.takeActivation())
         grab.advanceUseKey(by: 0.25, isDown: true)
         #expect(grab.grabReadout.held == 0x77)
-        #expect(session.locomotion.isCarryingHeavyItem)
+        #expect(!session.locomotion.isCarryingHeavyItem)
         #expect(grab.takeActivation(), "the press that ends a hold is taken")
         grab.advanceUseKey(by: 1.0 / 60, isDown: true)
         grab.advanceUseKey(by: 1.0 / 60, isDown: false)
         #expect(grab.grabReadout.held == nil)
         #expect(grab.grabReadout.lastLetGo == "released")
+    }
+
+    /// The first body limits the grab, all of them limit the run, and the spring holds the
+    /// one that was hit.
+    @Test(arguments: [(Float(30), true, true), (25, true, false), (101, false, false)])
+    func theBodiesOfAnObjectSetItsLimits(mass: Float, isHeld: Bool, walks: Bool) {
+        var world = DynamicBodyWorld()
+        world.setCell(.interior(FormID(0x10)), placements: (0 ..< 3).map { index in
+            var placement = DynamicBodyPlacement(
+                key: crate, reference: Self.reference,
+                definition: DynamicBodyDefinition(
+                    volumes: [.radial(first: .zero, second: .zero, radius: 5)], mass: mass
+                ),
+                originPosition: SIMD3(60, 80 + Float(index) * 30, 100),
+                orientation: .identityRotation
+            )
+            var part = DynamicBodyPart(index: index, node: "part\(index)")
+            part.firstBodyMass = mass
+            placement.part = part
+            return placement
+        })
+        host.fakeStreamer.dynamicBodiesValue = world
+        host.fakeStreamer.collision.nearestCollisionHitResult = InteractionRayHit(
+            reference: Self.reference, position: SIMD3(60, 135.5, 100), distance: 180
+        )
+        let grab = adapter()
+        #expect(grab.takeActivation() == isHeld)
+        grab.advanceUseKey(by: 0.25, isDown: true)
+        #expect(grab.grabReadout.body == (isHeld ? 2 : nil))
+        #expect(session.locomotion.isCarryingHeavyItem == walks)
+        grab.letGo()
         #expect(!session.locomotion.isCarryingHeavyItem)
     }
 

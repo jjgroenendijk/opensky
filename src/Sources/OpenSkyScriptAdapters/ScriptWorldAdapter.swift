@@ -228,6 +228,8 @@ struct ScriptPlayerNatives {
             .togglePlayerSneaking = { [weak game] in game?.player.isSneaking.toggle() }
         bridge.natives.player
             .toggleMenus = { [weak game] in game?.hud.update { $0.layerEnabled.toggle() } }
+        bridge.natives.player
+            .isViewLocked = { [weak game] in game?.gameSession?.rigs.isViewLocked ?? false }
     }
 
     func searchAshPileOwner(of event: InteractionEvent, bridge: PapyrusWorldStateBridge) {

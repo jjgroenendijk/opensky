@@ -113,21 +113,25 @@ world = actorTransform · meshLocal · meshLocal⁻¹ · boneWorld · meshLocal 
 The bind matrix uses the node's rest transform, so a weapon that is not animated still sits
 in the hand.
 
-The bow is first baked into its bind shape, then bound to the node like a rigid weapon.
-An attachment has no bounds and is never culled, because the model's bounds are at the weapon
-origin, not in the hand.
+A bow keeps the weights of its own bones. Each of them hangs from the node at its rest place, and
+the bow's graph moves them there ([effect graphs](../animation/effect-graphs.md)). The palette is
+then `skinToBone[i] = ownBone[i] · skinToBone[i]`, with the node as the bone. An attachment has no
+bounds and is never culled, because the model's bounds are at the weapon origin, not in the hand.
 
 An equipment change mid-animation continues the clip; it does not restart it. The animation
 clock does not reset on a cell rebuild, and actors are posed before each draw.
 
 ## Body weight
 
-A part whose model path ends in `_1.nif` loads its `_0.nif` sibling too. Each position and normal
+A part whose model path ends in `_1.nif` loads its `_0.nif` sibling too, when the weight-slider byte
+of its addon is on for the actor's sex. Each position and normal
 moves from thin to heavy by the weight. A shape whose vertex count differs between the two files
 keeps the heavy vertices, and a missing sibling keeps the heavy model.
 
-The weight rounds to tenths, so the cache holds at most 11 copies of one body. An actor with no
-`NAM7` reads as 50; no source gives the game's default.
+The weight is not rounded, so the cache holds one copy of a body for each weight in use. The game
+shares a model between weights that round to the same percent; OpenSky does not, because the shared
+model would then depend on which actor loads first. An actor with no `NAM7` reads as 50; no source
+gives the game's default.
 
 ## Height
 

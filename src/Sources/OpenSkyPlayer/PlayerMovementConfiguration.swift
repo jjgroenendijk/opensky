@@ -36,6 +36,8 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
     /// Whether the body takes the underside of a leaning face for a step, as every actor but
     /// the player does.
     public var climbsUndersides = false
+    /// `fJumpFallVelocityMin`: an actor that falls faster cannot sprint, units per second.
+    public var fastFallSpeed: Float = 700
 
     /// Sneak, sprint and swim default to ratios of walk and run, so a synthetic scene or
     /// benchmark still builds a full configuration. `resolve` sets every field.
@@ -82,6 +84,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         actors.stairMaterials = stairMaterials
         actors.stepReach = stepReach
         actors.climbsUndersides = true
+        actors.fastFallSpeed = fastFallSpeed
         return actors
     }
 
@@ -105,6 +108,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         copy.swimmingTypeSpeeds = swimmingTypeSpeeds
         copy.stairMaterials = stairMaterials
         copy.climbsUndersides = climbsUndersides
+        copy.fastFallSpeed = fastFallSpeed
         return copy
     }
 
@@ -226,6 +230,9 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
             .type(editorID: MovementTypeStore.PlayerGait.sneaking)?.speeds
         configuration.swimmingTypeSpeeds = movementTypes
             .type(editorID: MovementTypeStore.PlayerGait.swimming)?.speeds
+        configuration.fastFallSpeed = float(
+            editorID: "fJumpFallVelocityMin", store: store, fallback: (700, "Skyrim.esm")
+        ).value
         return configuration
     }
 

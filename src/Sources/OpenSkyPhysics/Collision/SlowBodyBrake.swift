@@ -47,9 +47,11 @@ nonisolated struct SlowBodyBrake {
         }
     }
 
-    func apply(to bodies: inout [DynamicBody], hasJoints: Bool) {
+    /// Only a body in contact, or one of the `jointed` ones, is braked.
+    func apply(to bodies: inout [DynamicBody], jointed: Set<Int> = []) {
         for index in bodies.indices
-            where !bodies[index].isSleeping && (hasJoints || bodies[index].hasContacts)
+            where !bodies[index].isSleeping
+            && (bodies[index].hasContacts || jointed.contains(index))
         {
             brake(&bodies[index])
         }

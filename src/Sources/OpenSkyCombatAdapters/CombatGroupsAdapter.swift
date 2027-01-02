@@ -4,6 +4,7 @@
 import OpenSkyActorsInterface
 public import OpenSkyCombat
 public import OpenSkyCombatInterface
+import OpenSkyCrimeInterface
 import OpenSkyFactionsInterface
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -20,6 +21,7 @@ public protocol CombatGroupsHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var combatRecords: (any CombatRecordsPort)? { get }
     var crime: any CrimePort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var factions: any FactionPort { get }
     var packages: any PackagePort { get }
     var perception: any PerceptionPort { get }
@@ -133,6 +135,27 @@ public struct CombatGroupsAdapter: CombatGroupWorld {
             let zone = scene.encounterZone, let plugin = scene.ownerPluginName
         else { return nil }
         return game.combatRecords?.encounterZones?.resolve(zone, fromPlugin: plugin)
+    }
+
+    // MARK: - A script's start
+
+    public func isHelpless(_ key: ReferenceKey) -> Bool {
+        let scripted = game.worldState.component(ScriptedReferenceState.self, for: key)
+        return scripted?.flag(ScriptedStateName.restrained) == true
+            || scripted?.flag(ScriptedStateName.unconscious) == true
+    }
+
+    public func isArrestingPlayer(_ key: ReferenceKey) -> Bool {
+        game.crime.conditionResolution().situation?.alarmed.contains(key) == true
+    }
+
+    /// An actor without a race goes anywhere.
+    public func reaches(targetThatSwims: Bool, _ key: ReferenceKey) -> Bool {
+        guard let race = game.effectsWorld.race(of: key)?.flags else { return true }
+        if targetThatSwims {
+            return race.contains(.swims) || race.contains(.flies) || !race.contains(.walks)
+        }
+        return race.contains(.walks) || race.contains(.flies)
     }
 
     // MARK: - Feelings

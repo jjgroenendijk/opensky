@@ -48,10 +48,10 @@ is `fJumpMoveMult` × 1 + `fJumpMoveBase`, built-in 0.3 and 0, not in `Skyrim.es
 holds forward keeps the run speed, and one who lets go slows by 30 % per update. The game runs one
 controller update per frame above 20 frames a second, so the share depends on the frame rate.
 
-In the game a character runs on after a landing. How it gets there is only partly known ([locomotion
-graph](../animation/locomotion-graph.md#how-the-game-drives-the-graph)): the landing itself sends
-only the land action, and the move-start action comes when the game's own movement state changes to
-moving. What changes that state after a landing was not found.
+In the game a character runs on after a landing. The landing itself sends only the land action
+([locomotion graph](../animation/locomotion-graph.md#how-the-game-drives-the-graph)). The graph then
+goes back to moving by itself: `iSyncIdleLocomotion` is 1 while the character moves, so after
+`JumpLandEnd` the graph enters its moving state and not its standing one.
 
 Water height is `CELL` `XCLW` over the worldspace default ([sky and water](../sky/water.md)).
 Interiors report none: a vanilla interior places its water as geometry, not as a plane.

@@ -55,6 +55,7 @@ Example: a male Vampire Lord has full scale 1.08. His capsule has radius 18 × 1
 When the height half size, hz, is at least both horizontal half sizes, the shape is an upright
 capsule. Its radius is r = (hx + hy) / 2, and its segment runs ±(hz − r) about the centre. A
 human gets r = 18 and a height of 128. The player uses the human skeleton, so the same capsule.
+The bottom of the capsule of an NPC other than a dragon is at its feet point.
 The game also builds an eight-sided prism with a pointed bottom of the same size, but it always
 selects the capsule. Only a debug console command switches to the prism.
 
@@ -77,7 +78,9 @@ at a height of 137.22 above its feet. So it spans heights 105.4 to 169.0. Its en
 radius 52.7 and stand 63.47 units in front of and behind its centre, with a segment from 51.7 to
 53.7 units up. So both reach from 1 unit below the feet to 106.4 units up.
 
-A long body has no upright capsule. The three capsules are the whole shape:
+A long body has no upright capsule. The three capsules are the whole shape, with a rider and
+without. The [rider keeps an upright body](../world/riding.md#rider-state), which touches only
+triggers.
 
 - The end spheres are what touches the ground, slopes, and steps. Below a height of 105, only
   they touch anything. A horse's legs have no collision.
@@ -85,11 +88,12 @@ A long body has no upright capsule. The three capsules are the whole shape:
   ([steps](ground-and-water-contact.md#steps)).
 - All three capsules turn with the actor's heading.
 - A race with Tilt Front/Back pitches the whole shape with the ground, by at most 47 degrees,
-  and Tilt Left/Right also rolls it ([walkable slopes](ground-and-water-contact.md#walkable-slopes)).
-  The lean comes from four probes, 71.47 units ahead, behind, left, and right of a horse's centre:
-  the half length of the body segment. Each probe's height comes from a step or stair contact near
-  it, or else from a ray that starts 31 units above the probe and looks 175 units down
-  ([actor tilt](../actors/actor-tilt.md#the-ground-height-for-a-long-body)).
+  and Tilt Left/Right also rolls it ([walkable
+  slopes](ground-and-water-contact.md#walkable-slopes)). The lean comes from four probes, 71.47
+  units ahead, behind, left, and right of a horse's centre: the half length of the body segment.
+  Each probe's height comes from a step or stair contact near it, or else from a ray that starts 31
+  units above the probe and looks 175 units down ([actor
+  tilt](../actors/actor-tilt.md#the-ground-height-for-a-long-body)).
 - In one update the game first turns the shape with the new heading and the tilt it stored in the
   last update. Then the body moves, and then the game works out the next tilt. So a change of the
   ground reaches the shape one update later.

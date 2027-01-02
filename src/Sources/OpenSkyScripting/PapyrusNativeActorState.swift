@@ -21,8 +21,6 @@ extension PapyrusNativeFunctions.ActorStateNatives {
             }
             return .returned(.integer(Int32(activity.rawValue)))
         }
-        // OpenSky's combat loop fights the player alone, so a fighting actor targets
-        // the player, and the player targets the actor the loop picked.
         scriptState("Actor", "GetCombatTarget", into: &registry) { call, bridge, key in
             guard let activity = bridge.combatEvents.combatActivity(of: key) else {
                 return failure(call, "GetCombatTarget needs a combat runtime")

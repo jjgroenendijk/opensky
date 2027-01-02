@@ -153,6 +153,21 @@ struct SoulTrapTests {
         #expect(trap.inventory.count(of: Gems.blackFilled, in: .player) == 0)
     }
 
+    /// A soul that filled a gem fills no second one, until the actor leaves the loaded area.
+    @Test func aTakenSoulFillsNoSecondGem() throws {
+        let trap = try session([Gems.petty, Gems.common])
+        let souls = trap.coordinator.soulTrapping
+        souls.noteDeath(of: Self.victim)
+        #expect(souls.trapSoul(of: Self.victim, by: .player) == .notFilled)
+        let holder = try #require(trap.world.holders[Self.victim])
+        let actions = trap.coordinator.weaponArchetypes
+        #expect(actions.worldRefusal(.soulTrap, on: holder) == .wrongTarget(.soulTrap))
+        #expect(trap.world.notifications == ["Soul captured!"])
+        trap.world.residents = []
+        trap.coordinator.summonCommands.dropAbsentSouls()
+        #expect(actions.worldRefusal(.soulTrap, on: holder) == nil)
+    }
+
     @Test func aDeadCastersTrapFillsNothing() throws {
         let trap = try session([Gems.petty], caster: Self.mageHolder)
         trap.coordinator.soulTrapping.noteDeath(of: Self.mage)

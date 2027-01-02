@@ -4,7 +4,7 @@
 
 public import OpenSkyBehavior
 public import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 public import OpenSkyPhysics
 public import OpenSkyRenderCore
 import OpenSkyRendering
@@ -23,8 +23,10 @@ public struct PlayerMountDriveStart {
     public let graph: BehaviorGraphInstance?
     public let pose: SkinnedPoseBuffer
     public let configuration: PlayerMovementConfiguration
-    /// The race's angular acceleration time, in seconds (`HorseRace` 0.25).
-    public var angularAccelerationTime: Float = 1
+    /// The race's acceleration times, in seconds (`HorseRace` 1, 1, and 0.25).
+    public var ramp = MovementRamp(
+        accelerationTime: 1, decelerationTime: 1, angularAccelerationTime: 1
+    )
     /// The mount's own body, its scale, and how it leans when the ride starts.
     public var shape = ActorBodyShape(halfExtents: nil, sizing: .creature, scale: 1)
     public var scale: Float = 1
@@ -37,6 +39,8 @@ public struct PlayerMountDriveStart {
     public var waterPushRace = WaterPushRace.normal
     /// The race's flight radius times the mount's scale (`DragonRace` 400); 0 for none.
     public var flightRadius: Float = 0
+    /// The event of each movement action, from the idle records.
+    public var pickEvent: (@MainActor (LocomotionAction, LocomotionActionFacts) -> String?)?
 
     public init(
         mount: ReferenceKey, kind: MountKind, saddleBone: String, feet: SIMD3<Float>,
@@ -65,8 +69,7 @@ public final class PlayerMountDrive {
     public private(set) var motion = MountMotion.still
     /// The heading controller; its rate is the turn the mount has built up.
     public private(set) var turn = AngleController()
-    /// The speed asked of the mount's graph, as a share of its gait, ramped over
-    /// `MountRules.speedRampTime`.
+    /// The speed asked of the mount, as a share of its gait.
     public private(set) var throttle: Float = 0
     /// False during the mount and dismount clips, and for a dragon, which the rider
     /// does not steer: it flies (`fly(toward:deltaTime:world:)`).
@@ -84,13 +87,13 @@ public final class PlayerMountDrive {
     private let bodyScale: Float
     let events: LocomotionGraphEventQueue.Consumer
     let configuration: PlayerMovementConfiguration
-    let angularAccelerationTime: Float
+    let ramp: MovementRamp
     private let waterPushRace: WaterPushRace
     public let cameraOffset: SIMD3<Float>
 
     public init(_ start: PlayerMountDriveStart) {
         cameraOffset = start.cameraOffset
-        angularAccelerationTime = start.angularAccelerationTime
+        ramp = start.ramp
         waterPushRace = start.waterPushRace
         mount = start.mount
         kind = start.kind
@@ -108,6 +111,8 @@ public final class PlayerMountDrive {
             configuration: start.configuration, graph: start.graph, pose: start.pose
         )
         bridge.isPlayerGraph = false
+        bridge.raceRamp = start.ramp
+        bridge.pickEvent = start.pickEvent ?? { MountGraphNames.plainEvent(for: $0, facts: $1) }
         events = bridge.graphEvents.addConsumer()
         configuration = start.configuration
         if start.kind == .dragon {
@@ -125,7 +130,7 @@ public final class PlayerMountDrive {
         var mountTurn = MountRules.MountTurn(
             controller: turn,
             limits: MountRules.TurnLimits(
-                maximumRate: turnRate, accelerationTime: angularAccelerationTime
+                maximumRate: turnRate, accelerationTime: ramp.angularAccelerationTime
             ),
             deltaTime: deltaTime
         )
@@ -136,7 +141,8 @@ public final class PlayerMountDrive {
             )
             : MountSteer(heading: heading, throttle: 0)
         turn = mountTurn.controller
-        throttle = MountRules.rampThrottle(throttle, toward: steer.throttle, deltaTime: deltaTime)
+        throttle = steer.throttle
+        bridge.rampTurnRate = turnRate
         let start = walk.feetPosition
         let previousHeading = heading
         heading = steer.heading
@@ -145,11 +151,7 @@ public final class PlayerMountDrive {
         mountInput.boost = input.boost
         mountInput.alwaysRun = input.alwaysRun
         mountInput.sprint = steerable && input.sprint
-        if steerable, input.jump {
-            let moving = throttle > 0
-            mountInput.jump = moving
-            bridge.raise(moving ? MountGraphNames.forwardJumpStart : MountGraphNames.standingRearUp)
-        }
+        mountInput.jump = steerable && input.jump
         raiseStance(weaponDrawn)
         bridge.acceptFrame(mountInput)
         walk.tilt = tilt

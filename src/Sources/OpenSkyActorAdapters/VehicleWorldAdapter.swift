@@ -11,7 +11,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
-import OpenSkyPhysics
+public import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRenderCore
 public import OpenSkyRendering
@@ -62,7 +62,7 @@ public final class VehicleWorldAdapter {
     /// The vehicle seated the player on the last step.
     var ridesPlayer = false
     lazy var seatView = VehicleSeatView(game: game)
-    lazy var wheelContacts = VehicleWheelContacts(game: game)
+    lazy var cartRigs = VehicleCartRigs(game: game)
 
     init(
         game: any VehicleWorldHost, riders: any RiderDismountHost, feeding: PlayerFeeding
@@ -116,7 +116,7 @@ extension VehicleWorldAdapter: VehicleWorld {
             return game.gameSession.map {
                 ReferenceTransformOverride(
                     position: $0.walkController.feetPosition,
-                    rotation: SIMD3(0, 0, NPCYawMath.heading(fromYaw: $0.freeFlyCamera.yaw))
+                    rotation: SIMD3(0, 0, NPCYawMath.heading(fromYaw: $0.playerYaw))
                 )
             }
         }
@@ -144,10 +144,26 @@ extension VehicleWorldAdapter: VehicleWorld {
                 game.streamer.actors.knockActor(key, velocity: .zero)
             case let .riderDrops(key): dismounts.drop(key)
             case let .turnPlayerView(heading): seatView.leaveSeat(heading: heading)
-            case let .spinWheels(key, turns): spinVehicleWheels(of: key, turns: turns)
-            case let .carrierHitched(key, pose): hitchCarrier(key, at: pose)
+            case .movePartsOfCart, .hangHarness, .carrierHitched: runHarness(command)
             }
         }
+    }
+
+    /// The commands of a cart and the horse in front of it.
+    private func runHarness(_ command: VehicleCommand) {
+        switch command {
+        case let .movePartsOfCart(key, moves):
+            shapeCart(key)
+            reads.movePartsOfCart(key, moves: moves)
+        case let .hangHarness(horse, bones): game.actorPlayback(for: horse)?.hangBones(bones)
+        case let .carrierHitched(key, pose): hitchCarrier(key, at: pose)
+        default: break
+        }
+    }
+
+    private func shapeCart(_ key: ReferenceKey) {
+        guard let formID = vehicleFormID(of: key) else { return }
+        game.streamer.actors.setVehicleShapes(vehicles.cartShapes(of: key), for: FormID(formID))
     }
 
     public func detach(_ follower: ReferenceKey) {
@@ -190,20 +206,16 @@ extension VehicleWorldAdapter: VehicleWorld {
         reads.vehicleGround(at: point, excluding: vehicles)
     }
 
-    public func vehicleWheels(of key: ReferenceKey) -> [SIMD2<Float>]? {
-        wheelContacts.vehicleWheels(of: key)?.contacts
+    public func cartRig(of key: ReferenceKey) -> CartRigDefinition? {
+        cartRigs.cartRig(of: key)
     }
 
-    public func vehicleWheelBumps(of key: ReferenceKey) -> [VehicleWheelBump] {
-        wheelContacts.vehicleWheels(of: key)?.bumps ?? []
+    public func cartStepWorld(excluding vehicles: Set<ReferenceKey>) -> DynamicStepWorld {
+        reads.cartStepWorld(excluding: vehicles)
     }
 
     public func vehicleRiderTravel(of key: ReferenceKey) -> VehicleRiderTravel? {
         RiderReads(host: self).vehicleRiderTravel(of: key)
-    }
-
-    public func spinVehicleWheels(of key: ReferenceKey, turns: VehicleWheelTurns) {
-        reads.spinVehicleWheels(of: key, turns: turns)
     }
 
     private func hitchCarrier(_ key: ReferenceKey, at pose: ReferenceTransformOverride) {
@@ -220,6 +232,9 @@ extension VehicleWorldAdapter: VehicleWorld {
         let cell = game.streamer.cellLocation(of: key)
         game.worldState.set(pose, for: key, in: cell)
         game.worldState.reset(.vehicleLink, for: key)
+        if let formID = vehicleFormID(of: key) {
+            game.streamer.actors.setVehicleShapes([], for: FormID(formID))
+        }
         game.streamer.restActor(key, at: pose)
     }
 }
@@ -359,7 +374,7 @@ final class VehicleSeatView {
 
     /// Off the seat the eye node no longer turns the view, so it takes the body's heading.
     func leaveSeat(heading: Float) {
-        game.gameSession?.freeFlyCamera.yaw = NPCYawMath.yaw(fromHeading: heading)
+        game.gameSession?.playerYaw = NPCYawMath.yaw(fromHeading: heading)
     }
 
     private func turnSeatView() {
@@ -372,7 +387,7 @@ final class VehicleSeatView {
             return
         }
         let offset = FurnitureCoordinator.sittingOffset(degrees: sittingRotation)
-        gameSession.freeFlyCamera.yaw = seatYaw - offset
+        gameSession.playerYaw = seatYaw - offset
     }
 }
 
@@ -410,26 +425,22 @@ final class VehicleFollowerCrossings {
     }
 }
 
-/// The wheel contacts of each vehicle model, for `VehicleWorldAdapter`.
-final class VehicleWheelContacts {
+/// The physics parts of each towed cart's model, for `VehicleWorldAdapter`.
+final class VehicleCartRigs {
     let game: any VehicleWorldHost
-    /// Wheel contacts by model path, read off the main actor.
-    var wheels: AssetLoader<String, VehicleWheelSet>?
+    /// The parts by model path, read off the main actor.
+    var rigs: AssetLoader<String, CartRigDefinition?>?
 
     init(game: any VehicleWorldHost) {
         self.game = game
     }
 
-    func vehicleWheels(of key: ReferenceKey) -> VehicleWheelSet? {
+    func cartRig(of key: ReferenceKey) -> CartRigDefinition? {
         guard
-            let wheels,
-            let path = game.streamer.placedRecords?.baseModelPath(for: key)
-        else { return VehicleWheelSet(contacts: []) }
-        switch wheels.state(of: path) {
-        case .loading: return nil
-        case let .ready(contacts): return contacts
-        case .failed: return VehicleWheelSet(contacts: [])
-        }
+            let rigs, let path = game.streamer.placedRecords?.baseModelPath(for: key),
+            case let .ready(definition) = rigs.state(of: path)
+        else { return nil }
+        return definition
     }
 }
 
@@ -479,7 +490,17 @@ struct VehicleBodyReads {
     /// How far below the search point a floor counts where no terrain answers.
     static let groundSearchDepth: Float = 4096
 
-    func spinVehicleWheels(of key: ReferenceKey, turns: VehicleWheelTurns) {
+    func cartStepWorld(excluding vehicles: Set<ReferenceKey>) -> DynamicStepWorld {
+        let streamer = game.streamer
+        let linked = Set(vehicles.compactMap { streamer.referenceEntry(key: $0)?.formID })
+        return DynamicStepWorld(staticCandidates: { bounds in
+            streamer.staticCollisionCandidates(overlapping: bounds)
+                .filter { !linked.contains($0.reference) }
+                + streamer.terrainCollisionCandidates(overlapping: bounds)
+        })
+    }
+
+    func movePartsOfCart(_ key: ReferenceKey, moves: [String: float4x4]) {
         let streamer = game.streamer
         guard
             let formID = vehicleFormID(of: key),
@@ -487,7 +508,7 @@ struct VehicleBodyReads {
                 $0.reference == formID
             })
         else { return }
-        vehicle.pose.publish(vehicle.rig.pose(turns))
+        vehicle.pose.publish(vehicle.rig.pose(moves))
     }
 
     func playIdle(_ idle: ResolvedFormID, on actor: ReferenceKey) -> Bool {

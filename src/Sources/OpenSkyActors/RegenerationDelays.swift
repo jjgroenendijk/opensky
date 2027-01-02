@@ -11,7 +11,7 @@ public struct RegenerationSituation {
     public var isCasting: Bool
     public var isSprinting = false
     /// The bleedout refill then gives the health
-    /// (docs/skyrim/physics/ragdoll.md#essential-actor-down).
+    /// (docs/skyrim/physics/bleedout.md#essential-actor-down).
     public var isBleedingOut = false
     /// An essential or protected NPC.
     public var isUnkillable = false

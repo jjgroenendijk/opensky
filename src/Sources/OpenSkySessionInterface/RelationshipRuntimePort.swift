@@ -11,4 +11,6 @@ public protocol RelationshipRuntimePort {
         cells: (observer: CellSceneLocation?, target: CellSceneLocation?)
     ) -> Bool
     func state(of key: ReferenceKey) -> ActorRelationshipState
+    /// The key that `state(of:)` names an actor by: its base record.
+    func recordKey(of key: ReferenceKey) -> ReferenceKey
 }

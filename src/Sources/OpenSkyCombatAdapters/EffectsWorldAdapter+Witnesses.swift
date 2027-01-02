@@ -130,6 +130,10 @@ extension EffectsWorldAdapter {
         trapControl.resetReference(reference, to: target)
     }
 
+    public func resetContents(of entry: RuntimeReferenceEntry) {
+        trapControl.resetContents(of: entry)
+    }
+
     public func fireWeapon(
         _ weapon: ReferenceKey, from source: ReferenceKey, ammunition: ReferenceKey?
     ) -> Bool {

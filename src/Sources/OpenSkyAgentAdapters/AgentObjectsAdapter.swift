@@ -352,6 +352,8 @@ extension AgentObjectsAdapter {
             fields["effect"] = .init(id)
         case let .armorAddon(_, armature):
             fields["armorAddon"] = .formID(armature)
+        case let .weapon(_, model):
+            fields["weapon"] = .string(model)
         }
         if case let .point(position) = row.anchor {
             fields["point"] = .array([position.x, position.y, position.z].map { AgentJSON($0) })
@@ -487,10 +489,11 @@ struct AgentFollowerCommands {
         guard let relationships = game.factions.relationships else { throw hub.notReady() }
         relationships.setRank(rank, of: resolved.key, toward: .player, cells: (nil, nil))
         let state = relationships.state(of: .player)
+        let record = relationships.recordKey(of: resolved.key)
         return [
             "ref": .string(reference),
-            "rank": state.rank(toward: resolved.key).map { .init(Int($0)) } ?? .null,
-            "firstFriendRank": state.firstFriendRank(toward: resolved.key)
+            "rank": state.rank(toward: record).map { .init(Int($0)) } ?? .null,
+            "firstFriendRank": state.firstFriendRank(toward: record)
                 .map { .init(Int($0)) } ?? .null
         ]
     }

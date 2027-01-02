@@ -5,7 +5,7 @@
 import OpenSkyBehavior
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 import OpenSkyWorldInterface
 
 extension IdleCoordinator {
@@ -75,7 +75,7 @@ extension IdleCoordinator.Segment {
 
 extension ActorClipLoader {
     /// The player has no playback, so a player idle only times its events with this rig.
-    static var playerSkeletonPath: String {
+    public static var playerSkeletonPath: String {
         ActorAnimationClipLoader.characterRoot + "character assets\\skeleton.nif"
     }
 

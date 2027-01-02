@@ -254,8 +254,9 @@ nonisolated enum ActorBuildStep {
     var modelPaths: [String] {
         guard case let .resolved(_, visual, head) = self else { return [] }
         return ([visual] + [head].compactMap(\.self)).flatMap { visual in
-            let parts = visual.parts.map(\.modelPath)
-            return parts + parts.compactMap(BodyWeightBlend.thinPath(forHeavy:))
+            let blended = visual.parts.filter(\.blendsWeight).map(\.modelPath)
+            return visual.parts.map(\.modelPath)
+                + blended.compactMap(BodyWeightBlend.thinPath(forHeavy:))
                 + visual.attachments.map(\.modelPath) + visual.headParts.parts.map(\.modelPath)
                 + [visual.faceGenMeshPath].compactMap(\.self)
         }

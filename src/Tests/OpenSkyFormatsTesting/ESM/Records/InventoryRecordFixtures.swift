@@ -91,8 +91,11 @@ public enum InventoryFixture: Sendable {
     /// ARMA DNAM, 12 bytes: male priority, female priority, four bytes of weight
     /// slider flags, detection sound, one unused byte, then the weapon-adjust
     /// float (UESP + xEdit; see ArmorAddon.swift).
-    public static func armorAddonDNAM(male: UInt8, female: UInt8, weaponAdjust: Float = 0) -> Data {
-        var data = Data([male, female, 0, 0, 0, 0, 0, 0])
+    public static func armorAddonDNAM(
+        male: UInt8, female: UInt8, sliders: (male: UInt8, female: UInt8) = (0, 0),
+        weaponAdjust: Float = 0
+    ) -> Data {
+        var data = Data([male, female, sliders.male, sliders.female, 0, 0, 0, 0])
         data.appendFloat32(weaponAdjust)
         return ESMFixture.field("DNAM", data)
     }

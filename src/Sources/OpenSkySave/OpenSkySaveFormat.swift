@@ -259,6 +259,16 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let importedDamage = "AVDM"
         /// Who rides what, and the player's last ridden horse.
         static let rides = "RIDE"
+        /// The time until the `OnDeath` of actors that just died, and their killers.
+        static let dyingTimes = "DYNG"
+        /// The bodies of each corpse.
+        static let ragdolls = "RGDL"
+        /// The bodies of each moved object that has several.
+        static let objectBodies = "OBDY"
+        /// The behaviour graphs of each loaded actor.
+        static let actorGraphs = "AGRF"
+        /// The corpses that get up.
+        static let corpseRises = "CRIS"
     }
 
     /// Bits of a `SOCL` entry's flag byte. Bits 0 to 2 mark the social timer, the

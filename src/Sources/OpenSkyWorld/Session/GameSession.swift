@@ -93,7 +93,7 @@ public final class GameSession: RenderFrameDriver {
 
     /// What the world sim, animation, and particles run at.
     public var effectiveWorldTimeScale: Float {
-        worldTimeScale * magicTimeScale * bowZoomTimeScale
+        worldTimeScale * magicTimeScale * bowZoomTimeScale * rigs.downedView.timeScale
     }
 
     public var walkController: WalkController
@@ -251,8 +251,10 @@ public final class GameSession: RenderFrameDriver {
             hasBody: rigs.playerBody != nil,
             hasArms: rigs.playerFirstPersonRig != nil,
             armsEnabled: rigs.firstPersonArmsEnabled,
-            dialogueCamera: dialogueCameraSteps.isDialogueCameraEngaged,
+            dialogueCamera: dialogueCameraSteps.isDialogueCameraEngaged
+                || dialogueCameraSteps.isDownedViewShown,
             framesPlayer: dialogueCameraSteps.isDialogueCameraFramingPlayer
+                || dialogueCameraSteps.isDownedViewShown
         )
     }
 }

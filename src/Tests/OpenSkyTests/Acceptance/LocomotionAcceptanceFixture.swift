@@ -252,7 +252,7 @@ nonisolated enum LocomotionAcceptanceFixture {
             (LocomotionGraphNames.sprintStop, .walk),
             (LocomotionGraphNames.sneakStart, .sneak),
             (LocomotionGraphNames.sneakStop, .idle),
-            (LocomotionGraphNames.jumpUp, .jump),
+            (LocomotionGraphNames.jumpStart, .jump),
             (LocomotionGraphNames.jumpFall, .jump),
             (LocomotionGraphNames.jumpLand, .land),
             (LocomotionGraphNames.swimStart, .swim),

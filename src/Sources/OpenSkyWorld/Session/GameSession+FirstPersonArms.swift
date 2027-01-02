@@ -14,8 +14,15 @@ extension GameSession.RigSteps {
     public func setPlayerFirstPersonRig(_ rig: PlayerFirstPersonRig?) throws {
         let retiring = session.rigs.playerFirstPersonRig?.residencyAllocations ?? []
         session.rigs.playerFirstPersonRig = rig
+        rig?.hold(session.rigs.playerProps.arms)
         updatePlayerFirstPersonPose()
-        if let rig {
+        try admitFirstPersonRig(retiring: retiring)
+    }
+
+    /// Makes room for the arms as they are now, and lets go of what only the last ones used.
+    func admitFirstPersonRig(retiring: [any MTLAllocation]) throws {
+        let allocations = session.rigs.playerFirstPersonRig?.residencyAllocations ?? []
+        if let rig = session.rigs.playerFirstPersonRig {
             try session.renderer.growRings(
                 drawCount: session.renderer.scene
                     .drawCount + (session.rigs.playerBody?.render.drawCount ?? 0)
@@ -24,10 +31,10 @@ extension GameSession.RigSteps {
                     .instanceCount + (session.rigs.playerBody?.render.instanceCount ?? 0)
                     + rig.render.instanceCount
             )
-            session.renderer.residencySet.addAllocations(rig.residencyAllocations)
+            session.renderer.residencySet.addAllocations(allocations)
             session.renderer.residencySet.commit()
         }
-        session.renderer.retireAllocations(retiring)
+        retire(retiring, keeping: allocations)
     }
 
     /// Puts the first-person eye where the game reads it: the arms rig's `Camera1st` on the

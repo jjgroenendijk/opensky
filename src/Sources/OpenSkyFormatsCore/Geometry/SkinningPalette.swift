@@ -12,7 +12,8 @@ nonisolated public struct SkinningPalette: Sendable {
     /// Skin-instance bone order — the names a skeleton pose is matched by.
     public let boneNames: [String]
     public let rootParentToSkin: float4x4
-    public let skinToBoneMatrices: [float4x4]
+    public private(set) var skinToBoneMatrices: [float4x4]
+    public private(set) var modelRig: MeshModelRig?
     /// The verified NIF bind palette, and the fallback for any bone the pose
     /// does not name.
     public let bindPoseMatrices: [float4x4]
@@ -95,6 +96,20 @@ nonisolated public struct SkinningPalette: Sendable {
             bindPoseMatrices: skinning.bindPoseMatrices,
             boneSpheres: skinning.boneSpheres
         )
+        modelRig = skinning.modelRig
+    }
+
+    /// This palette with the model's own bones at `bones`, in the space of the model's root.
+    /// A bone that `bones` does not name keeps its rest. Nil for a model without own bones.
+    public func bending(_ bones: [String: float4x4]) -> SkinningPalette? {
+        guard let modelRig else { return nil }
+        var bent = self
+        for (index, name) in modelRig.boneNames.enumerated() {
+            if let place = bones[name] {
+                bent.skinToBoneMatrices[index] = place * modelRig.skinToBoneMatrices[index]
+            }
+        }
+        return bent
     }
 
     /// Composes an animated skeleton-world pose, keyed by bone name, into a

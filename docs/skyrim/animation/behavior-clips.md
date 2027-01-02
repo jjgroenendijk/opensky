@@ -324,8 +324,9 @@ bodyMorphWeight = clamp((1 - 2*weapAdj), 0 , 1)
 bodyMorphMuscular = clamp((2*weapAdj), 0 , 1)
 ```
 
-`weapAdj` is the actor's weight divided by 100. Example: weight 0 gives the full skinny layer;
-weight 50 and above give the full muscular layer.
+`weapAdj` is half of the actor's weight divided by 100, plus the [weapon
+adjust](weapon-adjust.md) of the worn armour. Example with no such armour: weight 0 gives the full
+skinny layer, weight 50 gives half of each, and weight 100 gives the full muscular layer.
 
 Each clip holds no change at frame 0 and the full change from the middle frame on. All three
 clips have hint 1. The skinny and muscular generators loop, but their crop windows keep only the

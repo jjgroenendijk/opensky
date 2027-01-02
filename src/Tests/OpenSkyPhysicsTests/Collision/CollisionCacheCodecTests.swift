@@ -63,11 +63,15 @@ struct CollisionCacheCodecTests {
     @Test func aCollisionModelDecodesToTheSameBodiesAndShapes() throws {
         var model = collisionModel
         model.hasHavokFlag = true
+        model.isComplex = true
+        model.firstBody = 12
         let payload = try #require(CollisionCacheCodec.encode(model))
         let decoded = try CollisionCacheCodec.decode(payload)
         #expect(decoded.unsupportedReachableBlocks == model.unsupportedReachableBlocks)
         #expect(decoded.decodeFailures == model.decodeFailures)
         #expect(decoded.hasHavokFlag)
+        #expect(decoded.isComplex)
+        #expect(decoded.firstBody == 12)
         #expect(decoded.shapeCount == model.shapeCount)
         #expect(decoded.triangleCount == model.triangleCount)
         #expect(decoded.bounds == model.bounds)

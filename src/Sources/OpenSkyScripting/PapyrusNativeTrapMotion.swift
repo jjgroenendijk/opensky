@@ -30,7 +30,11 @@ extension PapyrusNativeFunctions.TrapMotionNatives {
                     target.world.actorValues.resetActor(target.key, to: destination)
                     return .returned(.none)
                 }
-                guard target.trapWorld.resetReference(target.key, to: destination) else {
+                guard
+                    target.world.resetObject(
+                        target.key, to: destination, through: target.trapWorld
+                    )
+                else {
                     return .deviated(.none, .stubbed)
                 }
                 return .returned(.none)

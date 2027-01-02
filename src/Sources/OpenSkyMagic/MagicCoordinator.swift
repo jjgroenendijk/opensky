@@ -65,6 +65,9 @@ public final class MagicCoordinator {
     public internal(set) var shoutMachine = ShoutMachine()
     /// Dismissed summons and the seconds before each goes.
     var fadingSummons: [(actor: CommandedActor, seconds: Float)] = []
+    /// Actors whose soul filled a gem. One that leaves the loaded area can fill a second
+    /// (docs/skyrim/magic/raising-a-corpse.md#the-soul).
+    var takenSouls: Set<ReferenceKey> = []
     /// Summoned and reanimated actors, oldest first.
     public internal(set) var commanded: [CommandedActor] = [] {
         didSet {
@@ -79,6 +82,8 @@ public final class MagicCoordinator {
     var arrivalClips = SummonArrivalClips()
     /// The bonds of a load that have not joined their caster again.
     var loadedBonds = LoadedBonds()
+    /// The actors of the last frame that can hold effects. Not saved.
+    var presentActors = PresentActors()
     /// Detect Life paint, Telekinesis and Grab Actor holds, and Guide trails. Not saved.
     var holds: [MagicHold] = []
     /// The one Slow Time value of the world. Not saved: the running effects bring it back.

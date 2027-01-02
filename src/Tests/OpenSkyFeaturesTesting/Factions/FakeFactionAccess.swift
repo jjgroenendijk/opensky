@@ -17,6 +17,10 @@ public final class FakeFactionAccess: FactionAccess {
         ranks[key]?[faction]
     }
 
+    public func joinedFactions(of key: ReferenceKey) -> [ReferenceKey] {
+        ranks[key]?.filter { $0.value != -1 }.keys.sorted() ?? []
+    }
+
     public func join(
         _ key: ReferenceKey,
         to faction: ReferenceKey,

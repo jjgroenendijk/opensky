@@ -60,6 +60,9 @@ extension PapyrusWorldStateBridge {
     /// Unique base loses one death, also when the actor lived; any other base loses none
     /// (docs/skyrim/world/cell-reset.md).
     public func countResurrection(of key: ReferenceKey, wasDead: Bool) {
+        if scriptedState(of: key).flag(ScriptedStateName.deathHandled) != nil {
+            updateScriptedState(of: key) { $0.setFlag(ScriptedStateName.deathHandled, nil) }
+        }
         guard let isUnique = isUnique(key) else { return }
         let change: Float = (wasDead ? 1 : 0) - (isUnique ? 1 : 0)
         guard change != 0 else { return }

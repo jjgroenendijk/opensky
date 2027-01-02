@@ -29,7 +29,7 @@ The cell build sends each player-solid `bhkRigidBody` to one of two places:
 
 | Condition | Goes to |
 | --- | --- |
-| Simulated, the reference has a `ReferenceKey`, no joint binds it, and a convex volume survives | The cell's dynamic bodies |
+| Simulated, the reference has a `ReferenceKey`, and a convex volume survives | The cell's dynamic bodies |
 | Anything else | The static collision set |
 
 Four rules keep this from taking geometry out of the world:
@@ -38,15 +38,34 @@ Four rules keep this from taking geometry out of the world:
   reports the same shapes it always did. A build flag can also turn the split off for such tools.
 - Only the simulated bodies of a model leave the static set. A model often mixes the two: a shelf
   whose board is fixed and whose contents are not. Moving the whole model would take the shelf.
-- A model whose bodies are bound by joints stays static. A hanging rack with its joint ignored
-  would fall out of the world.
+- A model with a joint that the solver does not know stays static. A hanging rack with its joint
+  ignored would fall out of the world.
 
 A static (`STAT`) base never simulates, even where its mesh has a simulated body, such as
 wall-mounted antlers. A script's `SetMotionType` still wins.
 
-A reference becomes one rigid body, because it has one key, one placement, and one transform to
-save. Its simulated bodies are welded: masses add, the center of mass is their mass-weighted mean,
-and every shape joins the collider.
+A reference without joints becomes one rigid body, because it has one key, one placement, and one
+transform to save. Its simulated bodies are welded: masses add, the center of mass is their
+mass-weighted mean, and every shape joins the collider.
+
+### Objects with joints
+
+A model whose moving bodies have joints, such as a hanging sign, becomes one body for each moving
+node. All of them have the key of the reference, and a part number keeps them apart. The
+[joint solver](ragdoll-solver.md) of the ragdolls holds them together.
+
+- A fixed body at the end of a joint joins as an anchor: no shape, always at rest, and too heavy for
+  a joint to move. Its shapes stay in the static set.
+- The bodies of one object never touch each other, because they share a collision group.
+- Only a body on the root node moves the reference itself. It gives the draw offset, and the
+  transform that is saved when the object rests.
+- An object that physics moved keeps the pose of each body while its cell is not loaded and in a
+  save. The store gets them when the cell leaves, and gives them back once when it loads.
+- The other moving nodes are drawn through a copy of the mesh that is skinned to its own nodes, as
+  the wheels of a [cart](../world/vehicles.md) are.
+- A [breakable joint](../../skyrim/formats/nif-rigid-body.md#constraints) adds up the impulses of two
+  steps, because the game solves half as often, and compares the sum with the threshold.
+- A towed cart has no loose bodies. Its tow rig moves it.
 
 Units convert once, when the body is defined. Lengths are Skyrim units, time is seconds, mass is
 kilograms, and gravity is the world gravity, 686.6 units/s² (9.81 Havok units), times the body's
@@ -172,6 +191,18 @@ Removing a cell retires the bodies that occupy it. So a barrel that rolled into 
 keeps moving after its placing cell unloads, and disappears when the neighbor unloads. A body that
 is already known keeps its live pose and velocity through a rebuild, so a world state change
 unrelated to physics cannot teleport it.
+
+## After a loading screen
+
+The bodies settle as the game's do ([settling behind a loading
+screen](../../skyrim/physics/rest.md#settling-behind-a-loading-screen)). The end of a covered move
+starts an arrival. While the arrival waits, no body is stepped. It waits until an interior is in, or
+until every near cell is in and drawn. Without this, a body near the edge of the first cell would
+fall through land that is not loaded yet.
+
+Then the run happens in one tick, before the view fades in. A body that skips it gets almost no
+inverse mass and is put back after each step, so the others lean on it as on a wall. The ragdolls
+run in the same tick, each with its own solver.
 
 ## Saving
 

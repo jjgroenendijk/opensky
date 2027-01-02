@@ -94,7 +94,7 @@ than the player, that has the target as its current target.
 
 | Case | Dropped |
 | --- | --- |
-| Gone, dead, dying, disabled, deleted, or unconscious, or an essential actor that is [down](../physics/ragdoll.md#bleedout) | At this check |
+| Gone, dead, dying, disabled, deleted, or unconscious, or an essential actor that is [down](../physics/bleedout.md) | At this check |
 | The group is searching and the target's stealth points have reached their maximum of 100 | At this check |
 | Not lost | Never by time |
 | Lost, no member engaged | Age over 30 s |
@@ -141,7 +141,8 @@ NPC attack its friend acts at the first blow, not at the death ([below](#a-witne
 
 The event is not sent when one of these holds:
 
-- the victim is not [marked to raise the murder alarm](../crime/violent-crimes.md#the-murder-alarm-mark);
+- the victim is not [marked to raise the murder
+  alarm](../crime/violent-crimes.md#the-murder-alarm-mark);
 - the player's crime reporting is switched off. This is most likely the switch that
   `SetPlayerReportCrime` sets;
 - the victim is in a faction with the Special Combat flag, and the player is too, or the player is

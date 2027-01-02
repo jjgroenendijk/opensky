@@ -1,46 +1,55 @@
 ---
 type: Game Behaviour
 title: Death and ragdoll
-description: How an actor at zero health dies and hands its skeleton to physics, how a corpse is looted, bleedout, decapitation, player death, and knockdown.
+description: How an actor at zero health dies and hands its skeleton to physics, what a save keeps of a corpse, how a corpse is looted, decapitation, knockdown, and paralysis.
 tags: [engine, physics, havok, ragdoll, actors, animation, persistence]
 ---
 
 # Death and ragdoll
 
-An actor whose health reaches zero raises the death events its behaviour graph declares. When
-the graph reaches its ragdoll hand-off, the skeleton's Havok bone bodies are created at the pose
-the animation holds.
+An actor whose health reaches zero dies: its body either plays a death clip first or falls at once
+as a ragdoll. An actor that only kneels is in [bleedout](bleedout.md), and so is a [dying
+player](bleedout.md#player-death).
 
 ## Death and the hand-off
 
-Every name here came from the behavior census over the local install
-([behavior runtime](../animation/behavior-runtime.md)):
+The kill performs the action `ActionDeathWait`, for NPCs and for the player, and the idle tree of
+that action picks the event. An instant death performs `ActionRagdollInstant`, which sends
+`Ragdoll`. The human tree is tested in this order; creatures have trees of their own:
 
-| Direction | Names |
+1. Two quest cases: a summoned phantom, and a death in bed.
+2. `Ragdoll`, when any one of its conditions is true. Among them are certain things held in the
+   hands, knocked down, bleeding out, swimming, and a random number below 50.
+3. Otherwise `DeathAnim`.
+
+| Event | What the graph does next |
 | --- | --- |
-| Raised when health reaches zero | `bleedOutStart`, `DeathAnim` |
-| Watched for as the hand-off | `AddRagdollToWorld`, `NPCAddRagdollToWorld`, `Ragdoll`, `RagdollInstant` |
+| `DeathAnim` | It sends `AddRagdollToWorld`, `AnimObjectUnequip`, and `IdleOffsetStop` at once. About 0.97 s later the clip sends `Ragdoll`. That enters the full ragdoll state, which sends `InterruptCast` and `RemoveCharacterControllerFromWorld` |
+| `Ragdoll` | The full ragdoll state starts at once. `AddRagdollToWorld` is not sent |
+
+The game listens for `AddRagdollToWorld`, `RemoveRagdollFromWorld`,
+`RemoveCharacterControllerFromWorld`, `DeathStop`, `DeathEmote`, `GetUpStart`, and `GetUpEnd`. It
+does not listen for `NPCAddRagdollToWorld`, `Ragdoll`, or `RagdollInstant`: those work only inside
+the graph. On `AddRagdollToWorld` the bodies and joints are in the world, and overlaps and joint
+limits are eased in over 1 s.
 
 Death does not stop the graph ([when a graph
 stops](../animation/actor-state-graph.md#when-a-graph-stops)).
 
-The game keeps the pose of each bone of a corpse: it captures each body's pose from the live ragdoll
-in the same form as a placed reference's `XRGD` ([placed
-references](../formats/placed-references.md)). It does so when the 3D of a dead or knocked-down actor
-that physics has moved is released, for example when it is disabled. The next load puts the pose back
-on the bones and the bodies. Without a stored pose, a dead actor falls from its start pose.
+The game keeps the [pose of a corpse](#the-saved-pose). Without a stored pose, a dead actor falls
+from its start pose.
 
 A change of worn items, such as looting a boot, rebuilds only the worn models. The skeleton, the
 graph, and the bodies stay, so the corpse never stands up for a frame.
 
-A dead or knocked-down actor starts no idle, from a package or from `PlayIdle`. The human graph sends
-`AnimObjectUnequip` when it enters a death clip or the ragdoll, so a held [animation
+A dead or knocked-down actor starts no idle, from a package or from `PlayIdle`. The human graph
+sends `AnimObjectUnequip` when it enters a death clip or the ragdoll, so a held [animation
 object](../animation/animation-events.md#animation-objects) disappears at the moment of death.
 
 A death has two moments. At "dying" the kill happens and the body can be looted. "Dead" comes when a
 timer ends ([dying and dead](../scripting/papyrus-actor-natives.md#dying-and-dead)). The timer does
-not start the ragdoll. An actor far from the player goes straight to dead, with no ragdoll, and stays
-where it is.
+not start the ragdoll. An actor far from the player goes straight to dead, with no ragdoll, and
+stays where it is.
 
 The kill step does this, in order:
 
@@ -49,12 +58,15 @@ The kill step does this, in order:
 3. The bodies of the ragdoll enter the physics world and get a push. A hit force from the killer is
    the push. Without one, every body gets 35 units per second in the direction the actor moved, or
    faced when it stood. A runner and a walker get the same.
-4. The graph takes the death action.
+4. The actor performs `ActionDeathWait`.
 
-A human then plays a death clip or falls at once: by chance, just under 50%, it falls at once. During
-a clip the bodies follow the clip, and they fall freely when the graph enters its full ragdoll state.
-The clip's root motion moves the actor, turned by its heading, with no collision test. The human clip
-lasts 1.17 s and moves it 24.9 to the right and 99.3 back.
+During a clip the bodies follow the clip, and they fall freely when the graph enters its full
+ragdoll state. There is no time limit: when the graph never gets there, the bodies go on following
+the clip, and the "dead" moment changes nothing. In a graph with no ragdoll state, all bodies move
+freely at once and get the push. For such a graph, `DeathStop` while dying also frees the bodies,
+and pushes them at 35 units per second the way the actor faces. The clip's root motion moves the
+actor, turned by its heading, with no collision test. The human clip lasts 1.17 s and moves it 24.9
+to the right and 99.3 back.
 
 ## Where a ragdoll is
 
@@ -67,7 +79,8 @@ living actor that is knocked down.
   starts. A lying body has its position a little above the ground.
 - The heading is the Z angle of that body's rotation. The X and Y angles do not change.
 - Both follow after the physics step, in each frame in which the graph updates. There is no smallest
-  distance. A body that lies still changes nothing, and a later push or drag moves the position again.
+  distance. A body that lies still changes nothing, and a later push or drag moves the position
+  again.
 - The same step writes the lying pose to the bones, from the same state of the bodies. The
   animation never writes the bones during a full ragdoll. Only the bodies of an actor that gets up
   follow it. So no frame shows a standing pose, or an old pose at a new place.
@@ -78,6 +91,32 @@ living actor that is knocked down.
 Example: a human walks north at (1000, 2000, 0) and is killed. The walk stops, and the bodies move
 north at 35. One physics step later the position is about (1000, 2000, 69). It follows the pelvis
 down, for example to (1010, 2040, 12). Dragged 300 to the east, the body is at (1310, 2040, 12).
+
+## The saved pose
+
+The game captures the bodies when the 3D of a dead or knocked-down actor that physics has moved is
+released, for example when it is disabled, and when the game is saved. It keeps the number of bodies
+and the two tilt angles of the actor. For each body except the root, in the order of the model, it
+keeps:
+
+- the position and rotation in the world frame;
+- whether it is awake, whether it is held, and whether it follows its bone;
+- its two speeds, only for an awake body.
+
+A placed reference's `XRGD` has the same form ([placed
+references](../formats/placed-references.md)). On load:
+
+1. The number of bodies must match. If it does not, nothing is put back.
+2. The bodies of a dead actor are set to move freely.
+3. A body is placed only when its saved place is within 4,096 units of the reference.
+4. A body that follows its bone takes the place of the bone.
+5. A body that was awake gets its speeds back and wakes.
+
+So a corpse saved in mid-fall goes on falling, and a corpse at rest stays in its pose.
+
+After the load of a save, the game looks once at each group of touching bodies. When each part of
+the speed of every body in the group is at or below 0.001 Havok units, the whole group rests at
+once. A corpse that loads in the running game starts awake and rests by the [normal rule](rest.md).
 
 ## Looting a corpse
 
@@ -96,11 +135,12 @@ it. A powered modifier's bone weights set how hard each body is pulled toward th
 they never take a body out of the simulation.
 `0_master.hkx` has one rigid body control, `DriveRagdollRB`, which blends over 0.5 seconds. It also
 has two powered modifiers. `PoweredRagdollNoMatching` has a force of 0, so a corpse is limp.
-`PoweredRagdollMatching` has a force of up to 200. It pulls the bones toward the pose of the animation
-while the actor gets up.
+Its tau of 0.8 and damping of 1 do nothing without a force.
+`PoweredRagdollMatching` has a force of up to 200. It pulls the bones toward the pose of the
+animation while the actor gets up.
 
-A corpse stops moving by the [rest rule](rest.md): all its bodies rest in one step, and no timer after
-the death does it.
+A corpse stops moving by the [rest rule](rest.md): all its bodies rest in one step, and no timer
+after the death does it.
 
 ## Death effects
 
@@ -139,11 +179,11 @@ In the install, a FaceGen head (`facegeom\skyrim.esm\0001327c.nif`) has partitio
 (154 triangles), 130 (1,466), and 143 (74). `DecapitatedNeck_1.nif` is all 51, and
 `DecapitatedHeadGoreHumanoidMale_1.nif` is all 150.
 
-The cut happens in the frame of the `Decapitate` event or the next one. The game copies the head bone
-and everything below it, at the head bone's present place and rotation in the pose that plays. The
-copy hangs in the cell's 3D, but it is no reference of its own. The skin moves over by its partition:
-100 to 199 stay on the head, those below 100 stay on the body, and those from 200 show on neither.
-The body's own head bone is hidden and goes on with the clip.
+The cut happens in the frame of the `Decapitate` event or the next one. The game copies the head
+bone and everything below it, at the head bone's present place and rotation in the pose that plays.
+The copy hangs in the cell's 3D, but it is no reference of its own. The skin moves over by its
+partition: 100 to 199 stay on the head, those below 100 stay on the body, and those from 200 show on
+neither. The body's own head bone is hidden and goes on with the clip.
 
 The copy is made before the worn models are built again, so that rebuild never moves the start.
 The head's body is a copy of the skeleton's body for the head bone, without its joints, on layer 32
@@ -178,155 +218,6 @@ a time built into the program. A race without that field gives no blood. When th
 actor with a cut head loads again, the game cuts the head again. The head is not thrown that time,
 but the blood plays again. An INI setting that turns off all gore stops the cut of the head, the
 throw, and the blood. The decapitation armour is still put on.
-
-## Bleedout
-
-An actor in bleedout kneels or lies on the ground. There are two states that look alike and follow
-different rules: plain bleedout, and a down state for an essential actor. (The Creation Kit wiki
-names the threshold on its [Class](https://ck.uesp.net/wiki/Class) page.)
-
-| | Plain bleedout | Essential actor down |
-| --- | --- | --- |
-| Who | Any actor that is not essential, also a protected one | An essential actor, the player too when essential |
-| When | A hit leaves `Health` above 0 but low enough (below) | `Health` would reach 0, not at the threshold |
-| Never | The player, or a dead, sitting, sleeping, unloaded, or reanimated actor | An unconscious or restrained actor: its `Health` is set to 30% of its base value instead |
-| The fight | Goes on. It stays on its foes' target lists | Its combat stops, and it [leaves the lists](../combat/detection-dialogue.md#when-a-group-drops-a-target) |
-| Potions | [Healing potions](../combat/npc-potions.md) work | It can use no item |
-| Attack, block, cast | Ordered, but a human body does nothing | No |
-| Flight | The flee test does not name this state | It counts as fleeing but lies still |
-| Movement | It crawls and turns | None |
-| Death | At 0 `Health` it dies, and the last attacker is the killer. A protected one: see below | It cannot be killed |
-
-A protected actor whose `Health` reaches 0 goes down like an essential one, unless the player dealt
-the last blow: then it dies (UESP "Skyrim:Protected NPCs"). A script's `SetEssential` or
-`SetProtected` wins over the base flag. The scripts of an actor that goes down get
-`OnEnterBleedout()`. `SetNoBleedoutRecovery(true)` stops the recovery and keeps the actor down until
-a script clears it. The sources for the events are the Creation Kit wiki pages
-[OnEnterBleedout](https://ck.uesp.net/wiki/OnEnterBleedout_-_Actor) and
-[StartDeferredKill](https://ck.uesp.net/wiki/StartDeferredKill_-_Actor).
-
-### The threshold
-
-The threshold also sets how fast `Health` comes back. It is in health points:
-
-- with `ACBS` flag `0x40000`: the signed `ACBS` bleedout override, a plain number of points. 396
-  vanilla records use it: 387 have 0, which means never, and 9 have 50;
-- otherwise: the class's bleedout default times the actor's permanent maximum Health. An NPC
-  with no class uses `fBleedoutDefault`, 0.20 by default; `Skyrim.esm` sets 0.15.
-
-Example: a class default of 0.1 and 300 maximum `Health` give a threshold of 30 points.
-
-| Class value | Vanilla classes | `NPC_` records |
-| --- | --- | --- |
-| 0.1 | 131 | 5,703 |
-| 0.25 | 10 | 340 |
-| 0 (never) | 16 | 361 |
-| 0.5 | 1 | 41 |
-| 0.01 | 1 | 17 |
-
-The classes with 0 are dragon priest, falmer, falmer shaman, dragon, frostbite spider, dwarven
-centurion, dwarven sphere, dwarven spider, giant, mudcrab, bear, horse, gargoyle, Miraak, seeker,
-and ash guardian.
-
-### Plain bleedout
-
-The time down is `(threshold - health) / threshold * fBleedoutRate`, with `fBleedoutRate` 15 s. The
-state starts only when that time is at least `fBleedoutMin`
-(5 s). So `Health` must be at or below two thirds of the threshold, and the time is 5 to 15 s. There
-is no chance roll.
-
-Example: a bandit with 100 `Health` and the class value 0.1 has a threshold of 10. It goes down when
-a hit leaves it with more than 0 and at most 6.67 `Health`.
-
-It ends in one of these ways:
-
-- The time runs out. The NPC stands up with the `Health` it has.
-- Healing brings its `Health` up to the threshold.
-- A hit brings its `Health` to 0, and it dies.
-
-What a player sees on a human body: going down breaks off a running swing or cast. The NPC crawls at
-20 units a second forward, 16.5 back, and 22 sideways, and walk and run are the same. Attack, block,
-and spell orders do nothing. It can still be hit, but it does not stagger, draw, or sheathe. The
-player has special kill moves for a target in bleedout. Other creatures were not checked.
-
-### Essential actor down
-
-`Health` comes back at `threshold / fBleedoutRate` points each second. `fBleedoutRate` is 15, so
-that is the number of seconds to refill to the threshold. These change the rate:
-
-- In combat it is multiplied by the actor's combat health regeneration value. A value of 0 counts as
-  0.75.
-- Perks for health regeneration, and `HealRateMult` divided by 100, multiply it too.
-- An essential or protected NPC out of combat gets 5 points a second more, a number built into the
-  program. Nothing multiplies it, and the NPC gets it
-  [when it stands](../progression/actor-value-store.md#regeneration) too. The player never does.
-
-`Health` while down is never below -30, which is built in.
-
-The actor stands up when its `Health` rises and is then 1 or more. An NPC also stands at once when it
-leaves the [High level](../ai/ai-process-levels.md). An NPC can also stand up earlier, by a timer of
-`fEssentialDeathTime` (20 s in `Skyrim.esm`). It gets the timer only when it was fighting the
-player, or was hostile to the player, as it went down. When the timer ends, its own combat stops. A
-hostile NPC can start the fight again a second or two later.
-
-| How the actor stands up | `Health` after that |
-| --- | --- |
-| The timer of an NPC ends | Full |
-| `Health` reaches 1, out of combat | About 1. It then rises at the normal rate |
-
-A [dragon grab](../world/dragon-grab.md) puts an NPC down with full `Health`. Without the timer,
-nothing rises, so it lies there until it is hurt and recovers, or leaves the High level [likely].
-
-Not tested: an NPC with the timer whose `Health` reaches 1 before the timer ends, and a protected
-NPC.
-
-Example: a player with 300 maximum `Health` has a threshold of 30, so 2 points come back each
-second. From -9 to 1 takes 5 seconds out of combat.
-
-Example: an essential bandit has the override flag with the value 0, so its threshold is 0. A blow
-puts it at -30.
-
-- In a fight with the player no points come back. It lies at -30 until the timer ends, and stands up
-  with all its `Health`.
-- Out of combat only the 5 points a second come back. It stands up after about 6 seconds with 1 or
-  2 points.
-
-`fBleedoutRecover` is 0.05. How these rules use it is not known.
-
-### Deferred kills and teammates
-
-`StartDeferredKill` holds the death of an actor at zero health. The actor stays alive until a
-script calls `EndDeferredKill`; the next zero-health frame after that kills it.
-
-When a teammate goes down, the HUD shows its name and `sEssentialCharacterDown`.
-
-## Player death
-
-At zero health an essential player kneels in [bleedout](#bleedout):
-
-1. The current action stops, and the player counts as down.
-2. `bleedOutStart` goes to both graphs of the player. In third person a fall clip plays, then the
-   kneeling state, with `iState` 5. The first-person graph has a bleedout state, but no tag for
-   `iState`. The game writes no graph variable for this.
-3. `OnEnterBleedout` is sent.
-4. Health starts to come back.
-5. The camera goes to a special third-person view, also from first person, and the HUD shows
-   `sBleedingOutMessage`.
-
-The camera stands 200 units from the player and looks down 30 degrees, from a random side. When that
-side is blocked, it tries the next quarter turn, up to four. The mouse does not move it. Other
-sounds are lowered, and a slow-time loop plays.
-
-When health is back to 1 or more, or a script restores it, the normal state returns. `bleedOutStop`
-is sent, unless the player lies as a ragdoll. The camera goes back to the old view in 0.5 seconds.
-When the body loads while the player is already down, `bleedOutStart` is sent again.
-
-Hits on the kneeling player are multiplied by `fCombatPlayerBleedoutHealthDamageMult`. It is 0 in
-`Skyrim.esm`, so they do nothing.
-
-Any other player dies: every control locks, the HUD shows `sMiscPlayerDeadMessage`, and
-`fPlayerDeathReloadTime` seconds later the newest save loads. With no save, a message box offers
-`sMiscPlayerDeadLoadOption` and `sMiscPlayerDeadMenuOption`.
 
 ## Knockdown
 

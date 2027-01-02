@@ -49,6 +49,7 @@ public protocol ActorBreathHost: AnyObject, SendableMetatype {
     var audio: any AudioPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var packages: any PackagePort { get }
+    var ragdoll: any RagdollPort { get }
     var storyWorld: any StoryWorldPort { get }
     var perks: any PerkPort { get }
 }

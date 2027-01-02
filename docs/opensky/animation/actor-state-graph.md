@@ -28,7 +28,7 @@ The locomotion bridge writes these each step, to both the third-person and the f
 | `iRightHandEquipped`, `iLeftHandEquipped` | int32 | That hand's own type while drawn, else 0 ([drawn hands](../../skyrim/animation/actor-state-graph.md#drawn-hands)) | Jump, sprint, stagger, and shout selectors |
 | `IsBeastRace` | bool | The race has the `IsBeastRace` keyword | The unarmed attack selector |
 | `iGetUpType` | int32 | 2 while swimming or deep in water, else 1 | The get-up pose matcher |
-| `weapAdj` | real | The player's weight / 100 | The expression that weights the [body-weight layer](behavior-clips.md#body-weight-layer) |
+| `weapAdj` | real | The player's weight and worn armour ([weapon adjust](../../skyrim/animation/weapon-adjust.md)) | The expression that weights the [body-weight layer](behavior-clips.md#body-weight-layer) |
 | `attackPowerStartTime`, `attackIntroLength`, `attackComboStartFraction` | real | 0.3666667, 0, and 0.5 ([attack timing](../../skyrim/animation/actor-state-graph.md#attack-timing)) | Attack blends |
 
 A sheathed weapon picks the unarmed child, so OpenSky writes 0 then.
@@ -70,13 +70,14 @@ moveStart` shows the states and the tag.
 ## Who moves the actor
 
 Two flags of the graph say whether the clip or the game moves the actor. `GraphMotionDrive` reads
-them for the player, NPCs, and creatures. The turn applies to NPCs and creatures:
+them for the player, NPCs, and creatures. For the player, the flags and the motion come from the
+graph of the view in use, and the clip turns the camera's heading with the body:
 
 | Flag set | Moves the actor | Turns the actor |
 | --- | --- | --- |
 | None | The game's speed | The game or the controls |
 | `bAnimationDriven` | The clip | The clip |
-| `bAllowRotation` | The clip | The game or the controls |
+| `bAllowRotation` | The clip | The clip, and the game or the controls |
 
 ## Perk states
 

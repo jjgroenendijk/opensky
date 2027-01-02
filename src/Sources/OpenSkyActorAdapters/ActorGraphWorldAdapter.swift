@@ -135,6 +135,12 @@ extension ActorGraphWorldAdapter: ActorGraphWorld {
         graphs.isEnabled && GraphReads(owner: self).graph(of: actor) != nil
     }
 
+    public func locomotionEvent(
+        _ action: LocomotionAction, of actor: ReferenceKey, facts: LocomotionActionFacts
+    ) -> String? {
+        game.idleWorld.idles.locomotionEvent(action, for: actor, facts: facts)
+    }
+
     public var isActorGraphWorldCovered: Bool {
         game.loadingScreens.isCovering
     }
@@ -156,20 +162,35 @@ extension ActorGraphWorldAdapter {
 
         func candidates() -> [ActorGraphCandidate] {
             let game = owner.game
+            let airborne = game.streamer.npcMovement.airborneActors()
             return game.actorWorld.combatActors().compactMap { actor in
                 guard
-                    !actor.isDead || game.ragdoll.isRising(actor.key),
                     let (graph, scale) = graph(of: actor.key), let path = graph.path
                 else { return nil }
                 var candidate = ActorGraphCandidate(
                     key: actor.key, projectPath: path, feet: actor.feet,
                     rotationZ: actor.heading, weight: graph.weight, scale: scale
                 )
+                candidate.wornWeaponAdjust = owner.graphEvents.wornWeaponAdjust(of: actor.key)
                 candidate.isFlying = game.dragonFlight.phase(of: actor.key).isFlying
                     // Far away too: only an event of the clip ends the way on or off the mount.
                     || changesSeat(actor.key)
+                if !candidate.isFlying {
+                    candidate.footing = footing(
+                        of: actor.key, isOffGround: airborne.contains(actor.key)
+                    )
+                }
                 return candidate
             }
+        }
+
+        /// A mover that has not found its ground yet does not fall, so it is not in the air.
+        private func footing(of actor: ReferenceKey, isOffGround: Bool) -> ActorFooting {
+            let movement = owner.game.streamer.npcMovement
+            guard !movement.isSwimming(actor) else { return ActorFooting(isSwimming: true) }
+            guard isOffGround else { return ActorFooting() }
+            let speed = movement.plannedVelocity(of: actor).z
+            return ActorFooting(isInAir: speed != 0, verticalVelocity: speed)
         }
 
         /// The project of a loaded actor. A rider plays the rider clips of its mount's gait

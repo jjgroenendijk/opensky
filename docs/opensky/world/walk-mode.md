@@ -22,19 +22,19 @@ from the same data as rendering ([terrain](terrain.md)):
 - `LAND` `VHGT` gives 33x33 heights, with the `XCLC` hidden quadrant mask.
 - A cell with no `LAND` in a child world that uses its parent's land data takes the parent's
   `LAND` at the same grid cell, as the drawn terrain does.
-- After each movement update, a walker that nothing supports and that is more than 30 units below the
-  land is [put back on it](../../skyrim/ai/navigation.md#the-height-of-the-ground). A hidden land
-  quad has no ground to stand on, but its height still counts here.
+- After each movement update, a walker that nothing supports and that is more than 30 units below
+  the land is [put back on it](../../skyrim/ai/navigation.md#the-height-of-the-ground). A hidden
+  land quad has no ground to stand on, but its height still counts here.
 - A cell with no `LAND` otherwise gets a flat 33x33 field at the `WRLD` `DNAM` default land height,
   like the drawn fallback plane.
 - No `LAND` and no `DNAM` gives no terrain draw and no collision.
 - A cell that draws no land, in a "no landscape" world or with every quarter hidden, keeps the
   heights of its `LAND`. The default height is not used there.
 
-Land that is hidden still collides ([collision world](../../skyrim/physics/collision-world.md#land)),
-and a sample says that it is hidden. In a "no landscape" world the walk step drops a sample above the
-body's head, so the land does not lift a body from below. In a hidden quarter the land lifts it, as
-shown land does.
+Land that is hidden still collides ([collision
+world](../../skyrim/physics/collision-world.md#land)), and a sample says that it is hidden. In a "no
+landscape" world the walk step drops a sample above the body's head, so the land does not lift a
+body from below. In a hidden quarter the land lifts it, as shown land does.
 
 Each 128-unit quad uses the same triangles as the terrain mesh: a south triangle SW, SE, NE and a
 north triangle SW, NE, NW, sharing the SW to NE diagonal. A sample picks the triangle, interpolates
@@ -147,23 +147,24 @@ How one character's controller meets another, and pushes it, is on
 
 ## Gaits, jump, and swim
 
-Sneak wins over sprint, which wins over run. Swimming replaces all three. Crouching cancels a
-sprint. The gait sets the speed and the graph's `Speed` variable.
+Sneak wins over sprint, which wins over run. Swimming replaces all three. The sprint key is a
+switch: each press turns it over, and a sprint that fails turns it off. The sneak key does nothing
+during a sprint. The gait sets the speed and the graph's `Speed` variable.
 
-The jump key holds one request until a fixed step uses it. A jump needs solid ground. In the air the
-request is dropped, not queued, so a held key cannot jump again on landing. The player takes off
-when the graph accepts the Jump action, not on a later graph event. Takeoff replaces the vertical
-velocity, keeps the horizontal velocity, clears grounded and step support, and raises `JumpUp`.
+The jump key holds one request until a fixed step uses it. A jump needs solid ground, and a
+sprinting player cannot jump. In the air the request is dropped, not queued, so a held key cannot
+jump again on landing. The player takes off when the graph accepts the event of `ActionJump`, not on
+a later graph event. Takeoff replaces the vertical velocity, keeps the horizontal velocity, and
+clears grounded and step support.
 
 In the air the horizontal velocity follows the game's rule on the Skyrim page. The share of control
 is taken once per frame, in the first fixed step of that frame, and never once per fixed step.
-`JumpFall` is raised when the capsule leaves the ground without jumping, and `JumpLand` when the
-controller reports ground again.
+`ActionFall` is performed when the capsule leaves the ground without jumping, and `ActionLand` when
+the controller reports ground again. Which event an action sends comes from the idle records
+([locomotion graph](../animation/locomotion-graph.md#events)).
 
-After a landing the character graph stands, even with `Speed` held at 200. It drops a `moveStart`
-that comes before its landing clip ends. So on the step after the graph fires `JumpLandEnd`, the
-bridge raises `moveStart` again while the player moves, and `sprintStart` while the player sprints.
-Without this, a player who ran off a ledge glides on in the standing pose.
+The bridge sends nothing more after a landing. The graph reads `iSyncIdleLocomotion` when its
+landing clip ends, and goes to its moving state by itself.
 
 ```mermaid
 stateDiagram-v2
@@ -171,15 +172,12 @@ stateDiagram-v2
     Falling: JumpFallState
     Landing: JumpLandState
     Standing: MT_Standing_State
-    Moving --> Falling: JumpFall or JumpUp
-    Falling --> Landing: JumpLand
-    Landing --> Standing: JumpLandEnd, the graph's own event
-    Standing --> Moving: moveStart, raised on the next step while moving
-    note right of Landing: a moveStart here is dropped
+    Moving --> Falling: ActionFall or ActionJump
+    Falling --> Landing: ActionLand
+    Landing --> Moving: JumpLandEnd, iSyncIdleLocomotion is 1
+    Landing --> Standing: JumpLandEnd, iSyncIdleLocomotion is 0
+    Standing --> Moving: ActionMoveStart
 ```
-
-The re-raise after `JumpLandEnd` is OpenSky's way to match the result of the game's own movement
-state change after a landing.
 
 ## Speed
 

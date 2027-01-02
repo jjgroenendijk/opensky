@@ -36,6 +36,7 @@ public struct FactionRuntime: FactionAccess {
     private var seedRestoreCount = 0
 
     private let worldState: WorldStateStore
+    private let baseKeys: FactionBaseKeys?
     /// Hears the actor of each membership write.
     private let membershipsChanged: ((ReferenceKey) -> Void)?
     /// Walking the template chain is costly, and hostility asks every frame.
@@ -48,6 +49,7 @@ public struct FactionRuntime: FactionAccess {
         derivation: HostilityDerivation,
         baselines: ActorFactionBaselineResolver? = nil,
         pluginName: String? = nil,
+        baseKeys: FactionBaseKeys? = nil,
         membershipsChanged: ((ReferenceKey) -> Void)? = nil
     ) {
         worldState = store
@@ -55,6 +57,7 @@ public struct FactionRuntime: FactionAccess {
         self.derivation = derivation
         self.baselines = baselines
         self.pluginName = pluginName
+        self.baseKeys = baseKeys
         self.membershipsChanged = membershipsChanged
     }
 
@@ -64,9 +67,20 @@ public struct FactionRuntime: FactionAccess {
 
     // MARK: - Reading
 
-    /// `key`'s memberships, empty when nothing has ever written one.
+    /// `key`'s memberships, empty when nothing has ever written one. An older save holds the
+    /// ranks of a Unique actor on the reference.
     public func state(of key: ReferenceKey) -> ActorFactionState {
-        worldState.component(ActorFactionState.self, for: key) ?? ActorFactionState()
+        worldState.component(ActorFactionState.self, for: recordKey(of: key))
+            ?? worldState.component(ActorFactionState.self, for: key) ?? ActorFactionState()
+    }
+
+    public func joinedFactions(of key: ReferenceKey) -> [ReferenceKey] {
+        state(of: key).joinedFactions
+    }
+
+    /// The base record of an actor with a Unique base, else `key`.
+    private func recordKey(of key: ReferenceKey) -> ReferenceKey {
+        baseKeys?.factionKey(of: key) ?? key
     }
 
     func isMember(_ key: ReferenceKey, of faction: ReferenceKey) -> Bool {
@@ -129,7 +143,7 @@ public struct FactionRuntime: FactionAccess {
             seededActors = []
             seedRestoreCount = worldState.restoreCount
         }
-        seededActors.insert(holder.key)
+        seededActors.insert(recordKey(of: holder.key))
         guard baselines != nil, let pluginName else { return .none }
         return seed(
             baseline(for: holder).memberships,
@@ -174,12 +188,13 @@ public struct FactionRuntime: FactionAccess {
     /// the component, the records and the session's override.
     public func profile(of holder: ActorValueHolder) -> ActorSocialProfile {
         let baseline = baseline(for: holder)
+        let relationshipKey = baseKeys?.relationshipKey(of: holder.key) ?? holder.key
         var profile = ActorSocialProfile(
             key: holder.key,
             base: resolvedBase(of: holder.subject),
             memberships: state(of: holder.key),
             relationshipOverrides: worldState
-                .component(ActorRelationshipState.self, for: holder.key)
+                .component(ActorRelationshipState.self, for: relationshipKey)
                 ?? ActorRelationshipState(),
             aiData: baseline.aiData,
             hostilityOverride: worldState
@@ -187,6 +202,7 @@ public struct FactionRuntime: FactionAccess {
                 .hostility,
             crimeFaction: crimeFaction(of: holder)
         )
+        profile.relationshipKey = relationshipKey
         profile.isUnique = holder.key == .player || baseline.isUnique
         if !profile.isUnique {
             profile.baseMemberships = ActorFactionState(memberships: authored(baseline.memberships))
@@ -234,7 +250,7 @@ public struct FactionRuntime: FactionAccess {
     /// `Set` membership test rather than a copy of this whole struct — and only
     /// pay for it the first time it sees an actor.
     public func needsSeeding(_ key: ReferenceKey) -> Bool {
-        !seededActors.contains(key) || seedRestoreCount != worldState.restoreCount
+        !seededActors.contains(recordKey(of: key)) || seedRestoreCount != worldState.restoreCount
     }
 
     /// What `observer` makes of `target` from what is stored right now.
@@ -305,10 +321,14 @@ public struct FactionRuntime: FactionAccess {
         in cell: CellSceneLocation?
     ) -> Bool {
         guard state != self.state(of: key) else { return false }
-        if state.isEmpty {
+        let record = recordKey(of: key)
+        if record != key {
             worldState.reset(.factions, for: key)
+        }
+        if state.isEmpty {
+            worldState.reset(.factions, for: record)
         } else {
-            worldState.set(state, for: key, in: cell)
+            worldState.set(state, for: record, in: record == key ? cell : nil)
         }
         membershipsChanged?(key)
         return true

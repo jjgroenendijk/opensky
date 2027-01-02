@@ -228,8 +228,10 @@ sends `AnimObjLoad` and `AnimObjDraw` with the payload `AnimObjectLute`. That is
 
 ## What a save keeps
 
-The game saves each loaded reference's animation part: for each behaviour graph, the project name
-and the graph's state. The state holds:
+The game saves the animation part of each loaded reference that has a graph marked as changed. An
+actor is saved only at the High [level](../ai/ai-process-levels.md), and no graph of an actor
+survives an unload. The part holds, for each behaviour graph, the project name and the graph's
+state. The state holds:
 
 - the current state of each state machine, with any transition under way (an INI switch, on by
   default, saves every machine);
@@ -241,8 +243,23 @@ and the graph's state. The state holds:
 
 So a loaded graph can go on in the middle of a clip. A reference whose model is not loaded keeps the
 animation part it had in the save. An actor near the player also saves the idle it plays and the
-idle's target. On load the game plays that idle again on the target ([actor process
-data](../formats/ess-actor-process.md#high-block)).
+idle's target.
+
+A load puts the state back in this order:
+
+1. The number of graphs must be the same and the project names must match. If not, the part is
+   skipped. A graph with no saved part starts from the beginning.
+2. Each variable gets the start value of the file. Then the saved values are set by name. An unknown
+   name is ignored, and a missing one keeps its start value.
+3. State machines, clips, sequence players, and modifiers are found by name too.
+4. The actor's process data follows.
+5. The saved idle is played on its target as a new idle ([actor process
+   data](../formats/ess-actor-process.md#high-block)). Its conditions are tested again, and it waits
+   for its clips. So its event comes after the state of the graph.
+
+An action that waited for clips is saved with its event, and runs when the clips are loaded. For a
+paired idle, the partner must be loaded and alive and have the clip. If not, the whole idle is
+refused: no event is sent, and the actor stays in the restored state.
 
 The save keeps the furniture an actor uses, with its marker index, and the sit or bed state. On
 load, an actor that sits or lies in bed but has no marker index stands up. The animation part

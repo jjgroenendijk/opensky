@@ -17,8 +17,6 @@ public import simd
 public protocol PlayerGrabHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     func animatedPose(for key: ReferenceKey) -> [String: float4x4]?
-    /// The carry weight of an item's base form; nil for a form that is not an item.
-    func itemWeight(of base: FormID) -> Float?
     var ragdoll: any RagdollPort { get }
     var streamer: any CellStreamerPort { get }
 }
@@ -34,7 +32,7 @@ struct GrabCandidate {
 struct PlayerGrabHeld {
     let key: ReferenceKey
     let reference: FormID
-    /// The ragdoll body held by, for an actor.
+    /// The body held by: of an actor's ragdoll, or of an object with several bodies.
     let body: Int?
     let mass: Float
     let hold: GrabHold
@@ -163,17 +161,18 @@ public final class PlayerGrabAdapter: PlayerGrabPort {
         let radius = game.gameSession?.walkController.capsule.radius
             ?? PlayerCapsule.standard.radius
         let distance = simd_distance(aim.eye, point)
-        if let body = game.streamer.dynamicBodies.body(for: key) {
+        let loose = game.streamer.dynamicBodies
+        if let body = loose.bodyToHold(of: key, hitAt: point) {
             let trap = body.definition.collisionLayer == Self.trapLayer
             held = PlayerGrabHeld(
-                key: key, reference: body.reference, body: nil, mass: body.definition.mass,
+                key: key, reference: body.reference, body: body.part?.index,
+                mass: body.definition.mass,
                 hold: GrabHold(
                     strength: .of(.object(trap: trap), settings: settings),
                     grabDistance: distance, playerRadius: radius, settings: settings
                 )
             )
-            game.gameSession?.locomotion.isCarryingHeavyItem =
-                itemWeight(of: key) > settings.noRunItemWeight
+            limitRun(mass: loose.movingBodies(of: key).reduce(0) { $0 + $1.definition.mass })
             return true
         }
         guard
@@ -185,6 +184,7 @@ public final class PlayerGrabAdapter: PlayerGrabPort {
             })
         else { return false }
         let total = bodies.reduce(0) { $0 + $1.mass }
+        limitRun(mass: total)
         held = PlayerGrabHeld(
             key: key, reference: reference, body: nearest,
             mass: bodies[nearest].mass,
@@ -194,6 +194,10 @@ public final class PlayerGrabAdapter: PlayerGrabPort {
             )
         )
         return true
+    }
+
+    private func limitRun(mass: Float) {
+        game.gameSession?.locomotion.isCarryingHeavyItem = mass > settings.noRunMass
     }
 
     // MARK: - The spring
@@ -212,12 +216,13 @@ public final class PlayerGrabAdapter: PlayerGrabPort {
         ).flatMap { streamer.collision.nearestCollisionHit(ray: $0) }
             .flatMap { $0.reference == held.reference ? nil : $0.distance }
         let target = held.hold.target(eye: aim.eye, look: aim.look, blocked: blocked)
-        if let body = streamer.dynamicBodies.body(for: held.key) {
+        if let body = streamer.dynamicBodies.body(for: held.key, part: held.body) {
             guard !letsGo(held, target: target, body: body) else { return }
             if
                 let walk = game.gameSession?.walkController,
                 streamer.dynamicBodies.carries(
-                    capsule: walk.capsule, feetPosition: walk.feetPosition, on: held.key
+                    capsule: walk.capsule, feetPosition: walk.feetPosition, on: held.key,
+                    part: held.body
                 )
             {
                 letGo(because: "stood on")
@@ -284,8 +289,8 @@ extension PlayerGrabAdapter {
         let look = point - session.freeFlyCamera.position
         let length = simd_length(look)
         guard length > 0, length.isFinite else { return }
-        session.freeFlyCamera.yaw = atan2f(look.y, look.x)
-        session.freeFlyCamera.pitch = min(
+        session.playerCamera.yaw = atan2f(look.y, look.x)
+        session.playerCamera.pitch = min(
             max(asinf(look.z / length), -FreeFlyCamera.maxPitch), FreeFlyCamera.maxPitch
         )
     }
@@ -327,21 +332,14 @@ extension PlayerGrabAdapter {
         GrabActorBodies(game: game, grabsLiving: grabsLiving)
     }
 
-    /// A loose body light enough, or an actor that may be held and whose root is light enough.
+    /// A loose object whose first body is light enough, or an actor that may be held and whose
+    /// root is light enough.
     private func isGrabbable(_ key: ReferenceKey) -> Bool {
-        if let body = game.streamer.dynamicBodies.body(for: key) {
-            return body.definition.mass <= settings.maximumMass
+        if let mass = game.streamer.dynamicBodies.firstBodyMass(of: key) {
+            return mass <= settings.maximumMass
         }
         guard let root = actorBodies.bodies(of: key)?.first else { return false }
         return root.mass <= settings.maximumMass
-    }
-
-    /// The carry weight of the held item's base form; a body or a static has none.
-    private func itemWeight(of key: ReferenceKey) -> Float {
-        guard let base = game.streamer.referenceEntry(key: key)?.placedReference?.base else {
-            return 0
-        }
-        return game.itemWeight(of: base) ?? 0
     }
 
     /// Collision layer 14, TRAP: a trap's swinging log or blade is held more softly.

@@ -11,6 +11,7 @@ public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyWorldInterface
+public import simd
 
 /// What the effect graph coordinator reads from the session.
 @MainActor
@@ -19,6 +20,8 @@ public protocol EffectGraphWorld: AnyObject {
     func attachedSubGraphs() -> [AttachedSubGraph]
     /// The actor as its sub-graphs read it; nil when the actor is not loaded.
     func character(of actor: ReferenceKey) -> SubGraphCharacter?
+    /// Places the own bones of the bow an actor holds, in the space of the bow's root.
+    func bendModelBones(_ bones: [String: float4x4], of actor: ReferenceKey)
     /// Each event a sub-graph fires, with the actor it is on.
     func effectGraphFired(_ event: String, from actor: ReferenceKey)
 }
@@ -209,6 +212,7 @@ public final class EffectGraphCoordinator {
             }
         }
         poseArmorAddons()
+        poseWeapons(world)
     }
 
     /// Runs an activated graph for one model, such as a test's synthetic one.

@@ -37,7 +37,7 @@ struct RagdollFallTests {
     }
 
     @Test func aFallingActorLeavesItsFurnitureWithNoExitClip() {
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         host.fakeIdleWorld.idles = idles
         adapter.run([.enterKnockdown(Self.actor)])
         #expect(idles.leaveFurnitureCalls.map(\.actor) == [Self.actor])
@@ -45,16 +45,42 @@ struct RagdollFallTests {
         #expect(idles.forgetFurnitureCalls == [Self.actor])
     }
 
-    @Test func anEssentialPlayerGetsUpWithFullHealth() {
-        host.fakeRagdoll.advancePlayerDeathResult = [.leaveBleedout(restoreHealth: true)]
-        let values = FakeActorValueRuntimePort()
-        values.fractionsResult = ActorValues(repeating: 0)
+    /// 30% of the base health, and no kneeling.
+    @Test func aHelplessEssentialPlayerIsSpared() {
+        host.fakeRagdoll.advancePlayerDeathResult = [.spareHealth]
+        let values = playerValues(health: 0)
+        values.baseValueResult = 200
+        adapter.playerFall.advancePlayerDeath(delta: 1 / 60)
+        #expect(values.setCalls.map(\.kind) == [.health])
+        #expect(values.setCalls.map { $0.value.rounded() } == [60])
+    }
+
+    @Test func onlyThePlayerWhoIsDownRecovers() {
+        _ = playerValues(health: -4)
+        adapter.playerFall.advancePlayerDeath(delta: 0.5)
+        #expect(host.fakeRagdoll.recoverHealthCalls.isEmpty)
+        #expect(host.fakeRagdoll.advancePlayerDeathCalls.map(\.health.points) == [-4])
+        host.fakeRagdoll.playerDeath.isBleedingOut = true
+        adapter.playerFall.advancePlayerDeath(delta: 0.5)
+        #expect(host.fakeRagdoll.recoverHealthCalls.count == 1)
+    }
+
+    /// The timer of an NPC gives all its health back and stops its fight.
+    @Test func onlyATimerFillsTheHealth() {
+        let values = playerValues(health: 1)
         values.maximumsResult = ActorValues(repeating: 120)
-        values.restoreKindByOnResult = ActorValueState(current: ActorValues(repeating: 120))
+        adapter.run([.leaveBleedout(.player, fillsHealth: false)])
+        #expect(values.setCalls.isEmpty)
+        adapter.run([.leaveBleedout(.player, fillsHealth: true)])
+        #expect(values.setCalls.map(\.value) == [120])
+    }
+
+    private func playerValues(health: Float) -> FakeActorValueRuntimePort {
+        let values = FakeActorValueRuntimePort()
+        values.currentResult = ActorValues(health: health, magicka: 0, stamina: 0)
+        values.setResult = ActorValueState(current: ActorValues(repeating: 120))
         host.fakeActorValues.runtime = values
         host.fakeMapWorld.settingTextsResult = GameSettingTexts<PlayerDeathText>.vanilla
-        adapter.playerFall.advancePlayerDeath(delta: 1 / 60)
-        #expect(values.restoreKindByOnCalls.map(\.kind) == [.health])
-        #expect(values.restoreKindByOnCalls.map(\.amount) == [120])
+        return values
     }
 }

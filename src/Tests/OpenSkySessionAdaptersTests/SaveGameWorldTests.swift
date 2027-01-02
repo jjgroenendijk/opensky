@@ -66,7 +66,7 @@ struct SaveGameWorldTests {
             game: host,
             now: { Date(timeIntervalSinceReferenceDate: 0) }
         )
-        host.fakeRagdoll.playerDeath.phase = .bleedingOut(seconds: 1)
+        host.fakeRagdoll.playerDeath.phase = .bleedingOut(health: 0)
         #expect(!saves.isSavingDisabled)
         for phase in [PlayerDeathPhase.dead(seconds: 0), .reloading] {
             host.fakeRagdoll.playerDeath.phase = phase

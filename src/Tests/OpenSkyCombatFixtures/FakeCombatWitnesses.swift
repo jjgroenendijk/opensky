@@ -10,6 +10,7 @@ public final class FakeCombatWitnesses: CombatWitnessWorld {
     public var facts: [ReferenceKey: CombatWitnessFacts] = [:]
     public var reports = true
     public private(set) var angry: [ReferenceKey] = []
+    public private(set) var laterCharges: [ReferenceKey] = []
     public private(set) var speakers: [ReferenceKey] = []
 
     init() {}
@@ -30,6 +31,10 @@ public final class FakeCombatWitnesses: CombatWitnessWorld {
 
     public func turnAngry(_ witness: ReferenceKey) {
         angry.append(witness)
+    }
+
+    public func chargeLater(_: ReferenceKey, by witness: ReferenceKey) {
+        laterCharges.append(witness)
     }
 
     public func sayFriendDied(_ witness: ReferenceKey) {

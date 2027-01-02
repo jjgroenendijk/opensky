@@ -2,19 +2,19 @@
 
 public import OpenSkyFormatsAnimation
 public import OpenSkySessionInterface
-public import OpenSkyWorldInterface
+public import simd
 
 /// Stores each property and records each call to `VehicleWheelRigPort`.
 nonisolated public final class FakeVehicleWheelRigPort: VehicleWheelRigPort {
-    public var poseCalls: [VehicleWheelTurns] = []
+    public var poseCalls: [[String: float4x4]] = []
     public var poseResult: [HKABonePose] = []
 
     public init() {}
 }
 
 nonisolated extension FakeVehicleWheelRigPort {
-    public func pose(_ turns: VehicleWheelTurns) -> [HKABonePose] {
-        poseCalls.append(turns)
+    public func pose(_ moves: [String: float4x4]) -> [HKABonePose] {
+        poseCalls.append(moves)
         return poseResult
     }
 }

@@ -32,6 +32,7 @@ nonisolated extension PlayerMovementConfiguration {
         )
         configuration.walkingTypeSpeeds = movementTypes
             .type(editorID: MountMovementTypes.walking)?.speeds
+        configuration.fastFallSpeed = rider.fastFallSpeed
         return configuration
     }
 }

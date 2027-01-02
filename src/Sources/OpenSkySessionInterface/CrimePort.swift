@@ -9,6 +9,8 @@ public protocol CrimePort: CrimeArrestSession, CrimeScriptAlarms {
     func clearPrison()
     /// A script stopped the combat of `key`, which ends its anger at the player.
     func endAlert(of key: ReferenceKey)
+    /// A script stopped the fight of `witness`, which drops every crime it knows.
+    func forgetSeenCrimes(by witness: ReferenceKey)
     /// The player yields to `guards`. False when no faction of theirs seeks the arrest.
     func surrender(to guards: [ReferenceKey]) -> Bool
     /// The player draws its weapons, which ends a surrender.
@@ -26,6 +28,9 @@ public protocol CrimePort: CrimeArrestSession, CrimeScriptAlarms {
     var reportsPlayerCrimes: Bool { get }
     /// Whether the crime faction of `victim` is that of `witness`, or in its shared crime list.
     func cares(_ witness: ReferenceKey, aboutCrimeAgainst victim: ReferenceKey) -> Bool
+    /// `witness` fights and searches for the player because of a blow on `victim`. It can
+    /// still charge the blow to its own crime faction.
+    func chargeLaterAssault(on victim: ReferenceKey, by witness: ReferenceKey)
     /// Whether the attack is known already as the one that began a fight.
     func hasReportedAttack(on victim: ReferenceKey, by attacker: ReferenceKey) -> Bool
     /// A script reset `victim`: the crimes against it and its anger go. Bounties stay.
@@ -47,6 +52,8 @@ public protocol CrimePort: CrimeArrestSession, CrimeScriptAlarms {
     var crimeTexts: CrimeTexts { get }
     var isPlayerPursued: Bool { get }
     func isPursuing(_ actor: ReferenceKey) -> Bool
+    /// The criminal that `actor` chases, such as a guard after an alarm.
+    func chasedCriminal(by actor: ReferenceKey) -> ReferenceKey?
     var isPlayerTrespassing: Bool { get }
     var isPlayerWarnedToLeave: Bool { get }
     /// The lock list of the player's cell is active, so the player may not wait or sleep.

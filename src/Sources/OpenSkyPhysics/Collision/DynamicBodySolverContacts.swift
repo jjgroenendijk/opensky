@@ -21,7 +21,7 @@ nonisolated extension DynamicBodySolver {
         state.warmStart(bodies: &bodies)
         for _ in 0 ..< iterationCount {
             solveContactVelocityIteration(state: &state, bodies: &bodies)
-            brake.apply(to: &bodies, hasJoints: false)
+            brake.apply(to: &bodies)
         }
         state.storeWarmImpulses(in: &bodies)
     }
@@ -40,6 +40,7 @@ nonisolated extension DynamicBodySolver {
         var contactState = ContactSolveState(contacts: contacts, bodies: bodies, dt: dt)
         contactState.warmStart(bodies: &bodies)
         joints.warmStart(bodies: &bodies)
+        let jointed = Set(joints.joints.flatMap { [$0.bodyA, $0.bodyB] })
         var violations = 0
         let iterationTime = dt / Float(RagdollConstraintSolver.iterationCount)
         let brake = SlowBodyBrake(iterationTime: iterationTime)
@@ -55,9 +56,10 @@ nonisolated extension DynamicBodySolver {
             if !iteration.isMultiple(of: 2) {
                 solveContactVelocityIteration(state: &contactState, bodies: &bodies)
             }
-            brake.apply(to: &bodies, hasJoints: true)
+            brake.apply(to: &bodies, jointed: jointed)
         }
         contactState.storeWarmImpulses(in: &bodies)
+        joints.recordLoads()
         return violations
     }
 

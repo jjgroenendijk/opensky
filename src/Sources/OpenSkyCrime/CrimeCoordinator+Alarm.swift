@@ -73,6 +73,7 @@ extension CrimeCoordinator {
 
     public func cares(_ witness: ReferenceKey, aboutCrimeAgainst victim: ReferenceKey) -> Bool {
         guard
+            world.commander(of: victim) == nil,
             let faction = world.socialProfile(of: victim)?.crimeFaction,
             let own = world.socialProfile(of: witness)?.crimeFaction
         else { return false }
@@ -90,6 +91,10 @@ extension CrimeCoordinator {
         if alarm.endAlert(of: key) {
             refreshGuardHostility()
         }
+    }
+
+    public func forgetSeenCrimes(by witness: ReferenceKey) {
+        AlarmSteps(owner: self).finish(witness)
     }
 
     /// A script reset `victim`: the crimes against it and its anger go. Bounties stay.

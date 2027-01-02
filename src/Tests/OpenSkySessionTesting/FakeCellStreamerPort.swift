@@ -31,6 +31,8 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var composition: CellSceneComposition = FakeCellSceneCompositionPort()
     public var currentCellLocation: CellSceneLocation?
     public var dynamicBodiesValue: DynamicBodyWorld?
+    public var beginBodyArrivalCallCount = 0
+    public var storeObjectBodiesCallCount = 0
     public var enterWorldspaceCalls: [(editorID: String, camera: SceneCamera)] = []
     public var showWorldMapLODCalls: [String?] = []
     public var worldMapLODWorld: String?
@@ -139,6 +141,14 @@ nonisolated extension FakeCellStreamerPort {
             return dynamicBodiesValue
         }
         set { dynamicBodiesValue = newValue }
+    }
+
+    public func beginBodyArrival() {
+        beginBodyArrivalCallCount += 1
+    }
+
+    public func storeObjectBodies() {
+        storeObjectBodiesCallCount += 1
     }
 
     public func enterWorldspace(_ editorID: String, camera: SceneCamera) {

@@ -45,6 +45,40 @@ struct CellResetCoordinatorTests {
         #expect(reset.ledger.departures.isEmpty)
     }
 
+    /// Papyrus `Reset`: only a container gets new contents, and what it dropped goes.
+    @Test func aScriptResetRefillsOnlyAContainer() throws {
+        let scene = try Self.scene([Self.reference(0x10), Self.reference(0x11)])
+        let chest = try #require(scene.references.sortedEntries()
+            .first { $0.key == Self.key(0x10) })
+        let barrel = try #require(
+            scene.references.sortedEntries().first { $0.key == Self.key(0x11) }
+        )
+        var queries = CellResetQueries()
+        queries.isContainer = { $0.key == Self.key(0x10) }
+        queries.isQuestItem = { $0 == FormID(0x51) }
+        let reset = coordinator(queries: queries) { 0 }
+        let held = ReferenceInventoryState(stacks: [InventoryStack(item: FormID(0x50), count: 1)])
+        for entry in [chest, barrel] {
+            store.set(held, for: entry.key, in: Self.cell)
+        }
+        for (id, base) in [(UInt64(1), UInt32(0x50)), (2, 0x51), (3, 0x50)] {
+            var spawn = ReferenceSpawnState(
+                base: FormID(base), location: Self.cell,
+                placement: PlacedReference.Placement(position: .zero, rotation: .zero), count: 1
+            )
+            spawn.dropper = id == 3 ? nil : chest.key
+            store.set(spawn, for: .generated(id), in: Self.cell)
+        }
+        reset.resetContents(of: chest)
+        reset.resetContents(of: barrel)
+        #expect(store.component(ReferenceInventoryState.self, for: chest.key) == nil)
+        #expect(store.component(ReferenceInventoryState.self, for: barrel.key) == held)
+        let deleted = [1, 2, 3].map { (id: UInt64) in
+            store.component(ReferenceDeletionState.self, for: .generated(id)) == .deleted
+        }
+        #expect(deleted == [true, false, false], "a quest item and the player's drop stay")
+    }
+
     @Test func exactlyTheSetHoursAwayResetNothing() throws {
         var now = 1000.0
         let reset = coordinator { now }

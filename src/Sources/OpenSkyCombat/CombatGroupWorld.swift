@@ -43,6 +43,13 @@ public protocol CombatGroupWorld {
     func place(of target: ReferenceKey, for observer: ReferenceKey) -> CombatTargetPlace
     /// A living, enabled actor in no loaded cell keeps its fight when it is persistent.
     func staysInFight(_ key: ReferenceKey) -> Bool
+    /// Restrained or unconscious, so a script cannot send `key` into a fight.
+    func isHelpless(_ key: ReferenceKey) -> Bool
+    /// A guard on its way to arrest the player, or in the arrest talk.
+    func isArrestingPlayer(_ key: ReferenceKey) -> Bool
+    /// False when the race of `key` cannot enter the water its target swims in, or cannot
+    /// leave the water for a target on land.
+    func reaches(targetThatSwims: Bool, _ key: ReferenceKey) -> Bool
     /// Both are members of a faction with the Special Combat flag.
     func shareSpecialCombat(_ one: ReferenceKey, _ other: ReferenceKey) -> Bool
     /// `key` holds a grudge against the player, whatever its Aggression.
@@ -56,6 +63,18 @@ public protocol CombatGroupWorld {
 extension CombatGroupWorld {
     public func staysInFight(_: ReferenceKey) -> Bool {
         false
+    }
+
+    public func isHelpless(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func isArrestingPlayer(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func reaches(targetThatSwims _: Bool, _: ReferenceKey) -> Bool {
+        true
     }
 }
 

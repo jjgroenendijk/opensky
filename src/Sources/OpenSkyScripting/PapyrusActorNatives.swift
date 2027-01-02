@@ -16,12 +16,16 @@ public struct PapyrusActorNatives {
     /// The navmesh tilt of a tilting race after a script move: actor, position, heading.
     public var navmeshTilt: ((ReferenceKey, SIMD3<Float>, Float) -> SIMD2<Float>)?
     public var ragdollRuntime: (() -> (any DeathReporting)?)?
+    /// Notes a kill of an actor whose death is held. False when nothing holds the death.
+    public var tryHeldDeath: ((ReferenceKey) -> Bool)?
     /// The combat loop behind `StartCombat`, `StopCombat` and `IsInCombat`.
     public var combatRuntime: (() -> (any CombatControlling)?)?
     /// A `StartCombat` against the player ends a running sleep or wait.
     public var stopPlayerRest: (() -> Void)?
     /// `StopCombat` and `StopCombatAlarm` end the anger a caught pickpocket left.
     public var endAlert: ((ReferenceKey) -> Void)?
+    /// `StopCombat` also makes the actor forget the crimes it saw.
+    public var forgetSeenCrimes: ((ReferenceKey) -> Void)?
     /// `StopCombatAlarm` on the player: whoever knows its crimes drops them.
     public var markBeingArrested: (() -> Void)?
     /// `Reset` removes the crimes against the actor.

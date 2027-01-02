@@ -32,6 +32,8 @@ public protocol IdleWorld: AnyObject {
     /// Whether the actor will run its own graph, which is not up yet. False for the rider of
     /// a vehicle, which has none.
     func isGraphStarting(_ actor: ReferenceKey) -> Bool
+    /// Whether a loading screen covers the world, so actors may still be on their way.
+    var isIdleWorldCovered: Bool { get }
     /// The clock actor clips play on; nil without a renderer.
     var idleAnimationTime: Float? { get }
     /// A real-time clock in seconds that keeps running in menus; nil without a renderer.
@@ -66,6 +68,11 @@ public protocol IdleWorld: AnyObject {
     func placePairedActor(_ actor: ReferenceKey, at pose: PairedActorPose)
     /// How the synchronized clip the actor's graph runs brings it to the mark, or nil.
     func synchronizedMark(of actor: ReferenceKey) -> BehaviorSynchronizedMark?
+    /// The half of a synchronized clip the actor's graph would start on the event; nil when it
+    /// would start none.
+    func pairedHalf(onEvent name: String, of actor: ReferenceKey) -> BehaviorSynchronizedMark?
+    /// Whether the actor's body, turned as it is, has room at `mark` and on the way there.
+    func hasRoom(for actor: ReferenceKey, at mark: PairedActorPose) -> Bool
     /// Keeps the actor's synchronized clips on their first pose while `hold` is true.
     func holdSynchronizedClips(_ hold: Bool, of actor: ReferenceKey)
     /// Ends a playing kill cam at once, as a paired clip that stops early does.
@@ -76,6 +83,12 @@ public protocol IdleWorld: AnyObject {
     func killHeldActor(_ actor: ReferenceKey, killer: ReferenceKey?)
     /// A bool variable of the actor's own graph; false without one.
     func idleGraphFlag(_ name: String, on actor: ReferenceKey) -> Bool
+}
+
+extension IdleWorld {
+    public var isIdleWorldCovered: Bool {
+        false
+    }
 }
 
 /// What the idle coordinator is built from.

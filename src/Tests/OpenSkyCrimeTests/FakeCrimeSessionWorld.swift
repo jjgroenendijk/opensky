@@ -184,6 +184,12 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
         ownOwnerOnly.contains(key)
     }
 
+    var commanders: [ReferenceKey: ReferenceKey] = [:]
+
+    func commander(of key: ReferenceKey) -> ReferenceKey? {
+        commanders[key]
+    }
+
     func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
         teammates.contains(key)
     }

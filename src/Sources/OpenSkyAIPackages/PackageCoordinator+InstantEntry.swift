@@ -112,6 +112,7 @@ extension PackageCoordinator {
         awaitingRebuild = []
         lostMounts = []
         boardings = [:]
+        seatChanges = [:]
         packageStarts = [:]
         services = [:]
         escapes = [:]

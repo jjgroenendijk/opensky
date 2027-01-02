@@ -24,4 +24,8 @@ extension CombatLoopWorldPart {
     func combatMayStart(_ key: ReferenceKey) -> Bool {
         shared.riddenMountGate(key)?.mayStartCombat ?? true
     }
+
+    func combatRider(of mount: ReferenceKey) -> ReferenceKey? {
+        shared.riddenMountGate(mount)?.npcRider
+    }
 }

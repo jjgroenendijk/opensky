@@ -79,4 +79,22 @@ struct DismountRoomTests {
         #expect(room([], land: 60).placeUnderFlyingMount(feet) == SIMD3(10, 20, 90))
         #expect(room([], land: -100).placeUnderFlyingMount(feet) == feet, "out of reach")
     }
+
+    /// A wall at the mark refuses a pair, a thin one on the way does not.
+    @Test func aPairNeedsRoomAtItsMark() {
+        let mark = SIMD3<Float>(-120, 0, 0)
+        func isFree(_ shapes: [StaticCollisionShape], land: Float? = nil) -> Bool {
+            room(shapes, land: land).isFree(mark: mark, from: .zero, yaw: 0, longBody: nil)
+        }
+        let size = SIMD3<Float>(5, 200, 200)
+        #expect(isFree([]))
+        #expect(isFree([box(at: SIMD3(-60, 0, 0), halfExtents: size)]), "on the way")
+        #expect(!isFree([box(at: mark, halfExtents: size)]))
+        let radius = PlayerCapsule.standard.radius
+        #expect(isFree([box(at: SIMD3(-120 - radius, 0, 0), halfExtents: size)]), "5 deep")
+        #expect(!isFree([box(at: SIMD3(-116 - radius, 0, 0), halfExtents: size)]), "9 deep")
+        #expect(!isFree([box(at: .zero, halfExtents: size)]), "stands in it")
+        #expect(!isFree([], land: 40))
+        #expect(isFree([], land: -5000))
+    }
 }

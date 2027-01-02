@@ -58,8 +58,10 @@ extension PapyrusWorldStateBridge {
     }
 
     @discardableResult
-    public func killActor(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool {
-        actorValues.killActor(key, killer: killer)
+    public func killActor(
+        _ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Bool {
+        actorValues.killActor(key, killer: killer, manner: manner)
     }
 
     @discardableResult
@@ -395,11 +397,6 @@ extension PapyrusWorldStateBridge {
 
     public func lockState(for key: ReferenceKey) -> ReferenceLockState? {
         referenceReads.lockState(for: key)
-    }
-
-    /// The actor `KillSilent` is killing, so the host skips the story-manager `KILL` event.
-    public var silentDeath: ReferenceKey? {
-        runState.silentDeath
     }
 
     public var dialogueFragments: any DialogueFragmentDispatching {

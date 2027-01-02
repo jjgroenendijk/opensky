@@ -17,78 +17,29 @@ no pose, because only a loop in plugin or script data can make one.
 
 ## Towing
 
-OpenSky does not build the six bodies of the game's tow rig. It moves
-the cart as a trailer on a tow line that has play, and wheels that have friction:
+`TetherToHorse` moves a standing horse as the Skyrim page says, and links the cart to it. From then
+on OpenSky simulates the bodies of the game's tow rig ([cart tow rig](cart-tow-rig.md)). The
+vehicle pass steps them, with the horse's `HorseSpine2` bone of this frame, and the cart takes the
+pose of its carriage body. So nothing places the cart by a ground query: its wheels stand on the
+terrain and the static collision, and they meet walls, gates, and the carts of other links.
 
-- `TetherToHorse` moves a standing horse as the Skyrim page says.
-- The link keeps the horizontal distance from the cart's origin to the horse's origin.
-- Each frame the cart moves along the line from where it was toward the horse. So the cart trails
-  the horse's path and cuts corners, and a horse that turns on the spot does not swing the cart
-  sideways.
-- The cart has its own speed along that line. The shaft tip may move at most 8 units either way
-  from the link's distance. Inside that play the line is slack, and at its end the horse drags or
-  stops the cart. So a cart stays where it is until a starting horse has gone 8 units, and then
-  follows 8 units further back. Wheel friction slows a free cart by half of gravity, and holds a
-  standing cart on a slope of up to about 27 degrees. A horse that slows down as a horse does
-  keeps the line stretched, so the cart stops with it and does not roll on
-  ([what the game shows](../../skyrim/world/cart-tow-rig.md#the-lag-in-the-game)).
-- The front axle, where the cart's origin is, always points at the horse, because the hitch
-  cannot move across its line ([what the code
-  adds](../../skyrim/world/cart-tow-rig.md#what-the-code-adds)). The body trails it: the rear
-  axle follows the front one along the line between them, as a towed trailer does. So in a curve
-  the front axle swivels against the body, by at most 40 degrees, the limit of the game's
-  turntable hinge.
-- Before the wheels are known, or for a cart with one axle, the cart's +Y axis, the way its
-  shafts point, turns to face the horse. Plugins do not place every cart on its horse's line.
-  `MQ101Cart1Ref` and `MQ101Cart1HorseREF` share the yaw 6.062, but the horse stands about
-  36 units left of the cart's axis. The hitch moves the horse onto that axis.
-- The cart rests on the ground under its wheels. A wheel is a mesh node whose name starts with
-  `Wheel`. In `meshes\furniture\prisonercarriage\prisonercarriage01.nif` (read on the install)
-  `WheelFrontLeft` and `WheelFrontRight` sit at y 0, under the `FrontBar` node, and
-  `WheelBackLeft` and `WheelBackRight` sit at y -215. So the cart's origin is on the front
-  axle. The model's bounds start at z 0, so each wheel touches the ground below its centre at
-  z 0.
-- Each frame the ground under every wheel is sampled. A plane is fitted to those points by least
-  squares, then raised until no wheel is below the ground. The cart's origin goes onto that
-  plane, and its up axis turns to the plane's normal. So it pitches on a slope or a change of
-  slope, and rolls on a side slope. On twisted ground one wheel can lift a little, as it would
-  for a real four-wheel cart.
-- Until the model has loaded, or for a model with fewer than three wheels, the origin rests on
-  the ground below it and the cart tilts with the slope between itself and the horse.
-- The ground is the highest of the terrain and the static collision below a point 128 units
-  above the cart or the horse, so a bridge or a paved road counts and a roof above does not.
-  The carts and horses in a link are not ground. Without ground the cart keeps its height
-  relative to the horse.
-
-[WARNING] The wheel friction has no source.
+A cart stays where it stands until its model has loaded. So does a model that is no cart, one
+without a front bar on a turntable hinge. A cart with no horse is part of the cell's static
+collision.
 
 ## Wheels
 
-OpenSky places the cart by its own ground queries and turns the wheels by distance, as below.
-
-A towed cart whose mesh has wheel nodes turns its wheels as it rolls. The cell build gives such a
-cart its own copy of the mesh, with each wheel's shapes bound to its node, the way an animated
-object is drawn ([object animation](../animation/object-animation.md)). Each wheel turns about the
-model's X axis by the distance it rolled forward, divided by its radius. As in the game, the radius
-is that of the wheel's collision hull: the mean distance of the hull's points from the hinge axis,
-with the 3.5-unit convex shell ([the cart's
-bodies](../../skyrim/world/cart-tow-rig.md#the-carts-bodies)). For the prisoner carriage this is
-about 55.4 at the back and 47.0 at the front, so a back wheel turns once per about 348 units rolled
-and a front wheel once per about 295. A wheel without collision uses the height of its node's
-centre.
-
-Each axle counts how far it rolled and how far it turned. A wheel rolls its axle's distance, plus
-its side offset times the turn, so the outer wheel of a curve rolls further than the inner one.
-
-The `FrontBar` node, with the front wheels and the shafts below it, swivels about its own origin
-by the angle between the front axle and the body.
+A towed cart whose mesh has wheel nodes draws each moving part where its body is. The cell build
+gives such a cart its own copy of the mesh, with the shapes of each wheel and of the `FrontBar`
+bound to their node, the way an animated object is drawn ([object
+animation](../animation/object-animation.md)). Each frame a part moves from its place in the model
+to the place of its body, in the cart's own frame.
 
 ## Collision
 
-A towed cart's collision moves with the cart. The prisoner carriage's collision has several rigid
-bodies joined by hinge constraints, so OpenSky's dynamic world does not simulate it. Instead the
-cell build takes the collision of every vehicle follower out of the static set. Each collision query
-places those shapes at the follower's live pose, moved from the pose the build placed them at.
+The cell build takes the collision of every vehicle follower out of the static set. Each collision
+query gets the shapes of a simulated cart where its bodies are. A follower without bodies has its
+shapes at its live pose, moved from the pose the build placed them at.
 
 A horse is not blocked by the cart it pulls, and a rider by the cart it sits on. Every rider, and
 every actor linked by any chain of links to a towed cart, walks with a collision query that leaves
@@ -98,14 +49,15 @@ marker `000BB976` from stage 20, and `000BB97B` from stage 22 ([opening cart
 ride](../../skyrim/world/opening-cart-ride.md#the-routes)). A static-pathing patrol has full
 collision, so it meets the carts that are not its own. A rider moves with its seat, so it cannot
 drift into a cart. A mounted escort's horse is neither, so a cart blocks it, with the front and back
-of its long body ([character shapes](../physics/character-shapes.md)). The cart's own ground search
-also leaves it out. A seated player does not walk, so the cart cannot push the player out of the
+of its long body ([character shapes](../physics/character-shapes.md)). The cart's own bodies
+leave it out too. A seated player does not walk, so the cart cannot push the player out of the
 seat.
 
 A cart that rolls into a standing actor shoves it ahead ([contact with other moving
 bodies](../../skyrim/physics/character-contacts.md#contact-with-other-moving-bodies)). A standing
 actor does no collision work of its own, so each frame the streamer tests the actors near a moving
-cart, and starts a slide for one that overlaps it. The slide moves the actor out by the nearest side.
+cart, and starts a slide for one that overlaps it. The slide moves the actor out by the nearest
+side.
 
 When a follower leaves its carrier, it rests at its last pose. Until its cell is rebuilt, its
 collision stays at that pose; after the rebuild it is static again.
@@ -188,8 +140,8 @@ clip needs the graph, so getting off takes these steps:
 3. The clip takes the rider's place over from the saddle, and the
    [pair](../animation/paired-animations.md) starts, in one frame. This runs after the idles and
    before the graphs, so no frame draws the seated pose in the wrong place. The place counts from
-   where the horse stood when the clip began. The rider keeps its last place while its graph plays no
-   paired clip.
+   where the horse stood when the clip began. The rider keeps its last place while its graph plays
+   no paired clip.
 4. On `HorseExitOut` the link ends and the rider falls, as after a cart.
 
 When the graph cannot run or refuses the clip, the rider is off at once. The packages of the rider
@@ -199,10 +151,10 @@ walks too.
 ## Saving
 
 A save keeps each rider with what it rides in the `RIDE` chunk
-([save chunks](../formats/save-player-chunks.md#ride-rides)). The world state component `vehicleLink`
-of a towed cart is not written. After a load a script's vehicle is linked at once. An NPC takes its
-saddle when the NPC is loaded. The player takes it when the mount's model and both behaviour graphs
-can.
+([save chunks](../formats/save-player-chunks.md#ride-rides)). The world state component
+`vehicleLink` of a towed cart is not written. After a load a script's vehicle is linked at once. An
+NPC takes its saddle when the NPC is loaded. The player takes it when the mount's model and both
+behaviour graphs can.
 
 When a follower leaves its carrier, its last pose is kept as a transform override. The follower also
 stands there: the walk it made before it got on no longer counts as where it is.

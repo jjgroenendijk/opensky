@@ -11,6 +11,7 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public typealias CrimeReporter = FakeCrimeReporterPort
     public var clearPrisonCallCount = 0
     public var endAlertCalls: [ReferenceKey] = []
+    public var forgetSeenCrimesCalls: [ReferenceKey] = []
     public var surrenderCalls: [[ReferenceKey]] = []
     public var surrenderResult = false
     public var resumeResistanceCallCount = 0
@@ -24,6 +25,7 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var reportsPlayerCrimes = false
     public var caresCalls: [(witness: ReferenceKey, victim: ReferenceKey)] = []
     public var caresResult = false
+    public var chargeLaterAssaultCalls: [(victim: ReferenceKey, witness: ReferenceKey)] = []
     public var hasReportedAttackCalls: [(victim: ReferenceKey, attacker: ReferenceKey)] = []
     public var hasReportedAttackResult = false
     public var forgetCrimesCalls: [ReferenceKey] = []
@@ -45,6 +47,8 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var isPlayerPursued = false
     public var isPursuingCalls: [ReferenceKey] = []
     public var isPursuingResult = false
+    public var chasedCriminalCalls: [ReferenceKey] = []
+    public var chasedCriminalResult: ReferenceKey?
     public var isPlayerTrespassing = false
     public var isPlayerWarnedToLeave = false
     public var isLockListActive = false
@@ -118,6 +122,10 @@ nonisolated extension FakeCrimePort {
         endAlertCalls.append(key)
     }
 
+    public func forgetSeenCrimes(by witness: ReferenceKey) {
+        forgetSeenCrimesCalls.append(witness)
+    }
+
     public func surrender(to guards: [ReferenceKey]) -> Bool {
         surrenderCalls.append(guards)
         return surrenderResult
@@ -148,6 +156,10 @@ nonisolated extension FakeCrimePort {
     public func cares(_ witness: ReferenceKey, aboutCrimeAgainst victim: ReferenceKey) -> Bool {
         caresCalls.append((witness: witness, victim: victim))
         return caresResult
+    }
+
+    public func chargeLaterAssault(on victim: ReferenceKey, by witness: ReferenceKey) {
+        chargeLaterAssaultCalls.append((victim: victim, witness: witness))
     }
 
     public func hasReportedAttack(on victim: ReferenceKey, by attacker: ReferenceKey) -> Bool {
@@ -212,6 +224,11 @@ nonisolated extension FakeCrimePort {
     public func isPursuing(_ actor: ReferenceKey) -> Bool {
         isPursuingCalls.append(actor)
         return isPursuingResult
+    }
+
+    public func chasedCriminal(by actor: ReferenceKey) -> ReferenceKey? {
+        chasedCriminalCalls.append(actor)
+        return chasedCriminalResult
     }
 
     public func killStatus(of victim: ReferenceKey, by killer: ReferenceKey?) -> StoryKillStatus {

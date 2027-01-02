@@ -86,6 +86,20 @@ struct CrimeAlarmTests {
         #expect(coordinator.takeCommands().contains(.sayTopic("PURS", by: Self.guardKey)))
     }
 
+    /// The crime that nobody else knows is gone with the memory of its last witness.
+    @Test func aWitnessThatForgetsItsCrimesEndsTheAlarm() throws {
+        let world = FakeCrimeSessionWorld()
+        world.living = [CrimeObserver(key: Self.owner, feet: SIMD3(1000, 0, 0))]
+        let coordinator = try Self.coordinator(world, witnesses: [Self.owner])
+        Self.steal(coordinator)
+        #expect(coordinator.alarm.crimes.count == 1)
+        coordinator.forgetSeenCrimes(by: Self.guardKey)
+        #expect(coordinator.alarm.crimes.count == 1, "it saw nothing")
+        coordinator.forgetSeenCrimes(by: Self.owner)
+        #expect(coordinator.alarm.crimes.isEmpty)
+        #expect(coordinator.alarm.witnesses.isEmpty)
+    }
+
     @Test func aGuardOfAnotherFactionTakesTheCrimeAndItsGold() throws {
         let world = FakeCrimeSessionWorld()
         let tolerant = CrimeFixture.key(CrimeFixture.Factions.tolerant)
@@ -255,7 +269,9 @@ struct CrimeAlarmTests {
         #expect(coordinator.alarm.witnesses[Self.guardKey] == nil)
         #expect(coordinator.alarm.fighters.isEmpty)
     }
+}
 
+extension CrimeAlarmTests {
     /// A guard that hears of a marked thief fights at once, and no arrest turns it back.
     @Test func aGuardAttacksAMarkedThief() throws {
         for isMarked in [true, false] {

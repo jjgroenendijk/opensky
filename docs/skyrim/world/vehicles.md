@@ -39,6 +39,10 @@ The game's cart bobs: its 36-sided, off-centre wheel hulls lift the axles by up 
 and the ground moves the wheels. The horse's gait does not reach it
 ([how the cart moves up and down](cart-tow-rig.md#how-the-cart-moves-up-and-down)).
 
+A tethered cart never rests. Its bodies stop being simulated only in two cases: a script gives the
+cart a held motion type, as stages 42 and 43 of `MQ101` do for the parked carts, or its model
+unloads. A save does not keep the tether.
+
 ## Wheels
 
 The wheels are free hinge bodies in the physics simulation: contact and friction with

@@ -173,6 +173,7 @@ extension RagdollCoordinator {
     /// Keeps `hit` as `key`'s last hit, for the death it may cause this frame.
     public func noteHit(_ hit: CombatHitRecord, on key: ReferenceKey) {
         recentHits[key] = (hit, clock)
+        struckActors.insert(key)
     }
 }
 

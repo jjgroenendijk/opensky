@@ -59,8 +59,8 @@ A reference outside the loaded cells fails as unavailable.
 
 ## Weather
 
-`WeatherConditionResolution` holds the weather that comes, the one that leaves, and the share between
-them. The weather runtime keeps them in an interior too, so the functions answer there
+`WeatherConditionResolution` holds the weather that comes, the one that leaves, and the share
+between them. The weather runtime keeps them in an interior too, so the functions answer there
 ([weather](../sky/weather.md#an-interior-with-no-sky)). Before the first weather each function
 answers 0.
 
@@ -103,7 +103,7 @@ because no such stage can exist. `GetQuestCompleted` follows the fixed behavior.
   For the player, it and `GetPCIsSex` read the race menu choice. `GetPCIsRace` ignores the
   run-on.
 - `IsBleedingOut` reads the actor's bleedout state
-  ([bleedout](../../skyrim/physics/ragdoll.md#bleedout)). The kneeling player sets the same state.
+  ([bleedout](../../skyrim/physics/bleedout.md)). The kneeling player sets the same state.
   The kill clears it.
 - `IsSneaking` and `IsSprinting` of an NPC read the motion its graph shows. `IsInDangerousWater`
   samples the water at the feet when a condition asks, and takes the danger from the water type of
@@ -123,7 +123,8 @@ because no such stage can exist. `GetQuestCompleted` follows the fixed behavior.
 
 - `HasMagicEffect` and `HasMagicEffectKeyword` read the actor's list of active effects and test no
   state, as the script natives do
-  ([the shared test](../../skyrim/scripting/papyrus-spell-natives.md#hasmagiceffect-and-the-dispel-natives)).
+  ([the shared
+  test](../../skyrim/scripting/papyrus-spell-natives.md#hasmagiceffect-and-the-dispel-natives)).
 - Sources 2 and 3 hold no chosen spell, because a character readies spells in two hands. While a
   shout is voiced, `GetCurrentCastingType` with source 2 reads the spell of its word
   ([casting sources](../../skyrim/scripting/condition-functions.md#casting-sources)).

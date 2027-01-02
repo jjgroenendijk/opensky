@@ -2,12 +2,14 @@
 // placements and a gone cell drops its bodies. Reconciling means coverage, door and
 // rebuild changes all work without knowing physics. See docs/skyrim/physics/dynamic-bodies.md.
 
+import OpenSkyActorPresentation
 import OpenSkyCells
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
@@ -18,21 +20,11 @@ extension CellStreamer.PhysicsSteps {
     func advancePhysics(frameTime: Float, player: PlayerCapsuleState?) {
         reconcileDynamicBodies()
         pushDynamicBodies(player: player, frameTime: frameTime)
-        streamer.dynamicBodies.advance(
-            by: frameTime,
-            world: DynamicStepWorld(
-                staticCandidates: { [weak streamer] bounds in
-                    guard let collision = streamer?.collision else { return [] }
-                    return collision.staticCollisionCandidates(overlapping: bounds)
-                        + collision.terrainCollisionCandidates(overlapping: bounds)
-                },
-                water: DynamicWaterWorld(
-                    sample: { [weak streamer] point in streamer?.collision.water(at: point) },
-                    player: player?.feetPosition
-                )
-            )
-        )
-        streamer.dynamicBodies.retainBodies(occupying: Set(residentDynamicBodyScenes().keys))
+        let world = stepWorld(player: player)
+        if !streamer.dynamicBodies.advanceArrival(isWorldWhole: isWorldWhole, in: world) {
+            streamer.dynamicBodies.advance(by: frameTime, world: world)
+        }
+        streamer.retainDynamicBodies(in: Set(residentDynamicBodyScenes().keys))
         for settled in streamer.dynamicBodies.drainSettledTransforms() {
             streamer.events.onBodySettled?(
                 settled.key,
@@ -54,13 +46,38 @@ extension CellStreamer.PhysicsSteps {
         // the rebuild bakes it in, so "no movement this frame" is not "no
         // displacement to draw".
         streamer.events.onDynamicPosesChanged?(streamer.dynamicBodies.instanceDeltas)
+        for prop in streamer.props.residentJointedProps() {
+            if let moves = streamer.dynamicBodies.partMoves(of: FormID(prop.reference)) {
+                prop.pose.publish(prop.rig.pose(moves))
+            }
+        }
+    }
+
+    /// Every cell around the player is in, so each body has its floor.
+    private var isWorldWhole: Bool {
+        streamer.interiorScene != nil
+            || streamer.coverage.nearGridResolved && streamer.stagedCells.isEmpty
+    }
+
+    private func stepWorld(player: PlayerCapsuleState?) -> DynamicStepWorld {
+        DynamicStepWorld(
+            staticCandidates: { [weak streamer] bounds in
+                guard let collision = streamer?.collision else { return [] }
+                return collision.staticCollisionCandidates(overlapping: bounds)
+                    + collision.terrainCollisionCandidates(overlapping: bounds)
+            },
+            water: DynamicWaterWorld(
+                sample: { [weak streamer] point in streamer?.collision.water(at: point) },
+                player: player?.feetPosition
+            )
+        )
     }
 
     /// Adds the bodies of every newly resident or rebuilt cell and drops the
     /// bodies of every cell that left.
     func reconcileDynamicBodies() {
         let resident = residentDynamicBodyScenes()
-        streamer.dynamicBodies.retainBodies(occupying: Set(resident.keys))
+        streamer.retainDynamicBodies(in: Set(resident.keys))
         for location in streamer.dynamicBodies.installedCells.keys where resident[location] == nil {
             streamer.dynamicBodies.removeCell(location)
         }
@@ -72,8 +89,8 @@ extension CellStreamer.PhysicsSteps {
                 let scene = resident[location],
                 streamer.dynamicBodies.installedCells[location] != scene.stateSequence
             else { continue }
-            streamer.dynamicBodies.setCell(
-                location, placements: scene.dynamicBodies, sequence: scene.stateSequence
+            streamer.placeDynamicBodies(
+                scene.dynamicBodies, in: location, sequence: scene.stateSequence
             )
         }
     }

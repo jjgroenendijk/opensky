@@ -176,6 +176,18 @@ nonisolated public struct ActorStateResolution: Sendable {
         return MainActor.assumeIsolated { elsewhere(key) }
     }
 
+    /// The same resolution with one actor's state changed. An unknown actor stays unknown.
+    public func replacing(
+        _ key: ReferenceKey, change: (inout ActorConditionState) -> Void
+    ) -> ActorStateResolution {
+        guard var state = state(for: key) else { return self }
+        change(&state)
+        var changed = states
+        changed[key] = state
+        guard let elsewhere else { return ActorStateResolution(states: changed) }
+        return ActorStateResolution(states: changed, elsewhere: elsewhere)
+    }
+
     /// The keywords of the actor and of its race. Nil when nothing observes the actor's race.
     public func keywords(of key: ReferenceKey) -> [FormID]? {
         keywordLists.list(of: key) {

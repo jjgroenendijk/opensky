@@ -25,7 +25,7 @@ Example: `Df` 0.5 gives 25% `Health` and 32.5% `Magicka`. The same limits start
 [healing spells](npc-casting.md#kinds-of-spells). Nothing reads `iAICombatRestoreHealthPercentage`.
 
 In plain bleedout the test for `Health` always passes, so an NPC with a healing potion can drink it
-there. An essential actor that is [down](../physics/ragdoll.md#bleedout) can use no item.
+there. An essential actor that is [down](../physics/bleedout.md) can use no item.
 
 ## Which effects count
 
@@ -63,15 +63,15 @@ blocks itself.
 ## How often
 
 The [equipment choice](magic-choice.md#potions) first puts a potion in the potion slot, about once a
-second. A healing potion must win its pass against the healing spells there. The potion loop then runs
-the tests again.
+second. A healing potion must win its pass against the healing spells there. The potion loop then
+runs the tests again.
 
 - The NPC waits 3 s after each drink. It looks again every 0.25 s when it had nothing to drink.
 - After a restore it waits before any other restore, by spell or potion: 15 s for `Health`, 10 s for
-  `Magicka`. The pause starts when the [summed amount](#the-summed-amount) passes (limit + 0.25) × the
-  maximum. It also starts, whatever the amount, when the chosen restore item stops being the NPC's
-  equipped or selected combat item. Example: an NPC with a healing spell in its hand changes to a
-  sword, and does not choose healing for 15 s.
+  `Magicka`. The pause starts when the [summed amount](#the-summed-amount) passes (limit + 0.25) ×
+  the maximum. It also starts, whatever the amount, when the chosen restore item stops being the
+  NPC's equipped or selected combat item. Example: an NPC with a healing spell in its hand changes
+  to a sword, and does not choose healing for 15 s.
 - The stock is the only other limit.
 
 ### The summed amount

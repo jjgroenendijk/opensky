@@ -20,6 +20,8 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
     public let skeleton: HKASkeleton
     public let pose: SkinnedPoseBuffer
     private let meshes: [RenderMesh]
+    /// The meshes of the animation objects the actor holds now.
+    private let heldMeshes = Mutex<[RenderMesh]>([])
     private let boneIndex: SkeletonBoneIndex
     private let fieldOfViewBone: Int?
     /// The revision last composed, so an unchanged pose costs one comparison.
@@ -73,6 +75,9 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
         let posed = ragdoll.isEmpty
             ? animated : animated.overriding(ragdoll, parents: skeleton.parentIndices)
         let pose = WeaponSheathing.apply(sheathNodes, drawn: weaponsDrawn, to: posed)
+        for mesh in heldMeshes.withLock({ $0 }) {
+            mesh.updateSkinningPose(pose)
+        }
         return meshes.reduce(0) { $0 + $1.updateSkinningPose(pose) }
     }
 
@@ -101,6 +106,11 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
         animatedBoneMatrices.map { SkeletonPose(bones: boneIndex, matrices: $0).named }
     }
 
+    /// A bone as it is drawn, in rig space: its ragdoll's place, else the graph's.
+    public func drawnBone(_ name: String) -> float4x4? {
+        ragdollBones.withLock { $0[name] } ?? animatedBonesByName?[name]
+    }
+
     /// Lays a ragdoll's simulated bones over the graph's pose; empty gives the pose back.
     public func setRagdollBones(_ bones: [String: float4x4]) {
         let changed = ragdollBones.withLock { old in
@@ -110,6 +120,20 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
         if changed {
             appliedRevision.withLock { $0 = nil }
         }
+    }
+
+    /// Poses the animation objects with the body, from the next update on.
+    public func setHeldModels(_ models: [RenderModel]) {
+        heldMeshes.withLock { $0 = models.flatMap(\.meshes).filter(\.isSkinned) }
+        appliedRevision.withLock { $0 = nil }
+    }
+
+    /// Places the own bones of the models the rig holds, such as a bow's.
+    public func bendModelBones(_ bones: [String: float4x4]) {
+        for mesh in meshes {
+            mesh.bendModelBones(bones)
+        }
+        appliedRevision.withLock { $0 = nil }
     }
 
     /// False keeps each weapon and the shield on its sheath node. A change

@@ -57,7 +57,7 @@ extension StoryCommentWitnessAdapter {
         witness.isTalking = sceneLines.game.audio.isSpeaking(actor)
         witness.isHelpless = scripted?.flag(ScriptedStateName.unconscious) == true
             || game.ragdoll.knockdowns.isKnockedDown(actor)
-            || game.ragdoll.isDownedEssential(actor)
+            || game.ragdoll.isBleedingOut(actor)
             || game.magic.archetypeActions.influence(of: actor).isParalysed
         witness.packageAllowsReaction = flags & Self.playerReactionFlag != 0
         return witness

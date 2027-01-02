@@ -26,6 +26,20 @@ public protocol CombatControlling: AnyObject {
     func stopCombatAlarm(_ actor: ReferenceKey)
 }
 
+/// How a death differs from the usual one.
+nonisolated public struct DeathManner: OptionSet, Sendable {
+    /// `KillSilent`: the story manager hears no kill event.
+    public static let silent = Self(rawValue: 1)
+    /// The victim falls as a ragdoll at once, so it is dead in the same step.
+    public static let straightToRagdoll = Self(rawValue: 2)
+
+    public let rawValue: UInt8
+
+    public init(rawValue: UInt8) {
+        self.rawValue = rawValue
+    }
+}
+
 /// Turning an actor whose health reached zero into a dead one.
 @MainActor
 public protocol DeathReporting: AnyObject {
@@ -33,7 +47,9 @@ public protocol DeathReporting: AnyObject {
     ///
     /// - Returns: true when this call is what killed the actor.
     @discardableResult
-    func noteZeroHealth(of key: ReferenceKey, killer: ReferenceKey?) -> Bool
+    func noteZeroHealth(
+        of key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Bool
 
     /// Stops simulating the body of `key`, which `Reset` puts back on its feet.
     func removeRagdoll(_ key: ReferenceKey)
@@ -44,5 +60,11 @@ extension DeathReporting {
     @discardableResult
     public func noteZeroHealth(of key: ReferenceKey) -> Bool {
         noteZeroHealth(of: key, killer: nil)
+    }
+
+    /// Marks `key` dead in the usual way.
+    @discardableResult
+    public func noteZeroHealth(of key: ReferenceKey, killer: ReferenceKey?) -> Bool {
+        noteZeroHealth(of: key, killer: killer, manner: [])
     }
 }

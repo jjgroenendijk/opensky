@@ -20,8 +20,10 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatBo
     CombatSpellCastsHost, CombatWorldHost, EffectsBlastsHost, EffectsBodyImpulsesHost,
     EffectsDestructionHost,
     EffectsEffectPlacementHost, EffectsLocatorHost, EffectsTrapBlameHost,
-    EffectsTrapControlHost, EffectsHazardLooksHost, EffectsHeldLightsHost, EffectsWorldHost,
-    RagdollDeathsHost, RagdollPlayerFallHost, RagdollPoseReadsHost, RagdollRecoveryHost,
+    EffectsTrapControlHost, EffectsTrapWeaponHost, EffectsHazardLooksHost, EffectsHeldLightsHost,
+    EffectsWorldHost,
+    HeldDeathsHost, KillCountHost, RagdollDeathsHost, RagdollPlayerFallHost, RagdollPoseReadsHost,
+    RagdollRecoveryHost,
     RagdollRemainsHost, RagdollWorldHost
 {
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
@@ -46,7 +48,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatBo
     let fakeHazards = FakeHazardPort()
     let fakeHeadTracking = FakeHeadTrackingPort()
     let fakeHud = FakeHUDPort()
-    let fakeIdleWorld = FakeIdleWorldPort()
+    let fakeIdleWorld = FakeIdleWorldPort.standing()
     let fakeDragonFlight = FakeDragonFlightPort()
     let fakeDragonFlightWorld = FakeDragonFlightWorldPort()
     let fakeInventory = FakeInventoryPort()
@@ -78,6 +80,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatBo
     var renderer: (any RendererPort)?
     var gameSession: (any GameSessionPort)?
     let fakeMountWorld = FakeMountWorldPort()
+    let fakeMounts = FakeMountPort()
     var mountWorld: any MountWorldPort {
         fakeMountWorld
     }
@@ -218,6 +221,10 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatBo
 
     var messages: any MessageCoordinatorPort {
         fakeMessages
+    }
+
+    var mounts: any MountPort {
+        fakeMounts
     }
 
     var packages: any PackagePort {

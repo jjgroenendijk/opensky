@@ -62,6 +62,7 @@ extension LoadingScreenWorldAdapter {
                 game.loadingScreens.moveFailed(at: now)
                 return
             }
+            game.streamer.beginBodyArrival()
             game.loadingScreens.destinationReady(
                 location: location(of: scene.locationKey),
                 at: now

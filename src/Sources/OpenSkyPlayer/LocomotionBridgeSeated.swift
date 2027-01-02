@@ -24,6 +24,7 @@ nonisolated extension LocomotionBridge {
             status.isGrounded = true
         }
         guard deltaTime > 0 else { return }
+        actionAfterStop = nil
         if let graph, let idle = pendingIdle {
             raise(idle.event)
             _ = advanceGraph(deltaTime: deltaTime)
@@ -34,7 +35,7 @@ nonisolated extension LocomotionBridge {
         } else {
             _ = advanceGraph(deltaTime: deltaTime)
         }
-        wasGrounded = true
+        footing = ActorFooting()
         wasMoving = false
     }
 }

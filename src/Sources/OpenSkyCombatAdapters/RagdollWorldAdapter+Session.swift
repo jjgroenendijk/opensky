@@ -57,12 +57,22 @@ extension RagdollWorldAdapter {
                 controls: locomotion.ragdollGraphControls,
                 delta: delta
             ))
+            self?.settleArrivedRagdolls()
             self?.playerFall.advancePlayerDeath(delta: delta)
             if let streamer = self?.game.streamer {
                 ragdoll.runtime?.solveLinks(to: &streamer.dynamicBodies, frameTime: delta)
             }
             // A pose is relative to the actor's place, which this tick just moved to its body.
             self?.run(ragdoll.publishPoses())
+        }
+    }
+
+    /// In the tick in which the loose bodies settle behind a loading screen, corpses do too.
+    func settleArrivedRagdolls() {
+        let streamer = game.streamer
+        guard streamer.dynamicBodies.arrival == .settled else { return }
+        game.ragdoll.runtime?.settle { key in
+            streamer.referenceEntry(key: key)?.placedActor?.skipsSettling == true
         }
     }
 }

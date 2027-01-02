@@ -116,11 +116,11 @@ extension MapTravelAdapter {
             ?? marker.position
         game.mountWorld.takeMountsAlong(on: MountTrip(
             position: arrival,
-            heading: CombatActorObservation.heading(fromYaw: gameSession.freeFlyCamera.yaw),
+            heading: CombatActorObservation.heading(fromYaw: gameSession.playerYaw),
             worldspace: mapRecords.mapWorldspace?.editorID ?? streamer.worldspaceEditorID,
             isFromMap: isFromMap
         ))
-        let camera = SceneCamera.teleport(to: arrival, yaw: gameSession.freeFlyCamera.yaw)
+        let camera = SceneCamera.teleport(to: arrival, yaw: gameSession.playerYaw)
         // The markers belong to the map's worldspace, which can be the current one's parent.
         if let world = mapRecords.mapWorldspace?.editorID, world != streamer.worldspaceEditorID {
             streamer.enterWorldspace(world, camera: camera)

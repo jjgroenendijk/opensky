@@ -128,7 +128,7 @@ struct EffectGraphSubGraphTests {
             BehaviorVariableSpec("SpeedSampled", .real, 0),
             BehaviorVariableSpec("HorseSpeedSampled", .real, 3)
         ])
-        EffectGraphCoordinator.copyTailSpeeds(from: actor, into: graph)
+        EffectGraphCoordinator.copy(SubGraphNames.tailSpeeds, from: actor, into: graph)
         #expect(graph.variable(named: "SpeedSampled")?.realValue == 120)
         #expect(graph.variable(named: "HorseSpeedSampled")?.realValue == 0)
     }

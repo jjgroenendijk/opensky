@@ -49,6 +49,7 @@ public protocol MountWorldHost: AnyObject, SendableMetatype {
     var mounts: any MountPort { get }
     var crime: any CrimePort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var idleWorld: any IdleWorldPort { get }
     var magicWorld: any MagicWorldPort { get }
     var messages: any MessageCoordinatorPort { get }
     var streamer: any CellStreamerPort { get }
@@ -212,18 +213,9 @@ public final class MountWorldAdapter {
     }
 
     private func apply(_ command: MountCommand) {
-        let vehicles = game.vehicleWorld.vehicles
         switch command {
-        case let .boardPlayer(mount):
-            // A paired clip's end event from before this phase must not end it.
-            if let locomotion = game.gameSession?.locomotion {
-                locomotion.drainMountEvents()
-            }
-            vehicles.followClip(.player, on: mount)
-            if case .mounting = mounts.phase, !mounts.ridesStolenMount {
-                vehicles.resumeLastMount(mount)
-            }
-        case let .seatPlayer(mount, bone): vehicles.seat(
+        case let .boardPlayer(mount): boardPlayer(mount)
+        case let .seatPlayer(mount, bone): game.vehicleWorld.vehicles.seat(
                 .player, on: mount, bone: bone, recordsLastMount: !mounts.ridesStolenMount
             )
         case .detachPlayer:
@@ -231,8 +223,9 @@ public final class MountWorldAdapter {
             game.gameSession?.playerSeat = nil
         case let .placePlayer(feet, yaw):
             game.gameSession?.placePlayerFeet(at: feet)
-            game.gameSession?.freeFlyCamera.yaw = yaw
+            game.gameSession?.playerYaw = yaw
         case let .raiseOnPlayer(event): game.gameSession?.locomotion.raise(event)
+        case let .endPair(mount): endPair(mount)
         case let .steerMount(mount, feet, yaw, tilt):
             if let tilt {
                 game.streamer.actors.tiltRiddenActor(mount, to: tilt)
@@ -246,6 +239,27 @@ public final class MountWorldAdapter {
         case .reportTheft, .refused, .notify, .dragonBreath, .sayLine, .endMountCombat,
              .refuseDismount, .putWeaponAway, .dropRider:
             applyOutcome(command)
+        }
+    }
+
+    private func boardPlayer(_ mount: ReferenceKey) {
+        // A paired clip's end event from before this phase must not end it.
+        if let locomotion = game.gameSession?.locomotion {
+            locomotion.drainMountEvents()
+        }
+        let vehicles = game.vehicleWorld.vehicles
+        vehicles.followClip(.player, on: mount)
+        if case .mounting = mounts.phase, !mounts.ridesStolenMount {
+            vehicles.resumeLastMount(mount)
+        }
+    }
+
+    private func endPair(_ mount: ReferenceKey) {
+        game.gameSession?.locomotion.raise(MountGraphNames.pairEnd)
+        if let drive = mounts.drive, drive.mount == mount {
+            drive.bridge.raise(MountGraphNames.pairEnd)
+        } else {
+            game.actorGraphWorld.graphs.raise(MountGraphNames.pairEnd, on: mount)
         }
     }
 
@@ -295,6 +309,10 @@ extension MountWorldAdapter: MountWorld {
 
     public func riderTakes(_ event: String) -> Bool {
         game.gameSession?.locomotion.graph?.wouldTakeEvent(named: event) ?? false
+    }
+
+    public func playsPairedClip() -> Bool {
+        game.gameSession?.playerGraph?.synchronizedMark != nil
     }
 
     public func placeOfRider(offFlyingMount: Bool) -> SIMD3<Float>? {
@@ -402,6 +420,10 @@ struct MountCandidateReads {
             yaw: hold.yaw, graph: loan?.instance, pose: loan?.pose ?? SkinnedPoseBuffer(),
             configuration: candidateHost.actorRecords?.mountMovementConfiguration ?? .synthetic
         )
+        start.pickEvent = { [weak idleWorld = game.idleWorld] action, facts in
+            guard let idleWorld else { return facts.plainEvent(for: action) }
+            return idleWorld.idles.locomotionEvent(action, for: key, facts: facts)
+        }
         start.shape = bodyShape(of: key, scale: hold.scale)
         start.scale = hold.scale
         start.waterPushRace = game.streamer.actors.npcWaterPushRace?(key) ?? .normal
@@ -417,7 +439,11 @@ struct MountCandidateReads {
             let properties = MountDismountReads(game: game, candidateHost: candidateHost)
                 .race(of: key)?.details.properties
         {
-            start.angularAccelerationTime = properties.angularAccelerationRate
+            start.ramp = MovementRamp(
+                accelerationTime: properties.accelerationRate,
+                decelerationTime: properties.decelerationRate,
+                angularAccelerationTime: properties.angularAccelerationRate
+            )
             start.flightRadius = properties.flightRadius * hold.scale
             if let offsets = properties.mountOffsets {
                 start.cameraOffset = offsets.camera

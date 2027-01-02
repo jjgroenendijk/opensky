@@ -15,8 +15,12 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var advanceCalls: [AdvanceCall] = []
     public var advanceResult: [RagdollCommand] = []
     public var deathSettingsValue: DeathSettings?
+    public var hearGraphEventCalls: [(event: String, key: ReferenceKey)] = []
     public var isDownedEssentialCalls: [ReferenceKey] = []
     public var isDownedEssentialResult = false
+    public var isBleedingOutCalls: [ReferenceKey] = []
+    public var isBleedingOutResult = false
+    public var recoverHealthCalls: [RecoverHealthCall] = []
     public var ragdollDefinitionCalls: [ReferenceKey] = []
     public var ragdollDefinitionResult: RagdollDefinition?
     public var dismemberCalls: [ReferenceKey] = []
@@ -27,6 +31,8 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var closestHitNodesResult: [String] = []
     public var bodyStrikeCalls: [(key: ReferenceKey, line: RaySegment)] = []
     public var bodyStrikeResult: ActorBodyStrike?
+    public var tryHeldDeathCalls: [ReferenceKey] = []
+    public var tryHeldDeathResult = false
     public var dropPlayerBodyCallCount = 0
     public var raiseCorpseCalls: [ReferenceKey] = []
     public var raiseCorpseResult = false
@@ -46,6 +52,9 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var publishPosesCallCount = 0
     public var publishPosesResult: [RagdollCommand] = []
     public var resetForLoadCallCount = 0
+    public var storeDyingTimesCallCount = 0
+    public var storeRagdollsCallCount = 0
+    public var storeCorpseRisesCallCount = 0
     public var runtime: RagdollRuntime?
     public var searchCorpseCalls: [ReferenceKey] = []
     public var searchCorpseResult = false
@@ -68,6 +77,20 @@ extension FakeRagdollPort {
                 "events: " + String(describing: events),
                 "controls: " + String(describing: controls),
                 "delta: " + String(describing: delta)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct RecoverHealthCall: CustomStringConvertible {
+        public let key: ReferenceKey
+        public let delta: Float
+        public let isHeld: Bool
+
+        public var description: String {
+            [
+                "key: " + String(describing: key),
+                "delta: " + String(describing: delta),
+                "isHeld: " + String(describing: isHeld)
             ].joined(separator: ", ")
         }
     }
@@ -116,9 +139,22 @@ nonisolated extension FakeRagdollPort {
         set { deathSettingsValue = newValue }
     }
 
+    public func hearGraphEvent(_ event: String, from key: ReferenceKey) {
+        hearGraphEventCalls.append((event: event, key: key))
+    }
+
     public func isDownedEssential(_ key: ReferenceKey) -> Bool {
         isDownedEssentialCalls.append(key)
         return isDownedEssentialResult
+    }
+
+    public func isBleedingOut(_ key: ReferenceKey) -> Bool {
+        isBleedingOutCalls.append(key)
+        return isBleedingOutResult
+    }
+
+    public func recoverHealth(of key: ReferenceKey, delta: Float, isHeld: Bool) {
+        recoverHealthCalls.append(RecoverHealthCall(key: key, delta: delta, isHeld: isHeld))
     }
 
     public func ragdollDefinition(of key: ReferenceKey) -> RagdollDefinition? {
@@ -146,6 +182,11 @@ nonisolated extension FakeRagdollPort {
     public func bodyStrike(on key: ReferenceKey, along line: RaySegment) -> ActorBodyStrike? {
         bodyStrikeCalls.append((key: key, line: line))
         return bodyStrikeResult
+    }
+
+    public func tryHeldDeath(of key: ReferenceKey) -> Bool {
+        tryHeldDeathCalls.append(key)
+        return tryHeldDeathResult
     }
 
     public func dropPlayerBody() {
@@ -208,6 +249,18 @@ nonisolated extension FakeRagdollPort {
 
     public func resetForLoad() {
         resetForLoadCallCount += 1
+    }
+
+    public func storeDyingTimes() {
+        storeDyingTimesCallCount += 1
+    }
+
+    public func storeRagdolls() {
+        storeRagdollsCallCount += 1
+    }
+
+    public func storeCorpseRises() {
+        storeCorpseRisesCallCount += 1
     }
 
     @discardableResult

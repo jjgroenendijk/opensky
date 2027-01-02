@@ -127,7 +127,7 @@ struct ActivationStateReads {
         state.fightsPlayersGroup = fightsPlayersGroup(key)
         state.isMount = game.mountWorld.promptLabel(for: key) != nil
         state.isInCombat = game.actorWorld.isInCombat(key)
-        state.isBleedingOut = game.ragdoll.isDownedEssential(key)
+        state.isBleedingOut = game.ragdoll.isBleedingOut(key)
         state.isChangingSeat = switch game.idles.furnitureResolution.uses[key]?.sitState {
         case .loading, .readyToSit, .readyToStand: true
         case .sitting, .notSitting, nil: false

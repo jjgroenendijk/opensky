@@ -18,7 +18,8 @@ nonisolated public final class FakeStoryWorldPort: StoryWorldPort {
     public var lineDurationResult: Float?
     public var questAccessCalls: [QuestAccessCall] = []
     public var questAccessResult: any QuestAccess?
-    public var reportKillCalls: [(victim: ReferenceKey, killer: ReferenceKey?)] = []
+    public var reportDyingCalls: [ReportDyingCall] = []
+    public var reportDeathCalls: [(victim: ReferenceKey, killer: ReferenceKey?)] = []
     public var rerunSessionStartCallCount = 0
     public var runSessionStartCallCount = 0
     public var requestConversationCalls: [(speaker: ReferenceKey, partner: ReferenceKey)] = []
@@ -66,6 +67,20 @@ extension FakeStoryWorldPort {
                 "store: " + String(describing: store),
                 "quests: " + String(describing: quests),
                 "locations: " + String(describing: locations)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct ReportDyingCall: CustomStringConvertible {
+        public let victim: ReferenceKey
+        public let killer: ReferenceKey?
+        public let isSilent: Bool
+
+        public var description: String {
+            [
+                "victim: " + String(describing: victim),
+                "killer: " + String(describing: killer),
+                "isSilent: " + String(describing: isSilent)
             ].joined(separator: ", ")
         }
     }
@@ -137,8 +152,12 @@ nonisolated extension FakeStoryWorldPort {
         return questAccessResult
     }
 
-    public func reportKill(victim: ReferenceKey, killer: ReferenceKey?) {
-        reportKillCalls.append((victim: victim, killer: killer))
+    public func reportDying(victim: ReferenceKey, killer: ReferenceKey?, isSilent: Bool) {
+        reportDyingCalls.append(ReportDyingCall(victim: victim, killer: killer, isSilent: isSilent))
+    }
+
+    public func reportDeath(victim: ReferenceKey, killer: ReferenceKey?) {
+        reportDeathCalls.append((victim: victim, killer: killer))
     }
 
     public func rerunSessionStart() {

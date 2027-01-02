@@ -57,6 +57,10 @@ final class FakeCombatMagicPort: CombatMagicPort {
         isDark
     }
 
+    func isInPlainBleedout(_: ReferenceKey) -> Bool {
+        false
+    }
+
     func shoutAim(of _: ReferenceKey, with _: ReferenceKey) -> CombatShoutAim {
         CombatShoutAim()
     }

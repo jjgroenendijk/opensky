@@ -147,28 +147,26 @@ struct RigidAttachmentTests {
         #expect(attached.meshes[0].skinning?.boneNames == ["NPC Spine [Spn0]"])
     }
 
+    /// A bow of one vertex that hangs on `bone`, a bone of its own model.
+    private static func bow(
+        bone: String, bind: float4x4, skinToBone: [float4x4] = []
+    ) -> Mesh {
+        Mesh(
+            name: "BowMesh:0", transform: matrix_identity_float4x4,
+            positions: [SIMD3(1, 0, 0)], normals: [SIMD3(0, 0, 1)], tangents: [],
+            bitangents: [], uvs: [], colors: [], indices: [0, 0, 0], materialSlot: 0,
+            skinning: MeshSkinning(
+                weights: [SIMD4(1, 0, 0, 0)], boneIndices: [SIMD4(0, 0, 0, 0)],
+                bindPoseMatrices: [bind], boneNames: [bone], skinToBoneMatrices: skinToBone
+            )
+        )
+    }
+
     /// A bow is skinned to its own string bones, which the actor lacks. It is
     /// baked into its bind shape and then rides the attachment bone.
     @Test func meshSkinnedToBonesTheActorLacksIsBakedAndAttached() throws {
         let lift = MatrixMath.translation(SIMD3(0, 0, 10))
-        let bow = Mesh(
-            name: "BowMesh:0",
-            transform: matrix_identity_float4x4,
-            positions: [SIMD3(1, 0, 0)],
-            normals: [SIMD3(0, 0, 1)],
-            tangents: [],
-            bitangents: [],
-            uvs: [],
-            colors: [],
-            indices: [0, 0, 0],
-            materialSlot: 0,
-            skinning: MeshSkinning(
-                weights: [SIMD4(1, 0, 0, 0)],
-                boneIndices: [SIMD4(0, 0, 0, 0)],
-                bindPoseMatrices: [lift],
-                boneNames: ["Bow_MidBone"]
-            )
-        )
+        let bow = Self.bow(bone: "Bow_MidBone", bind: lift)
         let attached = RigidAttachment.skinned(
             model([bow]), to: "Weapon", restTransform: matrix_identity_float4x4,
             actorHasBone: { $0 == "Weapon" }
@@ -179,6 +177,31 @@ struct RigidAttachmentTests {
         #expect(skinning.boneNames == ["Weapon"])
         #expect(mesh.positions == [SIMD3(1, 0, 10)])
         #expect(mesh.normals == [SIMD3(0, 0, 1)])
+    }
+
+    /// A bow bends by its own bones and still follows the hand.
+    @Test func aModelsOwnBonesHangFromTheHandAndBend() throws {
+        let rest = MatrixMath.translation(SIMD3(0, 0, 10))
+        let bow = Self.bow(
+            bone: "Bow_LoBone1", bind: rest, skinToBone: [matrix_identity_float4x4]
+        )
+        let mesh = RigidAttachment.skinned(
+            model([bow]), to: "Shield", restTransform: matrix_identity_float4x4,
+            actorHasBone: { $0 == "Shield" }
+        ).meshes[0]
+        let skinning = try #require(mesh.skinning)
+        #expect(skinning.boneNames == ["Shield"])
+        #expect(skinning.modelRig?.boneNames == ["Bow_LoBone1"])
+        let palette = try #require(SkinningPalette(skinning))
+        let hand = ["Shield": MatrixMath.translation(SIMD3(100, 0, 0))]
+        #expect(world(mesh, bone: palette.posed(by: hand).matrices[0]) == SIMD3(101, 0, 10))
+        let bent = try #require(palette.bending([
+            "Bow_LoBone1": MatrixMath.translation(SIMD3(0, 5, 10))
+        ]))
+        #expect(world(mesh, bone: bent.posed(by: hand).matrices[0]) == SIMD3(101, 5, 10))
+        #expect(SkinningPalette(MeshSkinning(
+            weights: [], boneIndices: [], bindPoseMatrices: []
+        ))?.bending([:]) == nil)
     }
 
     @Test func materialsAndSkippedShapeCountSurvive() {

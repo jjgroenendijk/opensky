@@ -16,59 +16,73 @@ nonisolated extension NIFCompressedCollisionMesh {
         guard count <= reader.bytesRemaining / 40 else {
             throw NIFError.malformed("compressed chunk count \(count) exceeds block size")
         }
-        var chunks: [Soup] = []
+        var chunks: [Chunk] = []
         chunks.reserveCapacity(count)
         for _ in 0 ..< count {
-            try chunks.append(readChunk(
-                reader: &reader,
-                transforms: transforms,
-                scale: scale,
-                materials: materials
-            ))
+            try chunks.append(readChunk(reader: &reader, materials: materials))
         }
-        return chunks
+        return try chunks.map { chunk in
+            try soup(
+                of: geometrySource(of: chunk, in: chunks),
+                placedBy: resolvedTransform(index: chunk.transformIndex, in: transforms),
+                scale: scale
+            )
+        }
     }
 
-    private static func readChunk(
-        reader: inout BinaryReader,
-        transforms: [ChunkTransform],
-        scale: SIMD3<Float>,
-        materials: [UInt32]
-    ) throws -> Soup {
-        let translation = try reader.readVector4().xyz
-        let material = try material(at: Int(reader.readUInt32()), in: materials)
-        let reference = try reader.readUInt16()
-        let transformIndex = try reader.readUInt16()
-        guard reference == .max else {
-            throw NIFError.unsupported("compressed chunk references chunk \(reference)")
+    /// One chunk as the file stores it.
+    private struct Chunk {
+        let translation: SIMD3<Float>
+        let material: UInt32?
+        let reference: UInt16
+        let transformIndex: UInt16
+        let vertices: [SIMD3<Float>]
+        let indices: [UInt16]
+        let strips: [Int]
+        let welding: [UInt16]
+    }
+
+    /// The chunk whose arrays `chunk` draws. A reference in that one is not followed.
+    private static func geometrySource(of chunk: Chunk, in chunks: [Chunk]) throws -> Chunk {
+        guard chunk.reference != .max else { return chunk }
+        guard chunks.indices.contains(Int(chunk.reference)) else {
+            throw NIFError.malformed("compressed chunk reference \(chunk.reference) out of range")
         }
-        let vertexCount = try readVertexCount(reader: &reader)
-        let transform = try resolvedTransform(index: transformIndex, in: transforms)
-        let vertices = try readVertices(reader: &reader, count: vertexCount).map { local in
-            var point = local + translation
+        return chunks[Int(chunk.reference)]
+    }
+
+    private static func soup(
+        of chunk: Chunk, placedBy transform: ChunkTransform?, scale: SIMD3<Float>
+    ) throws -> Soup {
+        let vertices = chunk.vertices.map { local in
+            var point = local + chunk.translation
             if let transform {
                 point = transform.apply(to: point)
             }
             return point * scale * NIFCollisionModel.havokToEngineScale
         }
-        let sourceIndices = try readUInt16Array(
-            reader: &reader,
-            label: "compressed indices"
+        let triangles = try triangles(of: chunk)
+        return Soup(
+            vertices: vertices, indices: triangles.indices, material: chunk.material,
+            welding: triangles.welding
         )
-        let strips = try readUInt16Array(
-            reader: &reader,
-            label: "compressed strips"
-        ).map(Int.init)
-        let weldingCount = try checkedCount(
-            reader: &reader,
-            stride: 2,
-            label: "compressed welding info"
-        )
-        reader.skip(weldingCount * 2)
-        return try Soup(
-            vertices: vertices,
-            indices: triangles(source: sourceIndices, strips: strips, vertexCount: vertexCount),
-            material: material
+    }
+
+    private static func readChunk(
+        reader: inout BinaryReader, materials: [UInt32]
+    ) throws -> Chunk {
+        let translation = try reader.readVector4().xyz
+        let material = try material(at: Int(reader.readUInt32()), in: materials)
+        let reference = try reader.readUInt16()
+        let transformIndex = try reader.readUInt16()
+        let vertexCount = try readVertexCount(reader: &reader)
+        return try Chunk(
+            translation: translation, material: material, reference: reference,
+            transformIndex: transformIndex,
+            vertices: readVertices(reader: &reader, count: vertexCount),
+            indices: readUInt16Array(reader: &reader, label: "compressed indices"),
+            strips: readUInt16Array(reader: &reader, label: "compressed strips").map(Int.init),
+            welding: readUInt16Array(reader: &reader, label: "compressed welding info")
         )
     }
 
@@ -123,12 +137,12 @@ nonisolated extension NIFCompressedCollisionMesh {
         return values
     }
 
+    /// A triangle's welding value sits at the place of its first index.
     private static func triangles(
-        source: [UInt16],
-        strips: [Int],
-        vertexCount: Int
-    ) throws -> [UInt32] {
-        let stripIndexCount = strips.reduce(0, +)
+        of chunk: Chunk
+    ) throws -> (indices: [UInt32], welding: [NIFTriangleWelding]) {
+        let source = chunk.indices
+        let stripIndexCount = chunk.strips.reduce(0, +)
         guard
             stripIndexCount <= source.count,
             (source.count - stripIndexCount) % 3 == 0
@@ -136,42 +150,37 @@ nonisolated extension NIFCompressedCollisionMesh {
             throw NIFError.malformed("compressed strip lengths do not partition indices")
         }
         var output: [UInt32] = []
+        var welding: [NIFTriangleWelding] = []
+        func append(_ triangle: [UInt16], at place: Int, isOdd: Bool) throws {
+            try appendValidated(triangle, vertexCount: chunk.vertices.count, into: &output)
+            guard chunk.welding.indices.contains(place) else {
+                welding.append(.none)
+                return
+            }
+            let value = chunk.welding[place]
+            welding.append(
+                isOdd ? NIFTriangleWelding(oddStrip: value) : NIFTriangleWelding(rawValue: value)
+            )
+        }
         var cursor = 0
-        for length in strips {
+        for length in chunk.strips {
             guard length >= 3 else {
                 throw NIFError.malformed("compressed strip length \(length) is below 3")
             }
-            try appendStrip(
-                source[cursor ..< cursor + length], vertexCount: vertexCount, output: &output
-            )
+            for place in cursor ..< cursor + length - 2 {
+                let isOdd = !(place - cursor).isMultiple(of: 2)
+                let rest = isOdd
+                    ? [source[place + 2], source[place + 1]]
+                    : [source[place + 1], source[place + 2]]
+                try append([source[place]] + rest, at: place, isOdd: isOdd)
+            }
             cursor += length
         }
         while cursor < source.count {
-            try appendValidated(
-                Array(source[cursor ..< cursor + 3]),
-                vertexCount: vertexCount,
-                into: &output
-            )
+            try append(Array(source[cursor ..< cursor + 3]), at: cursor, isOdd: false)
             cursor += 3
         }
-        return output
-    }
-
-    private static func appendStrip(
-        _ strip: ArraySlice<UInt16>,
-        vertexCount: Int,
-        output: inout [UInt32]
-    ) throws {
-        let start = strip.startIndex
-        for triangle in 0 ..< strip.count - 2 {
-            let first = strip[start + triangle]
-            let second = strip[start + triangle + 1]
-            let third = strip[start + triangle + 2]
-            let ordered = triangle.isMultiple(of: 2)
-                ? [first, second, third]
-                : [first, third, second]
-            try appendValidated(ordered, vertexCount: vertexCount, into: &output)
-        }
+        return (output, welding)
     }
 
     static func appendValidated(

@@ -63,8 +63,13 @@ public final class FactionCoordinator {
         }
         let relations = FactionRelationIndex(store: data.factions)
         self.relations = relations
+        let baseKeys = FactionBaseKeys(
+            baselines: data.baselines, pluginName: data.pluginName,
+            relationships: data.relationships,
+            placedBase: { [weak world] in world?.placedActorBase(of: $0) }
+        )
         relationships = RelationshipRuntime(
-            store: store, relationships: data.relationships,
+            store: store, relationships: data.relationships, baseKeys: baseKeys,
             rankSet: { pairs.reset(of: $0, toward: $1) }
         )
         runtime = FactionRuntime(
@@ -76,6 +81,7 @@ public final class FactionCoordinator {
             ),
             baselines: data.baselines,
             pluginName: data.pluginName,
+            baseKeys: baseKeys,
             membershipsChanged: { pairs.reset(actor: $0) }
         )
     }

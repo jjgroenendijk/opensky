@@ -100,6 +100,26 @@ struct CellStreamerPhysicsTests {
         #expect(streamer.dynamicBodies.body(for: .generated(1))?.position.z == fallen)
     }
 
+    /// Behind a loading screen the bodies stand still until the cells are in, then settle.
+    @Test
+    func bodiesSettleOnceTheCellsAroundThePlayerAreIn() {
+        let runner = ManualCellBuildRunner()
+        let streamer = CellStreamerFixture.makeStreamer(runner: runner, radius: 0)
+        let coordinate = CellStreamerFixture.coordinate(0, 0)
+        streamer.beginBodyArrival()
+        streamer.update(cameraPosition: CellStreamerFixture.center, frameTime: 1.0 / 60)
+        #expect(streamer.dynamicBodies.arrival == .waiting)
+        let scene = CellStreamerFixture.cellScene(
+            location: .exterior(coordinate),
+            dynamicBodies: [Self.placement(key: .generated(1))]
+        )
+        Self.integrate(streamer, runner: runner, at: coordinate, scene: scene)
+        #expect(streamer.dynamicBodies.arrival == .settled)
+        #expect(streamer.dynamicBodies.activeBodyCount == 0)
+        streamer.update(cameraPosition: CellStreamerFixture.center, frameTime: 1.0 / 60)
+        #expect(streamer.dynamicBodies.arrival == nil)
+    }
+
     /// A cell without a landscape gives the height the game uses in its place.
     @Test
     func theLandHeightComesFromTheStreamedCell() {

@@ -54,10 +54,6 @@ private final class FakeSavedMountWorld: MountWorld {
         []
     }
 
-    func switchCandidates() -> [ReferenceKey] {
-        []
-    }
-
     func allowsFlyingMountLandingRequests() -> Bool {
         true
     }

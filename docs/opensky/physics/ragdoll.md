@@ -7,7 +7,8 @@ tags: [engine, physics, havok, ragdoll, actors, animation, persistence]
 
 # Death and ragdoll
 
-The game's rules for death, bleedout, and knockdown are on [the Skyrim page](../../skyrim/physics/ragdoll.md).
+The game's rules for death, bleedout, and knockdown are on [the Skyrim
+page](../../skyrim/physics/ragdoll.md).
 
 The joints are then solved on the fixed physics step
 ([ragdoll joint solver](ragdoll-solver.md)). The simulated bones write back through the
@@ -35,15 +36,15 @@ session can tell "the graph drove this" from "the engine had to".
 ## Writing the pose back
 
 The pose path ends in one skeleton-space matrix per bone name, which skinning reads
-([actor animation](../animation/actor-animation.md)). A simulated bone writes into the same table. The
-scene keeps one ragdoll pose per corpse `ACHR`, laid over the clip's pose during the animation
+([actor animation](../animation/actor-animation.md)). A simulated bone writes into the same table.
+The scene keeps one ragdoll pose per corpse `ACHR`, laid over the clip's pose during the animation
 update. So a corpse reaches skinning through the same call as an idle animation, and the renderer
 knows nothing about physics.
 
-A pose is relative to the actor's place, so the world tick writes both together, right after it steps
-the bodies. A later step of the same tick can replace the drawn scene, for example when an idle puts
-a prop in a hand. The new scene takes over the poses of the old one, because without a pose a corpse
-is drawn standing in its idle clip. A new session starts with none.
+A pose is relative to the actor's place, so the world tick writes both together, right after it
+steps the bodies. A later step of the same tick can replace the drawn scene, for example when an
+idle puts a prop in a hand. The new scene takes over the poses of the old one, because without a
+pose a corpse is drawn standing in its idle clip. A new session starts with none.
 
 The ragdoll pose names only the simulated bones. A bone the ragdoll does not simulate (a finger,
 a clavicle, the skirt chain, a weapon node) moves with its nearest simulated ancestor in the
@@ -76,7 +77,8 @@ container menu with nothing under the crosshair, as the readout does, picks the 
 
 ## Behavior modifiers
 
-Three ragdoll modifier classes are decoded ([behavior node classes](../animation/hkx-behavior-nodes.md)):
+Three ragdoll modifier classes are decoded ([behavior node
+classes](../animation/hkx-behavior-nodes.md)):
 
 | Class | Status |
 | --- | --- |
@@ -185,9 +187,11 @@ once. The last hit pushes the body as it pushes an NPC's. Unlike an NPC, the pla
 component: the reload brings the player back, so nothing about the fall is saved. The player body is
 drawn apart from the cell's actors, so its simulated bones go to that body, not to the scene.
 
-A first-person view sits inside the head, so the view steps out to third person when the player
-dies. `state player` shows `ragdoll` true while the body is simulated. The load or the main menu
-removes the ragdoll and returns the body to its graph.
+When the player dies, the view changes to third person, and the [bleedout
+camera](../../skyrim/physics/bleedout.md#the-bleedout-camera) takes the picture. It is an override
+on top of the player's own view, as the conversation camera is: the simulation never sees it. `state
+player` shows `ragdoll` true while the body is simulated. The load or the main menu removes the
+ragdoll and returns the body to its graph.
 
 `openskycli game debug knockdown <ref> [magnitude]` knocks an actor down away from the player.
 `openskycli game state impulses` lists each knockdown under `knockdowns`, with its `phase`
@@ -202,6 +206,6 @@ as the paralysis runs. After that it gets up at once, unless Grab Actor holds it
 getting up falls again. The code gives it a down time of 0, so a paralysis adds no wait for a
 still body.
 
-The player falls the same way. The view steps out of first person, the controls lock as they
+The player falls the same way. The view steps out of first person, most controls lock as they
 do in bleedout, and the player's own graph takes the two events. At the get-up the player stands
 over the pelvis and keeps the camera's facing. A player who dies while down stays down.

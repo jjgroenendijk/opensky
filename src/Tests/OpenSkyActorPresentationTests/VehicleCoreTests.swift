@@ -4,6 +4,7 @@
 @testable import OpenSkyActorPresentation
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 import Testing
@@ -148,55 +149,14 @@ struct VehicleCoreTests {
         #expect(core.unscaledRiders.isEmpty)
     }
 
-    /// A cart 200 units behind its horse, on flat ground at height 0.
+    /// A cart 200 units behind its horse.
     private static func towedCart() -> VehicleCore {
         var core = VehicleCore()
         core.tow(
             Self.cart, by: Self.horse,
-            followerPose: ReferenceTransformOverride(position: [0, -200, 0]),
-            carrierPose: ReferenceTransformOverride(position: .zero),
-            ground: { _ in 0 }
+            followerPose: ReferenceTransformOverride(position: [0, -200, 0])
         )
         return core
-    }
-
-    @Test func aTowedCartTrailsItsHorseAtTheSameDistance() throws {
-        var core = Self.towedCart()
-        let ahead = ReferenceTransformOverride(position: [0, 100, 0])
-        let poses = core.advance(base: { _ in ahead }, ground: { _ in 0 })
-        #expect(try Self.near(#require(poses[Self.cart]).position, [0, -100, 0]))
-    }
-
-    @Test func aTowedCartDoesNotSwingWhenTheHorseTurnsInPlace() throws {
-        var core = Self.towedCart()
-        let turned = ReferenceTransformOverride(position: .zero, rotation: [0, 0, .pi / 4])
-        let poses = core.advance(base: { _ in turned }, ground: { _ in 0 })
-        #expect(try Self.near(#require(poses[Self.cart]).position, [0, -200, 0]))
-    }
-
-    @Test func aTowedCartTurnsToFaceItsHorse() throws {
-        var core = Self.towedCart()
-        let side = ReferenceTransformOverride(position: [200, -200, 0])
-        let cart = try #require(
-            core.advance(base: { _ in side }, ground: { _ in 0 })[Self.cart]
-        )
-        #expect(Self.near(cart.position, [0, -200, 0]))
-        // Clockwise yaw: a quarter turn faces +X.
-        #expect(abs(cart.rotation.z - .pi / 2) < 0.01)
-    }
-
-    @Test func aCartPlacedOffItsHorsesLineTurnsToFaceIt() throws {
-        var core = VehicleCore()
-        core.tow(
-            Self.cart, by: Self.horse,
-            followerPose: ReferenceTransformOverride(position: [0, -200, 0]),
-            carrierPose: ReferenceTransformOverride(position: [-36, 0, 0]),
-            ground: { _ in 0 }
-        )
-        let ahead = ReferenceTransformOverride(position: [0, 100, 0])
-        let cart = try #require(core.advance(base: { _ in ahead }, ground: { _ in 0 })[Self.cart])
-        let toHorse = ahead.position - cart.position
-        #expect(abs(Self.yaw(cart.rotation.z) - atan2(toHorse.x, toHorse.y)) < 0.01)
     }
 
     /// `TetherToHorse` puts the horse 200 units out along the cart's +Y, facing its way.
@@ -208,47 +168,39 @@ struct VehicleCoreTests {
         #expect(abs(hitched.rotation.z - .pi / 2) < 0.0001)
     }
 
-    /// A yaw in -pi...pi, so two headings compare.
-    private static func yaw(_ angle: Float) -> Float {
-        atan2(sin(angle), cos(angle))
-    }
-
-    @Test func aTowedCartSitsOnTheGroundAndTilts() throws {
-        var core = Self.towedCart()
-        let ahead = ReferenceTransformOverride(position: [0, 100, 50])
-        let slope: (SIMD3<Float>) -> Float? = { $0.y / 4 }
-        let cart = try #require(core.advance(base: { _ in ahead }, ground: slope)[Self.cart])
-        #expect(Self.near(cart.position, [0, -100, -25]))
-        #expect(abs(abs(cart.rotation.x) - atan2(50, 200)) < 0.01)
-    }
-
-    @Test func aCartPlacedAboveTheGroundRestsOnIt() throws {
-        var core = VehicleCore()
-        core.tow(
-            Self.cart, by: Self.horse,
-            followerPose: ReferenceTransformOverride(position: [0, -200, 11.5]),
-            carrierPose: ReferenceTransformOverride(position: .zero),
-            ground: { _ in 0 }
-        )
-        let ahead = ReferenceTransformOverride(position: [0, 100, 0])
-        let cart = try #require(core.advance(base: { _ in ahead }, ground: { _ in 0 })[Self.cart])
-        #expect(Self.near(cart.position, [0, -100, 0]))
-    }
-
-    @Test func aRoofAboveTheCartIsNotItsGround() throws {
-        var core = Self.towedCart()
-        let ahead = ReferenceTransformOverride(position: [0, 100, 0])
-        let roofed: (SIMD3<Float>) -> Float? = { $0.z >= 500 ? 500 : 0 }
-        let cart = try #require(core.advance(base: { _ in ahead }, ground: roofed)[Self.cart])
-        #expect(Self.near(cart.position, [0, -100, 0]))
-    }
-
     @Test func aRiderOnATowedCartFollowsTheCart() throws {
         var core = Self.towedCart()
         core.board(.player, on: Self.cart)
         let ahead = ReferenceTransformOverride(position: [0, 100, 0])
-        let poses = core.advance(base: { $0 == Self.horse ? ahead : nil }, ground: { _ in 0 })
+        let poses = core.advance(
+            base: { $0 == Self.horse ? ahead : nil },
+            tow: { $0.pose * MatrixMath.translation([0, 100, 0]) }
+        )
         #expect(try Self.near(#require(poses[.player]).position, [0, -100, 0]))
+    }
+
+    /// What pulls a cart gets the horse's bone in the world and the cart's last place.
+    @Test func aTowedCartMovesFromWhereItStoodLast() throws {
+        var core = Self.towedCart()
+        var frames: [VehicleTowFrame] = []
+        for _ in 0 ..< 2 {
+            _ = core.advance(
+                base: { _ in ReferenceTransformOverride(position: [0, 100, 0]) },
+                bone: { _, name in
+                    name == "HorseSpine2" ? MatrixMath.translation([0, 5, 90]) : nil
+                },
+                tow: { frame in
+                    frames.append(frame)
+                    return frame.pose * MatrixMath.translation([0, 10, 0])
+                }
+            )
+        }
+        #expect(frames.map(\.follower) == [Self.cart, Self.cart])
+        #expect(frames.map(\.pose.columns.3.y) == [-200, -190])
+        #expect(frames.last?.bone?.columns.3 == SIMD4(0, 105, 90, 1))
+        // Without a pull the cart stays.
+        let poses = core.advance(base: { _ in ReferenceTransformOverride(position: .zero) })
+        #expect(try Self.near(#require(poses[Self.cart]).position, [0, -180, 0]))
     }
 
     /// A cart rider that got off stands where its exit clip left its body, on the ground.

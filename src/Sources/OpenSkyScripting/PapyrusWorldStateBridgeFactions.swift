@@ -124,8 +124,7 @@ extension PapyrusWorldStateBridge.Factions {
     @discardableResult
     func removeFromAllFactions(_ actor: ReferenceKey) -> Int? {
         guard let runtime = bridge.natives.faction.runtime(actor) else { return nil }
-        let joined = bridge.worldState.component(ActorFactionState.self, for: actor)?
-            .joinedFactions ?? []
+        let joined = runtime.joinedFactions(of: actor)
         return joined.count { endMembership(of: actor, in: $0, runtime: runtime) }
     }
 

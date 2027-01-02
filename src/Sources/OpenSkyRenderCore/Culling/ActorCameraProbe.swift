@@ -38,6 +38,13 @@ nonisolated extension ActorCameraFade {
             self.formID = formID
             self.bodies = bodies
         }
+
+        /// Whether `point` is inside a body of the actor.
+        public func holds(_ point: SIMD3<Float>) -> Bool {
+            bodies.contains {
+                ActorCameraFade.distance(point, segment: ($0.start, $0.end)) < $0.radius
+            }
+        }
     }
 
     /// The player as the camera target: its movement capsule, and its head while it sits.

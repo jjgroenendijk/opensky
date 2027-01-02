@@ -22,19 +22,20 @@ struct ActorGraphCoreTests {
         #expect(cutoff.maximumDistance == 4000)
     }
 
-    @Test func aChangeOfMotionRaisesTheLocomotionEvents() {
+    @Test func aChangeOfMotionPerformsTheLocomotionActions() {
         let sprinting = ActorGraphMotion(isMoving: true, isSprinting: true)
-        #expect(ActorGraphCore.events(from: .still, to: sprinting) == ["moveStart", "SprintStart"])
-        #expect(ActorGraphCore.events(from: sprinting, to: .still) == ["moveStop", "SprintStop"])
+        #expect(ActorGraphCore.actions(from: .still, to: sprinting) == [.moveStart, .sprintStart])
+        #expect(ActorGraphCore.actions(from: sprinting, to: .still) == [.moveStop, .sprintStop])
         let sneaking = ActorGraphMotion(isSneaking: true)
-        #expect(ActorGraphCore.events(from: .still, to: sneaking) == ["SneakStart"])
-        #expect(ActorGraphCore.events(from: .still, to: .still).isEmpty)
+        #expect(ActorGraphCore.actions(from: .still, to: sneaking) == [.sneak])
+        #expect(ActorGraphCore.actions(from: .still, to: .still).isEmpty)
     }
 
     @Test func onlyTheGraphSetsItsCombatStance() {
         let drawn = ActorGraphMotion(isInCombatStance: true)
-        #expect(ActorGraphCore.events(from: .still, to: drawn) == ["combatStanceStart"])
-        #expect(ActorGraphCore.events(from: drawn, to: .still) == ["combatStanceStop"])
+        #expect(ActorGraphCore.stanceEvent(from: .still, to: drawn) == "combatStanceStart")
+        #expect(ActorGraphCore.stanceEvent(from: drawn, to: .still) == "combatStanceStop")
+        #expect(ActorGraphCore.stanceEvent(from: drawn, to: drawn) == nil)
         let input = ActorGraphStepInput(motion: drawn, speed: 0, turnDelta: 0, deltaTime: 0.1)
         #expect(!ActorGraphCore.variables(input).contains { $0.name == "iCombatStance" })
     }
@@ -59,13 +60,16 @@ struct ActorGraphCoreTests {
     }
 
     /// `mt_behavior.hkx` turns `weapAdj` into the body-weight layer weights.
-    @Test func theWeightReachesTheGraphAsAFraction() {
-        #expect(ActorGraphCore.weaponAdjust(weight: 0) == 0)
-        #expect(ActorGraphCore.weaponAdjust(weight: 25) == 0.25)
-        #expect(ActorGraphCore.weaponAdjust(weight: 250) == 1)
-        #expect(ActorGraphCore.weaponAdjust(weight: .nan) == 0.5)
+    @Test func theWeightAndTheWornArmourReachTheGraph() {
+        #expect(ActorGraphCore.weaponAdjust(weight: 0, worn: 0) == 0)
+        #expect(ActorGraphCore.weaponAdjust(weight: 100, worn: 0) == 0.5)
+        #expect(abs(ActorGraphCore.weaponAdjust(weight: 100, worn: 0.2) - 0.7) < 1e-6)
+        #expect(ActorGraphCore.weaponAdjust(weight: 100, worn: 3) == 1)
+        #expect(ActorGraphCore.weaponAdjust(weight: 100, worn: -4) == 0)
+        #expect(ActorGraphCore.weaponAdjust(weight: .nan, worn: 0) == 0.25)
         var input = ActorGraphStepInput(motion: .still, speed: 0, turnDelta: 0, deltaTime: 0.1)
         input.weight = 100
+        input.wornWeaponAdjust = 0.5
         let written = ActorGraphCore.variables(input).first { $0.name == "weapAdj" }?.value
         #expect(written == .real(1))
     }

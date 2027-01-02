@@ -39,7 +39,7 @@ extension GameSession.MovementSteps {
         session.walkController.reset(cameraPosition: session.freeFlyCamera.position)
         session.motion.eyeSpring.reset()
         session.motion.rideView.forget()
-        session.motion.cameraBehindBlend = nil
+        session.motion.ownCamera = nil
         // A reseed is a teleport: the bridge's edge state describes a place the
         // player is no longer in, so it must not raise a landing or a swim exit
         // on the next step.
@@ -83,6 +83,23 @@ extension GameSession.MovementSteps {
         placePlayerFeet(at: SIMD3(eye.x, eye.y, eye.z - session.walkController.capsule.eyeHeight))
     }
 
+    /// Steps the camera and the transition clock, and returns the camera's time step.
+    private func advanceClocks() -> Float {
+        // Menu mode pauses the sim: dt goes to zero so the camera holds its pose
+        // while the clock keeps its mark fresh (resume carries no time jump).
+        let dt = session.cameraClock.advance(
+            to: session.renderer.wallClock.now,
+            paused: session.worldSimPaused
+        )
+            * session.playerTimeScale * session.bowZoomTimeScale
+            * session.rigs.downedView.timeScale
+        session.lastCameraDelta = min(max(dt, 0), WalkController.maximumFrameTime)
+        session.lastTransitionDelta = session.transitionClock.advance(
+            to: session.renderer.wallClock.now, paused: false
+        )
+        return dt
+    }
+
     /// Advances active movement mode by one input frame. First frame makes no
     /// move. dt clamps to 100 ms; WalkController further uses fixed substeps.
     public func advanceCamera() {
@@ -94,17 +111,7 @@ extension GameSession.MovementSteps {
         // goes back first and the override is re-applied at the end.
         session.dialogueCameraSteps.restorePlayerCameraPose()
         beginRideFrame()
-        // Menu mode pauses the sim: dt goes to zero so the camera holds its pose
-        // while the clock keeps its mark fresh (resume carries no time jump).
-        let dt = session.cameraClock.advance(
-            to: session.renderer.wallClock.now,
-            paused: session.worldSimPaused
-        )
-            * session.playerTimeScale * session.bowZoomTimeScale
-        session.lastCameraDelta = min(max(dt, 0), WalkController.maximumFrameTime)
-        session.lastTransitionDelta = session.transitionClock.advance(
-            to: session.renderer.wallClock.now, paused: false
-        )
+        let dt = advanceClocks()
         if session.worldSimPaused, session.menuAnimatesPlayer() {
             session.locomotion.advanceInPausedMenu(
                 deltaTime: min(session.lastTransitionDelta, WalkController.maximumFrameTime)
@@ -113,11 +120,14 @@ extension GameSession.MovementSteps {
         if session.weatherSteps.fadeHoldsPlayerInput {
             input.releaseAll()
         }
+        input.isSneakKeyIdle = session.movementMode.isPlayerControlled
+            && session.locomotion.status.gait == .sprint
         var frameInput = input.makeInput(dt: dt)
         // A view narrower than the default turns up and down slower.
         if session.movementMode.isPlayerControlled {
             frameInput.lookUp *= min(1, FieldOfView.factor(vertical: session.viewFOVYRadians))
         }
+        session.rigs.downedView.advance(by: session.lastTransitionDelta)
         holdPlayer(&frameInput)
         steerPlayerWalk(&frameInput)
         session.dialogueCameraSteps.steerDialogueTurn(&frameInput)
@@ -137,6 +147,7 @@ extension GameSession.MovementSteps {
             advanceMounted(frameInput)
         case .walk where session.motion.playerSeat != nil,
              .thirdPerson where session.motion.playerSeat != nil:
+            session.motion.freeTurn.end(in: &session.freeFlyCamera)
             // The vehicle or the furniture places a seated player; only the view turns.
             advanceSeatedLook(frameInput)
             session.locomotion.advanceSeated(
@@ -152,13 +163,18 @@ extension GameSession.MovementSteps {
         session.rigSteps.updatePlayerBodyPose()
         session.rigSteps.placeFirstPersonEye()
         session.rigSteps.updatePlayerFirstPersonPose()
-        showRideBlend()
+        showPicture()
         session.dialogueCameraSteps.applyDialogueCamera()
     }
 
     /// A paralysed player does nothing. One that a package or the end of a ride moves only stands.
     private func holdPlayer(_ frameInput: inout CameraInput) {
         guard session.movementMode.isPlayerControlled else { return }
+        if session.rigs.downedView.isDown {
+            frameInput.lookRight = 0
+            frameInput.lookUp = 0
+            frameInput.zoomSteps = 0
+        }
         if session.motion.isPlayerParalysed {
             frameInput = frameInput.holdingStill
         }
@@ -183,6 +199,8 @@ extension GameSession.MovementSteps {
         // and the override goes back on top of the result.
         session.dialogueCameraSteps.restorePlayerCameraPose()
         defer { session.dialogueCameraSteps.applyDialogueCamera() }
+        takeOwnCamera()
+        session.motion.freeTurn = FreeTurn()
         let wasPlayerControlled = session.movementMode.isPlayerControlled
         session.movementMode = mode
         session.rigs.thirdPersonCamera.reset()
@@ -233,6 +251,7 @@ extension GameSession.MovementSteps {
             session.motion.onPlayerWalkArrived?()
             return
         }
+        session.motion.freeTurn = FreeTurn()
         session.freeFlyCamera.yaw = yaw
         frameInput.moveForward = 1
         frameInput.moveRight = 0
@@ -277,27 +296,23 @@ extension GameSession.MovementSteps {
             ? .thirdPerson : .firstPerson
         var toggle = session.motion.pointOfView
         var changes: [PointOfViewToggle.Change] = []
-        if frameInput.pointOfViewPressed {
+        let isLocked = session.rigs.isViewLocked
+        if isLocked {
+            toggle.letGo()
+        } else if frameInput.pointOfViewPressed {
             toggle.press(in: view)
         }
         changes.append(toggle.wheel(steps: frameInput.zoomSteps, in: view))
-        let standingStill = frameInput.moveForward == 0 && frameInput.moveRight == 0
+        let standingStill = standsStill(frameInput)
         let step = toggle.advance(
-            in: view, look: SIMD2(frameInput.lookRight, frameInput.lookUp),
-            standingStill: standingStill, dt: frameInput.dt
+            in: view, look: frameInput.gameLook, standingStill: standingStill, dt: frameInput.dt
         )
         changes.append(step.change)
-        // The hold mode zooms with look up and down instead of pitching the view, and turns
-        // the camera around the player at its own rate.
-        if view == .thirdPerson, toggle.isHeld, standingStill {
-            frameInput.lookUp = 0
-            frameInput.lookRight = step.orbit / FreeFlyCamera.lookSensitivity
-        }
         if frameInput.pointOfViewReleased {
             changes.append(toggle.release(in: view))
         }
         session.motion.pointOfView = toggle
-        for change in changes {
+        for change in changes where !isLocked {
             switch change {
             case .toThirdPerson: setMovementMode(.thirdPerson)
             case .toFirstPerson: setMovementMode(.walk)
@@ -382,7 +397,8 @@ extension GameSession.MovementSteps {
     /// One input frame of simulated player movement, shared by `.walk` and
     /// `.thirdPerson`: the same capsule, the same locomotion bridge, and the
     /// same behavior graph. Only where the eye ends up differs.
-    private func advancePlayer(_ frameInput: CameraInput) {
+    private func advancePlayer(_ wanted: CameraInput) {
+        var frameInput = turnFreely(wanted)
         session.locomotion.actorState.setCamera(
             position: session.freeFlyCamera.position,
             forward: session.freeFlyCamera.forward,
@@ -391,7 +407,11 @@ extension GameSession.MovementSteps {
         session.locomotion.acceptFrame(frameInput)
         session.locomotion.movement = session.motion.playerMovement?() ?? ActorMovementSpeeds()
         session.locomotion.movement.multiplier *= session.rigs.playerScale
-        session.locomotion.jumpScale = session.rigs.playerScale
+        session.locomotion.actorScale = session.rigs.playerScale
+        session.locomotion.isThirdPerson = session.movementMode == .thirdPerson
+        if session.locomotion.viewDrive.dropsOtherTurns {
+            frameInput.lookRight = 0
+        }
         resizePlayer()
         session.walkController.carryVelocity = session.motion.characterCarry?(
             session.walkController.capsule, session.walkController.feetPosition
@@ -420,16 +440,21 @@ extension GameSession.MovementSteps {
         // The view follows the drawn capsule, blended between steps.
         session.freeFlyCamera.position = session.walkController.drawnCameraPosition
         guard session.movementMode == .thirdPerson else { return }
-        // Third person pulls the eye back out to the orbit position, so the
-        // look angles `WalkController.update` integrated are the ones used here.
+        placeThirdPersonEye()
+    }
+
+    /// Third person pulls the eye back out to the orbit position, so the look angles
+    /// `WalkController.update` integrated are the ones used here.
+    func placeThirdPersonEye() {
+        let view = session.motion.freeTurn.turned(session.freeFlyCamera)
         session.freeFlyCamera.position = session.rigs.thirdPersonCamera.resolve(
             pivot: session.rigs.thirdPersonPivot(
                 feet: session.walkController.drawnFeetPosition
             ),
-            yaw: session.freeFlyCamera.yaw,
-            pitch: session.freeFlyCamera.pitch,
+            yaw: view.yaw,
+            pitch: view.pitch,
             framing: session.motion.thirdPersonViewOffset,
-            distance: session.motion.thirdPersonDistance(pitch: session.freeFlyCamera.pitch),
+            distance: session.motion.thirdPersonDistance(pitch: view.pitch),
             collisionQuery: session.motion.collisionQuery ?? { _ in [] }
         )
     }

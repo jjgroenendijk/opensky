@@ -307,8 +307,8 @@ extension CellStreamer.CollisionSteps {
         }
     }
 
-    /// Each vehicle follower's collision at its live pose; at the build's pose until
-    /// the vehicle pass first moves it.
+    /// Each vehicle follower's collision where its bodies are, else at its live pose; at the
+    /// build's pose until the vehicle pass first moves it.
     public func vehicleCollisionCandidates(
         overlapping bounds: ModelBounds,
         excluding own: Set<UInt32> = []
@@ -316,7 +316,10 @@ extension CellStreamer.CollisionSteps {
         let vehicles = streamer.interiorScene.map(\.vehicleCollision)
             ?? streamer.composition.cells.values.flatMap(\.vehicleCollision)
         return vehicles.filter { !own.contains($0.reference.rawValue) }.flatMap { vehicle in
-            vehicle.shapes(
+            if let live = streamer.npcMovementState.vehicleShapes[vehicle.reference] {
+                return live.filter { $0.bounds.overlaps(bounds) }
+            }
+            return vehicle.shapes(
                 at: streamer.npcMovementState.vehiclePoses[vehicle.reference] ?? vehicle.placement,
                 overlapping: bounds
             )

@@ -32,12 +32,12 @@ struct ActorGraphRootMotionTests {
         #expect(abs(step.headingTurn + .pi / 2) < 0.001)
     }
 
-    @Test func allowRotationKeepsTheHeading() throws {
+    @Test func allowRotationStillAddsTheTurnOfTheClip() throws {
         let step = try #require(ActorGraphRootMotion.step(
             Self.motion(forward: 10, turn: 1),
             variables: { $0 == GraphMotionDrive.allowRotation }, heading: 0, scale: 1
         ))
-        #expect(step.headingTurn == 0)
+        #expect(abs(step.headingTurn + 1) < 0.001)
         #expect(simd_distance(step.displacement, SIMD2(0, 10)) < 0.001)
     }
 

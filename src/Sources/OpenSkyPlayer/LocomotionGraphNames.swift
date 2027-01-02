@@ -28,7 +28,7 @@ nonisolated public enum LocomotionGraphNames: Sendable {
     /// The int32 spelling of sneak that both `0_master.hkx` and
     /// `mt_behavior.hkx` declare beside the bool.
     public static let isInSneak = "iIsInSneak"
-    /// True while off the ground. Bool.
+    /// True while off the ground. Bool. The graph sets it, and the landing idles ask for it.
     public static let inJumpState = "bInJumpState"
     /// Which perspective the instance runs as: a bool both vanilla `0_master.hkx` files
     /// declare. Not in `variables`: it is seeded once and differs between the two graphs.
@@ -50,12 +50,12 @@ nonisolated public enum LocomotionGraphNames: Sendable {
     public static let isNPC = "IsNPC"
     /// Seconds in this step. Real; the graph's expressions integrate with it.
     public static let timeDelta = "TimeDelta"
-    /// Vertical speed, units per second, positive up. Real.
-    public static let velocityZ = "VelocityZ"
+    /// The vertical speed of the last step in the air, written just before a landing. Real.
+    public static let velocityZ = ActorGraphNames.velocityZ
 
     public static let variables = [
         speed, direction, turnDelta,
-        isSprinting, isSneaking, isInSneak, inJumpState,
+        isSprinting, isSneaking, isInSneak,
         speedWalk, speedRun, isPlayer, isPlayerInt, isNPC, timeDelta, velocityZ,
         syncIdleLocomotion
     ]
@@ -71,20 +71,20 @@ nonisolated public enum LocomotionGraphNames: Sendable {
     public static let sprintStop = "SprintStop"
     static let sneakStart = "SneakStart"
     static let sneakStop = "SneakStop"
-    /// Takeoff. `JumpFall` follows when the capsule starts descending without
-    /// having jumped (walking off a ledge), `JumpLand` when it arrives.
-    static let jumpUp = "JumpUp"
-    static let jumpFall = "JumpFall"
-    static let jumpLand = "JumpLand"
+    /// Takeoff on the spot, a fall, and a hard landing. The idle records pick between these and
+    /// their directional forms.
+    static let jumpStart = ActorGraphNames.jumpStart
+    static let jumpFall = ActorGraphNames.jumpFall
+    static let jumpLand = ActorGraphNames.jumpLand
     /// The graph's own event when the landing clip ends and it stands again.
     static let jumpLandEnd = "JumpLandEnd"
-    static let swimStart = "SwimStart"
-    static let swimStop = "SwimStop"
+    static let swimStart = ActorGraphNames.swimStart
+    static let swimStop = ActorGraphNames.swimStop
 
-    /// Every event the bridge can raise.
+    /// The events the bridge raises in a session with no idle records.
     static let events = [
         moveStart, moveStop, sprintStart, sprintStop, sneakStart, sneakStop,
-        jumpUp, jumpFall, jumpLand, swimStart, swimStop
+        jumpStart, jumpFall, jumpLand, swimStart, swimStop
     ]
 }
 

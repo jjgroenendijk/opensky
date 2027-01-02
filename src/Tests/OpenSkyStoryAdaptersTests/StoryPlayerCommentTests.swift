@@ -165,10 +165,10 @@ struct StoryPlayerCommentTests {
         host.fakeRagdoll.knockdowns.isKnockedDownResult = true
         talk.commentOnActs()
         host.fakeRagdoll.knockdowns.isKnockedDownResult = false
-        host.fakeRagdoll.isDownedEssentialResult = true
+        host.fakeRagdoll.isBleedingOutResult = true
         talk.commentOnActs()
         #expect(speakers.isEmpty)
-        host.fakeRagdoll.isDownedEssentialResult = false
+        host.fakeRagdoll.isBleedingOutResult = false
         talk.commentOnActs()
         #expect(speakers == [Self.near])
     }

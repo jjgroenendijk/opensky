@@ -57,6 +57,17 @@ struct IdleObjectEventsTests {
         #expect(world.props[Self.actor]?.isEmpty == true)
     }
 
+    /// The player has no playback, but its third-person body holds objects too.
+    @Test func thePlayerHoldsAnObject() throws {
+        let world = PairedIdleWorld()
+        let idles = try Self.idles(world: world)
+        idles.hearObjectEvents(["AnimObjLoad.TestAxe", "AnimObjDraw.TestAxe"], from: .player)
+        idles.refreshObjects()
+        #expect(world.props[.player]?.map(\.isShown) == [true])
+        idles.hearObjectEvents(["TestAxeUnequip"], from: .player)
+        #expect(world.props[.player]?.isEmpty == true)
+    }
+
     @Test func anActorWithoutABodyShowsNoObject() throws {
         let world = PairedIdleWorld()
         let idles = try Self.idles(world: world)

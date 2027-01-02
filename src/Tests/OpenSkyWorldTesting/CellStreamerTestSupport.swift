@@ -6,6 +6,7 @@ import Foundation
 @testable public import OpenSkyCells
 @testable public import OpenSkyFormatsCore
 @testable public import OpenSkyFormatsESM
+@testable import OpenSkyRendering
 @testable public import OpenSkyTerrain
 @testable public import OpenSkyWorldState
 
@@ -31,6 +32,8 @@ nonisolated public final class ManualCellBuildRunner: CellBuildRunning {
     private var ready: [CellBuildResult] = []
     private var readyDoorTransitions: [DoorTransitionBuildResult] = []
     private var readyLOD: [DistantLODBuildResult] = []
+    public private(set) var enqueuedActorProps: [ActorPropRequest] = []
+    private var readyActorProps: [ActorPropLoadResult] = []
 
     public init() {}
 
@@ -60,6 +63,24 @@ nonisolated public final class ManualCellBuildRunner: CellBuildRunning {
 
     public func enqueueWarmUp(_ cells: [CellCoordinate]) {
         enqueuedWarmUps.append(cells)
+    }
+
+    public func enqueueActorProp(_ request: ActorPropRequest) {
+        enqueuedActorProps.append(request)
+    }
+
+    /// Finishes the newest prop request with an empty model.
+    public func completeActorProp() {
+        guard let request = enqueuedActorProps.last else { return }
+        readyActorProps.append(ActorPropLoadResult(
+            request: request, result: .success(RenderModel(meshes: [], renderMaterials: [])),
+            assets: CellAssets()
+        ))
+    }
+
+    public func drainCompletedActorProps() -> [ActorPropLoadResult] {
+        defer { readyActorProps = [] }
+        return readyActorProps
     }
 
     public func drainCompleted() -> [CellBuildResult] {

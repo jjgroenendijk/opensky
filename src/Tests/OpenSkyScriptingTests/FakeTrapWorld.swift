@@ -117,6 +117,12 @@ final class FakeTrapWorld: PapyrusTrapWorldBridge {
         return true
     }
 
+    private(set) var contentResets: [ReferenceKey] = []
+
+    func resetContents(of entry: RuntimeReferenceEntry) {
+        contentResets.append(entry.key)
+    }
+
     func resetReference(_ reference: ReferenceKey, to target: ReferenceKey?) -> Bool {
         guard resetsReferences else { return false }
         resets.append((reference, target))

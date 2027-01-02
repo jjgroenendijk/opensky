@@ -38,6 +38,7 @@ public protocol RuntimeStateSaveContentsHost: AnyObject, SendableMetatype {
     var crime: any CrimePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var magic: any MagicPort { get }
+    var ragdoll: any RagdollPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
@@ -83,6 +84,10 @@ extension RuntimeStateSaveContentsAdapter {
         storeRuntimeExtras()
         RuntimeStatePackageProgressSave.store(from: actors)
         RuntimeStateRideSave.store(from: actors)
+        game.streamer.storeObjectBodies()
+        game.ragdoll.storeDyingTimes()
+        game.ragdoll.storeRagdolls()
+        game.ragdoll.storeCorpseRises()
         return OpenSkySaveContents(
             snapshot: game.worldState.snapshot(),
             metadata: SaveCreationMetadata(

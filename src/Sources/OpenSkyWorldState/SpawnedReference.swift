@@ -35,6 +35,8 @@ nonisolated public struct ReferenceSpawnState: WorldStateComponent, Sendable {
     public var levelModifier: Int32?
     /// The model it shows instead of its base's: the flight model of an arrow that hit.
     public var model: String?
+    /// The container that dropped it into the world by itself, as a script can make it do.
+    public var dropper: ReferenceKey?
 
     public static var componentKind: WorldStateComponentKind {
         .spawn

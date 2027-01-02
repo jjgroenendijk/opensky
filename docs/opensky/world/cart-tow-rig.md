@@ -1,23 +1,37 @@
 ---
 type: Subsystem
-title: What OpenSky follows of the cart tow rig
-description: Which parts of the game's cart tow rig OpenSky follows, and how its wheels find the ground.
+title: The simulated cart tow rig
+description: How OpenSky builds and steps the bodies and joints of a cart that a horse tows.
 tags: [engine, physics, actors]
 ---
 
-# What OpenSky follows of the cart tow rig
+# The simulated cart tow rig
 
 The game's rig is on [the Skyrim page](../../skyrim/world/cart-tow-rig.md).
 
-## What OpenSky follows
+OpenSky builds the rig from the cart's own model: every rigid body with its shapes, mass, and
+inertia, and every hinge between two of them. It finds the parts by what they are:
 
-OpenSky moves the cart as a trailer on a tow line with
-play, and wheels with friction ([vehicles](vehicles.md#towing)). From this rig it takes
-the horse's placement at the start of the tether, the front axle's 40 degree limit, and the
-result of the hitch: the cart lags by 8 units, stops with its horse, and sways, and the shaft tip
-stays near the horse.
+- The front bar is the body of the `FrontBar` node, and the carriage is the body that holds it on a
+  limited hinge. A model without that pair is no cart.
+- A wheel is a body whose node name starts with `Wheel`.
 
-OpenSky's wheels find the ground by a probe from above, not by contact. Each wheel's probe starts at
-most 64 units above the plane the wheels stood on in the last frame. So a wheel pushed into a gate
-post or a wall stays on the road and does not jump onto the top of the post. The 64 units are
-OpenSky's choice.
+The tether then sets the values the Skyrim page lists: the mass of 130, the wheels' friction and
+damping, and the front bar's damping. The inertia stays as the file gives it.
+
+## The step
+
+The rig has its own step of 1/60 s, at most three a frame. The time that is left carries over to
+the next frame. The same solver as for ragdolls and loose objects moves the bodies, so contacts and
+joints behave alike everywhere. Three rules are the cart's own:
+
+- The helper on the horse is a body that nothing can move. Each step puts it between the bone's
+  places in the last frame and in this one, with the speed of that move.
+- The hitch is a joint that slides: the shaft tip moves along a line fixed to the helper, up to a
+  stop on either side, and can turn freely. The solver takes away only the speed across the line.
+- A wheel gets its extra downward force as 4.5 times gravity, and a carriage that leans past the
+  limit gets the anti-tip turn before each step.
+
+The cart collides with the static world, the terrain, and the other carts. The carts of its
+own link group are left out. Its bodies do not meet each
+other.

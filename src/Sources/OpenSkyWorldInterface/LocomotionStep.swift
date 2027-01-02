@@ -9,6 +9,8 @@ nonisolated public struct LocomotionStepPlan: Equatable, Sendable {
     /// only horizontal quantity in the system; the controller turns it into a
     /// collide-and-slide move and never scales it by time again.
     public var horizontalDisplacement = SIMD2<Float>()
+    /// How far the clip turns the actor this step, radians to the left.
+    public var yawTurn: Float = 0
     /// Upward velocity injected once, this step only, or nil for no takeoff.
     public var jumpImpulse: Float?
     /// Water surface height at the capsule, when the step happens submerged

@@ -137,6 +137,9 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let killer = "killer"
     /// The whole game hour of an actor's death, counted from the clock's start.
     public static let deathHour = "deathHour"
+    /// On an actor: its first dead moment is over, which a rise by a Reanimate effect keeps
+    /// (docs/skyrim/magic/raising-a-corpse.md#the-second-death).
+    public static let deathHandled = "deathHandled"
     /// What each `Reset` of an actor changed in the death count of its base.
     public static let deadCountChange = "deadCountChange"
     public static let destroyed = "destroyed"

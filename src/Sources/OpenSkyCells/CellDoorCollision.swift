@@ -89,13 +89,16 @@ nonisolated public struct CellDoorCollision: Sendable {
 nonisolated extension StaticCollisionShape {
     /// This shape moved by a world-frame `delta`, or nil when it then misses `bounds`.
     func moved(by delta: float4x4, overlapping bounds: ModelBounds) -> StaticCollisionShape? {
-        let moved = self.bounds.transformed(by: delta)
-        guard moved.overlaps(bounds) else { return nil }
+        self.bounds.transformed(by: delta).overlaps(bounds) ? moved(by: delta) : nil
+    }
+
+    /// This shape moved by a world-frame `delta`.
+    func moved(by delta: float4x4) -> StaticCollisionShape {
         var shape = StaticCollisionShape(
             reference: reference,
             transform: delta * transform,
             geometry: geometry,
-            bounds: moved,
+            bounds: bounds.transformed(by: delta),
             material: material
         )
         shape.layer = layer
@@ -117,9 +120,9 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
     /// Takes the shapes of each sequence door and graph object out of `set` and places
     /// their solid bodies again, grouped by the part each body's node moves with.
     func splitDoorCollision(
-        _ set: StaticCollisionSet, refs: [PlacedReference]
+        _ set: StaticCollisionSet, refs: [PlacedReference],
+        sources: [FormID: MovingCollisionSource]
     ) -> (fixed: StaticCollisionSet, doors: [CellDoorCollision]) {
-        let sources = movingCollisionSources(in: refs)
         guard !sources.isEmpty, let library = owner.collisionModels else { return (set, []) }
         let materials = owner.modelIndex.materialTypeIndexBuildingIfNeeded()
         let attached = attachedCollision(refs: refs, sources: sources)

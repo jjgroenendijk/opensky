@@ -131,7 +131,7 @@ extension MenuWorldNewGameAdapter {
                     .notFound, "no map marker \(start.storedValue) in the load order"
                 )
             }
-            let yaw = game.gameSession?.freeFlyCamera.yaw ?? 0
+            let yaw = game.gameSession?.playerYaw ?? 0
             return .place(SavePlayerPlace(
                 cell: .exterior(CellCoordinate(containing: marker.position)), feet: marker.position,
                 yaw: yaw, worldspace: worldspace
@@ -202,6 +202,7 @@ struct NewGameSessionReset {
                 target: PointOfViewToggle.newGameZoom, saved: PointOfViewToggle.newGameZoom
             )
             session.motion.setThirdPersonOffset(.zero)
+            session.motion.freeTurn = FreeTurn()
         }
         game.gameSession?.clearScriptScreenEffects()
         game.effectsWorld.fadeOutHealthCues()

@@ -74,7 +74,13 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
 
     /// Actors that kneel at zero health instead of dying.
     var essentials: Set<ReferenceKey> = []
-    var healthFractions: [ReferenceKey: Float] = [:]
+    /// The health of the actors the bleedout rules read; the others have none.
+    var bleedoutHealths: [ReferenceKey: BleedoutHealth] = [:]
+    var playersFoes: Set<ReferenceKey> = []
+    var heldInBleedout: Set<ReferenceKey> = []
+    var helpless: Set<ReferenceKey> = []
+    /// Points a second an actor that is down regains, in place of the share.
+    var refillPerSecond: Float = 0
     var placedDeaths: [ReferenceKey: PlacedDeath] = [:]
 
     /// What each question for a corpse's get-up answers; the last answer repeats.
@@ -92,12 +98,35 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
         placedDeaths[key]
     }
 
-    func healthFraction(of key: ReferenceKey) -> Float? {
-        healthFractions[key]
+    func bleedoutHealth(of key: ReferenceKey) -> BleedoutHealth? {
+        bleedoutHealths[key]
+    }
+
+    func timesBleedout(of key: ReferenceKey) -> Bool {
+        playersFoes.contains(key)
+    }
+
+    func canBleedOutPlainly(_ key: ReferenceKey) -> Bool {
+        !essentials.contains(key) && !onFurniture.contains(key)
+    }
+
+    func blocksBleedoutRecovery(of key: ReferenceKey) -> Bool {
+        heldInBleedout.contains(key)
+    }
+
+    func raiseHealth(by points: Float, of key: ReferenceKey) {
+        guard points > 0 else { return }
+        bleedoutHealths[key]?.current += points
+    }
+
+    func refillInBleedout(share _: Float, seconds: Float, of key: ReferenceKey) {
+        raiseHealth(by: refillPerSecond * seconds, of: key)
     }
 
     func zeroHealthOutcome(of key: ReferenceKey, killer _: ReferenceKey?) -> ZeroHealthOutcome {
-        essentials.contains(key) ? .bleedsOut : .dies
+        guard !held.contains(key) else { return .held }
+        guard essentials.contains(key) else { return .dies }
+        return helpless.contains(key) ? .spared : .bleedsOut
     }
 
     private(set) var unhorsed: [ReferenceKey] = []
@@ -107,7 +136,7 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     }
 
     func hasZeroHealth(_ key: ReferenceKey) -> Bool {
-        zeroHealth.contains(key)
+        zeroHealth.contains(key) || bleedoutHealths[key].map { $0.current <= 0 } == true
     }
 
     /// Every resident has a pose; its reference is its object ID.
@@ -139,12 +168,49 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
         declaredPlayerEvents.contains(name)
     }
 
+    /// The events the graph of every NPC takes. Empty means that none runs.
+    var declaredActorEvents: Set<String> = []
+    /// Whether a graph that took a death event still plays it.
+    var carriesFalls = true
+    var actorControls = RagdollGraphControls()
+    /// The event the death actions pick.
+    var deathEvent: String? = RagdollGraphNames.deathAnim
+    private(set) var actions: [String] = []
+
+    func raiseActorGraphEvent(_ name: String, on _: ReferenceKey) -> Bool {
+        declaredActorEvents.contains(name)
+    }
+
+    func actionEvent(_ action: String, for _: ReferenceKey) -> String? {
+        actions.append(action)
+        return deathEvent
+    }
+
+    func carriesFall(of _: ReferenceKey, after _: String) -> Bool {
+        carriesFalls
+    }
+
+    func ragdollControls(of _: ReferenceKey) -> RagdollGraphControls {
+        actorControls
+    }
+
     func restartPlayerGraph() {
         playerGraphRestarts += 1
     }
 
-    func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int {
-        2
+    /// The actors whose death is held.
+    var held: Set<ReferenceKey> = []
+    private(set) var killers: [ReferenceKey?] = []
+    private(set) var finishedDeaths: [ReferenceKey] = []
+
+    func beginDying(_: ReferenceKey, killer: ReferenceKey?, manner _: DeathManner) -> Int {
+        killers.append(killer)
+        return 1
+    }
+
+    func finishDeath(of key: ReferenceKey, killer _: ReferenceKey?) -> Int {
+        finishedDeaths.append(key)
+        return 1
     }
 
     func searchCorpse(_ key: ReferenceKey) -> Bool {

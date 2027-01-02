@@ -66,6 +66,7 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var setCinematicCameraCalls: [(pose: CinematicCameraPose?, shakeOffset: SIMD3<Float>)] =
         []
     public var setDialogueCameraFocusCalls: [DialogueCameraFocus?] = []
+    public var setDownedViewCalls: [DownedViewChange] = []
     public var setDialogueSpeakerAimCalls: [SIMD3<Float>?] = []
     public var dialogueTurnProgress: Float?
     public var dialogueSpeakerAim: SIMD3<Float>?
@@ -229,6 +230,10 @@ nonisolated extension FakeGameSessionPort {
 
     public func setDialogueCameraFocus(_ focus: DialogueCameraFocus?) {
         setDialogueCameraFocusCalls.append(focus)
+    }
+
+    public func setDownedView(_ change: DownedViewChange) {
+        setDownedViewCalls.append(change)
     }
 
     public func setDialogueSpeakerAim(_ aim: SIMD3<Float>?) {

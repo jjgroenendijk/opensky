@@ -4,8 +4,10 @@
 // and a horse rider's package ending.
 
 @testable import OpenSkyActorPresentation
+import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
+import OpenSkyPhysics
 import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
@@ -28,7 +30,7 @@ private final class FakeVehicleWorld: VehicleWorld {
     var bones: [String: SIMD3<Float>] = [:]
 
     func vehicleBone(of _: ReferenceKey, named bone: String) -> float4x4? {
-        bones[bone].map(MatrixMath.translation)
+        bones[bone].map(CartRigFixture.horseBone)
     }
 
     func vehicleBoneForward(of _: ReferenceKey, named _: String) -> SIMD3<Float>? {
@@ -41,12 +43,14 @@ private final class FakeVehicleWorld: VehicleWorld {
         floor
     }
 
-    func vehicleWheels(of _: ReferenceKey) -> [SIMD2<Float>]? {
-        nil
+    var rig: CartRigDefinition?
+
+    func cartRig(of _: ReferenceKey) -> CartRigDefinition? {
+        rig
     }
 
-    func vehicleWheelBumps(of _: ReferenceKey) -> [VehicleWheelBump] {
-        []
+    func cartStepWorld(excluding _: Set<ReferenceKey>) -> DynamicStepWorld {
+        DynamicStepWorld(staticCandidates: DynamicBodyScene.query([DynamicBodyScene.floor()]))
     }
 
     var clipPlace: float4x4?
@@ -90,6 +94,43 @@ struct VehicleCoordinatorTests {
             .publishCarriedPoses([:]),
             .publishLinks([.player: []])
         ])
+    }
+
+    /// A towed cart stands still until its model has loaded, then its bodies move with the horse.
+    @Test func aTowedCartMovesOnceItsModelHasLoaded() throws {
+        let world = FakeVehicleWorld()
+        let horse = ReferenceKey.plugin(name: "test.esp", objectID: 0x21)
+        world.formIDs[cart] = 0x20
+        world.poses = [
+            cart: ReferenceTransformOverride(position: .zero),
+            horse: ReferenceTransformOverride(position: SIMD3(-30, 300, 0))
+        ]
+        world.bones = ["HorseSpine2": SIMD3(0, 10, 110)]
+        let vehicles = VehicleCoordinator(world: world)
+        let hitched = ReferenceTransformOverride(position: SIMD3(0, 200, 0))
+        #expect(vehicles.tow(cart, by: horse) == [.carrierHitched(horse, at: hitched)])
+
+        world.poses[horse] = ReferenceTransformOverride(position: SIMD3(0, 230, 0))
+        _ = vehicles.advance(dt: 1.0 / 60)
+        #expect(vehicles.lastPoses[cart]?.position == .zero)
+        #expect(vehicles.cartShapes(of: cart).isEmpty)
+
+        world.rig = CartRigFixture.definition()
+        var commands: [VehicleCommand] = []
+        for _ in 0 ..< 120 {
+            commands = vehicles.advance(dt: 1.0 / 60)
+        }
+        #expect(try #require(vehicles.lastPoses[cart]).position.y > 15)
+        #expect(vehicles.cartShapes(of: cart).count == 6)
+        #expect(commands.contains { command in
+            guard case let .movePartsOfCart(key, moves) = command else { return false }
+            return key == cart && moves.count == 5
+        })
+
+        #expect(!commands.contains(.hangHarness(horse, bones: [:])), "this cart has no shafts")
+
+        _ = vehicles.detach(cart)
+        #expect(vehicles.cartShapes(of: cart).isEmpty)
     }
 
     /// A passenger `SetVehicle` seats draws at scale 1, so the renderer is told which.

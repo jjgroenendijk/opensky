@@ -10,24 +10,29 @@ nonisolated extension BehaviorGraphInstance {
     /// has an enabled transition on the event from its current state or as a wildcard. A
     /// transition's conditions are not tested.
     public func wouldTakeEvent(named name: String) -> Bool {
-        hasActiveTransition(on: name) { _, _, info in
+        activeTransition(on: name) { _, _, info in
             info.flags & BehaviorTransitionFlag.disabled == 0
-        }
+        } != nil
     }
 
     /// Whether an active node takes the event in this update, its condition included.
     func isEventTaken(_ name: String) -> Bool {
-        hasActiveTransition(on: name) { $0.takes($2, in: $1) }
+        openTransition(on: name) != nil
     }
 
-    /// Whether a machine the last update ran, here or in a running referenced graph, holds a
-    /// transition on the event that `matches` accepts.
-    private func hasActiveTransition(
+    /// What an active node does with the event in this update.
+    func openTransition(on name: String) -> BehaviorActiveTransition? {
+        activeTransition(on: name) { $0.takes($2, in: $1) }
+    }
+
+    /// The first transition on the event that `matches` accepts, in a machine the last update
+    /// ran, here or in a running referenced graph.
+    private func activeTransition(
         on name: String,
         where matches: (
             StateMachines, BehaviorRunningMachine, HKBStateMachineTransitionInfo
         ) -> Bool
-    ) -> Bool {
+    ) -> BehaviorActiveTransition? {
         if let id = events.index(of: name) {
             let machines = StateMachines(graph: self)
             for target in reachedThisUpdate where !isSilenced(target) {
@@ -40,19 +45,27 @@ nonisolated extension BehaviorGraphInstance {
                     .transitions
                 let arrays = [own, machine.wildcardTransitions].compactMap(\.self)
                     .compactMap { object(at: $0, as: HKBStateMachineTransitionInfoArray.self) }
-                if machine.movesOnItsOwn(event: id) || arrays.contains(where: { array in
-                    array.transitions.contains {
-                        $0.eventId == id && matches(machines, running, $0)
-                    }
-                }) {
-                    return true
+                let info = arrays.flatMap(\.transitions).first {
+                    $0.eventId == id && matches(machines, running, $0)
+                }
+                if info != nil || machine.movesOnItsOwn(event: id) {
+                    return BehaviorActiveTransition(graph: self, machine: machine, info: info)
                 }
             }
         }
-        return referencedGraphs.values.contains {
-            $0?.hearsEvents == true && $0?.hasActiveTransition(on: name, where: matches) == true
+        for case let graph? in referencedGraphs.values where graph.hearsEvents {
+            if let active = graph.activeTransition(on: name, where: matches) { return active }
         }
+        return nil
     }
+}
+
+/// A transition an active machine starts on an event.
+nonisolated struct BehaviorActiveTransition {
+    let graph: BehaviorGraphInstance
+    let machine: HKBStateMachine
+    /// Nil when the machine moves on the event by its own rule, such as to the next state.
+    let info: HKBStateMachineTransitionInfo?
 }
 
 /// A state machine the last update ran, with where it stands.

@@ -48,22 +48,14 @@ nonisolated struct PackageBoarding: Equatable {
 
     let place: PackageMountPlace
     var step = Step.waiting
-    var seconds: Float = 0
 
     /// `fAIMarkerDestinationRadius`, measured flat.
     static let arrivalRadius: Float = 50
     /// The walk ends facing north, however the mount stands.
     static let heading: Float = 0
-    /// How long nobody else can take the mount.
-    static let markSeconds: Float = 8
 }
 
 extension PackageCoordinator {
-    /// The mounts that another actor is getting on.
-    var claimedMounts: Set<ReferenceKey> {
-        Set(boardings.values.filter { $0.seconds < PackageBoarding.markSeconds }.map(\.place.mount))
-    }
-
     /// Runs the test for the actor's horse. True when the actor now walks to it, so the walk of
     /// its package waits. An actor with no body is in the saddle at once.
     func startsBoarding(_ actor: ReferenceKey) -> Bool {
@@ -71,7 +63,7 @@ extension PackageCoordinator {
             let world, let execution = executions[actor], execution.ridesHorse,
             !execution.patrolsStatically, mounts[actor] == nil, !losesBoarding(actor)
         else { return false }
-        let claimed = claimedMounts
+        let claimed = mountsClaimed(besides: actor)
         guard let place = world.packageMountPlace(for: actor, claimed: claimed) else {
             if let mount = world.mountPackageActor(actor, claimed: claimed) {
                 take(mount, for: actor)
@@ -81,15 +73,15 @@ extension PackageCoordinator {
         movement.endWalk(of: actor)
         world.stopPackageActor(place.mount)
         boardings[actor] = PackageBoarding(place: place)
-        advanceBoarding(of: actor, by: 0)
+        seatChanges[actor] = MountSeatChange(mount: place.mount)
+        advanceBoarding(of: actor)
         return true
     }
 
     /// One update of an actor on its way into the saddle. Another package does not end the
     /// way; without any, such as in a conversation, no new walk starts.
-    func advanceBoarding(of actor: ReferenceKey, by delta: Float) {
+    func advanceBoarding(of actor: ReferenceKey) {
         guard let world, let step = boardings[actor]?.step else { return }
-        boardings[actor]?.seconds += delta
         guard mounts[actor] != nil || !losesBoarding(actor) else { return leaveBoarding(actor) }
         guard !isFallen(actor) || step == .mounting else { return }
         switch step {
@@ -116,7 +108,7 @@ extension PackageCoordinator {
         switch reason {
         case .arrival:
             boardings[actor]?.step = .turning
-            advanceBoarding(of: actor, by: 0)
+            advanceBoarding(of: actor)
         // The actor is put on the place, from any distance.
         case .giveUp: mount(actor)
         default: boardings[actor]?.step = .waiting
@@ -130,6 +122,7 @@ extension PackageCoordinator {
             return
         }
         if boarding.step == .mounting {
+            seatChanges[actor] = nil
             world?.dismountPackageActor(actor, atOnce: true)
         } else {
             world?.stopPackageActor(actor)
@@ -193,11 +186,13 @@ extension PackageCoordinator {
         case .riding, .gettingOff:
             take(mount, for: actor)
             boardings[actor] = nil
+            seatChanges[actor] = nil
             if let execution = executions[actor] {
                 updateMount(actor, for: execution)
             }
         case .over:
             boardings[actor] = nil
+            seatChanges[actor] = nil
             if let mount = mounts.removeValue(forKey: actor) {
                 pickAgain(mount: mount)
             }

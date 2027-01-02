@@ -25,11 +25,11 @@ import simd
 public protocol RagdollRecoveryHost: AnyObject, SendableMetatype {
     var actorGraphWorld: any ActorGraphWorldPort { get }
     var actorValues: any ActorValuePort { get }
+    var combat: any CombatPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var hud: any HUDPort { get }
     var idleWorld: any IdleWorldPort { get }
     var magic: any MagicPort { get }
-    var dragonFlight: any DragonFlightPort { get }
     var mapWorld: any MapWorldPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
@@ -40,6 +40,7 @@ public protocol RagdollRecoveryHost: AnyObject, SendableMetatype {
 public struct RagdollRecoveryAdapter {
     public let game: any RagdollRecoveryHost
     public let poseReads: RagdollPoseReadsAdapter
+    let heldDeaths: HeldDeathsAdapter
 }
 
 extension RagdollRecoveryAdapter {
@@ -49,27 +50,55 @@ extension RagdollRecoveryAdapter {
     ) -> ZeroHealthOutcome {
         // A kill move holds both actors' deaths back, and flight holds a dragon's
         // (docs/skyrim/animation/paired-animations.md#the-player-as-the-victim).
-        if game.idleWorld.idles.holdsDeath(of: key) || game.dragonFlight.holdsDeath(of: key) {
+        if game.idleWorld.idles.holdsDeath(of: key) || heldDeaths.flightHolds(key) {
             return .deferred
         }
+        guard !heldDeaths.mountHolds(key) else { return .held }
         guard let bridge = game.scripts.bridge else { return .dies }
         if bridge.scriptedState(of: key).flag(ScriptedStateName.deferredKill) == true {
-            return .deferred
+            return .held
         }
+        let scripted = bridge.scriptedState(of: key)
         return ZeroHealthOutcome(
-            flags: bridge.actorFlags(of: key) ?? [], isKilledByPlayer: killer == .player
+            flags: bridge.actorFlags(of: key) ?? [], isKilledByPlayer: killer == .player,
+            isHelpless: scripted.flag(ScriptedStateName.unconscious) == true
+                || scripted.flag(ScriptedStateName.restrained) == true
         )
     }
 
-    public func healthFraction(of key: ReferenceKey) -> Float? {
+    public func bleedoutHealth(of key: ReferenceKey) -> BleedoutHealth? {
         guard let values = game.actorValues.runtime, let holder = poseReads.holder(of: key) else {
             return nil
         }
-        return values.fractions(of: holder)[.health]
+        return BleedoutHealth(
+            current: values.current(of: holder)[.health],
+            permanentMaximum: values.permanentMaximum(of: .health, for: holder),
+            thresholdShare: RecoveryReads(owner: self).bleedoutThreshold(of: key)
+        )
     }
 
-    public func bleedoutThreshold(of key: ReferenceKey) -> Float? {
-        RecoveryReads(owner: self).bleedoutThreshold(of: key)
+    public func timesBleedout(of key: ReferenceKey) -> Bool {
+        game.combat.loop?.combatTargets(of: key).contains(.player) == true
+            || game.scripts.bridge?.isHostile(key, toward: .player) == true
+    }
+
+    public func canBleedOutPlainly(_ key: ReferenceKey) -> Bool {
+        game.scripts.bridge?.actorFlags(of: key)?.contains(.essential) != true
+            && !isOnFurniture(key) && !heldDeaths.mountHolds(key) && !game.magic.reanimatedActors
+            .contains(key)
+    }
+
+    public func raiseHealth(by points: Float, of key: ReferenceKey) {
+        guard points > 0, let holder = poseReads.holder(of: key) else { return }
+        game.actorValues.runtime?.restore(.health, by: points, on: holder)
+    }
+
+    func spareHealth(of key: ReferenceKey) {
+        guard
+            let values = game.actorValues.runtime, let holder = poseReads.holder(of: key),
+            let base = values.baseValue(at: ActorValueIdentity.index(of: .health), on: holder)
+        else { return }
+        values.set(.health, to: base * BleedoutHealth.sparedShare, on: holder)
     }
 
     public func blocksBleedoutRecovery(of key: ReferenceKey) -> Bool {
@@ -79,26 +108,25 @@ extension RagdollRecoveryAdapter {
 
     public func refillInBleedout(share: Float, seconds: Float, of key: ReferenceKey) {
         guard let holder = poseReads.holder(of: key) else { return }
-        let points = game.actorValues.bleedoutRefill(share: share, seconds: seconds, on: holder)
-        if points > 0 {
-            game.actorValues.runtime?.restore(.health, by: points, on: holder)
-        }
+        raiseHealth(
+            by: game.actorValues.bleedoutRefill(share: share, seconds: seconds, on: holder),
+            of: key
+        )
     }
 
-    func refillHealth(of key: ReferenceKey) {
-        guard
-            let values = game.actorValues.runtime, let holder = poseReads.holder(of: key)
-        else { return }
-        values.restore(.health, by: values.maximums(of: holder)[.health], on: holder)
-    }
-
-    public func enterBleedout(_ key: ReferenceKey) {
+    public func enterBleedout(_ key: ReferenceKey, isPlain: Bool) {
         game.scripts.bridge?.updateScriptedState(of: key) {
             $0.setFlag(ScriptedStateName.bleedingOut, true)
         }
         _ = game.actorGraphWorld.graphs.raise(RagdollGraphNames.bleedOutStart, on: key)
-        _ = game.scripts.bridge?.stopActorCombat(key)
         game.scripts.runtime?.queueEnterBleedout(actor: key)
+        if !isPlain {
+            goDown(key)
+        }
+    }
+
+    func goDown(_ key: ReferenceKey) {
+        _ = game.scripts.bridge?.stopActorCombat(key)
         announceWoundedTeammate(key)
     }
 
@@ -115,16 +143,17 @@ extension RagdollRecoveryAdapter {
         game.hud.showNotification("\(name) \(down)")
     }
 
-    /// The actor stands up with full health (UESP "Skyrim:Essential NPCs").
-    public func leaveBleedout(_ key: ReferenceKey) {
+    /// An end that fills the health also stops the actor's fight.
+    public func leaveBleedout(_ key: ReferenceKey, fillsHealth: Bool) {
         game.scripts.bridge?.updateScriptedState(of: key) {
             $0.setFlag(ScriptedStateName.bleedingOut, nil)
         }
-        if let values = game.actorValues.runtime, let holder = poseReads.holder(of: key) {
-            let missing = values.maximums(of: holder)[.health] - values.current(of: holder)[.health]
-            if missing > 0 {
-                values.restore(.health, by: missing, on: holder)
-            }
+        if
+            fillsHealth, let values = game.actorValues.runtime,
+            let holder = poseReads.holder(of: key)
+        {
+            values.set(.health, to: values.maximums(of: holder)[.health], on: holder)
+            _ = game.scripts.bridge?.stopActorCombat(key)
         }
         _ = game.actorGraphWorld.graphs.raise(RagdollGraphNames.bleedOutStop, on: key)
     }
@@ -158,6 +187,7 @@ extension RagdollRecoveryAdapter {
     /// Something else that steers the actor, such as a rider or a knockdown, lets it go itself.
     public func haltDying(_ key: ReferenceKey) -> SIMD3<Float> {
         let actors = game.streamer.actors
+        game.actorGraphWorld.graphs.setMotion(.still, for: key)
         let velocity = actors.npcMovement.motionFacts()[key]?.velocity ?? .zero
         if actors.riddenHold(of: key) != nil {
             actors.stopActor(key)
@@ -194,20 +224,22 @@ extension RagdollRecoveryAdapter {
         streamer.steerRiddenActor(key, to: feet, yaw: facing, flightAngles: .zero)
     }
 
-    /// The get-up starts from the graph's ragdoll state, so a corpse's graph, which starts
-    /// anew, enters that state first. `iGetUpType` 0 picks the reanimate clip.
+    /// The get-up starts from the graph's ragdoll state. A corpse that loaded has a graph that
+    /// started anew, which enters that state first. `iGetUpType` 0 picks the reanimate clip.
     public func startCorpseRise(
         _ key: ReferenceKey, feet: SIMD3<Float>, yaw: Float?
     ) -> CorpseRiseStart {
         let graphs = game.actorGraphWorld.graphs
         guard game.actorGraphWorld.canRunGraph(key) else { return .unavailable }
         guard graphs.instance(of: key) != nil else { return .waiting }
-        switch graphs.handled(RagdollGraphNames.ragdollInstant, on: key) {
-        case nil:
-            return graphs.raise(RagdollGraphNames.ragdollInstant, on: key)
-                ? .waiting : .unavailable
-        case false?: return .unavailable
-        case true?: break
+        if !graphs.wouldTake(RagdollGraphNames.getUpBegin, on: key) {
+            switch graphs.handled(RagdollGraphNames.ragdollInstant, on: key) {
+            case nil:
+                return graphs.raise(RagdollGraphNames.ragdollInstant, on: key)
+                    ? .waiting : .unavailable
+            case false?: return .unavailable
+            case true?: break
+            }
         }
         graphs.setVariable(.int(0), named: ActorStateGraphNames.getUpType, on: key)
         guard graphs.raise(RagdollGraphNames.getUpBegin, on: key) else { return .unavailable }
@@ -237,6 +269,25 @@ extension RagdollRecoveryAdapter {
     }
 }
 
+/// What the graph of an NPC does for its ragdoll.
+extension RagdollRecoveryAdapter {
+    func carriesFall(of key: ReferenceKey, after event: String) -> Bool {
+        let graphs = game.actorGraphWorld.graphs
+        guard let graph = graphs.instance(of: key) else { return false }
+        return RagdollGraphNames.handOffEvents.contains(where: graph.declaresEvent(named:))
+            && graphs.handled(event, on: key) != false
+    }
+
+    func ragdollControls(of key: ReferenceKey) -> RagdollGraphControls {
+        let physics = game.actorGraphWorld.graphs.instance(of: key)?.physics
+        return RagdollGraphControls(
+            blendDuration: physics?.ragdollBlendDuration,
+            powered: physics?.poweredRagdollControls,
+            contactEvent: physics?.ragdollContactEvent
+        )
+    }
+}
+
 /// What holds an actor down, and what a cut head's throw needs to know.
 extension RagdollRecoveryAdapter {
     public func isParalysed(_ key: ReferenceKey) -> Bool {
@@ -263,7 +314,7 @@ extension RagdollRecoveryAdapter {
         let owner: RagdollRecoveryAdapter
 
         /// A share of health. The `ACBS` override is in health points, so it is divided
-        /// by the permanent maximum (docs/skyrim/physics/ragdoll.md#bleedout).
+        /// by the permanent maximum (docs/skyrim/physics/bleedout.md).
         func bleedoutThreshold(of key: ReferenceKey) -> Float? {
             let game = owner.game
             guard

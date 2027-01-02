@@ -74,25 +74,19 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Furniture rotation | Reset on standing up | [furniture](world/furniture.md) |
 | A kept seat with no next package | The actor gets up on the next package pass | [furniture](world/furniture.md#sitting-down-and-standing-up) |
 | Weapon change while drawn | Sheathe the old hand, then draw the new one | [combat graph names](combat/graph-names.md) |
-| Vehicle trailer and gait clips | An approximation of the game | [vehicles](world/vehicles.md) |
-| Cart tow line | Wheel friction of half of gravity on a free cart. The play of 8 units is the lag seen in the game | [vehicles](world/vehicles.md#towing) |
-| When a towed cart counts as standing | Speed under 1 unit/s for 0.5 s, behind a hitch that has not moved | [vehicles](world/vehicles.md) |
+| Vehicle gait clips | An approximation of the game | [vehicles](world/vehicles.md) |
 | Dragon landing path heights | The curve's point heights run evenly from the dragon's height to the approach point's, before the stored-height raise | [dragon flight](world/dragon-flight.md) |
 | Graphless dragon turn share | A dragon without the graph's synced speed turns at its cruise speed's share of the turn gain, not the run speed's | [dragon flight](world/dragon-flight.md) |
 | Dragon package arrival | A package point counts as reached within the circle radius + 512 units, flat; the radius draw uses OpenSky's seed | [dragon flight](world/dragon-flight.md) |
 | Load time of an enabled dragon | 1 s from the enable until the dragon starts at the place of its package. In the game it is the time the 3D takes to load | [package schedules](ai/package-schedules.md#walking-into-another-cell) |
 | Dragon landing markers | The land and crash zone markers are the bases `DragonMarker` and `DragonMarkerCrashStrip`, matched by their editor IDs; only an injured dragon takes the combat land step | [dragon flight](world/dragon-flight.md) |
 | Far tilt view cone | A far walker counts as seen within 55 degrees either side of the camera's forward axis | [actor tilt](actors/actor-tilt.md) |
-| Dragon rider target lock | The candidates are taken nearest first; a lock that moves ends the attack order; the notification text is "No target in range."; Switch Target looks 60 degrees | [combat assist](combat/assist.md#in-opensky) |
+| Dragon rider target lock | The candidates are taken nearest first; a lock that moves ends the attack order; the notification text is "No target in range." | [combat assist](combat/assist.md#in-opensky) |
 | Dismount without race data | The free place is 50 units left of the mount, 65 above its feet | [riding](world/riding.md#values-opensky-chose) |
 | Wall touched in the saddle | It refuses the dismount only when the way to the place goes into it | [riding](world/riding.md#values-opensky-chose) |
-| Driven actor stands still | Below 0.5 units per second | [riding](world/riding.md) |
 | Follower without a Morality value | Morality 3: commits no crime | [package schedules](ai/package-schedules.md) |
 | Package line time | 3 s for a line with no voice length | [package schedules](ai/package-schedules.md) |
-| Cart tilt lag | The towed cart's up axis trails the ground plane under its wheels with a 0.2 s time constant, the middle of the docs' 0.1 to 0.3 s estimate | [camera on a vehicle](camera/vehicle-camera.md) |
 | Trigger event order across volumes | On one frame, enters from all volumes go before leaves | [trigger volumes](physics/trigger-volumes.md#enter-and-leave) |
-| Wheel climb limit | A towed cart's wheel probe starts at most 64 units above last frame's wheel plane | [cart tow rig](world/cart-tow-rig.md#what-opensky-follows) |
-| Wheel hull corners | Each wheel hull has 36 corners, with a corner under the hinge when the cart is linked | [camera on a vehicle](camera/vehicle-camera.md) |
 | Seated look rate | A seated player's yaw offset turns at the free look's rate | [camera on a vehicle](camera/vehicle-camera.md) |
 
 ## Animation graphs
@@ -230,6 +224,7 @@ values](rendering/unverified-values.md).
 | Package idle list | Plays only while the actor stands still and has no marker | [idle runtime](../skyrim/animation/idle-runtime.md#package-idles) |
 | Clip playing backwards | Outside ping-pong mode, it raises no triggers and no annotations | [behaviour clips](animation/behavior-clips.md#clips) |
 | Player shove efficiency | 0.175 of the player's momentum, before the game's mass and layer factor | [dynamic bodies](physics/dynamic-bodies.md#the-players-shove) |
+| Grabbed body of a jointed object | The body whose collider lies within 1 unit of the crosshair's hit | [grab](physics/grab.md) |
 | Contact warm start | A contact within 2 units of last substep's starts with 90% of its impulse; passes alternate direction | [dynamic contacts](physics/dynamic-narrowphase.md#warm-starting) |
 | Swim breadcrumb trail | A point every 128 units, the last 64 kept; joined within 1,024 units, serves targets within 512 of its end | [navigation](ai/navigation.md#swimming-after-the-player) |
 | Already-known tome notice | `sAlreadyKnown`, a space, the spell name, and a full stop | [spellcasting](magic/spellcasting.md#reading-a-tome) |

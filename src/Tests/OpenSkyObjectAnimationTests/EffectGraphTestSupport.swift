@@ -6,12 +6,14 @@ import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
 @testable import OpenSkyObjectAnimation
 import OpenSkyWorldInterface
+import simd
 
 @MainActor
 final class FakeEffectWorld: EffectGraphWorld {
     var attached: [AttachedSubGraph] = []
     var characters: [ReferenceKey: SubGraphCharacter] = [:]
     var fired: [(String, ReferenceKey)] = []
+    var bent: [ReferenceKey: [String: float4x4]] = [:]
 
     func attachedSubGraphs() -> [AttachedSubGraph] {
         attached
@@ -19,6 +21,10 @@ final class FakeEffectWorld: EffectGraphWorld {
 
     func character(of actor: ReferenceKey) -> SubGraphCharacter? {
         characters[actor]
+    }
+
+    func bendModelBones(_ bones: [String: float4x4], of actor: ReferenceKey) {
+        bent[actor] = bones
     }
 
     func effectGraphFired(_ event: String, from actor: ReferenceKey) {

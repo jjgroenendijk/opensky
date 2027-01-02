@@ -140,6 +140,9 @@ struct PapyrusNativeScriptStateTests {
         #expect(fixture.session.bridge.stateLinks.isPlayerMovementEnabled)
         #expect(fixture.session.worldState.component(ScriptedReferenceState.self, for: .player)
             == nil)
+        fixture.session.bridge.natives.player.isViewLocked = { true }
+        #expect(isEnabled("CamSwitch") == .returned(.boolean(false)))
+        #expect(isEnabled("Movement") == .returned(.boolean(true)))
     }
 
     @Test func addedFormsJoinTheListOnce() throws {

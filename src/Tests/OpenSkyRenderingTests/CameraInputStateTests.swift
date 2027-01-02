@@ -144,6 +144,19 @@ struct CameraInputStateTests {
     }
 
     @Test
+    func aTapOfSprintReachesOneFrameAndASprintIgnoresTheSneakKey() {
+        let state = CameraInputState()
+        state.setSprint(true)
+        state.setSprint(false)
+        #expect(state.makeInput(dt: 0.016).sprint)
+        #expect(!state.makeInput(dt: 0.016).sprint)
+        state.isSneakKeyIdle = true
+        state.toggleSneak()
+        state.isSneakKeyIdle = false
+        #expect(!state.makeInput(dt: 0.016).sneak)
+    }
+
+    @Test
     func aFrameWithNoTimeKeepsOneShotPressesForTheNextStep() {
         let state = CameraInputState()
         state.requestJump()

@@ -57,6 +57,7 @@ extension MagicCoordinator.SoulTrapping {
     @discardableResult
     public func trapSoul(of victim: ReferenceKey, by caster: ReferenceKey) -> SoulTrapOutcome {
         guard
+            !coordinator.takenSouls.contains(victim),
             let inventory = coordinator.world.inventory,
             let effects = coordinator.effects,
             let holder = coordinator.world.actorValueHolder(for: victim),
@@ -79,6 +80,7 @@ extension MagicCoordinator.SoulTrapping {
             return .noGem(soul)
         }
         fill(chosen, with: soul, in: inventory, of: carrier)
+        coordinator.takenSouls.insert(victim)
         guard caster == .player else { return .trapped(soul, gem: chosen.item) }
         coordinator.incrementStat("Souls Trapped")
         coordinator.world.postNotification(coordinator.texts.magic.word(

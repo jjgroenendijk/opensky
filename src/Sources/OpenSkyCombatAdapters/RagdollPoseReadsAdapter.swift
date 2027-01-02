@@ -154,6 +154,7 @@ extension RagdollPoseReadsAdapter {
 
     public func restartPlayerGraph() {
         game.gameSession?.locomotion.restartGraphs()
+        game.gameSession?.setDownedView(.drop)
     }
 
     var ragdollStepWorld: DynamicStepWorld {

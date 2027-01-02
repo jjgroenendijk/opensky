@@ -19,15 +19,8 @@ extension PapyrusNativeActorTests {
     /// event; `Resurrect` clears the latch and refills health.
     @Test func killSilentFlagsTheDeathAndResurrectUndoesIt() throws {
         let fixture = try Self.fixture()
-        let events = fixture.ragdollWorld.deathEvents
-        var silent: [ReferenceKey?] = []
-        fixture.ragdollWorld.deathEvents = { [bridge = fixture.session.bridge] key, killer in
-            silent.append(bridge.silentDeath)
-            return events?(key, killer) ?? 0
-        }
         call("KillSilent", fixture, receiver: fixture.receiver)
-        #expect(silent == [fixture.key])
-        #expect(fixture.session.bridge.silentDeath == nil)
+        #expect(fixture.ragdollWorld.manners == [.silent])
         #expect(call(
             "IsDead", fixture, receiver: fixture.receiver, returnType: .boolean
         ) == .returned(.boolean(true)))
@@ -96,18 +89,45 @@ extension PapyrusNativeActorTests {
         #expect(fixture.combat.state.isPlayerInCombat)
     }
 
-    /// A target this engine simulates no fight against is a tallied failure
-    /// rather than a fight that silently does not happen.
-    @Test func startCombatRefusesATargetOtherThanThePlayer() throws {
+    private static func refusal(_ outcome: PapyrusNativeResult) -> String? {
+        guard case let .failed(.objectError(_, detail)) = outcome else { return nil }
+        return detail
+    }
+
+    /// An actor that is sent against itself does nothing, and the script log says nothing.
+    @Test func startCombatAgainstItselfIsSilent() throws {
         let fixture = try Self.fixture()
-        let other = fixture.session.world.objectHandle(for: fixture.key)
+        let own = fixture.session.world.objectHandle(for: fixture.key)
+        #expect(call(
+            "StartCombat", fixture, receiver: fixture.receiver, arguments: [.object(own)]
+        ) == .returned(.none))
+        #expect(!fixture.combat.state.isPlayerInCombat)
+    }
 
-        let outcome = call(
-            "StartCombat", fixture, receiver: fixture.receiver, arguments: [.object(other)]
-        )
+    @Test func startCombatLogsTheGamesRefusals() throws {
+        let fixture = try Self.fixture()
+        let player = fixture.session.world.objectHandle(for: .player)
+        #expect(Self.refusal(call(
+            "StartCombat", fixture, receiver: fixture.receiver, arguments: [.none]
+        )) == "Cannot start combat with a None actor")
+        #expect(Self.refusal(call(
+            "StartCombat", fixture, receiver: player, arguments: [.object(fixture.receiver)]
+        )) == "Actor is the player, cannot start combat")
+        call("Kill", fixture, receiver: fixture.receiver)
+        #expect(Self.refusal(call(
+            "StartCombat", fixture, receiver: fixture.receiver, arguments: [.object(player)]
+        )) == "Actor is dead, cannot start combat")
+    }
 
-        #expect(PapyrusWorldFixture.isInvalidArguments(outcome))
-        #expect(fixture.combatWorld.hostility.isEmpty)
+    /// `StopCombat` forgets the crimes the actor saw, and `StopCombatAlarm` does not.
+    @Test func onlyStopCombatForgetsTheSeenCrimes() throws {
+        let fixture = try Self.fixture()
+        var forgot: [ReferenceKey] = []
+        fixture.session.bridge.natives.actor.forgetSeenCrimes = { forgot.append($0) }
+        call("StopCombatAlarm", fixture, receiver: fixture.receiver)
+        #expect(forgot.isEmpty)
+        call("StopCombat", fixture, receiver: fixture.receiver)
+        #expect(forgot == [fixture.key])
     }
 
     /// `StopCombat` ends the fight and leaves the actor's stored hostility

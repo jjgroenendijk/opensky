@@ -12,6 +12,8 @@ public protocol MountPort: AnyObject {
     var drive: PlayerMountDrive? { get }
     var isActive: Bool { get }
     var lastMount: ReferenceKey? { get }
+    /// Whether the player's getting on or off holds the death of `key`.
+    func holdsDeath(of key: ReferenceKey) -> Bool
     func orderDragon(_ order: DragonFlightOrder) -> [MountCommand]
     var phase: MountPhase { get }
     func switchDragonTarget(forward: Bool) -> Bool
@@ -21,6 +23,8 @@ public protocol MountPort: AnyObject {
         weaponDrawn: Bool,
         world stepWorld: MountStepWorld
     ) -> [MountCommand]
+    /// Ends the pair of a mount or dismount clip that has stopped.
+    func advancePair() -> [MountCommand]
     func dismount() -> [MountCommand]
     /// Takes the player off at once, as it falls.
     func fallOff() -> [MountCommand]

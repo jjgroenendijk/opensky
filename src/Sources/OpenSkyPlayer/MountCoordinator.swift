@@ -27,10 +27,12 @@ public protocol MountWorld: AnyObject {
     func riderTakes(_ event: String) -> Bool
     /// The feet of a rider that gets off where its body is now; nil without a body.
     func placeOfRider(offFlyingMount: Bool) -> SIMD3<Float>?
-    /// The actors a ridden dragon's rider can lock, in the order the lock takes them.
+    /// The actors in lock range of a ridden dragon, in the order the lock takes them.
     func lockCandidates() -> [ReferenceKey]
-    /// The actors in view a rider can switch to, left to right.
-    func switchCandidates() -> [ReferenceKey]
+    /// Whether a ridden dragon's rider can lock this actor now.
+    func canLock(_ key: ReferenceKey) -> Bool
+    /// Whether the player's graph plays its half of a paired clip, the blend out included.
+    func playsPairedClip() -> Bool
     /// `Game.SetAllowFlyingMountLandingRequests`; true until a script says otherwise.
     func allowsFlyingMountLandingRequests() -> Bool
     /// Where a living, loaded actor stands; nil once it is dead or gone, and for the
@@ -66,6 +68,15 @@ extension MountWorld {
         nil
     }
 
+    /// No lock and no clip, as in a test world.
+    public func canLock(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func playsPairedClip() -> Bool {
+        false
+    }
+
     /// No combat start and no enemies, as in a test world.
     public func riddenMountMayStartCombat() -> Bool {
         false
@@ -97,6 +108,10 @@ public final class MountCoordinator {
     private var isWeaponOut = false
     /// The dismount clip starts once the weapon is away.
     private var waitsForWeapon = false
+    /// The seconds since the rider began to get on or off.
+    private var seatChangeSeconds: Float = 0
+    /// The mount or dismount clip both graphs play, until the player's half has stopped.
+    private var pair: (mount: ReferenceKey, hasPlayed: Bool)?
 
     public init(
         world: any MountWorld, settings: MountSettings = .vanilla,
@@ -112,6 +127,13 @@ public final class MountCoordinator {
         drive != nil
     }
 
+    /// The player and its mount cannot die while the player gets on or off
+    /// (docs/skyrim/world/mount-death.md).
+    public func holdsDeath(of key: ReferenceKey) -> Bool {
+        guard let drive, key == .player || key == drive.mount else { return false }
+        return phase.isChangingSeat && seatChangeSeconds < MountRules.phaseTimeout
+    }
+
     /// Ends the ride at once, for a new or a loaded game, and names the mount that was ridden.
     /// No command follows, because the world state the ride belonged to is gone.
     public func reset() -> ReferenceKey? {
@@ -122,6 +144,7 @@ public final class MountCoordinator {
         ridesStolenMount = false
         dragonOrders = RiddenDragonOrders()
         waitsForWeapon = false
+        pair = nil
         return ridden
     }
 
@@ -142,13 +165,16 @@ public final class MountCoordinator {
             drive.flightSettings = flightSettings
             drive.flightSettings.flightRadius = start.flightRadius
             dragonOrders = RiddenDragonOrders()
+            let lastPair = endPair()
             drive.bridge.raise(kind.events.mountEnter)
+            pair = (key, false)
             self.drive = drive
             lastMount = key
             ridesStolenMount = steals
             waitsForWeapon = false
+            seatChangeSeconds = 0
             phase = .mounting(elapsed: 0)
-            return [.boardPlayer(key), .raiseOnPlayer(kind.events.riderEnter)]
+            return lastPair + [.boardPlayer(key), .raiseOnPlayer(kind.events.riderEnter)]
                 + (steals ? [.reportTheft(key)] : [])
         }
     }
@@ -177,6 +203,7 @@ public final class MountCoordinator {
     /// Puts a drawn weapon away first; the clip starts after that.
     func beginDismount(_ drive: PlayerMountDrive) -> [MountCommand] {
         drive.isSteerable = false
+        seatChangeSeconds = 0
         phase = .dismounting(elapsed: 0)
         waitsForWeapon = isWeaponOut
         return waitsForWeapon ? [.putWeaponAway] : startDismountClip(drive)
@@ -187,8 +214,11 @@ public final class MountCoordinator {
         guard world?.riderTakes(drive.kind.events.riderExit) ?? true else {
             return finishDismount()
         }
+        let lastPair = endPair()
         drive.bridge.raise(drive.kind.events.mountExit)
-        return [.boardPlayer(drive.mount), .raiseOnPlayer(drive.kind.events.riderExit)]
+        pair = (drive.mount, false)
+        return lastPair
+            + [.boardPlayer(drive.mount), .raiseOnPlayer(drive.kind.events.riderExit)]
     }
 
     /// Reads the events the player's graph fired: they end the mount and the dismount.
@@ -230,6 +260,7 @@ public final class MountCoordinator {
             .reportMountEvents(drive.mount, events)
         ]
         let step = max(input.dt, 0)
+        seatChangeSeconds += step
         switch phase {
         case let .mounting(elapsed):
             phase = .mounting(elapsed: elapsed + step)
@@ -260,11 +291,26 @@ public final class MountCoordinator {
         phase = .riding
         drive.isSteerable = true
         startDragonOrders(drive)
-        drive.bridge.raise(MountGraphNames.pairEnd)
-        return [
-            .seatPlayer(drive.mount, bone: drive.saddleBone),
-            .raiseOnPlayer(MountGraphNames.pairEnd)
-        ]
+        return [.seatPlayer(drive.mount, bone: drive.saddleBone)]
+    }
+
+    /// Ends the pair once the player's half of the clip has stopped, after its blend out
+    /// (docs/skyrim/animation/paired-animations.md#ending-a-pair). Runs each frame, also after
+    /// the ride.
+    public func advancePair() -> [MountCommand] {
+        guard let pair else { return [] }
+        if world?.playsPairedClip() == true {
+            self.pair?.hasPlayed = true
+            return []
+        }
+        // A clip that never started ends with the phase that waited for it.
+        return pair.hasPlayed || !phase.isChangingSeat ? endPair() : []
+    }
+
+    private func endPair() -> [MountCommand] {
+        guard let mount = pair?.mount else { return [] }
+        pair = nil
+        return [.endPair(mount)]
     }
 
     /// The travel point and the orbit marker start where the player gets on.
@@ -284,13 +330,11 @@ public final class MountCoordinator {
         guard let drive else { return [] }
         let pose = drive.transform
         let feet = world?.placeOfRider(offFlyingMount: drive.kind == .dragon) ?? pose.feet
-        drive.bridge.raise(MountGraphNames.pairEnd)
         self.drive = nil
         phase = .none
         dragonOrders = RiddenDragonOrders()
         let place = MountCommand.placePlayer(feet: feet, yaw: pose.yaw)
         return [
-            .raiseOnPlayer(MountGraphNames.pairEnd),
             .detachPlayer,
             place,
             .releaseMount(drive.mount)

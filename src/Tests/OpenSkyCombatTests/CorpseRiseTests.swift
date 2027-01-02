@@ -1,5 +1,5 @@
 // A corpse that a Reanimate effect raises stays dead until its get-up clip ends
-// (docs/skyrim/magic/archetypes.md#raising-a-corpse).
+// (docs/skyrim/magic/raising-a-corpse.md).
 
 import OpenSkyActorsInterface
 @testable import OpenSkyCombat
@@ -118,5 +118,38 @@ struct CorpseRiseTests {
         #expect(!coordinator.raiseCorpse(Self.actor) {})
         #expect(raise())
         #expect(!coordinator.raiseCorpse(Self.actor) {}, "it rises already")
+    }
+
+    /// The load puts the clip back at its saved time, and the body is no ragdoll.
+    @Test func aLoadedRiseGoesOnFromItsSavedTime() throws {
+        world.riseStarts = [.playing]
+        #expect(raise())
+        _ = advance()
+        _ = advance(2)
+        coordinator.storeCorpseRises()
+        #expect(coordinator.store.component(SavedCorpseRise.self, for: Self.actor)?.elapsed == 2)
+        coordinator.resetForLoad()
+        _ = advance()
+        #expect(try !#require(coordinator.runtime).world.isRagdolling(Self.actor))
+        let risen = risen
+        #expect(coordinator.raiseCorpse(Self.actor) { risen.times += 1 })
+        #expect(coordinator.store.component(SavedCorpseRise.self, for: Self.actor) == nil)
+        #expect(world.riseQuestions.count == 1, "the clip does not start again")
+        _ = advance(3)
+        #expect(risen.times == 0)
+        _ = advance(1)
+        #expect(risen.times == 1)
+    }
+
+    /// The effect of a loaded save is gone, so the corpse falls.
+    @Test func aSavedRiseWithoutItsEffectFalls() throws {
+        world.riseStarts = [.playing]
+        #expect(raise())
+        _ = advance()
+        coordinator.storeCorpseRises()
+        coordinator.resetForLoad()
+        coordinator.cancelRise(of: Self.actor)
+        _ = advance()
+        #expect(try #require(coordinator.runtime).world.isRagdolling(Self.actor))
     }
 }
