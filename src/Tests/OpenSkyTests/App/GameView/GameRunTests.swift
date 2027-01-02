@@ -136,6 +136,17 @@ struct GameRunTests {
         #expect(renderer.textureStreaming.budgetBytes == budget)
     }
 
+    /// The world takes memory and time that the title does not need.
+    @Test func noWorldLoadsBehindTheTitle() throws {
+        let view = try Self.view()
+        let run = Self.run()
+        run.playerSettingsStore = PlayerSettingsStore(persistence: nil)
+        run.launch.startsAtTitleScreen = true
+        try run.start(in: view, screen: FakeScreen())
+        defer { run.finish(in: view) }
+        #expect(run.session?.streamer.isHeld == true)
+    }
+
     @Test func aMissingInstallIsNamed() throws {
         let run = GameRun()
         run.startupErrorMessage = "No game files"
