@@ -50,6 +50,22 @@ extension MapMenuCoordinator {
         show(camera)
     }
 
+    /// Seconds of full pan speed for a drag over the whole width of the view.
+    private static let dragSeconds: Float = 1
+
+    /// A finger drags the map: `share` is the part of the view it moved over, x to the right
+    /// and y down. The land follows the finger.
+    public func drag(by share: SIMD2<Float>) {
+        guard !isCovered, !isFadingOut else { return }
+        let step = SIMD2(-share.x, share.y / viewInput.aspectRatio)
+        if var camera {
+            camera.pan(by: step * Self.dragSeconds)
+            show(camera)
+        } else {
+            panLocalMap(by: step)
+        }
+    }
+
     /// The cursor over the map. It pans the world map at the screen edge and drags the local
     /// map while the left button is down.
     public func route(_ event: MenuPointerEvent) {
