@@ -25,14 +25,16 @@ nonisolated extension StaticCollisionShape {
         transform: float4x4,
         geometry: NIFCollisionGeometry,
         material: FormID? = nil,
-        layer: UInt8? = nil
+        layer: UInt8? = nil,
+        isMeshTree: Bool = false
     ) -> [StaticCollisionShape] {
         placed(
             reference: reference,
             transform: transform,
             partitions: partitions(for: geometry).partitions,
             material: material,
-            layer: layer
+            layer: layer,
+            isMeshTree: isMeshTree
         )
     }
 
@@ -44,6 +46,7 @@ nonisolated extension StaticCollisionShape {
         partitions: [StaticCollisionPartition],
         material: FormID? = nil,
         layer: UInt8? = nil,
+        isMeshTree: Bool = false,
         keyframed: KeyframedBody? = nil
     ) -> [StaticCollisionShape] {
         partitions.map { partition in
@@ -55,6 +58,7 @@ nonisolated extension StaticCollisionShape {
                 material: material
             )
             shape.layer = layer
+            shape.isMeshTree = isMeshTree
             shape.keyframed = keyframed
             return shape
         }

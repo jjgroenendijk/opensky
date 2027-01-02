@@ -79,6 +79,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
                         transform: placement.transform * body.transform * shape.transform,
                         reference: placement.reference,
                         layer: body.collisionLayer,
+                        isMeshTree: body.isMeshTree,
                         keyframed: keyframed
                     ),
                     materialTypes: materialTypes,
@@ -246,6 +247,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             partitions: partitioning.partitions,
             material: shape.material.flatMap(materialTypes.material(forHavokMaterial:)),
             layer: placement.layer,
+            isMeshTree: placement.isMeshTree,
             keyframed: placement.keyframed
         )
         accumulator.shapes.append(contentsOf: placed)

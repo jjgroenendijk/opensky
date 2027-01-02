@@ -49,6 +49,7 @@ nonisolated public struct CellSceneComposition {
     /// Each resident cell's triggers in (x, y) cell order, so a query copies no scene.
     public private(set) var residentTriggers: [TriggerVolumeSet] = []
     private var residentWater: [WaterVolumeSet] = []
+    private var residentDrawn: [[UInt32: [DrawnReference]]] = []
     /// `actorEntries()`, merged when residency changes rather than on each read.
     private var residentActors: [RuntimeReferenceEntry] = []
     private var residentActorsByKey: [ReferenceKey: RuntimeReferenceEntry] = [:]
@@ -309,6 +310,11 @@ nonisolated public struct CellSceneComposition {
         residentCollision.flatMap { $0.candidates(overlapping: bounds) }
     }
 
+    /// The drawn models of a reference; nil for one that no resident cell built.
+    public func drawnModels(of reference: FormID) -> [DrawnReference]? {
+        residentDrawn.lazy.compactMap { $0[reference.rawValue] }.first
+    }
+
     /// Trigger broadphase over resident cells, so a volume on a seam is found from either
     /// side. Cells go in (x, y) order, because script event order must be stable.
     public func triggerCandidates(overlapping bounds: ModelBounds) -> [TriggerVolume] {
@@ -436,6 +442,7 @@ nonisolated extension CellSceneComposition {
     private mutating func reindexResidents() {
         residentRevision &+= 1
         residentCollision = cells.values.map(\.staticCollision)
+        residentDrawn = cells.values.map(\.drawnReferences)
         residentWater = cells.values.map(\.waterVolumes)
             .filter { !$0.volumes.isEmpty || $0.isDangerousCell }
         residentActors = Self.mergedActorEntries(cells)

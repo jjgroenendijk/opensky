@@ -39,8 +39,9 @@ the cast gets longer.
 
 `ActivationPick` holds the rules, without any state. The streamer gives it two hits:
 
-- The exact hit is the nearest thing on the thin ray. On an actor's skinned mesh, that is the centre
-  of its sphere.
+- The exact hit is the nearest thing on the thin ray. The game's rule picks the
+  [collision shape or the drawn model](../../skyrim/world/interaction.md#which-shape-the-exact-test-meets)
+  of each object.
 - The fuzzy hit comes from a 16-unit sphere that moves along the ray. Each shape gives the point
   where the sphere first touches it. The touch nearest to the ray wins, if a sight ray to it is
   free.
@@ -56,7 +57,14 @@ each reference it hits, and leaves a refused one out of both tests. The land qua
 take part in the exact test and in the sight ray of the fuzzy test, so nothing behind a hill is
 picked. The land has no reference, so it is never a target.
 
-The broad phase searches the loaded static collision trees with the ray's bounds. The exact test
+The collision reader keeps whether a body's outermost shape is a MOPP tree, in
+`StaticCollisionShape.isMeshTree`. A cell keeps the drawn models of its references in
+`drawnReferences`. `Renderer.drawnMove(of:)` tells how far physics, a script, or a vehicle moved a
+reference from there. Nodes that an animation moves, such as a door leaf, are read at their present
+pose. A mesh whose bounding sphere the ray misses is left out before its triangles are read. A
+reference that no loaded cell built has no known model, so its collision shape is tested.
+
+The broad phase searches the loaded static collision trees with the ray's bounds. The ray test
 checks triangle meshes, convex faces, boxes, spheres, and capsules, after moving the ray into each
 shape's local space. The ray keeps its original parameter through that move, so distances stay
 right under rotation and uneven scale. Equal distances go to the lower `REFR` FormID.

@@ -51,6 +51,63 @@ struct ActivationPickTests {
         #expect(ActivationPick.bounds(of: ray).max.y >= 16)
     }
 
+    /// docs/skyrim/world/interaction.md#which-shape-the-exact-test-meets
+    @Test func theLayerAndTheMeshTreeDecideWhatTheExactTestMeets() throws {
+        func byCollision(_ layer: UInt8?, isMeshTree: Bool = false) throws -> Bool {
+            try #require(StaticCollisionShape.placed(
+                reference: FormID(1), transform: matrix_identity_float4x4,
+                geometry: .box(halfExtents: .one), layer: layer, isMeshTree: isMeshTree
+            ).first).isPickedByCollision
+        }
+        for layer in [nil, 4, 5] as [UInt8?] {
+            #expect(try byCollision(layer))
+        }
+        #expect(try byCollision(1, isMeshTree: true))
+        #expect(try !byCollision(1) && !byCollision(10) && !byCollision(2, isMeshTree: true))
+    }
+
+    @Test func onlyShapesTheSphereCanMeetAreNear() throws {
+        let beside = Self.box(1, at: SIMD3(100, 17, 0))
+        let away = Self.box(2, at: SIMD3(100, 30, 0))
+        let near = try ActivationPick.near(Self.ray(), shapes: [beside, away])
+        #expect(near.map(\.reference) == [FormID(1)])
+    }
+
+    /// The sphere meets ten small things beside the line before the one on it.
+    @Test func theExactTestTakesTenObjects() throws {
+        let ray = try Self.ray()
+        let beside = (1 ... 10).map { Self.box(UInt32($0), at: SIMD3(Float($0) * 8, 10, 0)) }
+        let ahead = Self.box(20, at: SIMD3(120, 0, 0))
+        func hit(_ shapes: [StaticCollisionShape], refused: FormID? = nil) -> FormID? {
+            ActivationPick.collisionHit(along: ray, shapes: shapes) { $0 == refused }?.reference
+        }
+        #expect(hit(beside + [ahead]) == nil)
+        #expect(hit(Array(beside.dropLast()) + [ahead]) == FormID(20))
+        #expect(hit(beside + [ahead], refused: FormID(3)) == FormID(20))
+        #expect(hit([ahead], refused: FormID(20)) == nil)
+    }
+
+    /// The cast length does not cut the ray against the drawn model.
+    @Test func aDrawnMeshIsHitBehindTheEndOfTheCast() throws {
+        let wall = DrawnPickShape.triangles(
+            vertices: [SIMD3(0, -20, -20), SIMD3(0, 20, -20), SIMD3(0, 0, 20)],
+            indices: [0, 1, 2], transform: MatrixMath.translation(SIMD3(200, 0, 0))
+        )
+        let hit = try InteractionRaycaster.nearestHit(
+            ray: Self.ray(), drawn: [wall], of: FormID(7)
+        )
+        #expect(hit?.reference == FormID(7) && hit?.distance == 200)
+    }
+
+    @Test func aRayMeetsASphereAheadOrAroundItsStart() {
+        func isMet(_ centre: SIMD3<Float>) -> Bool {
+            BoundingSphere(center: centre, radius: 10)
+                .isMet(from: .zero, along: SIMD3(1, 0, 0))
+        }
+        #expect(isMet(SIMD3(500, 9, 0)) && isMet(SIMD3(-9, 0, 0)))
+        #expect(!isMet(SIMD3(500, 11, 0)) && !isMet(SIMD3(-11, 0, 0)))
+    }
+
     @Test func theTouchNearestToTheLineWinsAlsoBehindANearerOne() throws {
         let near = Self.box(1, at: SIMD3(50, 14, 0))
         let far = Self.box(2, at: SIMD3(120, 6, 0))

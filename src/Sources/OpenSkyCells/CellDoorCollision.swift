@@ -99,6 +99,7 @@ nonisolated extension StaticCollisionShape {
             material: material
         )
         shape.layer = layer
+        shape.isMeshTree = isMeshTree
         return shape
     }
 }
@@ -151,7 +152,8 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
                             geometry: shape.geometry,
                             material: shape.material
                                 .flatMap(materials.material(forHavokMaterial:)),
-                            layer: body.collisionLayer
+                            layer: body.collisionLayer,
+                            isMeshTree: body.isMeshTree
                         )
                     }
                 }

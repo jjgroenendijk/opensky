@@ -94,7 +94,7 @@ nonisolated extension NIFFile {
                 ? targetTransform * record.localTransform
                 : targetTransform
             let shapes = try decodeShapeGraph(root: record.shapeRef)
-            return NIFCollisionBody(
+            var body = NIFCollisionBody(
                 targetBlock: targetRef,
                 targetName: targetRef >= 0 ? scene.names[Int(targetRef)] : nil,
                 bodyBlock: bodyIndex,
@@ -110,6 +110,9 @@ nonisolated extension NIFFile {
                 transform: bodyTransform,
                 shapes: shapes
             )
+            body.isMeshTree = try resolvedBlock(record.shapeRef)?.1.typeName
+                == "bhkMoppBvTreeShape"
+            return body
         }
 
         /// A shape phantom as a body that is never solid or simulated: both filter

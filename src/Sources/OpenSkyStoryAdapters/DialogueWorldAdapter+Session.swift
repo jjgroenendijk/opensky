@@ -48,6 +48,9 @@ extension DialogueWorldAdapter {
         streamer.talk.candidate = { [weak self] actor in
             self?.speakers.talkCandidate(actor)
         }
+        streamer.drawnMove = { [weak renderer = stage.gameSession.renderer] reference in
+            renderer?.drawnMove(of: reference.rawValue)
+        }
         streamer.talk.activations.register(.dialogue) { [weak self] event in
             self?.handleTalkActivation(event)
         }

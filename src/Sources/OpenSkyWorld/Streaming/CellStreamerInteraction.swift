@@ -41,7 +41,7 @@ extension CellStreamer.ResidentSteps {
         }
         streamer.interactionRayHit = hit
         // With no pick the To line of an automatic door still shows (#2920 tracks its own line).
-        var pick = ray.map { pickInteraction(ray: $0, hit: hit, filter: &filter) }
+        var pick = ray.map { pickInteraction(ray: $0, filter: &filter) }
             ?? (target: streamer.transitions.shownAutomaticDoor(), speaker: nil)
         pick.target = pick.target.map(keepingFight)
         streamer.talk.speaker = pick.speaker
@@ -64,11 +64,42 @@ extension CellStreamer.ResidentSteps {
         )
     }
 
+    /// The nearest object that the thin ray meets: some by their collision, the others and
+    /// every actor by their drawn model. An object the ray misses blocks nothing.
+    private func exactHit(
+        ray: InteractionRay, near: [StaticCollisionShape], actors: [TalkCandidate],
+        filter: inout ActivationFilter
+    ) -> InteractionRayHit? {
+        // A reference no cell built has no known model, so its collision stands in.
+        let byCollision = near.filter {
+            $0.isPickedByCollision || streamer.collision.drawnModels(of: $0.reference) == nil
+        }
+        let byDrawing = near.filter {
+            !$0.isPickedByCollision && streamer.collision.drawnModels(of: $0.reference) != nil
+        }
+        let touches = ActivationPick.touches(
+            along: ray, shapes: byDrawing + actors.flatMap(\.touchShapes)
+        )
+        let drawn = ActivationPick.firstMet(touches) { filter.refuses($0) }
+            .compactMap { reference in
+                actors.first { $0.reference == reference }.map { $0.exactHit(along: ray) }
+                    ?? InteractionRaycaster.nearestHit(
+                        ray: ray,
+                        drawn: streamer.collision.drawnShapes(of: reference, along: ray) ?? [],
+                        of: reference
+                    )
+            }
+        let collision = ActivationPick.collisionHit(along: ray, shapes: byCollision) {
+            filter.refuses($0)
+        }
+        return (drawn + [collision].compactMap(\.self)).min { $0.distance < $1.distance }
+    }
+
     /// What one view ray points at. The thin ray and the moving sphere each give one hit,
     /// `ActivationPick` chooses between the usable ones, and the reach is checked last, so a
     /// winner that is too far leaves no target.
     private func pickInteraction(
-        ray: InteractionRay, hit: InteractionRayHit?, filter: inout ActivationFilter
+        ray: InteractionRay, filter: inout ActivationFilter
     ) -> (target: InteractionTarget?, speaker: ReferenceKey?) {
         let actors = (streamer.talk.candidateSource?(ray) ?? [])
             .filter { !filter.refuses($0.reference) }
@@ -83,11 +114,14 @@ extension CellStreamer.ResidentSteps {
         let nearest = { (hits: [InteractionRayHit?]) -> InteractionRayHit? in
             hits.compactMap(\.self).min { $0.distance < $1.distance }
         }
-        let touches = ActivationPick.touches(
-            along: ray,
+        let near = ActivationPick.near(
+            ray,
             shapes: streamer.collision
                 .collisionCandidates(overlapping: ActivationPick.bounds(of: ray))
-                .filter { !$0.isFixedScenery } + actors.flatMap(\.touchShapes)
+        )
+        let touches = ActivationPick.touches(
+            along: ray,
+            shapes: near.filter { !$0.isFixedScenery } + actors.flatMap(\.touchShapes)
         ).filter { !filter.refuses($0.reference) }
         let fuzzy = ActivationPick.fuzzyWinner(of: touches, along: ray) { sight in
             nearest([
@@ -95,13 +129,9 @@ extension CellStreamer.ResidentSteps {
                 InteractionRaycaster.nearestHit(ray: sight, shapes: bodies)
             ])
         }
-        // Only an actor that the moving sphere met gets the exact test.
-        let met = Set(touches.map(\.reference))
-        let bodyHits = actors.filter { met.contains($0.reference) }
-            .map { $0.exactHit(along: ray) }
+        let exact = exactHit(ray: ray, near: near, actors: actors, filter: &filter)
         let winner = ActivationPick.winner(
-            exact: nearest([hit, landHit(ray)] + bodyHits)
-                .flatMap { target(at: $0, actors: actors) },
+            exact: nearest([exact, landHit(ray)]).flatMap { target(at: $0, actors: actors) },
             fuzzy: fuzzy.flatMap { target(at: $0, actors: actors) }
         )
         let actor = actors.first { $0.reference == winner?.interaction.reference }

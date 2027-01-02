@@ -46,13 +46,14 @@ struct CollisionCacheCodecTests {
                 first: SIMD3(0, 0, 0), second: SIMD3(0, 0, 5), radius: 1
             ))
         ]
-        let body = NIFCollisionBody(
+        var body = NIFCollisionBody(
             targetBlock: 3, targetName: "Rock", bodyBlock: 4, carrier: .collisionObject,
             collisionObjectFlags: 0x81, worldFilter: filter, rigidBodyFilter: filter,
             entityResponse: 1,
             rigidBodyResponse: 1, dynamics: dynamics, constraints: [], bodyFlags: 2,
             transform: MatrixMath.translation(SIMD3(7, 8, 9)), shapes: shapes
         )
+        body.isMeshTree = true
         return NIFCollisionModel(
             bodies: [body], unsupportedReachableBlocks: ["bhkMultiSphereShape": 2],
             decodeFailures: [NIFCollisionFailure(block: 11, message: "bad ref")]
@@ -76,6 +77,7 @@ struct CollisionCacheCodecTests {
         #expect(left.worldFilter == right.worldFilter)
         #expect(left.bodyFlags == right.bodyFlags)
         #expect(left.transform == right.transform)
+        #expect(left.isMeshTree)
         #expect(bytes([left.dynamics]) == bytes([right.dynamics]))
         #expect(left.shapes.map(\.material) == right.shapes.map(\.material))
         #expect(String(describing: left.shapes.map(\.geometry)) ==

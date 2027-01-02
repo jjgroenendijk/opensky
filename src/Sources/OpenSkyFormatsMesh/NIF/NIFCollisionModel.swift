@@ -85,6 +85,8 @@ nonisolated public struct NIFCollisionBody: Sendable {
     /// Model-local target transform composed with bhkRigidBodyT transform.
     public let transform: float4x4
     public let shapes: [NIFCollisionShape]
+    /// The outermost shape is a `bhkMoppBvTreeShape`, the search tree around a triangle mesh.
+    public var isMeshTree = false
 
     public init(
         targetBlock: Int32, targetName: String?, bodyBlock: Int, carrier: NIFCollisionCarrier,

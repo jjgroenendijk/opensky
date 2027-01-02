@@ -108,20 +108,7 @@ nonisolated public struct TalkCandidate: Sendable {
         guard let drawnShapes else {
             return InteractionRaycaster.nearestHit(ray: ray, shapes: exactShapes)
         }
-        return drawnShapes.compactMap { shape -> InteractionRayHit? in
-            switch shape {
-            case let .sphere(sphere):
-                sphere.pickDistance(from: ray.origin, along: ray.direction).map {
-                    InteractionRayHit(reference: reference, position: sphere.center, distance: $0)
-                }
-            case let .triangles(vertices, indices, transform):
-                InteractionRaycaster.hit(ray: ray, shape: StaticCollisionShape(
-                    reference: reference, transform: transform,
-                    geometry: .triangleSoup(vertices: vertices, indices: indices),
-                    bounds: ray.bounds
-                ))
-            }
-        }.min { $0.distance < $1.distance }
+        return InteractionRaycaster.nearestHit(ray: ray, drawn: drawnShapes, of: reference)
     }
 
     /// The bodies a sight ray meets: the hit bodies, or the controller of an actor without any.

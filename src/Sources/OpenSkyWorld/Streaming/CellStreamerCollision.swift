@@ -128,6 +128,24 @@ extension CellStreamer.CollisionSteps {
         ) { !leftItsPlace($0) && !skipping($0.reference) }
     }
 
+    /// The meshes of a reference that the ray may meet, where they are drawn now. Nil for a
+    /// reference no loaded cell built.
+    func drawnShapes(of reference: FormID, along ray: InteractionRay) -> [DrawnPickShape]? {
+        guard let models = drawnModels(of: reference) else { return nil }
+        let move = streamer.drawnMove?(reference) ?? matrix_identity_float4x4
+        let segment = RaySegment(
+            origin: ray.origin, direction: ray.direction, maximumDistance: ray.maximumDistance
+        )
+        return models.flatMap { $0.pickShapes(movedBy: move, along: segment) }
+    }
+
+    func drawnModels(of reference: FormID) -> [DrawnReference]? {
+        if let interior = streamer.interiorScene {
+            return interior.drawnReferences[reference.rawValue]
+        }
+        return streamer.composition.drawnModels(of: reference)
+    }
+
     public func sightHit(ray: InteractionRay) -> InteractionRayHit? {
         InteractionRaycaster.nearestHit(
             ray: ray,

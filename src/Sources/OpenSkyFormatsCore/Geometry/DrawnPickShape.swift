@@ -16,6 +16,13 @@ nonisolated extension BoundingSphere {
         radius > 0 && simd_distance(center, start) <= radius + length
     }
 
+    /// Whether a ray along the unit vector `direction` enters the sphere or starts inside it.
+    public func isMet(from start: SIMD3<Float>, along direction: SIMD3<Float>) -> Bool {
+        let offset = center - start
+        let ahead = max(simd_dot(offset, direction), 0)
+        return simd_length(offset - direction * ahead) <= radius
+    }
+
     /// How far the centre is from `start`, when a ray along the unit vector `direction` meets
     /// the sphere and the centre is not behind `start`.
     public func pickDistance(

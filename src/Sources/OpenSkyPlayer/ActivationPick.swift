@@ -2,7 +2,7 @@
 // only just misses. See docs/skyrim/world/interaction.md, "Picking a target".
 
 public import OpenSkyFormatsCore
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 public import OpenSkyPhysics
 public import OpenSkyWorldInterface
 import simd
@@ -12,8 +12,54 @@ nonisolated public enum ActivationPick {
     static let sphereRadius: Float = 16
     /// The most sight rays one pick sends.
     static let maximumSightRays = 5
+    /// The most bodies, and the most references by their drawn model, the exact test takes.
+    static let maximumExactObjects = 10
     /// A blocker this near the touch point is the touched surface itself.
     private static let sightSlop: Float = 0.05
+
+    /// The shapes whose box the moving sphere enters, which are all that a test can meet.
+    public static func near(
+        _ ray: InteractionRay, shapes: [StaticCollisionShape]
+    ) -> [StaticCollisionShape] {
+        let segment = RaySegment(
+            origin: ray.origin, direction: ray.direction, maximumDistance: ray.maximumDistance
+        )
+        let margin = SIMD3(repeating: sphereRadius)
+        return shapes.filter {
+            segment.entry(into: ModelBounds(
+                min: $0.bounds.min - margin, max: $0.bounds.max + margin
+            )) != nil
+        }
+    }
+
+    /// The first references of `touches` that the exact test takes, nearest first. A refused
+    /// one takes no place.
+    public static func firstMet(
+        _ touches: [InteractionRayHit], isRefused: (FormID) -> Bool
+    ) -> [FormID] {
+        var met: [FormID] = []
+        for touch in touches where met.count < maximumExactObjects {
+            if !met.contains(touch.reference), !isRefused(touch.reference) {
+                met.append(touch.reference)
+            }
+        }
+        return met
+    }
+
+    /// The nearest hit of the thin ray on the collision of `shapes`. An object it misses blocks
+    /// nothing. The sphere's touches are only needed when there are too many objects.
+    public static func collisionHit(
+        along ray: InteractionRay, shapes: [StaticCollisionShape], isRefused: (FormID) -> Bool
+    ) -> InteractionRayHit? {
+        var tested = shapes
+        if Set(shapes.map(\.reference)).count > maximumExactObjects {
+            let met = Set(firstMet(touches(along: ray, shapes: shapes), isRefused: isRefused))
+            tested = shapes.filter { met.contains($0.reference) }
+        }
+        return tested.compactMap { InteractionRaycaster.hit(ray: ray, shape: $0) }
+            .filter { !isRefused($0.reference) }
+            .min { ($0.distance, $0.reference.rawValue) < ($1.distance, $1.reference.rawValue) }
+    }
 
     /// The space the sphere moves through.
     public static func bounds(of ray: InteractionRay) -> ModelBounds {

@@ -8,6 +8,7 @@ import OpenSkyCells
 @testable import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
 @testable import OpenSkyPhysics
+import OpenSkyRendering
 import OpenSkyWorldTesting
 import simd
 import Testing
@@ -52,6 +53,10 @@ extension CellSceneBuilderTests {
         let fixed = try #require(collision.fixedBodyBounds)
         #expect(abs(fixed.min.x - (-100 - scale)) < 0.01)
         #expect(abs(fixed.max.z - (300 + 2 * scale)) < 0.01)
+
+        let drawn = try #require(scene.drawnReferences[0x200]?.first)
+        #expect(drawn.transform.columns.3 == SIMD4(100, 200, 300, 1))
+        #expect(!drawn.model.meshes.isEmpty)
     }
 
     @Test(.enabled(if: Self.hasDevice)) func countsDegenerateGeometryAsDecodeFailure() throws {
