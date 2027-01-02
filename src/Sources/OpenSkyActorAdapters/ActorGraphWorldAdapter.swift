@@ -165,6 +165,7 @@ extension ActorGraphWorldAdapter {
                     key: actor.key, projectPath: path, feet: actor.feet,
                     rotationZ: actor.heading, weight: graph.weight, scale: scale
                 )
+                candidate.wornWeaponAdjust = owner.graphEvents.wornWeaponAdjust(of: actor.key)
                 candidate.isFlying = game.dragonFlight.phase(of: actor.key).isFlying
                     // Far away too: only an event of the clip ends the way on or off the mount.
                     || changesSeat(actor.key)

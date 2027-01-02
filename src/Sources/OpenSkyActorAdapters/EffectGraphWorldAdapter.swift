@@ -16,6 +16,7 @@ import OpenSkyRendering
 public import OpenSkySessionInterface
 import OpenSkyWorld
 import OpenSkyWorldInterface
+public import simd
 
 /// What `EffectGraphWorldAdapter` reads from the session. `GameSessionScope` conforms.
 @MainActor
@@ -41,6 +42,7 @@ public final class EffectGraphWorldAdapter {
 extension EffectGraphWorldAdapter: EffectGraphWorld {
     public func attachedSubGraphs() -> [AttachedSubGraph] {
         effectSubGraphs() + flameSubGraphs() + hazardSubGraphs() + armorAddonSubGraphs()
+            + weaponSubGraphs()
     }
 
     public func character(of actor: ReferenceKey) -> SubGraphCharacter? {
@@ -69,6 +71,15 @@ extension EffectGraphWorldAdapter: EffectGraphWorld {
     private func castStrength(of actor: ReferenceKey) -> Float {
         guard let holder = game.actorWorld.actorValueHolder(for: actor) else { return 0 }
         return game.magic.archetypeActions.castStrength(on: holder)
+    }
+
+    public func bendModelBones(_ bones: [String: float4x4], of actor: ReferenceKey) {
+        guard actor == .player else {
+            game.actorPlayback(for: actor)?.bendModelBones(bones)
+            return
+        }
+        game.gameSession?.playerBody?.animation.bendModelBones(bones)
+        game.gameSession?.playerFirstPersonRig?.animation.bendModelBones(bones)
     }
 
     public func effectGraphFired(_ event: String, from actor: ReferenceKey) {
@@ -113,6 +124,25 @@ extension EffectGraphWorldAdapter: EffectGraphWorld {
                 AttachedSubGraph(
                     id: .effect(hazard.instanceID), anchor: .point(hazard.shown.position),
                     name: $0, modelPath: $0
+                )
+            }
+        }
+    }
+
+    /// The bow or crossbow of each actor, drawn or not.
+    private func weaponSubGraphs() -> [AttachedSubGraph] {
+        var held: [(ReferenceKey, [ResolvedAttachment])] = game.actorWorld.combatActors()
+            .compactMap { actor in
+                game.actorPlayback(for: actor.key).map { (actor.key, $0.attachments) }
+            }
+        if let player = game.gameSession?.playerBody?.assembly.visual.attachments {
+            held.append((.player, player))
+        }
+        return held.flatMap { actor, attachments in
+            attachments.filter(\.isBow).map { bow in
+                AttachedSubGraph(
+                    id: .weapon(actor, model: bow.modelPath), anchor: .actor(actor),
+                    name: bow.modelPath, modelPath: bow.modelPath
                 )
             }
         }

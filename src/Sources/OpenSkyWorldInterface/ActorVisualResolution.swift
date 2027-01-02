@@ -36,6 +36,9 @@ nonisolated public struct ResolvedActorVisual: Equatable, Sendable {
 
     /// The actor's height times its race's height, over its reference scale.
     public var heightScale: Float = 1
+    /// The weapon adjust of the worn armour, before the weight and the clamp
+    /// (docs/skyrim/animation/weapon-adjust.md).
+    public var wornWeaponAdjust: Float = 0
 
     public init(
         appearance: ResolvedActorAppearance,
@@ -135,6 +138,8 @@ nonisolated public struct ResolvedBodyPart: Equatable, Sendable {
     public var skinTextures: ModelSurfaceOverride.SkinTextures?
     /// The side of a decapitation this part draws; nil draws every partition.
     public var cut: DismemberCut?
+    /// The weight blends the model with its `_0.nif` sibling; off draws the named file.
+    public var blendsWeight = true
 
     public init(
         origin: Origin, armature: FormID, modelPath: String, firstPersonModelPath: String?,
@@ -177,6 +182,11 @@ nonisolated public struct ResolvedAttachment: Equatable, Sendable {
 
     /// Worn armour that takes a hand (docs/skyrim/combat/projectiles.md#an-arrow-on-a-shield).
     public let isShield: Bool
+
+    /// A bow or a crossbow: both hang from the bow's sheath node.
+    public var isBow: Bool {
+        sheathBone == "WeaponBow"
+    }
 
     public init(
         modelPath: String, bone: String, sheathBone: String? = nil, subtree: String? = nil,

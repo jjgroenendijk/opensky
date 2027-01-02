@@ -164,6 +164,8 @@ nonisolated public final class RenderMesh: Sendable {
     /// See `MeshTreeBones.movingCount`; 0 for a mesh that is not a tree's skin.
     public let movingTreeBones: Int
     private let skinningPalette: SkinningPalette?
+    /// The palette with the bones of the model's own graph, such as a drawn bow's.
+    private let bentPalette = Mutex<SkinningPalette?>(nil)
     /// Written on the main actor after the build queue hands the mesh over.
     private let boneMatrices: Mutex<[float4x4]>
     /// The skeleton this mesh last bound to and where each palette bone reads from it.
@@ -377,12 +379,20 @@ nonisolated public final class RenderMesh: Sendable {
             attributes: attributes, matrices: matrices, palette: palette, pivots: pivotBuffer
         )
     }
+}
+
+nonisolated extension RenderMesh {
+    /// Places the model's own bones, in the space of its root, from the next pose on.
+    public func bendModelBones(_ bones: [String: float4x4]) {
+        guard let bent = skinningPalette?.bending(bones) else { return }
+        bentPalette.withLock { $0 = bent }
+    }
 
     /// Refreshes CPU palette from an animated skeleton world pose. Unmatched
     /// helper/NIF-only bones keep their verified bind matrix.
     @discardableResult
     func updateSkinningPose(_ transformsByName: [String: float4x4]) -> Int {
-        guard let palette = skinningPalette else { return 0 }
+        guard let palette = bentPalette.withLock({ $0 }) ?? skinningPalette else { return 0 }
         let posed = palette.posed(by: transformsByName)
         boneMatrices.withLock { $0 = posed.matrices }
         return posed.matchedBoneCount
@@ -392,7 +402,7 @@ nonisolated public final class RenderMesh: Sendable {
     /// to that skeleton once, so a frame hashes no bone names.
     @discardableResult
     public func updateSkinningPose(_ pose: SkeletonPose) -> Int {
-        guard let palette = skinningPalette else { return 0 }
+        guard let palette = bentPalette.withLock({ $0 }) ?? skinningPalette else { return 0 }
         let indices = skeletonBinding.withLock { binding in
             if let binding, binding.bones === pose.bones {
                 return binding.indices

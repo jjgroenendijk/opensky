@@ -62,9 +62,8 @@ A ping-pong clip on its way back stands past the end there.
 
 ## Body-weight layer
 
-The engine writes `weapAdj`: the actor's weight divided by 100. The range 0 to 1 is OpenSky's
-reading of the expression, which crosses over at 0.5, the default weight of 50. No source states
-it. `openskycli game state actors` shows all three values under `graph.bodyWeight`.
+The engine writes [`weapAdj`](../../skyrim/animation/weapon-adjust.md) from the actor's weight and
+its worn armour. `openskycli game state actors` shows all three values under `graph.bodyWeight`.
 
 A probe compared the two add orders on these clips on 2026-10-28. It added each clip at full
 weight to the first frame of `mt_idle.hkx`. Then it measured how far the left arm's change differs

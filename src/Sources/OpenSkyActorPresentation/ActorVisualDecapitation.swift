@@ -84,6 +84,7 @@ nonisolated extension ResolvedActorVisual {
         copy.headSource = headSource
         copy.faceGenSurface = faceGenSurface
         copy.heightScale = heightScale
+        copy.wornWeaponAdjust = wornWeaponAdjust
         return copy
     }
 }

@@ -110,6 +110,10 @@ extension ActorGraphGraphEventsAdapter {
         return graphBase
     }
 
+    func wornWeaponAdjust(of actor: ReferenceKey) -> Float {
+        game.actorPlayback(for: actor)?.weaponAdjust ?? 0
+    }
+
     /// The behaviour file whose idle trees a loaded NPC uses.
     public func rootBehavior(of actor: ReferenceKey) -> String? {
         guard

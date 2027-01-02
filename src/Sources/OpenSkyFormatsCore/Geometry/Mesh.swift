@@ -124,6 +124,8 @@ nonisolated public struct MeshSkinning: Sendable {
     public var boneParents: [Int32] = []
     /// The bones the wind moves; nil for a skin that is no tree's.
     public var treeBones: MeshTreeBones?
+    /// The own bones of a model that hangs from one bone of an actor, such as a bow.
+    public var modelRig: MeshModelRig?
 
     public init(
         weights: [SIMD4<Float>],
@@ -142,6 +144,18 @@ nonisolated public struct MeshSkinning: Sendable {
         self.bindPoseMatrices = bindPoseMatrices
         self.boneNames = boneNames
         self.rootParentToSkin = rootParentToSkin
+        self.skinToBoneMatrices = skinToBoneMatrices
+    }
+}
+
+/// Bones that only the model itself has. Its skin names the bone it hangs from instead.
+nonisolated public struct MeshModelRig: Equatable, Sendable {
+    /// In the order of the skin's bones.
+    public let boneNames: [String]
+    public let skinToBoneMatrices: [float4x4]
+
+    public init(boneNames: [String], skinToBoneMatrices: [float4x4]) {
+        self.boneNames = boneNames
         self.skinToBoneMatrices = skinToBoneMatrices
     }
 }

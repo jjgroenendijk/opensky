@@ -26,15 +26,20 @@ extension EffectGraphCoordinator {
                 )
             }
             if case .armorAddon = entry.attachment.id, entry.controlsBaseSkeleton {
-                Self.copyTailSpeeds(from: character.variables, into: entry.instance)
+                Self.copy(SubGraphNames.tailSpeeds, from: character.variables, into: entry.instance)
+            }
+            if case .weapon = entry.attachment.id {
+                Self.copy(
+                    [SubGraphNames.weaponSpeed], from: character.variables, into: entry.instance
+                )
             }
         }
     }
 
-    static func copyTailSpeeds(
-        from actor: BehaviorVariableStore?, into graph: BehaviorGraphInstance
+    static func copy(
+        _ names: [String], from actor: BehaviorVariableStore?, into graph: BehaviorGraphInstance
     ) {
-        for name in SubGraphNames.tailSpeeds {
+        for name in names {
             if let value = actor?.value(of: name) {
                 graph.setVariable(value, named: name)
             }
@@ -64,5 +69,6 @@ nonisolated enum SubGraphNames {
     static let castStrength = "fCastStrength"
     static let actorRightHandType = "iRightHandType"
     static let actorLeftHandType = "iLeftHandType"
+    static let weaponSpeed = "weaponSpeedMult"
     static let tailSpeeds = ["SpeedSampled", "HorseSpeedSampled"]
 }

@@ -42,6 +42,13 @@ The game's rules are on [the Skyrim page](../../skyrim/animation/effect-graphs.m
 - An event that an effect graph fires goes back to `handle` as an event of the actor. It does
   not go back to the effect graphs, so a graph cannot hear its own event twice.
 
+## Bows and crossbows
+
+The bow or crossbow of each actor in `ResolvedActorVisual.attachments` is a candidate too, drawn or
+not. Each step copies `weaponSpeedMult` from the actor's graph. The places of the graph's bones, in
+the space of the model's root, go to the meshes that carry a `MeshModelRig`, in both views of the
+player. A model that names no graph keeps its rest shape.
+
 ## Armour addon poses
 
 The addon's graph moves the actor's bones of the same name. A graph bone moves an actor bone only

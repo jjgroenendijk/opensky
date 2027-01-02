@@ -321,7 +321,9 @@ struct ArmorAddonRecordTests {
         bod2.appendUInt32(1)
         fields += ESMFixture.field("BOD2", bod2)
         fields += armaFormID("RNAM", 0x19)
-        fields += InventoryFixture.armorAddonDNAM(male: 5, female: 7, weaponAdjust: 0.8)
+        fields += InventoryFixture.armorAddonDNAM(
+            male: 5, female: 7, sliders: (2, 1), weaponAdjust: 0.8
+        )
         fields += ESMFixture.field("MOD2", ESMFixture.zstring("armor\\iron\\m.nif"))
         fields += ESMFixture.field("MOD3", ESMFixture.zstring("armor\\iron\\f.nif"))
         fields += armaFormID("MODL", 0x0001_D4D4)
@@ -339,6 +341,7 @@ struct ArmorAddonRecordTests {
         #expect(addon.malePriority == 5)
         #expect(addon.femalePriority == 7)
         #expect(addon.weaponAdjust == 0.8)
+        #expect(addon.blendsWeight(female: false) && !addon.blendsWeight(female: true))
         #expect(addon.priority(female: false) == 5)
         #expect(addon.priority(female: true) == 7)
     }

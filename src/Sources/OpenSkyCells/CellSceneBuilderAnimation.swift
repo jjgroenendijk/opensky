@@ -49,6 +49,7 @@ nonisolated extension CellSceneBuilder.CellActorAnimationBuilder {
             transform: assembly.transform,
             sheathNodes: assembly.visual.sheathNodes,
             armorAddons: assembly.visual.wornArmorAddons,
+            weaponAdjust: assembly.visual.wornWeaponAdjust,
             attachments: assembly.visual.attachments,
             posesSeveredHead: severedHead,
             lagBones: model.lagBones,

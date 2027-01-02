@@ -73,6 +73,8 @@ struct PlayerActorStateReader {
         }
         inputs.weight = game.worldState.component(PlayerIdentityState.self, for: .player)?
             .face.weight ?? ResolvedActorAppearance.defaultWeight
+        inputs.wornWeaponAdjust = game.gameSession?.playerBody?.assembly.visual
+            .wornWeaponAdjust ?? 0
         inputs.castingLeft = game.magic.wantsCast(.left)
         inputs.castingRight = game.magic.wantsCast(.right)
         inputs.wantsVoice = game.magic.shoutMachine.wantsVoice

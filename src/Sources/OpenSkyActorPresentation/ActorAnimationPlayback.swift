@@ -112,6 +112,8 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
     public let sheathNodes: [String: String]
     /// The armour addon models the actor wears; one that names a graph runs it as a sub-graph.
     public let armorAddons: [WornArmorAddon]
+    /// `ResolvedActorVisual.wornWeaponAdjust`, for the actor's graph.
+    public let weaponAdjust: Float
     /// The models on the actor's nodes: its weapons, shield, and quiver.
     public let attachments: [ResolvedAttachment]
     /// True for the cut head of `actor`, which the scene poses from its own table.
@@ -136,6 +138,7 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         transform: float4x4 = matrix_identity_float4x4,
         sheathNodes: [String: String] = [:],
         armorAddons: [WornArmorAddon] = [],
+        weaponAdjust: Float = 0,
         attachments: [ResolvedAttachment] = [],
         posesSeveredHead: Bool = false,
         lagBones: ActorLagBoneRig? = nil,
@@ -149,6 +152,7 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         self.posesSeveredHead = posesSeveredHead
         self.sheathNodes = sheathNodes
         self.armorAddons = armorAddons
+        self.weaponAdjust = weaponAdjust
         self.attachments = attachments
         self.female = female
         self.transform = transform
@@ -417,6 +421,15 @@ nonisolated public struct ActorAnimationCacheKey: Hashable, Sendable {
     public init(skeletonPath: String, female: Bool) {
         self.skeletonPath = skeletonPath
         self.female = female
+    }
+}
+
+nonisolated extension ActorAnimationPlayback {
+    /// Places the own bones of the models the actor holds, such as a bow's.
+    public func bendModelBones(_ bones: [String: float4x4]) {
+        for mesh in meshes {
+            mesh.bendModelBones(bones)
+        }
     }
 }
 

@@ -352,6 +352,8 @@ extension AgentObjectsAdapter {
             fields["effect"] = .init(id)
         case let .armorAddon(_, armature):
             fields["armorAddon"] = .formID(armature)
+        case let .weapon(_, model):
+            fields["weapon"] = .string(model)
         }
         if case let .point(position) = row.anchor {
             fields["point"] = .array([position.x, position.y, position.z].map { AgentJSON($0) })

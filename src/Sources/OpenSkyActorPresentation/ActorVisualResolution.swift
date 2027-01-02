@@ -407,26 +407,42 @@ extension ActorVisualResolver {
                     skips.append(AppearanceSkip(subject: armatureID, reason: .noModel))
                     continue
                 }
-                parts.append(PrioritizedPart(
-                    part: ResolvedBodyPart(
-                        origin: selection.origin, armature: armatureID,
-                        modelPath: path,
-                        firstPersonModelPath: armature.firstPersonModelPath(
-                            female: selection.female
-                        ),
-                        slots: slots,
-                        textureSwaps: owner.skinTextures.textureSwaps(
-                            of: armature,
-                            female: selection.female
-                        )
+                var part = ResolvedBodyPart(
+                    origin: selection.origin, armature: armatureID,
+                    modelPath: path,
+                    firstPersonModelPath: armature.firstPersonModelPath(
+                        female: selection.female
                     ),
-                    priority: armature.priority(female: selection.female)
+                    slots: slots,
+                    textureSwaps: owner.skinTextures.textureSwaps(
+                        of: armature,
+                        female: selection.female
+                    )
+                )
+                part.blendsWeight = armature.blendsWeight(female: selection.female)
+                parts.append(PrioritizedPart(
+                    part: part, priority: armature.priority(female: selection.female)
                 ))
             }
             if !anyCompatible {
                 skips.append(AppearanceSkip(subject: armor.formID, reason: .noCompatibleArmature))
             }
             return parts
+        }
+
+        /// The weapon adjust of each worn addon, once for each slot that both the addon and
+        /// its armour cover (docs/skyrim/animation/weapon-adjust.md).
+        func weaponAdjust(of armors: [Armor], race: FormID) -> Float {
+            let fitting = owner.armourRace(of: race)
+            return armors.reduce(0) { total, armor in
+                guard let worn = armor.bodyTemplate?.slots else { return total }
+                let addons = armor.armatures.compactMap { owner.armorAddons[$0.rawValue] }
+                    .filter { $0.primaryRace == fitting || $0.additionalRaces.contains(fitting) }
+                return addons.reduce(total) { sum, addon in
+                    let shared = (addon.bodyTemplate?.slots ?? BodySlots()).intersection(worn)
+                    return sum + addon.weaponAdjust * Float(shared.rawValue.nonzeroBitCount)
+                }
+            }
         }
 
         static func slotMask(
@@ -460,6 +476,16 @@ extension ActorVisualResolver {
     nonisolated struct VisualResolve {
         let owner: ActorVisualResolver
 
+        private func skin(
+            of appearance: ResolvedActorAppearance, race: Race
+        ) throws -> (FormID, Armor) {
+            let skinID = appearance.wornArmor.value ?? race.defaultSkin
+            guard let skinID, let skin = owner.armors[skinID.rawValue] else {
+                throw ActorVisualError.missingSkin(skinID, npc: appearance.base)
+            }
+            return (skinID, skin)
+        }
+
         func resolve(
             appearance: ResolvedActorAppearance,
             equipped: [FormID]? = nil,
@@ -492,10 +518,7 @@ extension ActorVisualResolver {
             ))
             var parts = wornSplit.parts
 
-            let skinID = appearance.wornArmor.value ?? race.defaultSkin
-            guard let skinID, let skin = owner.armors[skinID.rawValue] else {
-                throw ActorVisualError.missingSkin(skinID, npc: appearance.base)
-            }
+            let (skinID, skin) = try skin(of: appearance, race: race)
             let skinSelection = PartSelection(
                 origin: .skin(skin.formID), race: raceID, female: female, mask: equippedSlots
             )
@@ -529,6 +552,8 @@ extension ActorVisualResolver {
             visual.heightScale = ActorHeight.scale(
                 npcHeight: appearance.height, race: race, isFemale: female
             )
+            visual.wornWeaponAdjust = BodyBuild(owner: owner)
+                .weaponAdjust(of: worn.armors, race: raceID)
             if race.flags.contains(.faceGenHead) {
                 visual.headParts = headParts(of: appearance, race: race, female: female)
             }

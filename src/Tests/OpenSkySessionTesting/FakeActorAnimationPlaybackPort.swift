@@ -8,6 +8,7 @@ public import simd
 
 /// Stores each property and records each call to `ActorAnimationPlaybackPort`.
 nonisolated public final class FakeActorAnimationPlaybackPort: ActorAnimationPlaybackPort {
+    public var bendModelBonesCalls: [[String: float4x4]] = []
     public var armorAddons: [WornArmorAddon] = []
     public var attachments: [ResolvedAttachment] = []
     public var clipValue: ActorAnimationClip?
@@ -25,6 +26,7 @@ nonisolated public final class FakeActorAnimationPlaybackPort: ActorAnimationPla
     public var skeletonPoseCalls: [Float] = []
     public var skeletonPoseResult: SkeletonPose?
     public var poseParents: [Int] = []
+    public var weaponAdjust: Float = 0
     public var weaponsDrawn = false
 
     public init() {}
@@ -61,6 +63,10 @@ extension FakeActorAnimationPlaybackPort {
 }
 
 nonisolated extension FakeActorAnimationPlaybackPort {
+    public func bendModelBones(_ bones: [String: float4x4]) {
+        bendModelBonesCalls.append(bones)
+    }
+
     public var clip: ActorAnimationClip {
         get {
             guard let clipValue

@@ -32,13 +32,15 @@ nonisolated extension ResolvedActorVisual {
                 ))
                 continue
             }
-            parts.append(ResolvedBodyPart(
+            var shown = ResolvedBodyPart(
                 origin: part.origin,
                 armature: part.armature,
                 modelPath: path,
                 firstPersonModelPath: path,
                 slots: part.slots
-            ))
+            )
+            shown.blendsWeight = part.blendsWeight
+            parts.append(shown)
         }
         return ResolvedActorVisual(
             appearance: appearance,

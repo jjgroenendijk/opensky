@@ -36,15 +36,21 @@ nonisolated public struct ArmorAddon: Sendable {
     public let malePriority: UInt8
     /// DNAM female draw priority; 0 when the record carries no DNAM.
     public let femalePriority: UInt8
-    /// DNAM weapon adjust — how far a weapon floats from its attachment point
-    /// on an actor wearing this armature. Decoded now because the field is
-    /// read here anyway; the hand attachment does not apply it yet.
+    /// DNAM weight sliders: whether the `_0.nif` and `_1.nif` models blend by the weight.
+    public let maleBlendsWeight: Bool
+    public let femaleBlendsWeight: Bool
+    /// DNAM weapon adjust: how far the armature pushes the sheathed weapons out
+    /// (docs/skyrim/animation/weapon-adjust.md).
     public let weaponAdjust: Float
     /// SNDD: the FSTS footstep set an actor wearing this armature walks with
     /// (xEdit `wbFormIDCk(SNDD, 'Footstep Sound', [FSTS, NULL])`). Only boot and
     /// bare-feet armatures carry one. Nil when absent or null.
     public let footstepSound: FormID?
     public let skipped: FieldTally
+
+    public func blendsWeight(female: Bool) -> Bool {
+        female ? femaleBlendsWeight : maleBlendsWeight
+    }
 
     /// The draw priority that applies to one gender.
     public func priority(female: Bool) -> UInt8 {
@@ -90,6 +96,8 @@ nonisolated public struct ArmorAddon: Sendable {
         let priorities = rest.field("DNAM", DrawPriorities.init(field:)) ?? DrawPriorities()
         malePriority = priorities.male
         femalePriority = priorities.female
+        maleBlendsWeight = priorities.maleSlider >= DrawPriorities.sliderOn
+        femaleBlendsWeight = priorities.femaleSlider >= DrawPriorities.sliderOn
         weaponAdjust = priorities.weaponAdjust
         footstepSound = rest.formID("SNDD")
         maleModel = rest.model(path: "MOD2", hashes: "MO2T", alternates: "MO2S")
@@ -104,7 +112,7 @@ nonisolated public struct ArmorAddon: Sendable {
         skipped = rest.finish()
     }
 
-    /// The three DNAM members the engine keeps, with the all-zero reading a
+    /// The DNAM members the engine keeps, with the all-zero reading a
     /// DNAM-less ARMA gets. A payload shorter than the documented 12 bytes
     /// decodes as far as it reaches rather than throwing: a missing priority
     /// degrades to the naked-body level, which is the same answer as no DNAM,
@@ -112,7 +120,11 @@ nonisolated public struct ArmorAddon: Sendable {
     private struct DrawPriorities {
         var male: UInt8 = 0
         var female: UInt8 = 0
+        var maleSlider: UInt8 = 0
+        var femaleSlider: UInt8 = 0
         var weaponAdjust: Float = 0
+        /// A slider byte of this value or more turns the weight blend on.
+        static let sliderOn: UInt8 = 2
 
         init() {}
 
@@ -122,7 +134,9 @@ nonisolated public struct ArmorAddon: Sendable {
             male = try reader.readUInt8()
             female = try reader.readUInt8()
             guard field.data.count >= 12 else { return }
-            reader.skip(6) // weight sliders + detection sound + one unused byte
+            maleSlider = try reader.readUInt8()
+            femaleSlider = try reader.readUInt8()
+            reader.skip(4) // two unknown bytes, the detection sound, and one unused byte
             weaponAdjust = try reader.readFloat32()
         }
     }

@@ -144,7 +144,7 @@ nonisolated public struct ActorAssembler<Provider: ActorAssetProvider> {
                 path: part.modelPath,
                 role: .body(part),
                 surface: .worn(part.surface, skinTone: visual.appearance.skinTone),
-                bodyWeight: visual.appearance.weight / 100,
+                bodyWeight: part.blendsWeight ? visual.appearance.weight / 100 : nil,
                 cut: part.cut,
                 skeleton: skeleton,
                 into: &parts

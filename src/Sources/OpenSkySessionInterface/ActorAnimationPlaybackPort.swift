@@ -5,6 +5,7 @@ public import simd
 
 /// What the world adapters use of `ActorAnimationPlayback`.
 public protocol ActorAnimationPlaybackPort: AnyObject {
+    func bendModelBones(_ bones: [String: float4x4])
     var armorAddons: [WornArmorAddon] { get }
     var attachments: [ResolvedAttachment] { get }
     var clip: ActorAnimationClip { get }
@@ -24,5 +25,7 @@ public protocol ActorAnimationPlaybackPort: AnyObject {
     func skeletonPose(at time: Float) -> SkeletonPose?
     /// The parent of each bone of `skeletonPose`, -1 at a root.
     var poseParents: [Int] { get }
+    /// How far the worn armour pushes the sheathed weapons out.
+    var weaponAdjust: Float { get }
     var weaponsDrawn: Bool { get set }
 }

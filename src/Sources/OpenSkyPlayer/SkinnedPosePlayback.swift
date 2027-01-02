@@ -117,6 +117,14 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
         }
     }
 
+    /// Places the own bones of the models the rig holds, such as a bow's.
+    public func bendModelBones(_ bones: [String: float4x4]) {
+        for mesh in meshes {
+            mesh.bendModelBones(bones)
+        }
+        appliedRevision.withLock { $0 = nil }
+    }
+
     /// False keeps each weapon and the shield on its sheath node. A change
     /// recomposes on the next update, even without a new simulated pose.
     public var weaponsDrawn: Bool {

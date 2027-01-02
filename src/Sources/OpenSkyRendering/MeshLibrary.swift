@@ -415,17 +415,12 @@ nonisolated extension MeshLibrary {
             key += "|" + surface.cacheKey
         }
         if let bodyWeight {
-            key += "|weight:\(Self.weightStep(bodyWeight))"
+            key += "|weight:\(min(max(bodyWeight, 0), 1))"
         }
         if let cut {
             key += "|keep:" + cut.cacheKey
         }
         return key
-    }
-
-    /// Weights round to tenths, so a cell of NPCs shares at most 11 copies of a body.
-    static func weightStep(_ weight: Float) -> Int {
-        Int((min(max(weight, 0), 1) * 10).rounded())
     }
 
     /// The heavy model blended with its `_0.nif` sibling. A missing or unreadable
@@ -441,9 +436,7 @@ nonisolated extension MeshLibrary {
                 )
             })
         else { return heavy }
-        return BodyWeightBlend.blend(
-            thin: thin.model, heavy: heavy, weight: Float(Self.weightStep(weight)) / 10
-        )
+        return BodyWeightBlend.blend(thin: thin.model, heavy: heavy, weight: weight)
     }
 }
 
