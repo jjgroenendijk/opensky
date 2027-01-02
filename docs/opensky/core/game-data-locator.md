@@ -42,6 +42,9 @@ launch preferences, go through `SettingsStore.shared`, which uses the same domai
 from the CLI, `.standard` is a different file. Older CLI builds wrote the time of day to the CLI's
 own domain, so the CLI moves that value into the shared domain once at start.
 
+The iPhone app uses none of these sources. It searches its own Documents folder
+([iPhone app](../decisions/ios-app.md#the-game-files)).
+
 ## What counts as an install
 
 A path is an install if `Data/Skyrim.esm` exists under it. A path to the `Data` folder itself is

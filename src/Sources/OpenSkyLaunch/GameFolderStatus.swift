@@ -44,6 +44,8 @@ nonisolated public struct GameFolderStatus: Equatable, Sendable {
             "Default Steam install location."
         case .steamLibrary:
             "Found in a Steam library folder."
+        case .copied:
+            "Copied to this app."
         }
     }
 }

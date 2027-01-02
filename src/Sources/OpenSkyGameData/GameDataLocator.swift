@@ -22,6 +22,7 @@ nonisolated extension GameDataError: LocalizedError {
             case .environment: "the \(GameDataLocator.environmentKey) environment variable"
             case .userDefaults: "the folder chosen in Settings"
             case .steamDefault, .steamLibrary: "the Steam folder"
+            case .copied: "the files copied to this app"
             }
             let fix = source == .commandLine
                 ? "Give the folder that holds Data/Skyrim.esm."
@@ -47,6 +48,8 @@ nonisolated public struct GameDataRoot: Equatable, Sendable {
         case userDefaults
         case steamDefault
         case steamLibrary
+        /// Files the player copied into the app's own folder, as on iPhone.
+        case copied
     }
 
     /// Install root (the folder holding the game executable and `Data/`).
@@ -54,6 +57,12 @@ nonisolated public struct GameDataRoot: Equatable, Sendable {
     /// `Data/` folder — plugins, archives, loose files. All engine reads go under here.
     public let dataURL: URL
     public let source: Source
+
+    public init(installURL: URL, dataURL: URL, source: Source) {
+        self.installURL = installURL
+        self.dataURL = dataURL
+        self.source = source
+    }
 }
 
 nonisolated public enum GameDataLocator: Sendable {
@@ -77,7 +86,7 @@ nonisolated public enum GameDataLocator: Sendable {
 
     /// Steam's default install location for Skyrim SE on macOS.
     public static var defaultSteamInstallURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
+        URL.homeDirectory
             .appending(path: "Library/Application Support/Steam/steamapps/common")
             .appending(path: "Skyrim Special Edition")
     }
@@ -110,6 +119,16 @@ nonisolated public enum GameDataLocator: Sendable {
         isRunningInTestHost ? nil : defaultSteamInstallURL
     }
 
+    /// Where an iPhone player puts the game files: the folder the app shows in Finder. Its path
+    /// changes with an update of the app, so it is never stored.
+    public static var copiedFilesFolder: URL? {
+        #if os(iOS)
+            .documentsDirectory
+        #else
+            nil
+        #endif
+    }
+
     /// Skyrim folders in the libraries Steam lists, withheld in a test host like
     /// `defaultInstallCandidate`.
     public static var steamLibraryCandidates: [URL] {
@@ -121,6 +140,7 @@ nonisolated public enum GameDataLocator: Sendable {
     /// `defaultInstall` skips that source entirely.
     public static func locate(
         environment: [String: String] = ProcessInfo.processInfo.environment,
+        copiedFiles: URL? = copiedFilesFolder,
         userDefaults: UserDefaults? = persistedRootDefaults,
         defaultInstall: URL? = defaultInstallCandidate,
         steamLibraries: [URL] = steamLibraryCandidates,
@@ -128,6 +148,14 @@ nonisolated public enum GameDataLocator: Sendable {
     ) throws -> GameDataRoot {
         if let path = environment[environmentKey], !path.isEmpty {
             return try validated(path: path, source: .environment, fileManager: fileManager)
+        }
+        if
+            let copiedFiles,
+            let files = CopiedGameFiles.find(in: copiedFiles, fileManager: fileManager)
+        {
+            return GameDataRoot(
+                installURL: files.installURL, dataURL: files.dataURL, source: .copied
+            )
         }
         if let path = userDefaults?.string(forKey: defaultsKey), !path.isEmpty {
             return try validated(path: path, source: .userDefaults, fileManager: fileManager)

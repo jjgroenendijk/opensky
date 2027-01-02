@@ -7,7 +7,7 @@ import OpenSkyFormatsCore
 nonisolated public enum SteamLibraryFolders: Sendable {
     /// Steam's library list on macOS.
     public static var defaultFileURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
+        URL.homeDirectory
             .appending(path: "Library/Application Support/Steam/steamapps/libraryfolders.vdf")
     }
 
