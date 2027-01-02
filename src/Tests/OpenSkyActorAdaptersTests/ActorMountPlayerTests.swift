@@ -304,7 +304,7 @@ extension ActorMountPlayerTests {
         host.playbacks[Self.actor] = FakeActorAnimationPlaybackPort()
         #expect(vehicles.vehicleBone(of: Self.actor, named: "NPC Head [Head]") == nil)
         #expect(vehicles.vehicleGround(at: SIMD3(0, 0, 100), excluding: [Self.actor]) == nil)
-        vehicles.spinVehicleWheels(of: Self.actor, turns: VehicleWheelTurns())
+        vehicles.run([.movePartsOfCart(Self.actor, moves: [:])])
         #expect(host.fakeStreamer.residentAnimatedVehiclesCallCount == 0)
         let idle = ResolvedFormID(plugin: "base.esm", objectID: 0x30)
         host.fakeIdleWorld.idles = host.fakeIdles

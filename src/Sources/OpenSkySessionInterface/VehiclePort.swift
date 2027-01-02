@@ -1,4 +1,5 @@
 public import OpenSkyFormatsESM
+public import OpenSkyPhysics
 public import OpenSkyWorldInterface
 public import OpenSkyWorldState
 
@@ -25,6 +26,8 @@ public protocol VehiclePort: AnyObject {
     func getOff(_ rider: ReferenceKey) -> [VehicleCommand]
     func tow(_ cart: ReferenceKey, by horse: ReferenceKey) -> [VehicleCommand]
     func reset()
+    /// A towed cart's collision where its bodies are now.
+    func cartShapes(of cart: ReferenceKey) -> [StaticCollisionShape]
 }
 
 /// The default arguments a protocol requirement cannot carry.

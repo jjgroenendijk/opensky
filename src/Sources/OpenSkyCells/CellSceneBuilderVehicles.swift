@@ -72,6 +72,7 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
         scene.hazards = hazards
         scene.vehicleCollision = collision.vehicles
         scene.doorCollision = collision.doors
+        scene.trapBodies = collision.trapBodies
         scene.pickVolumes = collision.pickVolumes
         // A clickable box without a mesh draws nothing, so the exact test passes through it.
         for volume in collision.pickVolumes.shapes {

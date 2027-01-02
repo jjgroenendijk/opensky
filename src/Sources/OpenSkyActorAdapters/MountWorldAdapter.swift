@@ -213,18 +213,9 @@ public final class MountWorldAdapter {
     }
 
     private func apply(_ command: MountCommand) {
-        let vehicles = game.vehicleWorld.vehicles
         switch command {
-        case let .boardPlayer(mount):
-            // A paired clip's end event from before this phase must not end it.
-            if let locomotion = game.gameSession?.locomotion {
-                locomotion.drainMountEvents()
-            }
-            vehicles.followClip(.player, on: mount)
-            if case .mounting = mounts.phase, !mounts.ridesStolenMount {
-                vehicles.resumeLastMount(mount)
-            }
-        case let .seatPlayer(mount, bone): vehicles.seat(
+        case let .boardPlayer(mount): boardPlayer(mount)
+        case let .seatPlayer(mount, bone): game.vehicleWorld.vehicles.seat(
                 .player, on: mount, bone: bone, recordsLastMount: !mounts.ridesStolenMount
             )
         case .detachPlayer:
@@ -248,6 +239,27 @@ public final class MountWorldAdapter {
         case .reportTheft, .refused, .notify, .dragonBreath, .sayLine, .endMountCombat,
              .refuseDismount, .putWeaponAway, .dropRider:
             applyOutcome(command)
+        }
+    }
+
+    private func boardPlayer(_ mount: ReferenceKey) {
+        // A paired clip's end event from before this phase must not end it.
+        if let locomotion = game.gameSession?.locomotion {
+            locomotion.drainMountEvents()
+        }
+        let vehicles = game.vehicleWorld.vehicles
+        vehicles.followClip(.player, on: mount)
+        if case .mounting = mounts.phase, !mounts.ridesStolenMount {
+            vehicles.resumeLastMount(mount)
+        }
+    }
+
+    private func endPair(_ mount: ReferenceKey) {
+        game.gameSession?.locomotion.raise(MountGraphNames.pairEnd)
+        if let drive = mounts.drive, drive.mount == mount {
+            drive.bridge.raise(MountGraphNames.pairEnd)
+        } else {
+            game.actorGraphWorld.graphs.raise(MountGraphNames.pairEnd, on: mount)
         }
     }
 

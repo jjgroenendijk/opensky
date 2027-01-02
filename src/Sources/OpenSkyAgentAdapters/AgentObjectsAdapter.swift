@@ -492,8 +492,8 @@ struct AgentFollowerCommands {
         let record = relationships.recordKey(of: resolved.key)
         return [
             "ref": .string(reference),
-            "rank": state.rank(toward: resolved.key).map { .init(Int($0)) } ?? .null,
-            "firstFriendRank": state.firstFriendRank(toward: resolved.key)
+            "rank": state.rank(toward: record).map { .init(Int($0)) } ?? .null,
+            "firstFriendRank": state.firstFriendRank(toward: record)
                 .map { .init(Int($0)) } ?? .null
         ]
     }

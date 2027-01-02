@@ -4,6 +4,7 @@
 
 import Foundation
 public import OpenSkyFormatsESM
+public import OpenSkyPhysics
 public import OpenSkyWorldInterface
 public import OpenSkyWorldState
 public import simd
@@ -22,11 +23,10 @@ public protocol VehicleWorld: AnyObject {
     /// The highest ground at or below `point`: terrain, or a road, bridge, or floor.
     /// The references in `vehicles` are not ground.
     func vehicleGround(at point: SIMD3<Float>, excluding vehicles: Set<ReferenceKey>) -> Float?
-    /// `VehicleWheels.contacts` of the reference's model: nil while it loads, empty
-    /// when it has no wheels or no model.
-    func vehicleWheels(of key: ReferenceKey) -> [SIMD2<Float>]?
-    /// How each wheel of `vehicleWheels` lifts its axle as it rolls; empty for round wheels.
-    func vehicleWheelBumps(of key: ReferenceKey) -> [VehicleWheelBump]
+    /// The bodies and joints of a cart's model; nil while it loads, and for another model.
+    func cartRig(of key: ReferenceKey) -> CartRigDefinition?
+    /// What a cart's bodies collide with. The carts in `vehicles`, its own group's, are left out.
+    func cartStepWorld(excluding vehicles: Set<ReferenceKey>) -> DynamicStepWorld
     /// How far the idle the rider plays has carried its root since the idle started, from
     /// the motion table; nil when the idle has no root motion.
     func vehicleRiderTravel(of key: ReferenceKey) -> VehicleRiderTravel?
@@ -50,6 +50,8 @@ public final class VehicleCoordinator {
     private var travelled: Set<ReferenceKey> = []
     /// Passengers whose exit ended since the last frame, which gravity takes from here on.
     private var falling: Set<ReferenceKey> = []
+    /// The simulated bodies of each towed cart whose model has loaded.
+    private var rigs: [ReferenceKey: CartRig] = [:]
     weak let world: (any VehicleWorld)?
     private var hasDeltas = false
 
@@ -62,6 +64,7 @@ public final class VehicleCoordinator {
     /// state the rest would write has just been cleared.
     public func reset() {
         core = VehicleCore()
+        rigs = [:]
         playersLastMount = nil
         lastPoses = [:]
         riderBodies = [:]
@@ -118,16 +121,12 @@ public final class VehicleCoordinator {
     /// cart trails it from there.
     public func tow(_ cart: ReferenceKey, by horse: ReferenceKey) -> [VehicleCommand] {
         guard
-            let world,
             let cartPose = currentPose(of: cart),
             let horsePose = currentPose(of: horse)
         else { return [] }
         let hitched = VehicleCore.hitchedPose(of: horsePose, ahead: cartPose)
-        let linked = linkedReferences.union([cart, horse])
-        guard core.tow(
-            cart, by: horse, followerPose: cartPose, carrierPose: hitched,
-            ground: { world.vehicleGround(at: $0, excluding: linked) }
-        ) else { return [] }
+        guard core.tow(cart, by: horse, followerPose: cartPose) else { return [] }
+        rigs[cart] = nil
         return [.carrierHitched(horse, at: hitched)]
     }
 
@@ -145,6 +144,7 @@ public final class VehicleCoordinator {
             }
         }
         core.detach(follower)
+        rigs[follower] = nil
         lastPoses[follower] = nil
         riderBodies[follower] = nil
         exits[follower] = nil
@@ -202,8 +202,7 @@ public final class VehicleCoordinator {
         Set(core.links.flatMap { [$0.key, $0.value.carrier] })
     }
 
-    /// `dt` moves a towed cart on its tow line. With zero, a cart whose horse moved goes to the
-    /// link's distance, and one whose horse stood still stays.
+    /// `dt` moves the bodies of each towed cart. With zero they stay.
     public func advance(dt: Float = 0) -> [VehicleCommand] {
         guard let world else { return [] }
         guard !core.links.isEmpty else {
@@ -212,15 +211,20 @@ public final class VehicleCoordinator {
             return [.publishVehiclePoses([:]), .publishCarriedPoses([:]), .publishLinks([:])]
                 + takeFalls()
         }
-        loadWheels(world: world)
+        loadRigs(world: world)
         readRiderBodies(world: world)
-        let linked = linkedReferences
+        let ownCarts = core.ownCarts
         lastPoses = core.advance(
             base: { world.vehiclePose(of: $0) },
             bone: { world.vehicleBone(of: $0, named: $1) },
-            ground: { world.vehicleGround(at: $0, excluding: linked) },
-            clip: clipPlaces(world: world),
-            dt: dt
+            tow: { frame in
+                let own = ownCarts[frame.follower] ?? [frame.follower]
+                rigs[frame.follower]?.advance(
+                    by: dt, spine: frame.bone, world: world.cartStepWorld(excluding: own)
+                )
+                return rigs[frame.follower]?.root ?? frame.pose
+            },
+            clip: clipPlaces(world: world)
         )
         applyExitTravel(world: world)
         var commands: [VehicleCommand] = []
@@ -237,11 +241,7 @@ public final class VehicleCoordinator {
                 }
             }
         }
-        for (key, link) in core.links {
-            if case let .towed(tow) = link.seat {
-                commands.append(.spinWheels(key, turns: tow.turns))
-            }
-        }
+        commands += rigs.map { .movePartsOfCart($0.key, moves: $0.value.partMoves) }
         commands += [
             .publishVehiclePoses(placements, unscaled: unscaled),
             .publishCarriedPoses(lastPoses.filter { $0.key != .player }),
@@ -251,15 +251,22 @@ public final class VehicleCoordinator {
         return commands
     }
 
-    /// A towed cart rests on its wheels once its model has loaded.
-    private func loadWheels(world: any VehicleWorld) {
+    /// A towed cart moves once its model has loaded.
+    private func loadRigs(world: any VehicleWorld) {
         for (key, link) in core.links {
             guard
-                case let .towed(tow) = link.seat, tow.wheels == nil,
-                let wheels = world.vehicleWheels(of: key)
+                case let .towed(pose) = link.seat, rigs[key] == nil,
+                let definition = world.cartRig(of: key),
+                let formID = world.vehicleFormID(of: key)
             else { continue }
-            core.setWheels(wheels, bumps: world.vehicleWheelBumps(of: key), for: key)
+            let identity = CartRigIdentity(key: key, reference: FormID(formID))
+            rigs[key] = CartRig(definition, as: identity, at: pose)
         }
+    }
+
+    /// A towed cart's collision where its bodies are now; empty before its model has loaded.
+    public func cartShapes(of cart: ReferenceKey) -> [StaticCollisionShape] {
+        rigs[cart]?.placedShapes ?? []
     }
 
     /// Riders on a fixed seat: cart passengers, whose exit idles walk them off the cart.

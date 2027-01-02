@@ -25,6 +25,7 @@ nonisolated public enum VehicleCommand: Equatable, Sendable {
     case turnPlayerView(heading: Float)
     /// `TetherToHorse` puts the standing horse at the pose, ahead of its cart.
     case carrierHitched(ReferenceKey, at: ReferenceTransformOverride)
-    /// Turns the follower's wheels for the distance rolled since the link.
-    case spinWheels(ReferenceKey, turns: VehicleWheelTurns)
+    /// Where the cart's parts are now: their moves from the model's places, by lowercased
+    /// node name.
+    case movePartsOfCart(ReferenceKey, moves: [String: float4x4])
 }

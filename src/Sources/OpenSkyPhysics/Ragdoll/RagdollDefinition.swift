@@ -67,6 +67,9 @@ nonisolated public enum RagdollJointLimits: Sendable {
     case point
     /// Pivots held `length` engine units apart, rotation free.
     case distance(length: Float)
+    /// The second pivot slides along the first body's primary axis, `reach` units either way
+    /// from the first pivot, rotation free.
+    case slide(reach: Float)
     /// The two primary axes held parallel, rotation about them free.
     case hinge
     /// The two primary axes held parallel, rotation about them bounded.

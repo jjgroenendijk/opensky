@@ -74,9 +74,7 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Furniture rotation | Reset on standing up | [furniture](world/furniture.md) |
 | A kept seat with no next package | The actor gets up on the next package pass | [furniture](world/furniture.md#sitting-down-and-standing-up) |
 | Weapon change while drawn | Sheathe the old hand, then draw the new one | [combat graph names](combat/graph-names.md) |
-| Vehicle trailer and gait clips | An approximation of the game | [vehicles](world/vehicles.md) |
-| Cart tow line | Wheel friction of half of gravity on a free cart. The play of 8 units is the lag seen in the game | [vehicles](world/vehicles.md#towing) |
-| When a towed cart counts as standing | Speed under 1 unit/s for 0.5 s, behind a hitch that has not moved | [vehicles](world/vehicles.md) |
+| Vehicle gait clips | An approximation of the game | [vehicles](world/vehicles.md) |
 | Dragon landing path heights | The curve's point heights run evenly from the dragon's height to the approach point's, before the stored-height raise | [dragon flight](world/dragon-flight.md) |
 | Graphless dragon turn share | A dragon without the graph's synced speed turns at its cruise speed's share of the turn gain, not the run speed's | [dragon flight](world/dragon-flight.md) |
 | Dragon package arrival | A package point counts as reached within the circle radius + 512 units, flat; the radius draw uses OpenSky's seed | [dragon flight](world/dragon-flight.md) |
@@ -86,13 +84,9 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Dragon rider target lock | The candidates are taken nearest first; a lock that moves ends the attack order; the notification text is "No target in range." | [combat assist](combat/assist.md#in-opensky) |
 | Dismount without race data | The free place is 50 units left of the mount, 65 above its feet | [riding](world/riding.md#values-opensky-chose) |
 | Wall touched in the saddle | It refuses the dismount only when the way to the place goes into it | [riding](world/riding.md#values-opensky-chose) |
-| Driven actor stands still | Below 0.5 units per second | [riding](world/riding.md) |
 | Follower without a Morality value | Morality 3: commits no crime | [package schedules](ai/package-schedules.md) |
 | Package line time | 3 s for a line with no voice length | [package schedules](ai/package-schedules.md) |
-| Cart tilt lag | The towed cart's up axis trails the ground plane under its wheels with a 0.2 s time constant, the middle of the docs' 0.1 to 0.3 s estimate | [camera on a vehicle](camera/vehicle-camera.md) |
 | Trigger event order across volumes | On one frame, enters from all volumes go before leaves | [trigger volumes](physics/trigger-volumes.md#enter-and-leave) |
-| Wheel climb limit | A towed cart's wheel probe starts at most 64 units above last frame's wheel plane | [cart tow rig](world/cart-tow-rig.md#what-opensky-follows) |
-| Wheel hull corners | Each wheel hull has 36 corners, with a corner under the hinge when the cart is linked | [camera on a vehicle](camera/vehicle-camera.md) |
 | Seated look rate | A seated player's yaw offset turns at the free look's rate | [camera on a vehicle](camera/vehicle-camera.md) |
 
 ## Animation graphs

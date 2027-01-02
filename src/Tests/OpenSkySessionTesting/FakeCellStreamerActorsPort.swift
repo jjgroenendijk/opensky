@@ -33,6 +33,7 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var publishCarriedPosesCalls: [[ReferenceKey: ReferenceTransformOverride]] = []
     public var publishVehicleLinksCalls: [[ReferenceKey: Set<UInt32>]] = []
     public var setVehiclePoseCalls: [(pose: float4x4, formID: FormID)] = []
+    public var setVehicleShapesCalls: [(shapes: [StaticCollisionShape], formID: FormID)] = []
     public var npcTransformCalls: [ReferenceKey] = []
     public var npcTransformResult: ReferenceTransformOverride?
     public var persistNPCMovementForSaveCallCount = 0

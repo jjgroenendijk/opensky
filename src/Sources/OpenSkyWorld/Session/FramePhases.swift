@@ -12,7 +12,7 @@ public enum AssetDrain: Int, FramePhase {
     case scripts
     case audio
     case playerBody
-    case vehicleWheels
+    case cartRigs
     case modelNodes
     case cinematicTracks
     case loadingCameraPaths

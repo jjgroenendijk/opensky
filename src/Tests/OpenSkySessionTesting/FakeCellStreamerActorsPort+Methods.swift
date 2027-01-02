@@ -70,6 +70,10 @@ nonisolated extension FakeCellStreamerActorsPort {
         setVehiclePoseCalls.append((pose: pose, formID: formID))
     }
 
+    public func setVehicleShapes(_ shapes: [StaticCollisionShape], for formID: FormID) {
+        setVehicleShapesCalls.append((shapes: shapes, formID: formID))
+    }
+
     public func npcTransform(for actor: ReferenceKey) -> ReferenceTransformOverride? {
         npcTransformCalls.append(actor)
         return npcTransformResult

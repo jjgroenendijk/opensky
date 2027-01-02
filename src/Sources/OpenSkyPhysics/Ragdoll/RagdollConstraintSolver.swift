@@ -99,6 +99,9 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
         _ joint: RagdollJointDefinition,
         bodies: inout [DynamicBody]
     ) -> SIMD3<Float> {
+        if case let .slide(reach) = joint.limits {
+            return solveSlide(joint, reach: reach, bodies: &bodies)
+        }
         let anchors = joint.anchors(in: bodies)
         var direction = anchors.b - anchors.a
         if case let .distance(length) = joint.limits {
@@ -141,7 +144,7 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
 
     /// The three-by-three effective mass of a point constraint between two
     /// bodies.
-    private static func effectiveMass(
+    static func effectiveMass(
         _ first: DynamicBody,
         _ second: DynamicBody,
         leverA: SIMD3<Float>,
@@ -159,7 +162,7 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
     /// A matrix inverse that refuses a singular or non-finite one, because a
     /// joint between two bodies whose inertia has collapsed must contribute
     /// nothing rather than infinity.
-    private static func invert(_ matrix: float3x3) -> float3x3? {
+    static func invert(_ matrix: float3x3) -> float3x3? {
         let determinant = matrix.determinant
         guard determinant.isFinite, abs(determinant) > 1e-9 else { return nil }
         let inverse = matrix.inverse
@@ -287,6 +290,8 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
                 if case let .distance(length) = joint.limits {
                     guard distance > Float.ulpOfOne else { continue }
                     error = error / distance * (distance - length)
+                } else if case let .slide(reach) = joint.limits {
+                    error = slideError(error, of: joint, reach: reach, bodies: bodies)
                 }
                 guard simd_length(error) > positionSlop else { continue }
                 let total = bodies[joint.bodyA].definition.inverseMass
@@ -311,7 +316,7 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
     /// The velocity half of `DynamicBody.applyImpulse` without the wake, for the
     /// same reason the contact solver has one: the solver is already inside a
     /// step and must not reset the resting tally of a bone that is settling.
-    private static func addVelocity(
+    static func addVelocity(
         _ impulse: SIMD3<Float>,
         to body: inout DynamicBody,
         at point: SIMD3<Float>
@@ -323,7 +328,7 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
         clampVelocities(of: &body)
     }
 
-    private static func addAngularVelocity(
+    static func addAngularVelocity(
         _ impulse: SIMD3<Float>,
         to body: inout DynamicBody
     ) {

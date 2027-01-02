@@ -128,6 +128,16 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     /// SkyrimLayer 5, `L_WEAPON`.
     public static let weaponLayer: UInt8 = 5
 
+    private static func centerOfMass(
+        of bodies: [NIFCollisionBody], scaling: float4x4, totalMass: Float
+    ) -> SIMD3<Float> {
+        bodies.reduce(into: .zero) { center, body in
+            center += DynamicCollisionMath.transform(
+                body.dynamics.centerOfMass, by: scaling * body.transform
+            ) * (body.dynamics.mass / totalMass)
+        }
+    }
+
     /// One body per placed reference, at its XSCL scale, because a reference has one key,
     /// one placement and one `.transform`. Several `bhkRigidBody` blocks are welded: masses
     /// add, shapes join. Model space; nil when nothing has positive mass and convex volume.
@@ -146,12 +156,7 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
         let scaling = MatrixMath.scale(uniform: referenceScale)
         let totalMass = simulated.reduce(0) { $0 + $1.dynamics.mass }
         guard totalMass > 0, totalMass.isFinite else { return nil }
-        var center = SIMD3<Float>.zero
-        for body in simulated {
-            center += DynamicCollisionMath.transform(
-                body.dynamics.centerOfMass, by: scaling * body.transform
-            ) * (body.dynamics.mass / totalMass)
-        }
+        let center = Self.centerOfMass(of: simulated, scaling: scaling, totalMass: totalMass)
         guard center.isFiniteVector else { return nil }
         let collider = Self.collider(
             of: simulated, scaling: scaling, center: center, materials: materials

@@ -60,12 +60,10 @@ struct ActorAdapterPartsTests {
         #expect(locomotion.restartGraphsCallCount == 1)
     }
 
-    /// Off a cart seat there are no seat look rules and no wheel bumps to read.
+    /// Off a cart seat there are no seat look rules.
     @Test func withoutACartSeatTheSeatLookHasNoRules() {
         let look = VehicleSeatedLook(game: host, lookDownLimit: 0.7)
         #expect(look.rules() == nil)
-        let vehicles = VehicleWorldAdapter(game: host, stage: nil)
-        #expect(vehicles.vehicleWheelBumps(of: Self.actor).isEmpty)
     }
 
     @Test func theDecapitateEventCutsTheActorsHead() {
@@ -124,9 +122,9 @@ struct ActorAdapterPartsTests {
         #expect(host.fakeStreamer.requestRebuildCalls.isEmpty)
     }
 
-    @Test func withoutALoaderAVehicleHasNoWheels() {
+    @Test func withoutALoaderAVehicleHasNoRig() {
         let vehicles = VehicleWorldAdapter(game: host, stage: nil)
-        #expect(vehicles.vehicleWheels(of: Self.actor)?.isEmpty == true)
+        #expect(vehicles.cartRig(of: Self.actor) == nil)
     }
 
     /// A rider's exit travel comes from the idle's root motion, held inside the clip.
@@ -277,11 +275,11 @@ struct ActorAdapterPartsTests {
         #expect(scale() == speeds.movement(wornWeight: 50, weaponDrawn: true, speedMult: 100))
     }
 
-    @Test func withoutDataTheFlightStepRunsAndNoWheelsLoad() {
+    @Test func withoutDataTheFlightStepRunsAndNoCartsLoad() {
         let flight = DragonFlightWorldAdapter(game: host, stage: nil)
         DragonFlightWorldAdapter.FlightSetup.flightStep(flight)(0.5)
         #expect(host.fakeDragonFlight.tickCalls == [0.5])
         let vehicles = VehicleWorldAdapter(game: host, stage: nil)
-        #expect(VehicleWorldAdapter.WheelTick(owner: vehicles).wheelLoader() == nil)
+        #expect(vehicles.cartRigLoader() == nil)
     }
 }
