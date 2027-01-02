@@ -47,7 +47,7 @@ not touch but that calls into it. Reasonable defaults, not rules:
 | App UI | `make build-app`; `make test PLAN=UITests T='Suite/test()'` only for a UI test you added or whose control path changed (UI tests, below) |
 | A refactor that must not change behaviour | `make tour-record` on the base, then `make tour-check` on the branch, both on a Release build (`docs/opensky/tools/acceptance-record.md`, Tour check) |
 | A performance claim or a per-frame loop to speed up | `make profile` before and after, Release build (`docs/opensky/testing.md`, Profiling); one issue per finding |
-| Milestone acceptance | `make test PLAN=RealDataAll`, `make test PLAN=UITests`, and the acceptance record (format in `docs/opensky/tools/acceptance-record.md`) in the closing PR. A milestone about load or frame time adds `make sample-launch` on the installed Release app |
+| Milestone acceptance | `make test PLAN=RealDataAll`, `make test PLAN=UITests`, and the acceptance record (format in `docs/opensky/tools/acceptance-record.md`) in the closing PR. A milestone about load or frame time adds `make benchmark` |
 
 The whole unit plan (`make test PLAN=UnitTests`) and the sanitizers run in CI: the
 unit plan on every push, the sanitizers and `make lint-index` weekly. Do not run the unit plan
