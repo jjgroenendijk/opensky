@@ -75,6 +75,8 @@ extension MenuWorldTeleportsAdapter {
                 game.gameSession?.motion.setThirdPersonOffset(offset)
             }
         }
+        let turn = place.zoom?.freeTurn ?? .zero
+        game.gameSession?.motion.freeTurn = FreeTurn(yaw: turn.x, pitch: turn.y)
         game.inventory.teammateTrades.saveLoadBegan()
         state.coverNextTeleport = true
         movePlayer(openingRaceMenu: false) { [game] () throws(AgentFailure) in
@@ -121,7 +123,7 @@ extension MenuWorldTeleportsAdapter {
         guard let cell = placed.location else { return }
         let feet = placed.state.transform.position + offset
         let yaw = heading.map { CombatActorObservation.heading(fromYaw: $0) }
-            ?? game.gameSession?.freeFlyCamera.yaw ?? 0
+            ?? game.gameSession?.playerYaw ?? 0
         state.scriptMove = ScriptMove(
             place: SavePlayerPlace(cell: cell, feet: feet, yaw: yaw, worldspace: placed.worldspace),
             target: seat, frame: game.simulationClock.frame

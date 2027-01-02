@@ -299,7 +299,7 @@ extension AgentChangesAdapter {
 
     /// The spot ahead of the player, facing back toward the player.
     private static func spotInFront(of session: any GameSessionPort) -> PlacedReference.Placement {
-        let yaw = session.freeFlyCamera.yaw
+        let yaw = session.playerYaw
         let ahead = SIMD3<Float>(cosf(yaw), sinf(yaw), 0) * spawnDistance
         let heading = atan2f(-ahead.x, -ahead.y)
         return .init(

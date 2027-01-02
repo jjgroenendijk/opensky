@@ -59,7 +59,7 @@ extension CombatActorFactsAdapter {
             key: .player,
             feet: gameSession.walkController.feetPosition,
             capsule: gameSession.walkController.capsule,
-            facing: gameSession.freeFlyCamera.yaw,
+            facing: gameSession.playerYaw,
             unarmedReach: baseline?.unarmedReach
         )
         attacker.isSwimming = gameSession.walkController.isSwimming

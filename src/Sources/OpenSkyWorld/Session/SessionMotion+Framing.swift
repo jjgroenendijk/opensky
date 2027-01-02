@@ -25,11 +25,11 @@ extension SessionMotion {
 
     /// The camera's distance from its orbit point for a view at `pitch`.
     func thirdPersonDistance(pitch: Float) -> Float {
-        guard let zoom = rideView.zoom?.zoom else {
-            return PointOfViewToggle.distance(zoom: pointOfView.zoom)
-        }
-        return ThirdPersonCamera.mountDistance(
-            PointOfViewToggle.distance(zoom: zoom, onFlyingMount: rideView.kind == .dragon),
+        ThirdPersonCamera.pulledBack(
+            PointOfViewToggle.distance(
+                zoom: rideView.zoom?.zoom ?? pointOfView.zoom,
+                onFlyingMount: rideView.kind == .dragon
+            ),
             pitch: pitch
         )
     }

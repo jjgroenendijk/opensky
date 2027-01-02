@@ -39,7 +39,7 @@ extension GameSession.RigSteps {
         }
         playerBody.place(
             feetPosition: session.walkController.drawnFeetPosition,
-            yaw: session.freeFlyCamera.yaw
+            yaw: (session.motion.ownCamera ?? session.freeFlyCamera).yaw
         )
     }
 }

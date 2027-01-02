@@ -136,6 +136,9 @@ struct AudioRuntimeStateTests {
         motion.thirdPersonSavedZoom = 0.6
         motion.thirdPersonOffset = SIMD3(12, -60, 8)
         motion.thirdPersonTargetOffset = SIMD3(0, -100, 20)
+        motion.freeTurn = .afterRide
+        motion.ownCamera = session.freeFlyCameraValue
+        session.freeFlyCameraValue?.yaw = 2
         session.motion = motion
         host.gameSession = session
         host.fakeStreamer.currentCellLocation = .interior(FormID(0x50))
@@ -144,9 +147,9 @@ struct AudioRuntimeStateTests {
         )
         let place = world.sessionClock.playerPlace()
         #expect(place?.zoom == SaveCameraZoom(
-            target: 0.4, saved: 0.6, offset: SIMD3(0, -100, 20)
+            target: 0.4, saved: 0.6, offset: SIMD3(0, -100, 20), freeTurn: SIMD2(-0.32, 0)
         ))
-        #expect(place?.yaw == 0.5)
+        #expect(place?.yaw == 0.5, "the player's heading, not the picture's")
     }
 
     @Test func withoutActorValuesTheActorsAreEmpty() {

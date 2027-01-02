@@ -210,7 +210,7 @@ extension AISeatingAdapter {
             gameSession.playerSeat = nil
             gameSession.placePlayerFeet(at: pose.root)
             if gameSession.movementMode == .walk {
-                gameSession.freeFlyCamera.yaw = NPCYawMath.yaw(fromHeading: pose.heading)
+                gameSession.playerYaw = NPCYawMath.yaw(fromHeading: pose.heading)
             }
         }
     }

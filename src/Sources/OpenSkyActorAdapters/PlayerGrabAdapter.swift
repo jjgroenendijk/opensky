@@ -284,8 +284,8 @@ extension PlayerGrabAdapter {
         let look = point - session.freeFlyCamera.position
         let length = simd_length(look)
         guard length > 0, length.isFinite else { return }
-        session.freeFlyCamera.yaw = atan2f(look.y, look.x)
-        session.freeFlyCamera.pitch = min(
+        session.playerCamera.yaw = atan2f(look.y, look.x)
+        session.playerCamera.pitch = min(
             max(asinf(look.z / length), -FreeFlyCamera.maxPitch), FreeFlyCamera.maxPitch
         )
     }

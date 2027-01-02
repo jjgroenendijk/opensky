@@ -98,8 +98,8 @@ struct RideViewSessionTests {
         session.movementSteps.advanceRideBlend()
         #expect(session.motion.isRideViewBlending)
         let own = session.freeFlyCamera.position
-        session.movementSteps.showRideBlend()
-        #expect(session.motion.cameraBehindBlend?.position == own)
+        session.movementSteps.showPicture()
+        #expect(session.motion.ownCamera?.position == own)
         session.movementSteps.beginRideFrame()
         #expect(session.freeFlyCamera.position == own)
         session.movementSteps.advanceRideBlend()
@@ -115,5 +115,47 @@ struct RideViewSessionTests {
         session.movementSteps.advanceRideBlend()
         #expect(session.movementMode == .thirdPerson)
         #expect(!session.motion.isRideViewBlending)
+    }
+
+    /// A player that gets off and stands sees the character from the side.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aRideEndsWithTheCameraBesideTheView() throws {
+        let session = try SeatedEyeTests.session(bone: SIMD3(0, 0, 120))
+        session.setMovementMode(.thirdPerson)
+        session.motion.playerMount = mount
+        session.movementSteps.beginRideFrame()
+        session.movementSteps.beginRideFrame()
+        mount.mountKind = nil
+        session.movementSteps.followRide()
+        #expect(session.motion.freeTurn == .afterRide)
+        session.freeFlyCamera.yaw = 1
+        session.motion.rideView.forget()
+        session.movementSteps.showPicture()
+        #expect(abs(session.freeFlyCamera.yaw - 0.68) < 1e-5)
+        #expect(session.motion.ownCamera?.yaw == 1)
+        session.motion.ownCamera?.yaw = 2
+        session.movementSteps.takeOwnCamera()
+        #expect(session.freeFlyCamera.yaw == 2)
+        session.setMovementMode(.walk)
+        #expect(session.motion.freeTurn.isZero)
+        #expect(session.freeFlyCamera.yaw == 2, "another view turns nobody")
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aStandingPlayerLooksAroundAndAStepTakesTheTurn() throws {
+        let session = try SeatedEyeTests.session(bone: SIMD3(0, 0, 120))
+        session.setMovementMode(.thirdPerson)
+        session.freeFlyCamera.yaw = 0
+        session.freeFlyCamera.pitch = 0
+        var input = CameraInput(dt: 0.02)
+        input.lookRight = 100
+        let still = session.movementSteps.turnFreely(input)
+        #expect(still.lookRight == 0)
+        #expect(session.freeFlyCamera.yaw == 0)
+        let turned = session.motion.freeTurn.yaw
+        #expect(turned < 0)
+        input.moveForward = 1
+        #expect(session.movementSteps.turnFreely(input).lookRight == 100)
+        #expect(session.freeFlyCamera.yaw == turned)
     }
 }

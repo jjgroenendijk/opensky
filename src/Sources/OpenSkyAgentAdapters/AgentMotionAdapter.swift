@@ -72,7 +72,11 @@ extension AgentMotionAdapter {
                 "zoom": .init(motion.thirdPersonZoom),
                 "targetZoom": .init(motion.thirdPersonTargetZoom),
                 "offset": .init(motion.thirdPersonViewOffset),
-                "targetOffset": .init(motion.thirdPersonTargetOffset)
+                "targetOffset": .init(motion.thirdPersonTargetOffset),
+                "freeTurn": [
+                    "yawDegrees": .init(-MatrixMath.degrees(fromRadians: motion.freeTurn.yaw)),
+                    "pitchDegrees": .init(MatrixMath.degrees(fromRadians: motion.freeTurn.pitch))
+                ]
             ],
             "seatedLook": seatedLookState(of: motion),
             "riderLookLimits": motion.riderLookPitchRange.map { range in

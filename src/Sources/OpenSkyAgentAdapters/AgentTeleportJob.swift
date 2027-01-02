@@ -376,8 +376,12 @@ extension AgentTeleportJob {
         let renderer = gameSession.renderer
         // The move is a picked start, so the world held by the main menu loads now.
         streamer.isHeld = false
+        // An exact view is the picture itself, so nothing turns on top of it.
+        if exactPitch != nil {
+            gameSession.motion.freeTurn = FreeTurn()
+        }
         let camera = SceneCamera.teleport(
-            to: feet, yaw: exactYaw ?? gameSession.freeFlyCamera.yaw, pitch: exactPitch ?? 0
+            to: feet, yaw: exactYaw ?? gameSession.playerYaw, pitch: exactPitch ?? 0
         )
         if let worldspace, worldspace != streamer.worldspaceEditorID {
             streamer.enterWorldspace(worldspace, camera: camera)

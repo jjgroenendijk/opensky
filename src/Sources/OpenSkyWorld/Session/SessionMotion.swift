@@ -7,7 +7,7 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyPhysics
 public import OpenSkyPlayer
-import OpenSkyRenderCore
+public import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyWeather
 public import OpenSkyWorldInterface
@@ -117,8 +117,10 @@ public final class SessionMotion {
     var framing = ThirdPersonFraming()
     /// The view of a rider, and the way back from it.
     public var rideView = RideView()
-    /// The player's own camera while a blended picture is drawn in its place.
-    var cameraBehindBlend: FreeFlyCamera?
+    /// The turn of the third-person camera around a player that stands still.
+    public var freeTurn = FreeTurn()
+    /// The player's own camera while a blended or freely turned picture is drawn in its place.
+    public var ownCamera: FreeFlyCamera?
     public var isRideViewBlending: Bool {
         rideView.isBlending
     }

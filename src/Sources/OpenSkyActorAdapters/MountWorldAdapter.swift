@@ -231,7 +231,7 @@ public final class MountWorldAdapter {
             game.gameSession?.playerSeat = nil
         case let .placePlayer(feet, yaw):
             game.gameSession?.placePlayerFeet(at: feet)
-            game.gameSession?.freeFlyCamera.yaw = yaw
+            game.gameSession?.playerYaw = yaw
         case let .raiseOnPlayer(event): game.gameSession?.locomotion.raise(event)
         case let .endPair(mount): endPair(mount)
         case let .steerMount(mount, feet, yaw, tilt):

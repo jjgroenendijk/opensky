@@ -16,7 +16,7 @@ extension AgentPlayerStatusReadout {
     func walkState(gameSession: any GameSessionPort) -> AgentJSON {
         let walk = gameSession.walkController
         let feet = walk.feetPosition
-        let yaw = gameSession.freeFlyCamera.yaw
+        let yaw = gameSession.playerYaw
         let ahead = SIMD2(feet.x, feet.y)
             + SIMD2(cosf(yaw), sinf(yaw)) * Self.terrainAheadDistance
         let sample = gameSession.terrainSampler

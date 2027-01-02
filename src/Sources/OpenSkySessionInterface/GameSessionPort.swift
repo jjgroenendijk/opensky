@@ -117,6 +117,27 @@ extension GameSessionPort {
 }
 
 extension GameSessionPort {
+    /// The player's own view. While the drawn picture differs, as in the free turn, this
+    /// is the camera behind it (docs/skyrim/camera/player-camera.md#the-free-turn).
+    public var playerCamera: FreeFlyCamera {
+        get { motion.ownCamera ?? freeFlyCamera }
+        set {
+            if motion.ownCamera == nil {
+                freeFlyCamera = newValue
+            } else {
+                motion.ownCamera = newValue
+            }
+        }
+    }
+
+    /// The way the player's body faces, which the drawn camera may not.
+    public var playerYaw: Float {
+        get { playerCamera.yaw }
+        set { playerCamera.yaw = newValue }
+    }
+}
+
+extension GameSessionPort {
     public var playerGraph: BehaviorGraphInstance? {
         locomotion.graph
     }

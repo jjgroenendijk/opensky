@@ -44,11 +44,12 @@ local to their cell. An exterior place then has a string: the worldspace editor 
 `DLC2SolstheimWorld`. A chunk that ends after the yaw has no worldspace, and the load keeps
 the worldspace loaded at the time. An empty string means the same. Two float32 values may follow the
 string: the third-person target zoom, and the zoom saved for a tap of the Toggle POV key. Three
-more may follow them: the camera's target offset right, forward, and up. A chunk without these
-values leaves the zoom or the offset as it is. A missing cell, or a value that is not finite, is
-`invalidValue`. A load enters the worldspace and the cell, and stands the player there again,
-behind the loading screen and in walk mode. Without `PLOC`, a load leaves the player where
-they stand.
+more may follow them: the camera's target offset right, forward, and up. The last two are the
+camera's free turn around the player, yaw to the left and pitch up in radians. A chunk without
+the zoom or the offset leaves it as it is, and one without the free turn has none. A missing cell,
+or a value that is not finite, is `invalidValue`. A load enters the worldspace and the cell, and
+stands the player there again, behind the loading screen and in walk mode. Without `PLOC`, a load
+leaves the player where they stand.
 
 ## WTHR: weather
 

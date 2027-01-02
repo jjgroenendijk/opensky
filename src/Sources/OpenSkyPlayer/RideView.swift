@@ -28,6 +28,8 @@ nonisolated public struct RideView: Sendable {
     private var heading: Float = 0
     private var headingWhileMoving: Float = 0
     private var blend: Blend?
+    /// The mount's speed in the last frame.
+    public private(set) var speed: Float = 0
 
     public init() {}
 
@@ -40,12 +42,18 @@ nonisolated public struct RideView: Sendable {
         }
     }
 
+    /// Whether the end of the ride leaves the player in third person.
+    public var staysInThirdPerson: Bool {
+        viewBefore != .walk
+    }
+
     public var isBlending: Bool {
         blend != nil
     }
 
     public mutating func begin(on kind: MountKind, heading: Float, from view: CameraMovementMode) {
         self.kind = kind
+        speed = 0
         self.heading = heading
         headingWhileMoving = heading
         viewBefore = view
@@ -62,6 +70,7 @@ nonisolated public struct RideView: Sendable {
     /// The camera's yaw after the mount's step. It keeps its world yaw over a moving horse and
     /// turns along with one that stands and with a dragon.
     public mutating func turn(yaw: Float, heading: Float, speed: Float) -> Float {
+        self.speed = speed
         var offset = yaw - self.heading
         if kind == .horse, speed != 0 {
             offset = remainder(offset + headingWhileMoving - heading, 2 * Float.pi)

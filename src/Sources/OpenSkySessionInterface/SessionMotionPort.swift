@@ -43,6 +43,10 @@ public protocol SessionMotionPort: AnyObject {
     /// Sets the offset, as a load and a new game do. The camera shows it at once.
     func setThirdPersonOffset(_ offset: SIMD3<Float>)
     var isPointOfViewHeld: Bool { get }
+    /// The third-person camera's turn around the player that stands still.
+    var freeTurn: FreeTurn { get set }
+    /// The player's own camera while another picture is drawn in its place; else nil.
+    var ownCamera: FreeFlyCamera? { get set }
     /// The camera goes from the mount back to the view before the ride.
     var isRideViewBlending: Bool { get }
     var magnetism: MeleeMagnetismTracker { get set }

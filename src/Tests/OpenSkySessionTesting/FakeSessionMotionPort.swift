@@ -28,6 +28,8 @@ nonisolated public final class FakeSessionMotionPort: SessionMotionPort {
     public var thirdPersonViewOffset: SIMD3<Float> = .zero
     public var setThirdPersonOffsetCalls: [SIMD3<Float>] = []
     public var isPointOfViewHeld = false
+    public var freeTurnValue: FreeTurn?
+    public var ownCamera: FreeFlyCamera?
     public var isRideViewBlending = false
     public var magnetismValue: MeleeMagnetismTracker?
     public var playerSeat: float4x4?
@@ -44,6 +46,15 @@ nonisolated extension FakeSessionMotionPort {
 
     public func setThirdPersonOffset(_ offset: SIMD3<Float>) {
         setThirdPersonOffsetCalls.append(offset)
+    }
+
+    public var freeTurn: FreeTurn {
+        get {
+            guard let freeTurnValue
+            else { preconditionFailure("FakeSessionMotionPort.freeTurn is unset") }
+            return freeTurnValue
+        }
+        set { freeTurnValue = newValue }
     }
 
     public var magnetism: MeleeMagnetismTracker {

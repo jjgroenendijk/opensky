@@ -115,10 +115,12 @@ extension RuntimeStateSessionClockAdapter {
         }
         let motion = gameSession.motion
         return SavePlayerPlace(
-            cell: cell, feet: feet, yaw: gameSession.freeFlyCamera.yaw, worldspace: worldspace,
+            cell: cell, feet: feet, yaw: gameSession.playerYaw, worldspace: worldspace,
             zoom: SaveCameraZoom(
                 target: motion.thirdPersonTargetZoom, saved: motion.thirdPersonSavedZoom,
-                offset: motion.thirdPersonTargetOffset
+                offset: motion.thirdPersonTargetOffset,
+                freeTurn: motion.freeTurn.isZero
+                    ? nil : SIMD2(motion.freeTurn.yaw, motion.freeTurn.pitch)
             )
         )
     }

@@ -256,6 +256,6 @@ extension PlayerFeeding {
         game.idleWorld.idles.recordFurniture(.player, use: side.use)
         guard let session = game.gameSession else { return }
         session.placePlayerFeet(at: side.feet)
-        session.freeFlyCamera.yaw = NPCYawMath.yaw(fromHeading: side.seat.heading)
+        session.playerYaw = NPCYawMath.yaw(fromHeading: side.seat.heading)
     }
 }

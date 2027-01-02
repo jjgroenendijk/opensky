@@ -23,7 +23,7 @@ extension AgentWalkAdapter: AgentWalkWorld {
         guard let session = game.gameSession else { throw hub.notReady() }
         return AgentWalkerPose(
             feet: session.walkController.feetPosition,
-            yawDegrees: MatrixMath.signedDegrees(fromRadians: session.freeFlyCamera.yaw)
+            yawDegrees: MatrixMath.signedDegrees(fromRadians: session.playerYaw)
         )
     }
 
