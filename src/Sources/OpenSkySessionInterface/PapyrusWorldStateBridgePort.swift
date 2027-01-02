@@ -50,7 +50,9 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     @discardableResult func addToFaction(_ actor: ReferenceKey, faction: ReferenceKey) -> Bool?
     @discardableResult func removeFromFaction(_ actor: ReferenceKey, faction: ReferenceKey) -> Bool?
     var isPlayerSunGazing: Bool { get }
-    @discardableResult func killActor(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool
+    @discardableResult func killActor(
+        _ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Bool
     func actorCause(of key: ReferenceKey) -> ReferenceKey?
     /// Stores the actor to blame for what `key` does; nil clears it.
     func setActorCause(_ actor: ReferenceKey?, on key: ReferenceKey)
@@ -114,7 +116,6 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     func isOffStealthMeter(_ actor: ReferenceKey) -> Bool
     func scriptedStateResolution() -> ScriptedStateConditionResolution
     @discardableResult func setQuestStage(_ stage: UInt16, for key: ReferenceKey) throws -> Bool
-    var silentDeath: ReferenceKey? { get }
     /// Puts the progress of each `Reset` that waits for a fade in the world state.
     func storeWaitingResets()
     /// Drops the fades of the session and goes on with those the world state holds.
@@ -169,5 +170,13 @@ extension PapyrusWorldStateBridgePort {
 extension PapyrusWorldStateBridgePort {
     public func questKey(editorID: String) -> ReferenceKey? {
         questRuntime?.quests.key(editorID: editorID)
+    }
+}
+
+extension PapyrusWorldStateBridgePort {
+    /// Kills `key` in the usual way.
+    @discardableResult
+    public func killActor(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool {
+        killActor(key, killer: killer, manner: [])
     }
 }

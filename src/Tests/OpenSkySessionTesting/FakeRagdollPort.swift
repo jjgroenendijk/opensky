@@ -46,6 +46,9 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var publishPosesCallCount = 0
     public var publishPosesResult: [RagdollCommand] = []
     public var resetForLoadCallCount = 0
+    public var storeDyingTimesCallCount = 0
+    public var storeRagdollsCallCount = 0
+    public var storeCorpseRisesCallCount = 0
     public var runtime: RagdollRuntime?
     public var searchCorpseCalls: [ReferenceKey] = []
     public var searchCorpseResult = false
@@ -68,6 +71,20 @@ extension FakeRagdollPort {
                 "events: " + String(describing: events),
                 "controls: " + String(describing: controls),
                 "delta: " + String(describing: delta)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct RecoverHealthCall: CustomStringConvertible {
+        public let key: ReferenceKey
+        public let delta: Float
+        public let isHeld: Bool
+
+        public var description: String {
+            [
+                "key: " + String(describing: key),
+                "delta: " + String(describing: delta),
+                "isHeld: " + String(describing: isHeld)
             ].joined(separator: ", ")
         }
     }
@@ -208,6 +225,18 @@ nonisolated extension FakeRagdollPort {
 
     public func resetForLoad() {
         resetForLoadCallCount += 1
+    }
+
+    public func storeDyingTimes() {
+        storeDyingTimesCallCount += 1
+    }
+
+    public func storeRagdolls() {
+        storeRagdollsCallCount += 1
+    }
+
+    public func storeCorpseRises() {
+        storeCorpseRisesCallCount += 1
     }
 
     @discardableResult

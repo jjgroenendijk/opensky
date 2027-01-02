@@ -86,9 +86,8 @@ struct RagdollWorldTests {
         #expect(simd_distance(fallen, SIMD3(0, 70, 0)) < 0.01)
     }
 
-    @Test func aMurderIsReportedAndTheKillCamTold() {
-        adapter.run([.reportMurder(Self.actor)])
-        #expect(host.fakeCrime.reportMurderCalls.map(\.victim) == [Self.actor])
+    @Test func theKillCamHearsOfADeath() {
+        adapter.run([.actorDied(Self.actor)])
         #expect(host.fakeCinematicWorld.actorDiedCalls == [Self.actor])
     }
 
@@ -96,12 +95,12 @@ struct RagdollWorldTests {
         let bridge = FakePapyrusWorldStateBridgePort()
         host.fakeScripts.bridge = bridge
         bridge.scriptedStateResult = ScriptedReferenceState()
-        adapter.run([.reportMurder(Self.actor)])
+        adapter.run([.actorDied(Self.actor)])
         #expect(bridge.updateScriptedStateCalls.isEmpty)
         bridge.scriptedStateResult = ScriptedReferenceState(
             flags: [ScriptedStateName.bleedingOut: true]
         )
-        adapter.run([.reportMurder(Self.actor)])
+        adapter.run([.actorDied(Self.actor)])
         #expect(bridge.updateScriptedStateCalls == [Self.actor])
     }
 
@@ -218,8 +217,8 @@ struct RagdollWorldTests {
     }
 
     @Test func aDeathIsReportedToTheStoryAndMagic() {
-        #expect(adapter.queueActorDeathEvents(for: Self.actor, killer: .player) == 0)
-        #expect(host.fakeStoryWorld.reportKillCalls.map(\.victim) == [Self.actor])
+        #expect(adapter.beginDying(Self.actor, killer: .player, manner: []) == 0)
+        #expect(host.fakeStoryWorld.reportDyingCalls.map(\.victim) == [Self.actor])
         #expect(host.fakeMagic.soulTrapping.noteDeathCalls.map(\.victim) == [Self.actor])
         #expect(adapter.selectedRagdollActor == nil)
         #expect(adapter.playerFeetPosition == nil)
@@ -230,11 +229,13 @@ struct RagdollWorldTests {
         var hit = CombatHitRecord(damage: 10, kind: .melee, attacker: .player)
         hit.weapon = FormID(0x0A01)
         host.fakeRagdoll.lastHitResult = hit
-        _ = adapter.queueActorDeathEvents(for: Self.actor, killer: .player)
-        _ = adapter.queueActorDeathEvents(for: Self.actor, killer: nil)
+        _ = adapter.beginDying(Self.actor, killer: .player, manner: [])
+        _ = adapter.beginDying(Self.actor, killer: nil, manner: [])
         #expect(host.fakeMagic.soulTrapping.noteDeathCalls.map(\.weapon) == [FormID(0x0A01), nil])
     }
+}
 
+extension RagdollWorldTests {
     /// The race's `ONAM` opens and `LNAM` closes; with no corpse or player position
     /// placed, nothing plays.
     @Test func aCorpseLootSoundComesFromItsRace() throws {
@@ -261,13 +262,13 @@ struct RagdollWorldTests {
 
     @Test func aKillByThePlayerCountsTheVictimsActorTypes() {
         host.fakeMagicWorld.actorHasKeywordResult = true
-        _ = adapter.queueActorDeathEvents(for: .player, killer: .player)
+        _ = adapter.beginDying(.player, killer: .player, manner: [])
         #expect(host.fakeWorldState.incrementMiscStatCalls.map(\.name) == [
             "People Killed", "Animals Killed", "Undead Killed", "Daedra Killed",
             "Automatons Killed"
         ])
         host.fakeWorldState.incrementMiscStatCalls = []
-        _ = adapter.queueActorDeathEvents(for: .player, killer: Self.actor)
+        _ = adapter.beginDying(.player, killer: Self.actor, manner: [])
         #expect(host.fakeWorldState.incrementMiscStatCalls.isEmpty, "only the player's kills count")
     }
 
@@ -282,7 +283,7 @@ struct RagdollWorldTests {
         records.miscStatSources = MiscStatSources(bunnyFaction: .generated(9))
         host.combatRecords = records
         host.fakeMagicWorld.actorHasKeywordResult = false
-        _ = adapter.queueActorDeathEvents(for: .player, killer: .player)
+        _ = adapter.beginDying(.player, killer: .player, manner: [])
         #expect(host.fakeWorldState.incrementMiscStatCalls.map(\.name) == [
             "Mauls", "Bunnies Slaughtered"
         ])
@@ -344,9 +345,9 @@ extension RagdollWorldTests {
     @Test func anObjectIsNeverAKiller() throws {
         let trap = try EffectsTrapControlTests.placedTrap()
         host.fakeStreamer.referenceEntryKeyResult = trap
-        _ = adapter.queueActorDeathEvents(for: Self.actor, killer: trap.key)
-        _ = adapter.queueActorDeathEvents(for: Self.actor, killer: .player)
-        #expect(host.fakeStoryWorld.reportKillCalls.map(\.killer) == [nil, .player])
+        _ = adapter.beginDying(Self.actor, killer: trap.key, manner: [])
+        _ = adapter.beginDying(Self.actor, killer: .player, manner: [])
+        #expect(host.fakeStoryWorld.reportDyingCalls.map(\.killer) == [nil, .player])
     }
 
     /// The menu's tab shows the name the prompt shows.

@@ -13,6 +13,8 @@ nonisolated public final class FakePapyrusWorldRuntimePort: PapyrusWorldRuntimeP
     public var handlesTrapHitsResult = false
     public var instanceStatesCallCount = 0
     public var instanceStatesResult: [PapyrusInstanceState] = []
+    public var queueActorDyingCalls: [(actor: ReferenceKey, killer: ReferenceKey?)] = []
+    public var queueActorDyingResult = 0
     public var queueActorDeathCalls: [(actor: ReferenceKey, killer: ReferenceKey?)] = []
     public var queueActorDeathResult = 0
     public var queueAnimationEventCalls: [(sender: ReferenceKey, name: String)] = []
@@ -115,6 +117,12 @@ nonisolated extension FakePapyrusWorldRuntimePort {
     public func instanceStates() -> [PapyrusInstanceState] {
         instanceStatesCallCount += 1
         return instanceStatesResult
+    }
+
+    @discardableResult
+    public func queueActorDying(actor: ReferenceKey, killer: ReferenceKey?) -> Int {
+        queueActorDyingCalls.append((actor: actor, killer: killer))
+        return queueActorDyingResult
     }
 
     @discardableResult

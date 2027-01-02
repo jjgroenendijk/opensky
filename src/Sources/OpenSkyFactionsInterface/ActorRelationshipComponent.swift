@@ -1,7 +1,7 @@
 // One actor's runtime relationship ranks, as a world-state component, set by
-// `Actor.SetRelationshipRank`. Keyed by `ReferenceKey`, not `NPC_` base, because
-// the player has no base; so two placements of one base do not share a rank.
-// `RelationshipRuntime` writes both actors' components. Dropped once empty.
+// `Actor.SetRelationshipRank`. Both actors are named by the key of their `NPC_` base record;
+// the player and an actor with a leveled base keep their own key.
+// `RelationshipRuntime` writes both components. Dropped once empty.
 // See docs/skyrim/ai/hostility.md and docs/skyrim/formats/relationships.md.
 
 import Foundation

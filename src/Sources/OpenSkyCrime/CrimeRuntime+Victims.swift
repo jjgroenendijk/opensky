@@ -10,14 +10,19 @@ extension CrimeRuntime {
     /// placed actor by its memberships, an `NPC_` base by `memberships(ofBase:)`, or the
     /// faction itself.
     func isMember(_ victim: ReferenceKey, of faction: ReferenceKey) -> Bool {
-        let placed = worldState.component(ActorFactionState.self, for: victim)
-        return victim == faction || placed?.isMember(of: faction) == true
-            || memberships(ofBase: victim).contains { $0.isMember(of: faction) }
+        let own = [victim, placedBase?(victim)].compactMap(\.self)
+            .compactMap { worldState.component(ActorFactionState.self, for: $0) }
+        return victim == faction || (own + memberships(ofBase: victim))
+            .contains { $0.isMember(of: faction) }
     }
 
     /// The factions of the actors placed from `base`, script changes included; the
-    /// record's own list when the session keeps none of them.
+    /// record's own list when the session keeps none of them. A Unique base holds the ranks
+    /// itself.
     func memberships(ofBase base: ReferenceKey) -> [ActorFactionState] {
+        if let own = worldState.component(ActorFactionState.self, for: base) {
+            return [own]
+        }
         let placed = placedBase.map { placedBase in
             worldState.sortedDirtyKeys().compactMap { key -> ActorFactionState? in
                 guard let state = worldState.component(ActorFactionState.self, for: key) else {

@@ -125,8 +125,12 @@ public final class StoryWorldAdapter {
 
     /// `KILL`. The murder is settled first, so the crime status can say whether
     /// it was reported. The rank is unchanged by the death.
-    public func reportKill(victim: ReferenceKey, killer: ReferenceKey?) {
-        StoryEvents(host: self).reportKill(victim: victim, killer: killer)
+    public func reportDying(victim: ReferenceKey, killer: ReferenceKey?, isSilent: Bool) {
+        StoryEvents(host: self).reportDying(victim: victim, killer: killer, isSilent: isSilent)
+    }
+
+    public func reportDeath(victim: ReferenceKey, killer: ReferenceKey?) {
+        frames.events.reportDeath(victim: victim, killer: killer)
     }
 
     public var questRuntime: QuestRuntime? {
@@ -369,6 +373,8 @@ final class StoryLocationEvents {
     /// Nil until the first check; then the player's last known location, or none.
     private var lastPlayerLocation: ResolvedFormID??
     private var framesSinceLocationCheck = 0
+    /// Murders between the kill step and the dead moment, with the rank before the death.
+    private var waitingMurders: [ReferenceKey: Int8] = [:]
     /// Frames between location checks, because each builds a condition context.
     static let locationCheckInterval = 30
 
@@ -380,11 +386,11 @@ final class StoryLocationEvents {
         game.storyManager
     }
 
-    /// `KILL`. The murder is settled first, so the crime status can say whether
-    /// it was reported. The rank is unchanged by the death.
-    func reportKill(victim: ReferenceKey, killer: ReferenceKey?) {
+    /// `KILL` is sent here, unless the kill is a murder: then it waits for the dead moment.
+    func reportDying(victim: ReferenceKey, killer: ReferenceKey?, isSilent: Bool) {
         storyManager.social.noteKill(victim: victim, killer: killer)
-        game.crime.reportMurder(of: victim, by: killer)
+        waitingMurders[victim] = nil
+        guard !isSilent else { return }
         var rank: Int8 = 0
         if
             let killer, let known = game.scripts.bridge?.relationshipRank(
@@ -480,9 +486,9 @@ extension StoryWorldAdapter {
     struct StoryEvents {
         let host: StoryWorldAdapter
 
-        func reportKill(victim: ReferenceKey, killer: ReferenceKey?) {
+        func reportDying(victim: ReferenceKey, killer: ReferenceKey?, isSilent: Bool) {
             let frames = host.frames
-            frames.events.reportKill(victim: victim, killer: killer)
+            frames.events.reportDying(victim: victim, killer: killer, isSilent: isSilent)
             if killer == .player {
                 frames.ambientTalk.game.combat.loop?.noteKillingSeen(of: victim)
             }

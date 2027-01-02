@@ -18,6 +18,7 @@ public protocol CombatSpellCastsHost: AnyObject, SendableMetatype {
     var magic: any MagicPort { get }
     var magicWorld: any MagicWorldPort { get }
     var messages: any MessageCoordinatorPort { get }
+    var ragdoll: any RagdollPort { get }
     var worldState: any WorldStateStorePort { get }
 }
 

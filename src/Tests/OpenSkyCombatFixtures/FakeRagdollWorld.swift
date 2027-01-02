@@ -1,5 +1,6 @@
 @testable public import OpenSkyActorsInterface
 @testable public import OpenSkyCombat
+public import OpenSkyCombatInterface
 @testable import OpenSkyFormatsCore
 @testable public import OpenSkyFormatsESM
 @testable public import OpenSkyGameData
@@ -50,14 +51,27 @@ public final class FakeRagdollWorld: RagdollWorldSeam {
         return store.component(ActorDeathState.self, for: key)
     }
 
-    /// Where a death's script events go. Nil is the seam's own
-    /// default — a world with no VM — and a test that cares about the events
-    /// installs a closure into the real `PapyrusWorldRuntime`.
+    /// Where the script events of a death go. Nil is a world with no VM.
+    public var dyingEvents: ((ReferenceKey, ReferenceKey?) -> Int)?
     public var deathEvents: ((ReferenceKey, ReferenceKey?) -> Int)?
+    public private(set) var manners: [DeathManner] = []
+    public var hasUnloadedBodies = false
 
     @discardableResult
-    public func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int {
+    public func beginDying(
+        _ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Int {
+        manners.append(manner)
+        return dyingEvents?(key, killer) ?? 0
+    }
+
+    @discardableResult
+    public func finishDeath(of key: ReferenceKey, killer: ReferenceKey?) -> Int {
         deathEvents?(key, killer) ?? 0
+    }
+
+    public func hasLoadedBody(_: ReferenceKey) -> Bool {
+        !hasUnloadedBodies
     }
 
     /// The plugin cell an unloaded actor answers with.

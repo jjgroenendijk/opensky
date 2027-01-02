@@ -135,8 +135,8 @@ nonisolated public struct HostilityDerivation: Sendable {
         of observer: ActorSocialProfile,
         toward target: ActorSocialProfile
     ) -> Int8? {
-        observer.relationshipOverrides.rank(toward: target.key)
-            ?? target.relationshipOverrides.rank(toward: observer.key)
+        observer.relationshipOverrides.rank(toward: target.relationshipKey)
+            ?? target.relationshipOverrides.rank(toward: observer.relationshipKey)
     }
 
     // MARK: - Private

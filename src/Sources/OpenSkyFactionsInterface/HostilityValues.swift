@@ -17,6 +17,8 @@ nonisolated public struct ActorSocialProfile: Equatable, Sendable {
     /// generated actor no plugin describes.
     public let base: ResolvedFormID?
     public let memberships: ActorFactionState
+    /// The key that other actors' scripted ranks name this actor by: its base record.
+    public var relationshipKey: ReferenceKey
     /// Relationship ranks a script has set on this actor. Consulted ahead of the
     /// `RELA` records.
     public let relationshipOverrides: ActorRelationshipState
@@ -58,6 +60,7 @@ nonisolated public struct ActorSocialProfile: Equatable, Sendable {
         crimeFaction: ReferenceKey? = nil
     ) {
         self.key = key
+        relationshipKey = key
         self.base = base
         self.memberships = memberships
         self.relationshipOverrides = relationshipOverrides

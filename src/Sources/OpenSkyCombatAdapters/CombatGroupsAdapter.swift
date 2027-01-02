@@ -4,6 +4,7 @@
 import OpenSkyActorsInterface
 public import OpenSkyCombat
 public import OpenSkyCombatInterface
+import OpenSkyCrimeInterface
 import OpenSkyFactionsInterface
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -20,6 +21,7 @@ public protocol CombatGroupsHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var combatRecords: (any CombatRecordsPort)? { get }
     var crime: any CrimePort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var factions: any FactionPort { get }
     var packages: any PackagePort { get }
     var perception: any PerceptionPort { get }

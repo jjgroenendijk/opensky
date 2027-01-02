@@ -8,6 +8,7 @@ public protocol PapyrusWorldRuntimePort: AnyObject {
     associatedtype PapyrusScheduler: PapyrusSchedulerPort
     func handlesTrapHits(on trap: ReferenceKey) -> Bool
     func instanceStates() -> [PapyrusInstanceState]
+    @discardableResult func queueActorDying(actor: ReferenceKey, killer: ReferenceKey?) -> Int
     @discardableResult func queueActorDeath(actor: ReferenceKey, killer: ReferenceKey?) -> Int
     @discardableResult func queueAnimationEvent(sender: ReferenceKey, name: String) -> Int
     @discardableResult func queueEnterBleedout(actor: ReferenceKey) -> Int

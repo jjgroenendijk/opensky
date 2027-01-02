@@ -19,6 +19,10 @@ public final class FakeCombatGroups: CombatGroupWorld {
     public var inFlight: Set<ReferenceKey> = []
     /// The actors that keep their fight in no loaded cell.
     public var staying: Set<ReferenceKey> = []
+    public var helpless: Set<ReferenceKey> = []
+    public var arresting: Set<ReferenceKey> = []
+    /// The actors whose race keeps them on the other side of the water line.
+    public var cutOffByWater: Set<ReferenceKey> = []
     public private(set) var flights: [CombatFoePair] = []
     public private(set) var merges: [[Int]] = []
     public private(set) var copies: [[Int]] = []
@@ -53,6 +57,18 @@ public final class FakeCombatGroups: CombatGroupWorld {
 
     public func copyRecords(of group: Int, to other: Int) {
         copies.append([group, other])
+    }
+
+    public func isHelpless(_ key: ReferenceKey) -> Bool {
+        helpless.contains(key)
+    }
+
+    public func isArrestingPlayer(_ key: ReferenceKey) -> Bool {
+        arresting.contains(key)
+    }
+
+    public func reaches(targetThatSwims _: Bool, _ key: ReferenceKey) -> Bool {
+        !cutOffByWater.contains(key)
     }
 
     public func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {

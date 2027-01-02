@@ -2,7 +2,7 @@ import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 import OpenSkyCells
 import OpenSkyCombat
-public import OpenSkyCombatInterface
+import OpenSkyCombatInterface
 import OpenSkyCrimeInterface
 import OpenSkyEffects
 import OpenSkyFormatsCore
@@ -25,6 +25,7 @@ import simd
 @MainActor
 public protocol RagdollDeathsHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
+    var combat: any CombatPort { get }
     var containerMenu: any ContainerMenuPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
@@ -46,13 +47,14 @@ public struct RagdollDeathsAdapter {
 
 extension RagdollDeathsAdapter {
     /// - Parameter weapon: what dealt the killing hit, when the killer dealt it.
-    func queueActorDeathEvents(
-        for key: ReferenceKey, killer striker: ReferenceKey?, weapon: FormID?
+    func beginDying(
+        _ key: ReferenceKey, killer striker: ReferenceKey?, weapon: FormID?, manner: DeathManner
     ) -> Int {
-        let killer = striker.flatMap { isObject($0) ? nil : $0 }
-        if game.scripts.bridge?.silentDeath != key {
-            game.storyWorld.reportKill(victim: key, killer: killer)
-        }
+        let killer = actorKiller(striker)
+        let isSecondDeath = isDeathHandled(of: key)
+        game.storyWorld.reportDying(
+            victim: key, killer: killer, isSilent: manner.contains(.silent)
+        )
         game.scripts.bridge?.recordKill(victim: key, killer: killer)
         game.magic.soulTrapping.noteDeath(of: key, killer: killer, weapon: weapon)
         if killer == .player {
@@ -70,22 +72,6 @@ extension RagdollDeathsAdapter {
             return false
         }
         return entry.placedActor == nil
-    }
-
-    private func countKill(of victim: ReferenceKey) {
-        guard let holder = poseReads.holder(of: victim) else { return }
-        let magicWorld = game.magicWorld
-        let bridge = game.scripts.bridge
-        let bunnies = game.combatRecords?.miscStatSources.bunnyFaction
-        let stats = KillStats.stats(
-            hasKeyword: { magicWorld.actorHasKeyword($0, on: holder) },
-            isBunny: bunnies.flatMap { bridge?.isInFaction(victim, faction: $0) } ?? false,
-            inBeastForm: bridge?.scriptedState(of: .player)
-                .flag(ScriptedStateName.beastForm) == true
-        )
-        for stat in stats {
-            game.worldState.incrementMiscStat(stat)
-        }
     }
 
     /// The death item rolls at the actor's own level (docs/skyrim/items/leveled-lists.md).

@@ -25,6 +25,7 @@ import simd
 public protocol RagdollRecoveryHost: AnyObject, SendableMetatype {
     var actorGraphWorld: any ActorGraphWorldPort { get }
     var actorValues: any ActorValuePort { get }
+    var combat: any CombatPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var hud: any HUDPort { get }
     var idleWorld: any IdleWorldPort { get }
@@ -56,8 +57,11 @@ extension RagdollRecoveryAdapter {
         if bridge.scriptedState(of: key).flag(ScriptedStateName.deferredKill) == true {
             return .deferred
         }
+        let scripted = bridge.scriptedState(of: key)
         return ZeroHealthOutcome(
-            flags: bridge.actorFlags(of: key) ?? [], isKilledByPlayer: killer == .player
+            flags: bridge.actorFlags(of: key) ?? [], isKilledByPlayer: killer == .player,
+            isHelpless: scripted.flag(ScriptedStateName.unconscious) == true
+                || scripted.flag(ScriptedStateName.restrained) == true
         )
     }
 
@@ -97,7 +101,6 @@ extension RagdollRecoveryAdapter {
             $0.setFlag(ScriptedStateName.bleedingOut, true)
         }
         _ = game.actorGraphWorld.graphs.raise(RagdollGraphNames.bleedOutStart, on: key)
-        _ = game.scripts.bridge?.stopActorCombat(key)
         game.scripts.runtime?.queueEnterBleedout(actor: key)
         announceWoundedTeammate(key)
     }

@@ -160,11 +160,18 @@ extension RagdollWorldAdapter {
         poseReads.unloadedActorHome(of: key)
     }
 
-    public func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int {
+    public func beginDying(
+        _ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Int {
         let hit = game.ragdoll.lastHit(on: key)
-        return deaths.queueActorDeathEvents(
-            for: key, killer: killer, weapon: hit?.attacker == killer ? hit?.weapon : nil
+        return deaths.beginDying(
+            key, killer: killer, weapon: hit?.attacker == killer ? hit?.weapon : nil,
+            manner: manner
         )
+    }
+
+    public func finishDeath(of key: ReferenceKey, killer: ReferenceKey?) -> Int {
+        deaths.finishDeath(of: key, killer: killer)
     }
 
     public var selectedRagdollActor: ReferenceKey? {

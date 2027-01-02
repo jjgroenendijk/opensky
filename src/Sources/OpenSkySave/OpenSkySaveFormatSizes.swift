@@ -259,6 +259,15 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumImportedDamageEntrySize = 20
     /// `RIDE` entry: the smallest key and cell (8) and the flag byte.
     static let minimumRideEntrySize = 9
+    /// `DYNG` entry: the smallest key and cell (8), the seconds (4), and the killer byte.
+    static let minimumDyingTimeEntrySize = 13
+    /// `RGDL` entry: the smallest key and cell (8) and the body count.
+    static let minimumRagdollEntrySize = 9
+    /// `AGRF` entry: the smallest key and cell (8), an empty project name (2), the motion byte,
+    /// and the graph count (2).
+    static let minimumActorGraphsEntrySize = 13
+    /// `CRIS` entry: the smallest key and cell (8) and the seconds (4).
+    static let minimumCorpseRiseEntrySize = 12
     /// One `HELP` record: an empty event name (2), the count (4), the done byte.
     static let minimumHelpMessageRecordSize = 7
     /// `PRUL` entry: the smallest key and cell (8) and two switch bytes.

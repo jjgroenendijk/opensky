@@ -163,8 +163,10 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
     }
 
     @discardableResult
-    public func killActor(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool {
-        killActorCalls.append((key: key, killer: killer))
+    public func killActor(
+        _ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Bool {
+        killActorCalls.append(KillActorCall(key: key, killer: killer, manner: manner))
         return killActorResult
     }
 

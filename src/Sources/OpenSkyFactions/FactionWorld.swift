@@ -13,7 +13,7 @@ public protocol FactionWorld: AnyObject {
     func actorValueHolder(for key: ReferenceKey) -> ActorValueHolder?
     /// Every resident actor other than the player.
     func residentActorKeys() -> [ReferenceKey]
-    /// The `NPC_` record a resident actor was placed from.
+    /// The `NPC_` record an actor was placed from, loaded or not.
     func placedActorBase(of key: ReferenceKey) -> FormID?
     func cellLocation(of key: ReferenceKey) -> CellSceneLocation?
     /// The actor whose spell commands `key`, or nil when nobody does.

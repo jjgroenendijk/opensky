@@ -487,6 +487,7 @@ struct AgentFollowerCommands {
         guard let relationships = game.factions.relationships else { throw hub.notReady() }
         relationships.setRank(rank, of: resolved.key, toward: .player, cells: (nil, nil))
         let state = relationships.state(of: .player)
+        let record = relationships.recordKey(of: resolved.key)
         return [
             "ref": .string(reference),
             "rank": state.rank(toward: resolved.key).map { .init(Int($0)) } ?? .null,

@@ -5,6 +5,7 @@
 @testable import OpenSkyActorsInterface
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures
+import OpenSkyCombatInterface
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
@@ -195,6 +196,74 @@ struct RagdollRuntimeTests {
         #expect(world.raised.isEmpty)
         #expect(runtime.world.ragdollCount == 0)
         #expect(!runtime.noteZeroHealth(of: Self.key))
+    }
+
+    // MARK: - The dying time
+
+    /// Records each `OnDying` and `OnDeath` of a session.
+    @MainActor private final class Moments {
+        let world: FakeRagdollWorld
+        var log: [String] = []
+
+        init(of world: FakeRagdollWorld) {
+            self.world = world
+            world.dyingEvents = { [weak self] _, _ in
+                self?.log.append("dying")
+                return 1
+            }
+            world.deathEvents = { [weak self] _, killer in
+                self?.log.append(killer == nil ? "dead" : "dead by a killer")
+                return 1
+            }
+        }
+    }
+
+    private static func timedSession() -> (RagdollRuntime, Moments) {
+        let (runtime, world) = session(declaring: RagdollGraphNames.deathEvents)
+        return (runtime, Moments(of: world))
+    }
+
+    /// `fDyingTimer` is 2 s.
+    @Test func onDeathFollowsOnDyingAfterTheDyingTime() {
+        let (runtime, moments) = Self.timedSession()
+        let world = moments.world
+        runtime.noteZeroHealth(of: Self.key, killer: .player)
+        #expect(runtime.isDead(Self.key))
+        runtime.advance(by: 1.9)
+        #expect(moments.log == ["dying"])
+        runtime.advance(by: 0.2)
+        runtime.advance(by: 3)
+        #expect(moments.log == ["dying", "dead by a killer"])
+        #expect(runtime.deathEventsQueued == 2)
+        withExtendedLifetime(world) {}
+    }
+
+    @Test func aStraightRagdollIsDeadAtOnce() {
+        let (runtime, moments) = Self.timedSession()
+        let world = moments.world
+        runtime.noteZeroHealth(of: Self.key, killer: nil, manner: .straightToRagdoll)
+        #expect(moments.log == ["dying", "dead"])
+        #expect(world.manners == [.straightToRagdoll])
+        runtime.advance(by: 3)
+        #expect(moments.log.count == 2)
+    }
+
+    @Test func aBodyThatUnloadsIsDeadAtOnce() {
+        let (runtime, moments) = Self.timedSession()
+        let world = moments.world
+        runtime.noteZeroHealth(of: Self.key)
+        world.hasUnloadedBodies = true
+        runtime.advance(by: 0.1)
+        #expect(moments.log == ["dying", "dead"])
+    }
+
+    @Test func aResurrectedActorGetsNoOnDeath() {
+        let (runtime, moments) = Self.timedSession()
+        let world = moments.world
+        runtime.noteZeroHealth(of: Self.key)
+        world.states[Self.key] = nil
+        runtime.advance(by: 3)
+        #expect(moments.log == ["dying"])
     }
 
     // MARK: - Fixture

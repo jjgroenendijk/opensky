@@ -33,6 +33,11 @@ extension PapyrusWorldRuntime {
     }
 
     @discardableResult
+    public func queueActorDying(actor: ReferenceKey, killer: ReferenceKey?) -> Int {
+        scriptEvents.queueActorDying(actor: actor, killer: killer)
+    }
+
+    @discardableResult
     public func queueEnterBleedout(actor: ReferenceKey) -> Int {
         scriptEvents.queueEnterBleedout(actor: actor)
     }

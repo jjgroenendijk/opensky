@@ -143,8 +143,19 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
         playerGraphRestarts += 1
     }
 
-    func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int {
-        2
+    /// The actors whose death is held.
+    var held: Set<ReferenceKey> = []
+    private(set) var killers: [ReferenceKey?] = []
+    private(set) var finishedDeaths: [ReferenceKey] = []
+
+    func beginDying(_: ReferenceKey, killer: ReferenceKey?, manner _: DeathManner) -> Int {
+        killers.append(killer)
+        return 1
+    }
+
+    func finishDeath(of key: ReferenceKey, killer _: ReferenceKey?) -> Int {
+        finishedDeaths.append(key)
+        return 1
     }
 
     func searchCorpse(_ key: ReferenceKey) -> Bool {

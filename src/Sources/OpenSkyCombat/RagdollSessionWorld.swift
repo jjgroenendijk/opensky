@@ -137,8 +137,12 @@ public protocol RagdollSessionWorld: AnyObject {
     /// Puts the player's graph back in its start states, out of a death or a bleedout.
     func restartPlayerGraph()
     var ragdollStepWorld: DynamicStepWorld { get }
+    /// The kill step of a death: everything that comes with `OnDying`.
     /// - Returns: how many script events were queued; 0 without a script VM.
-    func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int
+    func beginDying(_ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner) -> Int
+    /// The dead moment: the murder report, then `OnDeath`.
+    /// - Returns: how many script events were queued; 0 without a script VM.
+    func finishDeath(of key: ReferenceKey, killer: ReferenceKey?) -> Int
     /// The crosshair actor, else the resident actor nearest the player.
     var selectedRagdollActor: ReferenceKey? { get }
     /// Nil without a renderer.

@@ -6,6 +6,7 @@
 
 import Foundation
 import OpenSkyActorsInterface
+import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyScriptingInterface
 
@@ -19,9 +20,8 @@ extension PapyrusNativeFunctions.ActorNatives {
     }
 
     /// `StartCombat(Actor akTarget)` and `StopCombat()`
-    /// (<https://www.creationkit.com/index.php?title=StartCombat_-_Actor>). Both go
-    /// through `CombatLoopRuntime`, like the player's fights. OpenSky accepts only
-    /// the player as target; another target is a tallied failure.
+    /// (docs/skyrim/scripting/papyrus-actor-natives.md#startcombat). Only some refusals
+    /// reach the script log.
     private static func installActorCombat(into registry: inout PapyrusNativeRegistry) {
         registry.register(PapyrusNativeFunction(
             scriptName: "Actor",
@@ -34,15 +34,13 @@ extension PapyrusNativeFunctions.ActorNatives {
                 let handle = objectArgument(call, at: 0),
                 let target = actor.world.referenceKey(for: handle)
             else {
-                return failure(call, "StartCombat needs a target actor")
+                return objectError(call, "Cannot start combat with a None actor")
             }
-            guard actor.world.roles.actors.startActorCombat(actor.key, target: target) else {
-                return failure(
-                    call,
-                    "StartCombat fights the player alone; OpenSky simulates no "
-                        + "actor-versus-actor combat"
-                )
+            let actors = actor.world.roles.actors
+            if let refusal = actors.startCombatRefusal(of: actor.key, against: target) {
+                return objectError(call, refusal)
             }
+            actors.startActorCombat(actor.key, target: target)
             return .returned(.none)
         })
         registry.register(PapyrusNativeFunction(
@@ -173,15 +171,19 @@ extension PapyrusNativeFunctions.ActorNatives {
             }
             let killer = objectArgument(call, at: 0)
                 .flatMap { actor.world.referenceKey(for: $0) }
-            actor.world.roles.actors.killActor(actor.key, killer: killer)
-            return .returned(.none)
+            return kill(call, actor.key, by: killer, in: actor.world.roles.actors)
         })
-        // `KillSilent(Actor akKiller = None)` kills "without a kill event", and
-        // `Resurrect()` brings the actor back (Creation Kit wiki, Actor Script).
+        // `KillSilent(Actor akKiller = None)` kills "without a kill event", `KillEssential`
+        // also kills an essential actor, and `Resurrect()` brings the actor back
+        // (Creation Kit wiki, Actor Script).
         withBridgeActor("KillSilent", into: &registry) { call, bridge, key in
             let killer = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
-            bridge.actorValues.killActorSilently(key, killer: killer)
-            return .returned(.none)
+            return kill(call, key, by: killer, manner: .silent, in: bridge.actorValues)
+        }
+        withBridgeActor("KillEssential", into: &registry) { call, bridge, key in
+            let killer = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
+            bridge.actorValues.dropEssential(key)
+            return kill(call, key, by: killer, in: bridge.actorValues)
         }
         withBridgeActor("Resurrect", into: &registry) { call, bridge, key in
             guard bridge.resurrectActor(key) else {
@@ -192,6 +194,17 @@ extension PapyrusNativeFunctions.ActorNatives {
     }
 
     // MARK: - Shared
+
+    private static func kill(
+        _ call: PapyrusNativeCall, _ key: ReferenceKey, by killer: ReferenceKey?,
+        manner: DeathManner = [], in actors: any PapyrusWorldActorBridge
+    ) -> PapyrusNativeResult {
+        guard !actors.isInvulnerable(key) else {
+            return failure(call, "\(key) is invulnerable and cannot be killed.")
+        }
+        actors.killActor(key, killer: killer, manner: manner)
+        return .returned(.none)
+    }
 
     private static func withBridgeActor(
         _ name: String, into registry: inout PapyrusNativeRegistry,

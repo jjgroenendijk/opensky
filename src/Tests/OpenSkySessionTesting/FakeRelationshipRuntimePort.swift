@@ -11,6 +11,8 @@ nonisolated public final class FakeRelationshipRuntimePort: RelationshipRuntimeP
     public var setRankResult = false
     public var stateCalls: [ReferenceKey] = []
     public var stateResult: ActorRelationshipState?
+    public var recordKeyCalls: [ReferenceKey] = []
+    public var recordKeyResult: ReferenceKey?
 
     public init() {}
 }
@@ -56,5 +58,13 @@ nonisolated extension FakeRelationshipRuntimePort {
             preconditionFailure("FakeRelationshipRuntimePort.state has no result")
         }
         return stateResult
+    }
+
+    public func recordKey(of key: ReferenceKey) -> ReferenceKey {
+        recordKeyCalls.append(key)
+        guard let recordKeyResult else {
+            preconditionFailure("FakeRelationshipRuntimePort.recordKey has no result")
+        }
+        return recordKeyResult
     }
 }

@@ -348,6 +348,8 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
     func combatFleesInsteadOfFighting(_ key: ReferenceKey) -> Bool
     /// False for a ridden mount the start-combat gate refuses.
     func combatMayStart(_ key: ReferenceKey) -> Bool
+    /// The NPC that rides `mount`, or nil.
+    func combatRider(of mount: ReferenceKey) -> ReferenceKey?
     /// What `observer` makes of `target`, another actor.
     func combatReaction(of observer: ReferenceKey, toward target: ReferenceKey) -> ActorReaction?
     /// True when `observer`'s aggression and its reaction to `target` make it attack
@@ -628,5 +630,9 @@ extension CombatLoopWorld {
 
     public func combatMayStart(_: ReferenceKey) -> Bool {
         true
+    }
+
+    public func combatRider(of _: ReferenceKey) -> ReferenceKey? {
+        nil
     }
 }

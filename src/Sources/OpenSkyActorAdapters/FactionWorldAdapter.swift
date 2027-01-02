@@ -114,7 +114,10 @@ extension FactionWorldAdapter: FactionWorld {
     }
 
     public func placedActorBase(of key: ReferenceKey) -> FormID? {
-        dependencies.streamer()?.residents.residentActorPlacement(key: key)?.base
+        guard let streamer = dependencies.streamer() else { return nil }
+        return streamer.residents.residentActorPlacement(key: key)?.base
+            ?? (streamer.referenceEntry(key: key) ?? streamer.pluginPlacement(of: key)?.entry)?
+            .placedActor?.base
     }
 
     public func cellLocation(of key: ReferenceKey) -> CellSceneLocation? {

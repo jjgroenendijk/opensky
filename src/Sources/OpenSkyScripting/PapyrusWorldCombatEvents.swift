@@ -1,7 +1,6 @@
 // `OnCombatStateChanged(Actor akTarget, int aeCombatState)`
 // (<https://ck.uesp.net/wiki/OnCombatStateChanged_-_Actor>), from a per-frame read of each
-// scripted actor's combat activity. The combat loop fights the player alone, so the
-// target is the player, as `GetCombatTarget` answers.
+// scripted actor's combat activity.
 
 import Foundation
 import OpenSkyActorsInterface

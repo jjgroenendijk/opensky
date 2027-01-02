@@ -64,8 +64,8 @@ struct RagdollCoordinatorTests {
             controls: RagdollGraphControls(),
             delta: 1 / 60
         )
-        #expect(first.first == .reportMurder(Self.far))
-        #expect(!second.contains(.reportMurder(Self.far)))
+        #expect(first.first == .actorDied(Self.far))
+        #expect(!second.contains(.actorDied(Self.far)))
         #expect(coordinator.deathState(of: Self.far)?.isDead == true)
         #expect(coordinator.deathState(of: Self.near) == nil)
         let runtime = try #require(coordinator.runtime)

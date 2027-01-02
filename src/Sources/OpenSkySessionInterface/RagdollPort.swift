@@ -44,6 +44,12 @@ public protocol RagdollPort: AnyObject {
     var playerDeath: PlayerDeath { get set }
     func publishPoses() -> [RagdollCommand]
     func resetForLoad()
+    /// Puts the time until each waiting `OnDeath` in the world state, for a save.
+    func storeDyingTimes()
+    /// Puts the bodies of each loaded corpse in the world state, for a save.
+    func storeRagdolls()
+    /// Keeps the time of each corpse that gets up now.
+    func storeCorpseRises()
     var runtime: RagdollRuntime? { get }
     @discardableResult func searchCorpse(_ key: ReferenceKey) -> Bool
     @discardableResult func searchNearestCorpse() -> Bool

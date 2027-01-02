@@ -140,28 +140,40 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
     }
 
     @discardableResult
-    public func killActor(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool {
+    public func killActor(
+        _ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Bool {
         guard
             let values = bridge.natives.actor.actorValueRuntime?(),
             let holder = actorHolder(for: key)
         else {
             return false
         }
-        // Health first, then the death, in that order and through the same two
-        // calls a fatal sword blow makes. A corpse at full health would make
-        // `GetActorValue("Health")` and `IsDead()` disagree about the same
-        // actor, and the HUD meter would show a live bar over a body.
-        values.set(.health, to: 0, on: holder)
-        guard let ragdoll = bridge.natives.actor.ragdollRuntime?() else { return false }
-        return ragdoll.noteZeroHealth(of: key, killer: killer)
+        let outcome = ZeroHealthOutcome(
+            flags: actorFlags(of: key) ?? [], isKilledByPlayer: killer == .player
+        )
+        // The zero-health step takes the player and a bleedout. Any other kill leaves Health
+        // as it is.
+        guard key != .player, outcome == .dies else {
+            values.set(.health, to: 0, on: holder)
+            return key == .player && bridge.natives.actor.ragdollRuntime?()?
+                .noteZeroHealth(of: key, killer: killer, manner: manner) == true
+        }
+        return bridge.natives.actor.ragdollRuntime?()?
+            .noteZeroHealth(of: key, killer: killer, manner: manner) ?? false
     }
 
-    /// `KillSilent`: the same death, but the story manager hears no `KILL` event.
-    @discardableResult
-    func killActorSilently(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool {
-        bridge.runState.silentDeath = key
-        defer { bridge.runState.silentDeath = nil }
-        return killActor(key, killer: killer)
+    public func isInvulnerable(_ key: ReferenceKey) -> Bool {
+        actorFlags(of: key)?.contains(.invulnerable) == true
+    }
+
+    /// `KillEssential`: a Unique base stops being essential first.
+    func dropEssential(_ key: ReferenceKey) {
+        guard
+            bridge.isUnique(key) == true,
+            let base = bridge.baseObject(of: key).flatMap(bridge.referenceKey(forFormID:))
+        else { return }
+        bridge.updateScriptedState(of: base) { $0.setFlag(ScriptedStateName.essential, false) }
     }
 
     /// `Resurrect`: clears the death latch and refills every actor value. A ragdoll keeps

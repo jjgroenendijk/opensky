@@ -39,17 +39,15 @@ nonisolated public struct DeathSettings: Equatable, Sendable {
     public var excessDeadCount = 15
     /// `fRemoveExcessDeadTime`: seconds a body must be dead before it can go.
     public var excessDeadSeconds: Float = 10
-    /// `fEssentialDeathTime`: seconds an essential actor stays in bleedout.
+    /// `fEssentialDeathTime`: the longest an essential NPC that fought the player is down.
     public var bleedoutSeconds: Float = 20
     /// `fBleedoutDefault`: the health share at which an actor kneels when its class
     /// gives no ratio. Read from the name; no open source defines it.
     public var bleedoutThreshold: Float = 0.15
-    /// `fBleedoutMin`: seconds an actor kneels before it may stand.
+    /// `fBleedoutMin`: a hit that gives a shorter plain bleedout gives none.
     public var bleedoutMinSeconds: Float = 5
     /// `fBleedoutRate`: seconds a kneeling actor takes to refill to its threshold.
     public var bleedoutRefillSeconds: Float = 15
-    /// `fBleedoutRecover`: the health share above the kneel ratio at which it stands.
-    public var bleedoutRecoverMargin: Float = 0.05
     /// `fCombatPlayerBleedoutHealthDamageMult`: what a hit on the kneeling player keeps.
     public var playerBleedoutDamageMult: Float = 0
     /// `fPlayerDeathReloadTime`: seconds from the player's death to the reload.
@@ -76,7 +74,6 @@ nonisolated public struct DeathSettings: Equatable, Sendable {
             ("fBleedoutDefault", \.bleedoutThreshold),
             ("fBleedoutMin", \.bleedoutMinSeconds),
             ("fBleedoutRate", \.bleedoutRefillSeconds),
-            ("fBleedoutRecover", \.bleedoutRecoverMargin),
             ("fCombatPlayerBleedoutHealthDamageMult", \.playerBleedoutDamageMult),
             ("fPlayerDeathReloadTime", \.playerReloadSeconds)
         ]
@@ -110,5 +107,19 @@ nonisolated extension DeathSettings {
     public func bleedoutRefill(threshold: Float, delta: Float) -> Float {
         guard bleedoutRefillSeconds > 0, delta > 0 else { return 0 }
         return max(threshold, 0) / bleedoutRefillSeconds * delta
+    }
+
+    /// The threshold of `health` in points.
+    public func bleedoutPoints(of health: BleedoutHealth) -> Float {
+        max(health.thresholdShare ?? bleedoutThreshold, 0) * health.permanentMaximum
+    }
+
+    /// How long a hit that leaves `health` puts an actor into plain bleedout, or nil when it
+    /// does not.
+    public func plainBleedoutSeconds(of health: BleedoutHealth) -> Float? {
+        let threshold = bleedoutPoints(of: health)
+        guard health.current > 0, threshold > 0 else { return nil }
+        let seconds = (threshold - health.current) / threshold * bleedoutRefillSeconds
+        return seconds >= bleedoutMinSeconds ? seconds : nil
     }
 }

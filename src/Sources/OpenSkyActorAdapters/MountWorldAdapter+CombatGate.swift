@@ -23,6 +23,7 @@ extension MountWorldAdapter {
             raceFlags: race.map { $0.details.properties?.behaviourFlags ?? [] },
             riderIsPlayer: ridesPlayer
         )
+        gate.npcRider = rider == .player ? nil : rider
         if case .dismounting = mounts.phase, ridesPlayer {
             gate.riderGettingOff = true
         }

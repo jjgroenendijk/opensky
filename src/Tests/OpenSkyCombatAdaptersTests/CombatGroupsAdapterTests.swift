@@ -5,6 +5,7 @@ import Foundation
 import OpenSkyCombat
 import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
+import OpenSkyCrimeInterface
 import OpenSkyFactionsInterface
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
@@ -61,6 +62,49 @@ struct CombatGroupsAdapterTests {
         pair.hasLineOfSight = true
         runtime.stateResult = pair
         #expect(groups.sight(of: .player, by: Self.foe).isSeen)
+    }
+
+    @Test func aHeldActorIsHelpless() {
+        #expect(!groups.isHelpless(Self.foe))
+        for flag in [ScriptedStateName.restrained, ScriptedStateName.unconscious] {
+            host.fakeWorldState.componentResult = ScriptedReferenceState(flags: [flag: true])
+            #expect(groups.isHelpless(Self.foe))
+        }
+    }
+
+    @Test func aGuardInPursuitArrestsThePlayer() {
+        host.fakeCrime.conditionResolutionResult = .empty
+        #expect(!groups.isArrestingPlayer(Self.foe))
+        host.fakeCrime.conditionResolutionResult = CrimeConditionResolution(
+            situation: CrimeSituation(alarmed: [Self.foe])
+        )
+        #expect(groups.isArrestingPlayer(Self.foe))
+        #expect(!groups.isArrestingPlayer(Self.other))
+    }
+
+    /// Whether a race reaches a target that swims, and one on land.
+    private struct WaterCase {
+        let flags: Race.Flags
+        let swimmer: Bool
+        let onLand: Bool
+    }
+
+    /// Deep water stops a race that cannot swim, and land stops one that only swims.
+    @Test func theWaterLineKeepsSomeRacesFromTheirTarget() throws {
+        #expect(groups.reaches(targetThatSwims: true, Self.foe), "no race, no limit")
+        let cases = [
+            WaterCase(flags: [.walks], swimmer: false, onLand: true),
+            WaterCase(flags: [.walks, .swims], swimmer: true, onLand: true),
+            WaterCase(flags: [.swims], swimmer: true, onLand: false),
+            WaterCase(flags: [.walks, .flies], swimmer: true, onLand: true)
+        ]
+        for item in cases {
+            host.fakeEffectsWorld.raceResult = try FakeCombatRecords.race(
+                formID: 0x40, flags: item.flags
+            )
+            #expect(groups.reaches(targetThatSwims: true, Self.foe) == item.swimmer)
+            #expect(groups.reaches(targetThatSwims: false, Self.foe) == item.onLand)
+        }
     }
 
     @Test func aTargetInAnotherCellIsElsewhere() {

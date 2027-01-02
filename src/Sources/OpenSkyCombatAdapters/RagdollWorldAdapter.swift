@@ -104,7 +104,6 @@ public final class RagdollWorldAdapter {
         }
 
         func run(_ commands: [RagdollCommand]) {
-            let game = owner.game
             for command in commands {
                 switch command {
                 case let .reportMurder(key):

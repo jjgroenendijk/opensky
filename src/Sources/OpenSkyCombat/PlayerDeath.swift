@@ -1,6 +1,6 @@
 // The player at zero health: an essential player kneels in bleedout, any other player
 // dies, and `fPlayerDeathReloadTime` later the newest save loads. The order of the
-// message and the load is OpenSky's reading (docs/skyrim/physics/ragdoll.md#player-death).
+// message and the load is OpenSky's reading (docs/skyrim/physics/bleedout.md#player-death).
 
 public import OpenSkyCombatInterface
 public import OpenSkyGameData
@@ -28,6 +28,8 @@ nonisolated public enum PlayerDeathText: String, GameSettingTextKey {
 nonisolated public struct PlayerDeath: Equatable, Sendable {
     public private(set) var phase = PlayerDeathPhase.alive
     public let settings: DeathSettings
+    /// A death was tried while something held it.
+    private var wasTried = false
 
     public init(settings: DeathSettings = .vanilla) {
         self.settings = settings
@@ -52,6 +54,12 @@ nonisolated public struct PlayerDeath: Equatable, Sendable {
     /// A load put the player back in the world.
     public mutating func reset() {
         phase = .alive
+        wasTried = false
+    }
+
+    /// A kill while the player's death is held.
+    public mutating func noteTriedDeath() {
+        wasTried = true
     }
 
     public mutating func advance(
@@ -61,20 +69,27 @@ nonisolated public struct PlayerDeath: Equatable, Sendable {
         let step = delta.isFinite ? max(delta, 0) : 0
         switch phase {
         case .alive:
-            guard health.share <= 0 else { return [] }
-            phase = health.isEssential ? .bleedingOut(seconds: 0) : .dead(seconds: 0)
-            return health.isEssential ? [.enterBleedout] : [.die]
-        case let .bleedingOut(seconds):
-            let knelt = seconds + step
-            let ratio = health.bleedoutRatio ?? settings.bleedoutThreshold
-            let healed = knelt >= settings.bleedoutMinSeconds
-                && health.share >= ratio + settings.bleedoutRecoverMargin
-            guard healed || knelt >= settings.bleedoutSeconds else {
-                phase = .bleedingOut(seconds: knelt)
+            guard wasTried || health.points <= 0 else { return [] }
+            wasTried = health.atZero == .held || wasTried && health.atZero == .deferred
+            switch health.atZero {
+            case .deferred, .held: return []
+            case .spared: return [.spareHealth]
+            case .bleedsOut:
+                phase = .bleedingOut(health: health.points)
+                return [.enterBleedout]
+            case .dies:
+                phase = .dead(seconds: 0)
+                return [.die]
+            }
+        case let .bleedingOut(before):
+            guard !health.isHeld, BleedoutTracker.stands(health.points, from: before) else {
+                phase = .bleedingOut(
+                    health: health.isHeld ? min(before, health.points) : health.points
+                )
                 return []
             }
             phase = .alive
-            return [.leaveBleedout(restoreHealth: !healed)]
+            return [.leaveBleedout]
         case let .dead(seconds):
             let waited = seconds + step
             guard waited >= settings.playerReloadSeconds else {

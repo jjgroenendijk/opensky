@@ -101,7 +101,7 @@ public final class RagdollCoordinator {
 
     /// One frame: zero-health actors die, `events` hand off, live ragdolls step.
     /// The caller drains `events` every frame, so no backlog builds up.
-    /// - Returns: a murder report for each actor that died.
+    /// - Returns: what changes outside, such as `.actorDied` for each actor that died.
     public func advance(
         events: [String], controls: RagdollGraphControls, delta: Float
     ) -> [RagdollCommand] {
@@ -208,6 +208,8 @@ public final class RagdollCoordinator {
         runtime?.removeRagdoll(.player)
         deathImpulses[.player] = nil
         knockdowns.clearState(of: .player)
+        triedDeaths = []
+        resumeDyingTimes()
         forgetRises()
         if wasDown {
             world.restartPlayerGraph()
@@ -221,13 +223,16 @@ public final class RagdollCoordinator {
         var murders: [RagdollCommand] = []
         for resident in world.ragdollResidents {
             let key = resident.key
-            guard !runtime.isDead(key) else { continue }
-            guard world.hasZeroHealth(key) else {
-                murders += kneelBelowThreshold(key)
-                continue
+            let wasTried = triedDeaths.contains(key)
+            guard !runtime.isDead(key), wasTried || world.hasZeroHealth(key) else { continue }
+            // A death that had to wait has lost its hit, and names the player as the killer.
+            let hit = wasTried ? nil : RagdollDeathEffects(owner: self).recentHit(on: key)
+            let killer = wasTried ? .player : hit?.attacker
+            let outcome = world.zeroHealthOutcome(of: key, killer: killer)
+            if outcome != .held, outcome != .deferred {
+                triedDeaths.remove(key)
             }
-            let hit = RagdollDeathEffects(owner: self).recentHit(on: key)
-            switch world.zeroHealthOutcome(of: key, killer: hit?.attacker) {
+            switch outcome {
             case .deferred:
                 continue
             case .bleedsOut:
@@ -240,8 +245,8 @@ public final class RagdollCoordinator {
             }
             let deathEffects = RagdollDeathEffects(owner: self)
             deathImpulses[key] = hit.map { deathEffects.impulse(of: $0, on: resident) }
-            guard runtime.noteZeroHealth(of: key, killer: hit?.attacker) else { continue }
-            murders.append(.reportMurder(key))
+            guard runtime.noteZeroHealth(of: key, killer: killer) else { continue }
+            murders.append(.actorDied(key))
             deathEffects.applyDeathEffects(to: key)
         }
         return murders
@@ -426,8 +431,19 @@ extension RagdollCoordinator: RagdollWorldSeam {
     }
 
     @discardableResult
-    public func queueActorDeathEvents(for key: ReferenceKey, killer: ReferenceKey?) -> Int {
-        world.queueActorDeathEvents(for: key, killer: killer)
+    public func beginDying(
+        _ key: ReferenceKey, killer: ReferenceKey?, manner: DeathManner
+    ) -> Int {
+        world.beginDying(key, killer: killer, manner: manner)
+    }
+
+    @discardableResult
+    public func finishDeath(of key: ReferenceKey, killer: ReferenceKey?) -> Int {
+        world.finishDeath(of: key, killer: killer)
+    }
+
+    public func hasLoadedBody(_ key: ReferenceKey) -> Bool {
+        key == .player || world.ragdollResidents.contains { $0.key == key }
     }
 
     public func unloadedActorHome(of key: ReferenceKey) -> CellSceneLocation? {

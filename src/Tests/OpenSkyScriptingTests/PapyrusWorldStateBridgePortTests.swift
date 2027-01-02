@@ -42,7 +42,7 @@ struct PapyrusWorldStateBridgePortTests {
         let key = fixture.key
         #expect(!bridge.startActorCombat(key, target: .player))
         #expect(!bridge.stopActorCombat(key))
-        #expect(!bridge.killActor(key, killer: nil))
+        #expect(!bridge.killActor(key, killer: nil, manner: []))
         #expect(!bridge.resurrectActor(key))
         #expect(!bridge.addSpell(key, to: key))
         #expect(!bridge.removeSpell(key, from: key))
@@ -50,7 +50,6 @@ struct PapyrusWorldStateBridgePortTests {
         #expect(!bridge.unequipSpell(key, source: .left, on: key))
         #expect(!bridge.castSpell(key, from: key, at: nil, blame: nil))
         _ = bridge.actorFlags(of: key, record: nil)
-        #expect(bridge.silentDeath == nil)
     }
 
     @Test func aCreatedReferenceHasAPlaceWhileItsCellIsNotLoaded() throws {
@@ -208,7 +207,6 @@ extension PapyrusWorldStateBridgePortTests {
         let bridge = fixture.session.bridge
         bridge.advanceFrame(by: 0.1)
         bridge.skipJournals()
-        #expect(bridge.silentDeath == nil)
     }
 }
 
