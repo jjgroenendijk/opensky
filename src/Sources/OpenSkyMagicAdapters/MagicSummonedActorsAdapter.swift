@@ -56,7 +56,7 @@ extension MagicSummonedActorsAdapter {
 
     /// The corpse gets full health and plays its get-up. It lives and joins its caster from
     /// the clip's end, or at once without a clip
-    /// (docs/skyrim/magic/archetypes.md#raising-a-corpse).
+    /// (docs/skyrim/magic/raising-a-corpse.md).
     public func reanimate(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool {
         guard
             game.actorWorld.combatActors().contains(where: { $0.key == corpse && $0.isDead }),

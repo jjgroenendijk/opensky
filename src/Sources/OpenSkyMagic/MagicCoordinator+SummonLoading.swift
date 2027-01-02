@@ -1,5 +1,5 @@
 // The bonds between casters and their actors after a load
-// (docs/skyrim/magic/archetypes.md#raising-a-corpse).
+// (docs/skyrim/magic/raising-a-corpse.md).
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

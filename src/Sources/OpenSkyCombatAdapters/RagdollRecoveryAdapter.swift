@@ -225,8 +225,8 @@ extension RagdollRecoveryAdapter {
         streamer.steerRiddenActor(key, to: feet, yaw: facing, flightAngles: .zero)
     }
 
-    /// The get-up starts from the graph's ragdoll state, so a corpse's graph, which starts
-    /// anew, enters that state first. `iGetUpType` 0 picks the reanimate clip.
+    /// The get-up starts from the graph's ragdoll state. A corpse that loaded has a graph that
+    /// started anew, which enters that state first. `iGetUpType` 0 picks the reanimate clip.
     public func startCorpseRise(
         _ key: ReferenceKey, feet: SIMD3<Float>, yaw: Float?
     ) -> CorpseRiseStart {

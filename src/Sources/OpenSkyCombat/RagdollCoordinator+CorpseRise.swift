@@ -1,10 +1,12 @@
 // A corpse that a Reanimate effect raises: it lies until its graph takes the get-up, plays
 // the reanimate clip while the ragdoll pose fades out, and counts as dead until the clip's
-// `GetUpEnd` (docs/skyrim/magic/archetypes.md#raising-a-corpse).
+// `GetUpEnd` (docs/skyrim/magic/raising-a-corpse.md).
 
+import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 import OpenSkyPhysics
+import OpenSkyWorldState
 
 /// One corpse on its way up.
 struct CorpseRise {
@@ -22,11 +24,30 @@ extension RagdollCoordinator {
     public func raiseCorpse(_ key: ReferenceKey, risen: @escaping () -> Void) -> Bool {
         guard
             let runtime, runtime.isDead(key), corpseRises[key] == nil,
-            world.ragdollPose(of: key) != nil,
+            world.ragdollPose(of: key) != nil
+        else { return false }
+        if let saved = store.component(SavedCorpseRise.self, for: key) {
+            // The clip is in the saved graph, so the body follows it and is no ragdoll.
+            store.reset(.savedCorpseRise, for: key)
+            corpseRises[key] = CorpseRise(elapsed: saved.elapsed, risen: risen)
+            return true
+        }
+        guard
             runtime.world.isRagdolling(key) || runtime.activate(key, instant: true)
         else { return false }
         corpseRises[key] = CorpseRise(risen: risen)
         return true
+    }
+
+    /// Runs just before the snapshot of a save. A corpse of a loaded save that has not come near
+    /// yet keeps its own time.
+    public func storeCorpseRises() {
+        for (key, rise) in corpseRises.sorted(by: { $0.key < $1.key }) {
+            store.reset(.savedCorpseRise, for: key)
+            if let elapsed = rise.elapsed {
+                store.set(SavedCorpseRise(elapsed: elapsed), for: key)
+            }
+        }
     }
 
     public func isRising(_ key: ReferenceKey) -> Bool {
@@ -39,16 +60,18 @@ extension RagdollCoordinator {
         guard let rise = corpseRises.removeValue(forKey: key) else {
             return knockdowns.endGetUp(of: key)
         }
+        store.reset(.savedCorpseRise, for: key)
         knockdowns.clearState(of: key)
         rise.risen()
     }
 
     /// The effect ended before the corpse stood: it falls again and stays dead.
     public func cancelRise(of key: ReferenceKey) {
+        store.reset(.savedCorpseRise, for: key)
         guard corpseRises.removeValue(forKey: key) != nil else { return }
         knockdowns.remove(key)
         queuedKnockdownCommands.append(.endKnockdown(key))
-        runtime?.startFall(of: key)
+        runtime?.startFall(of: key, isInstant: true)
     }
 
     /// Drops every rise without letting its corpse live.

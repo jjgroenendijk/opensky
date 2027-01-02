@@ -136,7 +136,7 @@ struct PlayerBodyRealDataTests {
         let jump = harness.jump(steps: Self.secondOfSteps * 4)
         #expect(jump.leftGround)
         #expect(jump.landed)
-        #expect(harness.bridge.status.raisedEvents.contains(LocomotionGraphNames.jumpUp))
+        #expect(harness.bridge.status.raisedEvents.contains(LocomotionGraphNames.jumpStart))
         #expect(harness.bridge.status.raisedEvents.contains(LocomotionGraphNames.jumpLand))
         body.place(
             feetPosition: harness.controller.feetPosition, yaw: harness.camera.yaw

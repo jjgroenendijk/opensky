@@ -273,7 +273,8 @@ struct PapyrusNativeActorTests {
         ) == .returned(.boolean(true)))
         // The same latch, the same events, and the same graph events the 15.6
         // sweep raises — this is one death path, not a second one.
-        #expect(fixture.ragdollWorld.raised == RagdollGraphNames.deathEvents)
+        #expect(fixture.ragdollWorld.raised == [RagdollGraphNames.deathAnim])
+        fixture.ragdoll.advance(by: 2)
         #expect(fixture.ragdoll.deathEventsQueued == 2)
         PapyrusWorldFixture.drain(fixture.session.world)
         #expect(fixture.session.dispatch.notes == ["ondying", "ondeath"])

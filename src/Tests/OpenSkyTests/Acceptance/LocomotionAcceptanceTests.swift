@@ -133,7 +133,7 @@ struct LocomotionAcceptanceTests {
         #expect(chain.run(frames: 240) { chain.controller.isGrounded }, "the jump never landed")
         chain.run(frames: 2)
         #expect(chain.currentState == State.land.name)
-        #expect(chain.status.raisedEvents.contains(LocomotionGraphNames.jumpUp))
+        #expect(chain.status.raisedEvents.contains(LocomotionGraphNames.jumpStart))
         #expect(chain.status.raisedEvents.contains(LocomotionGraphNames.jumpLand))
         // A standing jump goes straight up: the capsule comes back down where
         // it took off, which is the collision path resolving vertical motion on

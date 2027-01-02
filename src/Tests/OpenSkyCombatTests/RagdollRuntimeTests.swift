@@ -26,7 +26,7 @@ struct RagdollRuntimeTests {
     func aGraphDrivenDeathWaitsForTheHandOff() {
         let (runtime, world) = Self.session(declaring: RagdollGraphNames.deathEvents)
         #expect(runtime.noteZeroHealth(of: Self.key))
-        #expect(world.raised == RagdollGraphNames.deathEvents)
+        #expect(world.raised == [RagdollGraphNames.deathAnim])
         #expect(runtime.isDead(Self.key))
         #expect(runtime.world.ragdollCount == 0)
         #expect(runtime.pendingHandOffs.contains(Self.key))
@@ -39,8 +39,8 @@ struct RagdollRuntimeTests {
     func theHandOffEventSpawnsTheBodies() {
         let (runtime, world) = Self.session(declaring: RagdollGraphNames.deathEvents)
         runtime.noteZeroHealth(of: Self.key)
-        #expect(world.raised == RagdollGraphNames.deathEvents)
-        #expect(runtime.handleGraphEvents([RagdollGraphNames.addRagdollToWorld], on: Self.key))
+        #expect(world.raised == [RagdollGraphNames.deathAnim])
+        #expect(runtime.handleGraphEvents([RagdollGraphNames.ragdoll], on: Self.key))
         #expect(runtime.world.ragdollCount == 1)
         #expect(runtime.pendingHandOffs.isEmpty)
         let instance = runtime.world.instance(for: Self.key)
@@ -89,7 +89,7 @@ struct RagdollRuntimeTests {
     func aGraphlessDeathFallsBackToAnImmediateHandOff() {
         let (runtime, world) = Self.session(declaring: [])
         #expect(runtime.noteZeroHealth(of: Self.key))
-        #expect(world.raised == RagdollGraphNames.deathEvents)
+        #expect(world.raised == [RagdollGraphNames.deathAnim])
         #expect(runtime.world.ragdollCount == 1)
         #expect(runtime.fallbackDeathCount == 1)
         #expect(runtime.graphDrivenDeathCount == 0)

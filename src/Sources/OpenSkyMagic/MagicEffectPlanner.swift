@@ -84,7 +84,8 @@ nonisolated public enum MagicEffectPlanFailure: Equatable, Error, Hashable, Send
     case noMeleeWeapon
     /// Enhance Weapon found the weapon already enchanted or conjured.
     case weaponEnchanted
-    /// Banish, Command Summoned, and Werewolf Feed act on a summon or a corpse only.
+    /// Banish, Command Summoned, and Werewolf Feed act on a summon or a corpse only, and Soul
+    /// Trap on an actor whose soul is not taken.
     case wrongTarget(MagicEffectArchetype)
 }
 
