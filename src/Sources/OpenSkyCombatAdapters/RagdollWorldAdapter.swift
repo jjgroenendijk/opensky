@@ -71,7 +71,9 @@ public final class RagdollWorldAdapter {
     }
 
     public var deaths: RagdollDeathsAdapter {
-        RagdollDeathsAdapter(game: hosts, poseReads: poseReads)
+        RagdollDeathsAdapter(
+            game: hosts, poseReads: poseReads, kills: KillCountAdapter(game: hosts)
+        )
     }
 
     public init(game: some RagdollWorldHosts) {

@@ -31,18 +31,16 @@ public protocol RagdollDeathsHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var inventory: any InventoryPort { get }
     var magic: any MagicPort { get }
-    var magicWorld: any MagicWorldPort { get }
     var scripts: any ScriptPort { get }
     var storyWorld: any StoryWorldPort { get }
     var streamer: any CellStreamerPort { get }
-    var combatRecords: (any CombatRecordsPort)? { get }
-    var worldState: any WorldStateStorePort { get }
 }
 
 /// Part of `RagdollWorldAdapter`, over its own narrow host.
 public struct RagdollDeathsAdapter {
     public let game: any RagdollDeathsHost
     let poseReads: RagdollPoseReadsAdapter
+    let kills: KillCountAdapter
 }
 
 extension RagdollDeathsAdapter {
@@ -57,8 +55,8 @@ extension RagdollDeathsAdapter {
         )
         game.scripts.bridge?.recordKill(victim: key, killer: killer)
         game.magic.soulTrapping.noteDeath(of: key, killer: killer, weapon: weapon)
-        if killer == .player {
-            countKill(of: key)
+        if killer.map(credited) == .player, let holder = poseReads.holder(of: key) {
+            kills.countKill(of: key, holder: holder)
         }
         game.scripts.bridge?.checkLocation(afterDeathOf: key)
         let queued = game.scripts.runtime?.queueActorDying(actor: key, killer: killer) ?? 0
@@ -76,6 +74,24 @@ extension RagdollDeathsAdapter {
         let killer = actorKiller(striker)
         game.storyWorld.reportDeath(victim: key, killer: killer)
         return game.scripts.runtime?.queueActorDeath(actor: key, killer: killer) ?? 0
+    }
+
+    /// True for an actor that a Reanimate effect raised
+    /// (docs/skyrim/magic/raising-a-corpse.md#the-second-death).
+    private func isDeathHandled(of key: ReferenceKey) -> Bool {
+        game.scripts.bridge?.scriptedState(of: key).flag(ScriptedStateName.deathHandled) == true
+    }
+
+    /// A follower's kill counts for the player, and a commanded actor's for its commander
+    /// (docs/skyrim/magic/raising-a-corpse.md#the-second-death).
+    private func credited(_ killer: ReferenceKey) -> ReferenceKey {
+        let isTeammate = game.scripts.bridge?.scriptedState(of: killer)
+            .flag(ScriptedStateName.playerTeammate) == true
+        return isTeammate ? .player : game.combat.loop?.commanders[killer] ?? killer
+    }
+
+    private func actorKiller(_ striker: ReferenceKey?) -> ReferenceKey? {
+        striker.flatMap { isObject($0) ? nil : $0 }
     }
 
     /// A trap or another object is never a killer
