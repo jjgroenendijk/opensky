@@ -55,8 +55,7 @@ extension LoadingScreenPresentationAdapter {
         }
         if !frame.drawsObject, !state.movieFadedOut, movie.isLoaded {
             state.movieFadedOut = true
-            attempt { try game.renderer?.updateSWFOverlay(LoadingMenuMovieBridge.fadeOut(runtime:))
-            }
+            movie.update(LoadingMenuMovieBridge.fadeOut(runtime:))
         }
     }
 
