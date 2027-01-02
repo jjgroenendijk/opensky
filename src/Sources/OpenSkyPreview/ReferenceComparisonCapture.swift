@@ -3,6 +3,7 @@
 // it. Captures show game assets, so they never enter the repo (root AGENTS.md).
 
 public import Foundation
+public import OpenSkyAgentControl
 public import OpenSkyReference
 import OpenSkyRenderResources
 

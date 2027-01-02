@@ -19,7 +19,8 @@ nonisolated public final class FakeDialogueMenuPort: DialogueMenuPort {
     public var model: DialogueMenuModel = FakeDialogueMenuModelPort()
     public var snapshotValue: DialogueControlSnapshot?
     public var speakerOrTarget: ReferenceKey?
-    public var routeCalls: [MenuInputEvent] = []
+    public var routeEventMenuInputEventCalls: [MenuInputEvent] = []
+    public var routeEventMenuPointerEventCalls: [MenuPointerEvent] = []
     public var tickCalls: [Double] = []
 
     public init() {}
@@ -60,7 +61,11 @@ nonisolated extension FakeDialogueMenuPort {
     }
 
     public func route(_ event: MenuInputEvent) {
-        routeCalls.append(event)
+        routeEventMenuInputEventCalls.append(event)
+    }
+
+    public func route(_ event: MenuPointerEvent) {
+        routeEventMenuPointerEventCalls.append(event)
     }
 
     public func tick(now: Double) {

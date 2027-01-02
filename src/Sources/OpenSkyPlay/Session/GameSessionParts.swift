@@ -1,7 +1,6 @@
 // The scope reaches its ports and factories through these protocols, so it does not
 // name the types that read it back (design rule 4, docs/opensky/decisions/design-metrics.md).
 
-import AppKit
 import Foundation
 import MetalKit
 import OpenSkyActorAdapters

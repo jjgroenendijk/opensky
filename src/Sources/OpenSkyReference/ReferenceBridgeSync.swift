@@ -2,6 +2,7 @@
 // at OpenSky's view, load a save at its main menu, and answer a message box.
 
 import Foundation
+public import OpenSkyAgentControl
 import simd
 
 nonisolated extension ReferenceBridge {

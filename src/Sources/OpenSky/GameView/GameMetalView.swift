@@ -4,8 +4,10 @@
 
 import AppKit
 import MetalKit
+import OpenSkyAgentAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkyPlay
 import OpenSkyRendering
 import OpenSkyScriptingInterface
 
@@ -20,9 +22,6 @@ final class GameMetalView: MTKView {
     /// path, exactly as before menu mode existed.
     var menuMode: MenuModeController?
 
-    /// World-mode journal key. Nil leaves J unmapped.
-    var onJournalKey: (() -> Void)?
-
     /// The input event name of a world key, such as "Jump", for help messages.
     var onInputEvent: ((String) -> Void)?
 
@@ -33,17 +32,11 @@ final class GameMetalView: MTKView {
     /// The right button turns the open world map.
     private var turnsMap = false
 
-    /// World-mode inventory key. Nil leaves it unmapped.
-    var onInventoryKey: (() -> Void)?
-
     /// The install's keys plus the player's remaps; the settings coordinator sets it.
     var bindings = InputBindings()
-    /// Map, quicksave, quickload, and pause.
-    var onCommand: ((GameInputAction) -> Void)?
-    /// What scripts and a beast form lock now.
-    var controlLocks: (() -> PlayerControlLocks)?
-    /// A locked control was pressed.
-    var onControlRefused: ((PlayerControlRefusal) -> Void)?
+    /// The running game's dispatcher. Without one, as in a test, actions reach only `input`
+    /// and `menuMode`.
+    var dispatcherSource: (() -> GameInputDispatcher?)?
     /// The Controls page waiting for a key; true when it took the key.
     var onCapturedKey: ((UInt32) -> Bool)?
     /// A menu that takes typed text, such as the race menu name; true when it did.
@@ -54,24 +47,14 @@ final class GameMetalView: MTKView {
     var onEraseHeld: ((Bool) -> Void)?
     /// The console key; true when the developer console took it.
     var onConsoleKey: (() -> Bool)?
-    /// Mouse wheel steps in a menu, positive away from the player.
-    var onMenuScroll: ((Float) -> Void)?
+    /// Mouse wheel steps, positive away from the player.
+    var onScroll: ((Float) -> Void)?
     /// The button that turns the world map went down or up.
     var onMapTurnHeld: ((Bool) -> Void)?
-    /// The wheel outside a menu: the third-person zoom.
-    var onGameScroll: ((Float) -> Void)?
 
     /// The path every key press takes, shared with the agent control server.
     var dispatcher: GameInputDispatcher {
-        GameInputDispatcher(
-            input: input,
-            menuMode: menuMode,
-            openJournal: onJournalKey,
-            openInventory: onInventoryKey,
-            onCommand: onCommand,
-            locks: controlLocks?() ?? .none,
-            onRefused: onControlRefused
-        )
+        dispatcherSource?() ?? GameInputDispatcher(input: input, menuMode: menuMode)
     }
 
     /// US ANSI virtual key codes (Carbon `kVK_*`). Physical layout, not
@@ -426,11 +409,7 @@ extension GameMetalView {
         // is one step however many notches it carries, as in the game.
         let steps = event.hasPreciseScrollingDeltas
             ? Float(event.scrollingDeltaY) / 10 : (event.scrollingDeltaY > 0 ? 1 : -1)
-        if inMenu {
-            onMenuScroll?(steps)
-        } else {
-            onGameScroll?(steps)
-        }
+        onScroll?(steps)
     }
 }
 
@@ -473,7 +452,7 @@ extension GameMetalView {
     /// Over the lists that fill the hands, a press names the hand of its attack button.
     private func itemMenuButton(_ button: Int) -> MenuInputEvent.Button? {
         guard
-            let top = menuMode?.topMenu, MenuRouter.handMenus.contains(top),
+            let top = menuMode?.topMenu, MenuHands.menus.contains(top),
             let isLeft = isLeftAttack(button)
         else { return nil }
         return isLeft ? .leftEquip : .equip
@@ -494,5 +473,27 @@ extension GameMetalView {
         pointer.isRightButton = button.map { isLeftAttack($0) ?? ($0 == 1) } ?? false
         pointer.isShiftHeld = event.modifierFlags.contains(.shift)
         return pointer
+    }
+}
+
+extension GameMetalView: GameScreen {
+    var viewBounds: CGRect {
+        bounds
+    }
+
+    var benchmarkView: (any BenchmarkViewPort)? {
+        BenchmarkViewSurface(view: self)
+    }
+
+    func focusGame() {
+        unsafe window?.makeFirstResponder(self)
+    }
+
+    func applyBindings(_ bindings: InputBindings) {
+        self.bindings = bindings
+    }
+
+    func quitGame() {
+        NSApplication.shared.terminate(nil)
     }
 }

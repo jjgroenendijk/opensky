@@ -49,7 +49,7 @@ nonisolated public struct ReferenceView: Codable, Equatable, Sendable {
     }
 
     /// OpenSky's view when the game has not set one.
-    static let defaultFOVYDegrees = FieldOfView
+    public static let defaultFOVYDegrees = FieldOfView
         .vertical(number: FieldOfView.defaultNumber) * 180 / .pi
 
     /// Skyrim's `setangle z`: 0 looks north (+Y) and turns clockwise.
@@ -58,7 +58,7 @@ nonisolated public struct ReferenceView: Codable, Equatable, Sendable {
     }
 
     /// The inverse of `skyrimHeadingDegrees`, in (-180, 180].
-    static func yaw(fromHeading heading: Float) -> Float {
+    public static func yaw(fromHeading heading: Float) -> Float {
         let yaw = wrapped(90 - heading)
         return yaw > 180 ? yaw - 360 : yaw
     }
@@ -79,7 +79,7 @@ nonisolated public struct ReferenceView: Codable, Equatable, Sendable {
     }
 
     /// The inverse of `skyrimFOVDegrees`.
-    static func fovY(fromSkyrimFOV fov: Float) -> Float {
+    public static func fovY(fromSkyrimFOV fov: Float) -> Float {
         FieldOfView.vertical(number: fov) * 180 / .pi
     }
 }

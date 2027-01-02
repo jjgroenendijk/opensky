@@ -1,4 +1,4 @@
-public import AppKit
+public import CoreGraphics
 import Foundation
 import MetalKit
 import OpenSkyActorPresentation

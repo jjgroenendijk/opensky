@@ -1,8 +1,7 @@
-// What the app scope lends a game session: the view, the input, the clock, the
+// What the app scope lends a game session: the screen, the input, the clock, the
 // settings, and the loaders over the install. The session reads these; the app
 // scope never holds the session (docs/opensky/decisions/session-scope.md).
 
-import AppKit
 import MetalKit
 import OpenSkyAudio
 import OpenSkyFormatsCore
@@ -21,13 +20,15 @@ struct GameLaunchChoice {
     var startsAtTitleScreen = false
     /// The new game Play starts at a chosen place; nil for the normal start.
     var newGame: LaunchNewGame?
+    /// Starts the vanilla opening at once, without the title menu.
+    var startsOpening = false
     /// The save the launcher's Continue loads. It wins over `newGame`.
     var continueSlot: String?
 }
 
 /// Every default suits a test that builds a session scope without an install.
 struct GameAppServices {
-    var hostView = NSView()
+    var screen: any GameScreen = NoGameScreen()
     var cameraInput = CameraInputState()
     var simulationClock = SteppedWallClock()
     var menuMode = MenuModeController()

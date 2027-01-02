@@ -3,7 +3,6 @@
 // game view. Each adapter sees it only through its own host protocol
 // (docs/opensky/decisions/session-scope.md).
 
-import AppKit
 import MetalKit
 import OpenSkyActorAdapters
 import OpenSkyActorPresentation

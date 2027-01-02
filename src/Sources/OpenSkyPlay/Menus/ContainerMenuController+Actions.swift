@@ -34,7 +34,6 @@ extension ContainerMenuController {
     /// `Actor.ShowBarterMenu` does. `override` is the dev readout's vendor faction.
     ///
     /// - Returns: a readout line, which also lands in the menu's action text.
-    @discardableResult
     func openBarter(
         with actor: ReferenceKey,
         vendorFaction override: ReferenceKey? = nil
@@ -44,14 +43,16 @@ extension ContainerMenuController {
             if found.opensEmpty {
                 openEmptyBarter(with: actor)
             }
-            return note(found.line)
+            note(found.line)
+            return found.line
         }
         close()
         target(partner.holder, name: partner.name, vendor: partner.vendor, merchant: actor)
         vendorOwnStock = partner.ownStock
         setMode(.barter)
         open()
-        return note(found.line)
+        note(found.line)
+        return found.line
     }
 
     /// The menu opens for an actor with no vendor faction too. The player's side then shows
@@ -132,10 +133,8 @@ extension ContainerMenuController {
         ContainerMenuTransfers(owner: self).move(entry, count: count, acceptingLess: acceptingLess)
     }
 
-    @discardableResult
-    func note(_ text: String) -> String {
+    func note(_ text: String) {
         noteAction(text)
-        return text
     }
 
     // MARK: - Readout

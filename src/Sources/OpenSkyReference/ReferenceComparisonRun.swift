@@ -2,6 +2,7 @@
 // folder and the launcher page reads back.
 
 public import Foundation
+public import OpenSkyAgentControl
 import OpenSkyFormatsCore
 
 nonisolated public struct ReferenceComparisonRun: Equatable, Sendable {

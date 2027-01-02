@@ -2,6 +2,7 @@
 // `LauncherRegistry`.
 
 import AppKit
+import OpenSkyAgentControl
 import OpenSkyFormatsCore
 import OpenSkyGameData
 import OpenSkyLaunch

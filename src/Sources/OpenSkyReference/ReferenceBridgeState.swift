@@ -2,6 +2,7 @@
 // `state.json` (reference/bridge/, docs/opensky/tools/reference-game.md#the-bridge-plugin).
 
 import Foundation
+public import OpenSkyAgentControl
 import OpenSkyFormatsCore
 
 nonisolated public struct ReferenceBridgeState: Codable, Equatable, Sendable {

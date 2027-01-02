@@ -89,10 +89,12 @@ it. Example: `OpenSkyRendering` depends on 9 modules, and 36 targets depend on i
 instability is 9 / 45 = 0.2. A module with `I` near 0 is depended on by many and changes
 rarely; a module with `I` near 1 depends on many and changes often. The count takes in every
 target, test targets included, because a test that imports a module also breaks when it
-changes. Two kinds of edge are left out:
+changes. Three kinds of edge are left out:
 
 - An edge to an Interface. An Interface holds only ports and shared values, so a new user
   makes it more abstract, not less stable.
+- An edge from `OpenSkyPlay`, the game session of both apps. It imports nearly every module, as
+  an app does, and the apps are not in the package graph.
 - An edge from a `Testing` or `Fixtures` library. Only tests use them, and they build what a
   test needs, whatever its layer.
 

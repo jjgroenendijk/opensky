@@ -15,7 +15,7 @@ nonisolated public enum AgentSocketLocation {
         if let override = environment[environmentKey], !override.isEmpty {
             return override
         }
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        let home = URL.homeDirectory
         return home.appending(path: "Library/Application Support/OpenSky/\(fileName)")
             .path(percentEncoded: false)
     }

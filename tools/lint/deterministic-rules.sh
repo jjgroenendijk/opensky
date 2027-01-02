@@ -51,6 +51,8 @@ GLOBALS = [
     (re.compile(r"^(?:\w+ )*let (\w+)\s*(?::[^=\n]*)?=\s*" + MUTABLE_HOLDER, re.M), "a shared mutable holder"),
     (re.compile(r"\bstatic let (shared|instance)\b"), "a singleton"),
 ]
+# An app, not a package module: iOS announces a call or a headphone change only this way.
+SYSTEM_EVENT_LISTENERS = {"OpenSkyPhone"}
 EVENT_BUS = re.compile(
     r"\b(NotificationCenter|DistributedNotificationCenter|NSNotification\.Name|Notification\.Name)\b"
 )
@@ -144,7 +146,7 @@ for module, name, code in package_files():
             failures.append(f"{name}:{line}: [ERROR] {what} is a hidden random source or clock; pass it in")
     for line, what in globals_in(code):
         failures.append(f"{name}:{line}: [ERROR] {what}; pass the state through an initializer")
-    for line, what in event_bus(code):
+    for line, what in [] if module in SYSTEM_EVENT_LISTENERS else event_bus(code):
         failures.append(f"{name}:{line}: [ERROR] {what} is a hidden event bus; use a typed port")
 if failures:
     print("\n".join(failures))

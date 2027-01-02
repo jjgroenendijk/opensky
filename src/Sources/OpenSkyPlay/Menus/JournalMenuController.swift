@@ -160,6 +160,21 @@ final class JournalMenuController {
         }
     }
 
+    /// The cursor goes to the movie, whose tabs and rows take clicks.
+    func route(_ event: MenuPointerEvent) {
+        guard isOpen else { return }
+        guard let renderer = movie.loadedRenderer else {
+            if event.phase == .pressed {
+                route(.button(.accept))
+            }
+            return
+        }
+        movie.publish { TitleMenuMovieBridge.handle(event, runtime: $0) }
+        if let row = renderer.swfRuntime.flatMap(QuestJournalMovieBridge.selectedRow) {
+            model.select(row)
+        }
+    }
+
     /// Without a movie the readout's Up and Down still move the selection.
     private func applyFallback(_ event: MenuInputEvent) {
         switch event {

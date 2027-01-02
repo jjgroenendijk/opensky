@@ -31,12 +31,20 @@ nonisolated public struct DisplayHeadroomState: Equatable, Sendable {
 }
 
 extension Renderer {
+    private static func screenHeadroom(of view: MTKView) -> Float {
+        #if os(macOS)
+            let value = unsafe view.window?.screen?.maximumExtendedDynamicRangeColorComponentValue
+        #else
+            let value = view.window?.windowScene?.screen.currentEDRHeadroom
+        #endif
+        return Float(value ?? 1)
+    }
+
     /// Reads the screen's headroom and switches the layer to extended range while the option
     /// is on. With it off, the layer keeps the plain linear sRGB space, so the picture is
     /// the same as before.
     func updateDisplayHeadroom(view: MTKView, layer: CAMetalLayer) {
-        let value = unsafe view.window?.screen?.maximumExtendedDynamicRangeColorComponentValue
-        let screen = Float(value ?? 1)
+        let screen = Self.screenHeadroom(of: view)
         displayHeadroom.screenHeadroom = screen
         displayHeadroom.headroom = DisplayHeadroomState.headroom(
             enabled: displayHeadroom.enabled, screen: screen
@@ -44,8 +52,27 @@ extension Renderer {
         let extended = displayHeadroom.enabled && view.colorPixelFormat == .rgba16Float
         guard layer.wantsExtendedDynamicRangeContent != extended else { return }
         layer.wantsExtendedDynamicRangeContent = extended
-        view.colorspace = CGColorSpace(
-            name: extended ? CGColorSpace.extendedLinearSRGB : CGColorSpace.linearSRGB
+        Self.setColorSpace(
+            extended ? CGColorSpace.extendedLinearSRGB : CGColorSpace.linearSRGB, of: view
         )
+    }
+
+    /// `MTKView` has a colour space of its own on the Mac only; on iOS its layer has it.
+    static func setColorSpace(_ name: CFString, of view: MTKView) {
+        let space = CGColorSpace(name: name)
+        #if os(macOS)
+            view.colorspace = space
+        #else
+            (view.layer as? CAMetalLayer)?.colorspace = space
+        #endif
+    }
+
+    /// How often the display that shows the view can show a new frame; nil outside a window.
+    static func displayRefreshRate(of view: MTKView) -> Int? {
+        #if os(macOS)
+            unsafe view.window?.screen?.maximumFramesPerSecond
+        #else
+            view.window?.windowScene?.screen.maximumFramesPerSecond
+        #endif
     }
 }

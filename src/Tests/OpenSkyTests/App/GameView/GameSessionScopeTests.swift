@@ -1,7 +1,6 @@
 // A session scope built over synthetic stores builds every coordinator from
 // its initializer, with no renderer and no late setter.
 
-@testable import OpenSky
 @testable import OpenSkyCells
 import OpenSkyCrime
 import OpenSkyFormatsESM
@@ -10,6 +9,7 @@ import OpenSkyInventoryInterface
 import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
+@testable import OpenSkyPlay
 import OpenSkyQuests
 import OpenSkyQuestsInterface
 import OpenSkySessionAdapters

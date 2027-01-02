@@ -1,8 +1,8 @@
 // A menu screen's routes keep it alive: the session stores two screens in their routes only.
 
-@testable import OpenSky
 import OpenSkyMenus
 import OpenSkyMenusInterface
+@testable import OpenSkyPlay
 import Testing
 
 @MainActor

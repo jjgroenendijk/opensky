@@ -2,6 +2,7 @@
 // reaches them: what Export View writes and which save Import Newest Save loads.
 
 public import Foundation
+public import OpenSkyAgentControl
 
 nonisolated public struct ReferenceNotice: Equatable, Sendable {
     public var message: String

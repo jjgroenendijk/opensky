@@ -221,8 +221,8 @@ and the ragdoll's push land in the same frame as the damage. Every cast reaches 
   `on...`. A value type in a coordinator file trips it too, so such a type gets its own file.
   Live input, such as the player's subtitle switches, arrives through a method, such as
   `SubtitleCoordinator.apply(_:)`.
-- `coordinator_outside_session_scope` fails a coordinator initializer call in the app outside
-  the `GameSessionScope` files. The app shell and the launcher build
+- `coordinator_outside_session_scope` fails a coordinator initializer call in the apps and
+  `OpenSkyPlay` outside the `GameSessionScope` files. The app shell and the launcher build
   the app-scope coordinators, so they are excluded too. A package module may still build its
   own part, such as the inventory's lock coordinator.
 

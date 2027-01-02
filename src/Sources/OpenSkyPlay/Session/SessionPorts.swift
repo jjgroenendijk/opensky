@@ -1,7 +1,6 @@
 // Each adapter sees the session through its host protocol, and every host member is
 // a port or a value (docs/opensky/decisions/ports-and-adapters.md).
 
-import AppKit
 import MetalKit
 import OpenSkyActorAdapters
 import OpenSkyActorPresentation
@@ -230,11 +229,11 @@ extension SessionPorts {
     }
 
     var drawableSize: CGSize {
-        (scope.hostView as? MTKView)?.drawableSize ?? .zero
+        scope.screen.drawableSize
     }
 
     var viewBounds: CGRect {
-        scope.hostView.bounds
+        scope.screen.viewBounds
     }
 
     var hud: any HUDPort {
@@ -582,7 +581,7 @@ extension SessionPorts {
         scope.viewCamera
     }
 
-    var uiScene: UIScene {
+    var uiScene: OpenSkyRenderCore.UIScene {
         get { scope.uiScene }
         set { scope.uiScene = newValue }
     }

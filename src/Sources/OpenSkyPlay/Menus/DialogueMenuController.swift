@@ -152,6 +152,23 @@ final class DialogueMenuController {
         speech.publishSubtitle()
     }
 
+    /// A click on another topic selects it, and a click on the selected one says it. While
+    /// the speaker talks, a click steps on.
+    func route(_ event: MenuPointerEvent) {
+        guard isOpen, event.phase == .pressed else { return }
+        if model.state == .topicList, let row = clickedRow(event), row != model.selectedIndex {
+            model.select(row)
+            speech.publishModel()
+            return
+        }
+        route(.button(.accept))
+    }
+
+    private func clickedRow(_ event: MenuPointerEvent) -> Int? {
+        guard let runtime = movie.loadedRenderer?.swfRuntime else { return nil }
+        return DialogueMenuMovieBridge.topicRow(at: event, runtime: runtime)
+    }
+
     private func apply(_ event: MenuInputEvent) {
         switch event {
         case .move(.up): model.moveSelection(by: -1)
@@ -205,25 +222,8 @@ extension DialogueMenuController {
         let quests = game.worldRecords?.questStore
         return DialogueTextTags(
             naming: game.journalMenu.currentAliasNaming ?? .none,
-            values: speaker.map(engineTagValues) ?? [:]
+            values: speaker.map(DialogueTagValues(game: game).values) ?? [:]
         ) { quests?.quest($0) }
-    }
-
-    /// `<CrimeGold>`, the player's bounty with the speaker's crime faction, and
-    /// `<BribeCost>`, the gold the speaker asks as a bribe, in whole gold.
-    private func engineTagValues(_ speaker: ReferenceKey) -> [String: String] {
-        guard let context = dialogue.runtime?.conditionContext(speaker: speaker) else { return [:] }
-        var values: [String: String] = [:]
-        if let gold = context.playerCrimeGold(owedTo: speaker) {
-            values["CrimeGold"] = String(gold)
-        }
-        if
-            let bribe = context[resolution: SpeechCheckResolution.self]
-                .bribeAmount(of: speaker, actors: context.actors)
-        {
-            values["BribeCost"] = String(Int(max(bribe, 0)))
-        }
-        return values
     }
 }
 

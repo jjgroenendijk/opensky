@@ -5,6 +5,7 @@
 import Foundation
 import OpenSkyAudio
 import OpenSkyCells
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyRenderCore
 import OpenSkyRendering
@@ -69,7 +70,7 @@ final class MenuSoundPlayer {
         )
         request.apply(play)
         assets.request(play.path, rank: play.loadRank) { [request] result in
-            _ = try? engine.playNonPositional(asset: result.get(), request: request)
+            attempt { try engine.playNonPositional(asset: result.get(), request: request) }
         }
     }
 }

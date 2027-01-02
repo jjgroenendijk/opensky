@@ -1,22 +1,22 @@
 // The located install, the settings read from it, and the world data loaded
-// from it. Every launch mode builds its game view from one context, so World
-// and Asset Browser share one root.
+// from it. Each start of the game gets its own `GameRun` from one context.
 
-import AppKit
+import Foundation
 import Metal
 import OpenSkyAssetCache
 import OpenSkyAudio
-import OpenSkyCells
+public import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyFormatsCore
-import OpenSkyGameData
+public import OpenSkyGameData
+public import OpenSkyLaunch
 import OpenSkyLoading
 import OpenSkyMenus
 import OpenSkyRenderCore
 import OpenSkyRenderResources
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 
-final class GameLaunchContext {
+public final class GameLaunchContext {
     /// What one world load produced. Opening the archives is a load stage too.
     nonisolated struct LoadedWorld {
         let fileSystem: VirtualFileSystem
@@ -28,16 +28,16 @@ final class GameLaunchContext {
         category: "GameData"
     )
 
-    private(set) var gameDataRoot: GameDataRoot?
+    public private(set) var gameDataRoot: GameDataRoot?
     private(set) var virtualFileSystem: VirtualFileSystem?
     /// Built by `load`, handed to the next game view, which owns it from then on.
     private var cellSession: CellSession?
     private var worldLoadReport: WorldLoadReport?
     /// The app start so far; `load` adds the world load to it.
-    var startMarks = AppStartMarks()
-    private(set) var gameDataErrorMessage: String?
+    public var startMarks = AppStartMarks()
+    public private(set) var gameDataErrorMessage: String?
     /// Set before `load` when a benchmark tour will run, so its arrivals report asset phases.
-    var benchmarkLoadPhases: LoadPhaseRecorder?
+    public var benchmarkLoadPhases: LoadPhaseRecorder?
     private var localizationLanguage = LocalizationLanguageSnapshot(
         language: LocalizationLanguageSettings.fallback,
         source: "English fallback"
@@ -51,14 +51,20 @@ final class GameLaunchContext {
 
     /// Fail-loud game data probe (AGENTS.md "Loading game data"): missing or
     /// invalid install -> log + in-window message. No bundled fallback exists.
-    func resolve() {
+    public init() {}
+
+    /// `locate` finds the game files: the Mac looks for a Steam install, and the phone
+    /// takes the files the player copied.
+    public func resolve(
+        locate: () throws -> GameDataRoot = { try GameDataLocator.locate() }
+    ) {
         gameDataRoot = nil
         virtualFileSystem = nil
         cellSession = nil
         worldLoadReport = nil
         gameDataErrorMessage = nil
         do {
-            let root = try GameDataLocator.locate()
+            let root = try locate()
             gameDataRoot = root
             let source = String(describing: root.source)
             let path = root.dataURL.path(percentEncoded: false)
@@ -78,7 +84,7 @@ final class GameLaunchContext {
 
     /// Opens the archives and builds the world data of the resolved root off the
     /// main actor. Without a root there is nothing to load, so `completion` runs at once.
-    func load(
+    public func load(
         with loader: WorldLoader,
         onUpdate: @escaping (WorldLoadTimeline, Duration) -> Void,
         completion: @escaping () -> Void
@@ -87,7 +93,8 @@ final class GameLaunchContext {
             completion()
             return
         }
-        let settings = PlayerSettingsStore(persistence: try? PlayerSettingsFile.defaultFile())
+        let settings =
+            PlayerSettingsStore(persistence: attempt { try PlayerSettingsFile.defaultFile() })
         LoadOptimisations.activate(LoadOptimisations(settings: settings))
         let request = WorldLoadRequest(
             root: root,
@@ -112,10 +119,6 @@ final class GameLaunchContext {
                 completion()
             }
         )
-    }
-
-    func makeGameViewController() -> GameViewController {
-        ViewBuilder(owner: self).makeGameViewController()
     }
 
     /// A failure logs [ERROR] and loads no session, and the game view falls back
@@ -195,74 +198,64 @@ nonisolated private struct WorldLoadRequest: Sendable {
 }
 
 extension GameLaunchContext {
-    /// Builds the game view controller.
-    struct ViewBuilder {
-        let owner: GameLaunchContext
-    }
-}
-
-extension GameLaunchContext.ViewBuilder {
-    func makeGameViewController() -> GameViewController {
-        let controller = GameViewController()
-        controller.cellSession = owner.cellSession
-        controller.worldLoadReport = owner.worldLoadReport
-        controller.benchmarkLoadPhases = owner.benchmarkLoadPhases
-        owner.cellSession = nil
-        controller.startupErrorMessage = owner.gameDataErrorMessage
-        controller.terrainLODConfigurationStore = owner.terrainLODConfigurationStore
-        controller.soundMixTimings = owner.gameDataRoot.map { root in
-            SoundMixTimings(ini: INISettings.load(
-                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
-            ))
-        } ?? SoundMixTimings()
-        controller.frameTimeSmoothing = owner.gameDataRoot.map { root in
-            FrameTimeSmoothing(ini: INISettings.load(
-                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
-            ))
-        } ?? FrameTimeSmoothing()
-        controller.skinDecalsPerActor = owner.gameDataRoot.map { root in
-            SkinDecalRuntime.perActorLimit(in: INISettings.load(
-                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
-            ))
-        } ?? SkinDecalRuntime.defaultPerActorLimit
-        controller.pathfindingSettings = owner.gameDataRoot.map { root in
-            PathfindingSettings(ini: INISettings.load(
-                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
-            ))
-        } ?? PathfindingSettings()
-        controller.powerAttackHoldDelay = owner.gameDataRoot.map { root in
-            PowerAttackSettings.holdDelay(in: INISettings.load(
-                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
-            ))
-        } ?? PowerAttackSettings.vanilla.holdDelay
-        controller.settingsCatalog = owner.gameDataRoot.map { root in
-            PlayerSettingsCatalog.vanilla.applyingINIDefaults(INISettings.load(
-                candidates: PlayerSettingsCatalog.iniCandidates(installURL: root.installURL)
-            ))
-        } ?? .vanilla
-        // Both loaders run on first use, not here, because they walk the VFS.
-        if let vfs = owner.virtualFileSystem {
-            let language = owner.localizationLanguage.language
-            controller.swfMovies.language = language
-            controller.swfMovies.fileSystem = vfs
-            controller.menuTextLoader = { LocalizedLabels.load(vfs: vfs, language: language) }
-            controller.controlMapLoader = {
-                try ControlMapFile(data: vfs.contents(forPath: ControlMapFile.path))
-            }
-            controller.keyNamesLoader = {
-                try? KeyboardNameTable(data: vfs.contents(forPath: KeyboardNameTable.path))
-            }
-            // Audio picker and playback source.
-            controller.audioFileSystem = vfs
-            // UI text. Records from another plugin read through `scoped(to:)`.
-            controller.localizedStringsLoader = {
-                LocalizedStrings(
-                    vfs: vfs,
-                    pluginName: "Skyrim.esm",
-                    language: language
-                )
-            }
+    /// The next game over the loaded world, with every setting its INI files give.
+    public func makeRun(
+        atTitleScreen: Bool = false, newGame: LaunchNewGame? = nil,
+        startsOpening: Bool = false, continueSlot: String? = nil
+    ) -> GameRun {
+        let run = GameRun()
+        run.launch = GameLaunchChoice(
+            startsAtTitleScreen: atTitleScreen, newGame: newGame, startsOpening: startsOpening,
+            continueSlot: continueSlot
+        )
+        run.cellSession = cellSession.take()
+        run.worldLoadReport = worldLoadReport
+        run.benchmarkLoadPhases = benchmarkLoadPhases
+        run.startupErrorMessage = gameDataErrorMessage
+        run.terrainLODConfigurationStore = terrainLODConfigurationStore
+        run.dataRoot = gameDataRoot
+        if let root = gameDataRoot {
+            Self.applySettings(of: root, to: run)
         }
-        return controller
+        if let virtualFileSystem {
+            Self.addLoaders(
+                over: virtualFileSystem, language: localizationLanguage.language, to: run
+            )
+        }
+        return run
+    }
+
+    private static func applySettings(of root: GameDataRoot, to run: GameRun) {
+        let ini = INISettings.load(
+            candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
+        )
+        run.soundMixTimings = SoundMixTimings(ini: ini)
+        run.frameTimeSmoothing = FrameTimeSmoothing(ini: ini)
+        run.skinDecalsPerActor = SkinDecalRuntime.perActorLimit(in: ini)
+        run.pathfindingSettings = PathfindingSettings(ini: ini)
+        run.powerAttackHoldDelay = PowerAttackSettings.holdDelay(in: ini)
+        run.settingsCatalog = PlayerSettingsCatalog.vanilla.applyingINIDefaults(INISettings.load(
+            candidates: PlayerSettingsCatalog.iniCandidates(installURL: root.installURL)
+        ))
+    }
+
+    /// The loaders run on first use, not here, because they walk the VFS.
+    private static func addLoaders(
+        over vfs: VirtualFileSystem, language: String, to run: GameRun
+    ) {
+        run.swfMovies.language = language
+        run.swfMovies.fileSystem = vfs
+        run.menuTextLoader = { LocalizedLabels.load(vfs: vfs, language: language) }
+        run.controlMapLoader = {
+            try ControlMapFile(data: vfs.contents(forPath: ControlMapFile.path))
+        }
+        run.keyNamesLoader = {
+            attempt { try KeyboardNameTable(data: vfs.contents(forPath: KeyboardNameTable.path)) }
+        }
+        run.audioFileSystem = vfs
+        // Records from another plugin read through `scoped(to:)`.
+        run.localizedStringsLoader = {
+            LocalizedStrings(vfs: vfs, pluginName: "Skyrim.esm", language: language)
+        }
     }
 }

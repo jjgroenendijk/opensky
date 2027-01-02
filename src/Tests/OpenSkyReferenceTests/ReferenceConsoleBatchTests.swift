@@ -1,6 +1,7 @@
 // The batch file that puts the reference game at OpenSky's view.
 
 import Foundation
+import OpenSkyAgentControl
 @testable import OpenSkyReference
 import Testing
 

@@ -29,8 +29,9 @@ nonisolated extension TextureLoader {
         guard
             let texture = device.makeTexture(descriptor: descriptor),
             texture.sparseTextureTier == .tier2,
-            let firstInTail = texture.firstMipmapInTail,
-            let tailBytes = texture.tailSizeInBytes
+            // Optional in the Mac SDK and not in the iOS one.
+            case let firstInTail? = texture.firstMipmapInTail as Int?,
+            case let tailBytes? = texture.tailSizeInBytes as Int?
         else { return nil }
         texture.label = label
         let tileBytes = device.sparseTileSizeInBytes(sparsePageSize: settings.pageSize)

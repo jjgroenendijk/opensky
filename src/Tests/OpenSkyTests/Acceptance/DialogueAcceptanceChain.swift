@@ -5,13 +5,13 @@
 // tested instead. Everything is invented.
 
 import AppKit
-@testable import OpenSky
 @testable import OpenSkyCells
 @testable import OpenSkyDialogueInterface
 @testable import OpenSkyFormatsESM
 import OpenSkyGameData
 @testable import OpenSkyMenus
 import OpenSkyMenusInterface
+@testable import OpenSkyPlay
 @testable import OpenSkyPlayer
 @testable import OpenSkyQuestsInterface
 @testable import OpenSkySave

@@ -3,7 +3,6 @@
 // and never return. Needs Metal 4.
 
 import MetalKit
-@testable import OpenSky
 @testable import OpenSkyCells
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
@@ -11,6 +10,7 @@ import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyMenus
 import OpenSkyMenusInterface
+@testable import OpenSkyPlay
 import OpenSkyTagsTesting
 import OpenSkyWorld
 import OpenSkyWorldFixtures

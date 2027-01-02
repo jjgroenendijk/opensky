@@ -3,11 +3,9 @@
 // (docs/opensky/tools/frame-profiler.md).
 
 import AppKit
-import OpenSkyAgentAdapters
-import OpenSkyAgentControl
 import OpenSkyFormatsCore
 import OpenSkyGameData
-import OpenSkySessionInterface
+import OpenSkyPlay
 
 final class FrameProfileSwitch {
     /// The Settings page posts this after it changes the setting.
@@ -27,12 +25,6 @@ final class FrameProfileSwitch {
         // Read from the file, which the Settings page has just written.
         let store =
             PlayerSettingsStore(persistence: attempt { try PlayerSettingsFile.defaultFile() })
-        Self.apply(store.bool(.frameProfiler), to: game.session)
-    }
-
-    /// Records into `~/Library/Logs/OpenSky/frame-profile/`, because the app knows no checkout.
-    static func apply(_ on: Bool, to session: GameSessionScope?) {
-        guard let session else { return }
-        attempt { try session.agentWorld.perform(.profile(on: on, out: nil)) }
+        game.run.recordFrameProfile(store.bool(.frameProfiler))
     }
 }

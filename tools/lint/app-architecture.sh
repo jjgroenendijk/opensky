@@ -56,6 +56,10 @@ def module_of(path):
     return path.split("/")[2]
 
 
+# The app folder and the game session it shares with the phone app.
+APP_MODULES = {"OpenSky", "OpenSkyPlay"}
+
+
 def is_adapter_module(module):
     return module.endswith("Adapters")
 
@@ -133,7 +137,7 @@ def host_problems(found):
         protocols = [e for e in entries if e[0] == "protocol"]
         if not name.endswith("Host") or not protocols:
             continue
-        if not (protocols[0][2] == "OpenSky" or is_adapter_module(protocols[0][2])):
+        if not (protocols[0][2] in APP_MODULES or is_adapter_module(protocols[0][2])):
             continue
         members = host_members(name, found)
         where = next(f"{path}:{first}" for kind, path, _, first, _, _ in entries if kind == "protocol")
@@ -150,7 +154,7 @@ def host_problems(found):
 def app_adapter_problems(sources):
     problems = []
     for path, text in sources.items():
-        if module_of(path) != "OpenSky" or UI_IMPORT.search(text):
+        if module_of(path) not in APP_MODULES or UI_IMPORT.search(text):
             continue
         for match in re.finditer(r"^(?:final\s+)?class\s+(\w+Adapter)\b", code_only(text), re.M):
             problems.append(f"{path}: rule 1: {match.group(1)} needs no AppKit; move it to an adapter module")
@@ -161,7 +165,7 @@ def type_size_problems(found):
     problems = []
     for name, entries in sorted(found.items()):
         declared = [e for e in entries if e[0] in ("class", "struct", "enum", "actor")]
-        if not declared or not (module_of(declared[0][1]) == "OpenSky" or is_adapter_module(declared[0][2])):
+        if not declared or not (module_of(declared[0][1]) in APP_MODULES or is_adapter_module(declared[0][2])):
             continue
         home = {path for _, path, *_ in declared}
         extensions = {path for kind, path, *_ in entries if kind == "extension" and path not in home}

@@ -2,6 +2,7 @@
 // through SKSE's loader.
 
 import Foundation
+import OpenSkyAgentControl
 @testable import OpenSkyReference
 import Testing
 

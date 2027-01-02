@@ -12,7 +12,7 @@ import sys
 from index_store import (INSTANCE_PROPERTY, REL_CONTAINED_BY, ROLE_DEFINITION, ROLE_REFERENCE,
                          TYPE_KINDS, occurrences, open_store, repository_records)
 
-ADAPTER_FOLDER = re.compile(r"^src/Sources/(OpenSky\w*Adapters|OpenSky/GameView)/")
+ADAPTER_FOLDER = re.compile(r"^src/Sources/(OpenSky\w*Adapters|OpenSky/GameView|OpenSkyPlay)/")
 
 
 def module_of(path):

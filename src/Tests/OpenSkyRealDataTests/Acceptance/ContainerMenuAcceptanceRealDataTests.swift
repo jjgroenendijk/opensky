@@ -5,13 +5,13 @@
 import Foundation
 import Metal
 import MetalKit
-@testable import OpenSky
 @testable import OpenSkyFormatsSWF
 @testable import OpenSkyGameData
 @testable import OpenSkyInventory
 @testable import OpenSkyInventoryInterface
 @testable import OpenSkyMenus
 import OpenSkyMenusInterface
+@testable import OpenSkyPlay
 @testable import OpenSkyRendering
 @testable import OpenSkyRenderResources
 import OpenSkyTagsTesting

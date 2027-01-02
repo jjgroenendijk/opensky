@@ -31,6 +31,10 @@ let librarySettings = testSettings + [.defaultIsolation(MainActor.self)]
 let externalProducts = ["ArgumentParser": "swift-argument-parser"]
     .merging(["HeapModule", "DequeModule"].map { ($0, "swift-collections") }) { $1 }
 
+/// C libraries that are built for the Mac only. On iOS the code above them goes without
+/// (docs/opensky/decisions/ios-app.md).
+let macOnlyLibraries: Set = ["CASTCEncoder"]
+
 /// Every declared module, in declaration order. The layering checks read it.
 nonisolated(unsafe) var declared: [String] = externalProducts.keys.sorted()
 /// Feature implementations. Nothing but the composition roots may depend on one.
@@ -69,7 +73,11 @@ func checked(
     }
     return dependencies.map { dependency in
         externalProducts[dependency].map { .product(name: dependency, package: $0) }
-            ?? .target(name: dependency)
+            ?? .target(
+                name: dependency,
+                condition: macOnlyLibraries.contains(dependency)
+                    ? .when(platforms: [.macOS]) : nil
+            )
     }
 }
 
@@ -316,15 +324,12 @@ targets += foundation(
 )
 targets += foundation(
     "OpenSkyLaunch",
-    dependencies: ["OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData"],
+    dependencies: [
+        "OpenSkyFormatsCore",
+        "OpenSkyFormatsESM",
+        "OpenSkyGameData"
+    ],
     tests: ["OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyFormatsTesting"]
-)
-// The Windows reference game: its prefix, launch, batch file, and version check
-// (docs/opensky/tools/reference-game.md). Developer tooling; the app shows it only once set up.
-targets += foundation(
-    "OpenSkyReference",
-    dependencies: ["OpenSkyFormatsCore", "OpenSkyGameData"],
-    tests: ["OpenSkyFormatsTesting"]
 )
 // Memory footprint and the frame profile recordings in SQLite
 // (docs/opensky/tools/frame-profiler.md).
@@ -333,6 +338,13 @@ targets += foundation(
 )
 // The agent control protocol, socket, and router; the app and openskycli both link it.
 targets += foundation("OpenSkyAgentControl", dependencies: ["OpenSkyFormatsCore"], tests: [])
+// The Windows reference game: its prefix, launch, batch file, and version check
+// (docs/opensky/tools/reference-game.md). Developer tooling; the app shows it only once set up.
+targets += foundation(
+    "OpenSkyReference",
+    dependencies: ["OpenSkyFormatsCore", "OpenSkyGameData", "OpenSkyAgentControl"],
+    tests: ["OpenSkyFormatsTesting", "OpenSkyAgentControl"]
+)
 targets += foundation(
     "OpenSkyPhysics",
     dependencies: [
@@ -1174,7 +1186,8 @@ targets += composition(
     dependencies: [
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyGameData",
         "OpenSkyConditions", "OpenSkyRendering", "OpenSkyWorld", "OpenSkyRenderCore",
-        "OpenSkyRenderResources", "OpenSkyReference", "OpenSkyWorldInterface",
+        "OpenSkyRenderResources", "OpenSkyReference", "OpenSkyAgentControl",
+        "OpenSkyWorldInterface",
         "OpenSkyWorldConditions", "OpenSkyWeather", "OpenSkyTerrain", "OpenSkyRuntimeState",
         "OpenSkyCells"
     ],
@@ -1273,7 +1286,7 @@ targets += composition(
         "OpenSkyPerceptionInterface", "OpenSkyPhysics", "OpenSkyPlayer",
         "OpenSkyProgressionInterface",
         "OpenSkyQuestsInterface",
-        "OpenSkyReference", "OpenSkyRenderCore", "OpenSkyRenderResources", "OpenSkyRendering",
+        "OpenSkyRenderCore", "OpenSkyRenderResources", "OpenSkyRendering",
         "OpenSkyRuntimeState", "OpenSkySaveInterface", "OpenSkyScriptingInterface",
         "OpenSkySessionInterface",
         "OpenSkyWeather", "OpenSkyWorld", "OpenSkyWorldInterface", "OpenSkyWorldState"
@@ -1544,6 +1557,32 @@ targets += composition(
     ]
 )
 
+// One run of the game: the session over a loaded world, the menus, and the world load. The
+// Mac app and the iPhone app both start the game through it.
+targets += composition(
+    "OpenSkyPlay",
+    dependencies: [
+        "OpenSkyActorAdapters", "OpenSkyActorPresentation", "OpenSkyActors",
+        "OpenSkyActorsInterface", "OpenSkyAgentAdapters", "OpenSkyAgentControl",
+        "OpenSkyAIAdapters", "OpenSkyAIPackages", "OpenSkyAssetCache", "OpenSkyAudio",
+        "OpenSkyCamera", "OpenSkyCells", "OpenSkyCombat", "OpenSkyCombatAdapters",
+        "OpenSkyCombatInterface", "OpenSkyConditions", "OpenSkyCrime", "OpenSkyCrimeInterface",
+        "OpenSkyDialogue", "OpenSkyDialogueInterface", "OpenSkyEffects", "OpenSkyFactions",
+        "OpenSkyFactionsInterface", "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh",
+        "OpenSkyFormatsSWF", "OpenSkyGameData", "OpenSkyInventory", "OpenSkyInventoryAdapters",
+        "OpenSkyInventoryInterface", "OpenSkyLaunch", "OpenSkyLoading", "OpenSkyMagic",
+        "OpenSkyMagicAdapters", "OpenSkyMagicInterface", "OpenSkyMenuAdapters", "OpenSkyMenus",
+        "OpenSkyMenusInterface", "OpenSkyObjectAnimation", "OpenSkyPerception",
+        "OpenSkyPerceptionInterface", "OpenSkyPhysics", "OpenSkyPlayer", "OpenSkyProgression",
+        "OpenSkyProgressionAdapters", "OpenSkyProgressionInterface", "OpenSkyQuests",
+        "OpenSkyQuestsInterface", "OpenSkyRenderCore", "OpenSkyRendering", "OpenSkyRenderResources",
+        "OpenSkyRuntimeState", "OpenSkyScriptAdapters", "OpenSkyScripting",
+        "OpenSkyScriptingInterface", "OpenSkySession", "OpenSkySessionAdapters",
+        "OpenSkySessionInterface", "OpenSkyShaders", "OpenSkyStoryAdapters", "OpenSkyTerrain",
+        "OpenSkyWeather", "OpenSkyWorld", "OpenSkyWorldInterface", "OpenSkyWorldState"
+    ]
+)
+
 // The openskycli command line (docs/opensky/tools/modules.md): nonisolated, linked by the CLI only.
 targets.append(.target(
     name: "OpenSkyCLIArguments", dependencies: checked("OpenSkyCLIArguments", ["ArgumentParser"]),
@@ -1553,13 +1592,24 @@ deferTests("OpenSkyCLIArgumentsTests", dependencies: ["OpenSkyCLIArguments"])
 
 targets += deferredTests
 
+/// Modules that start other programs, which an iOS app cannot do.
+let macOnlyModules: Set = [
+    "OpenSkyReference", "OpenSkyPreview"
+]
+
 let package = Package(
     name: "OpenSky",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v26), .iOS(.v26)],
     products: [
         .library(
             name: "OpenSkyModules",
             targets: ["OpenSkyShaderTypes", "CASTCEncoder"] + libraryTargets
+        ),
+        // What the iPhone app links today. The simulator SDK has no Metal 4, so an app that
+        // links the renderer builds for a device only.
+        .library(
+            name: "OpenSkyPhoneModules",
+            targets: ["OpenSkyShaderTypes"] + libraryTargets.filter { !macOnlyModules.contains($0) }
         ),
         .library(name: "OpenSkyTestSupport", targets: testingTargets + fixtureTargets),
         .library(name: "OpenSkyCLIArguments", targets: ["OpenSkyCLIArguments"])
