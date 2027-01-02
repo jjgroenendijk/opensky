@@ -120,9 +120,10 @@ final class SystemMenuSaveWork {
 
     func refreshRows() {
         guard let saves else { return }
-        Task {
+        Task { [weak self, weak saves] in
+            guard let self, let saves else { return }
             let rows = await saves.refreshSaveRows()
-            self.page?.replaceRows(rows)
+            page?.replaceRows(rows)
         }
     }
 

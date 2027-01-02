@@ -116,11 +116,13 @@ public final class TitleMenuCoordinator {
             return
         }
         // The movie reads Continue and Load from the save list once, at start.
-        openWork = Task {
+        // Weak until it runs: the game can end first, and its parts go with it.
+        openWork = Task { [weak self, weak saves] in
+            guard let self, let saves else { return }
             let rows = await saves.refreshSaveRows()
-            self.loadPage?.replaceRows(rows)
-            if self.isOpen, self.movieEnabled, !self.movieLoaded {
-                self.startMovie()
+            loadPage?.replaceRows(rows)
+            if isOpen, movieEnabled, !movieLoaded {
+                startMovie()
             }
         }
     }
@@ -241,9 +243,10 @@ public final class TitleMenuCoordinator {
 
     private func refreshSaveRows() {
         guard let saves else { return }
-        Task {
+        Task { [weak self, weak saves] in
+            guard let self, let saves else { return }
             let rows = await saves.refreshSaveRows()
-            self.loadPage?.replaceRows(rows)
+            loadPage?.replaceRows(rows)
         }
     }
 

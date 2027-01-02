@@ -111,7 +111,7 @@ public final class SystemMenuCoordinator {
         menuMode.inputConsumer = world
         menuMode.present(Self.identifier)
         if let saves {
-            Task { await saves.refreshSaveRows() }
+            Task { [weak saves] in _ = await saves?.refreshSaveRows() }
         }
         if movieEnabled {
             startMovie()
