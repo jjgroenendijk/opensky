@@ -1,5 +1,5 @@
 // The crosshair's two tests: a thin ray on the line, and a sphere that finds what the line
-// only just misses. See docs/skyrim/world/interaction.md, "Picking a target".
+// only just misses. See docs/skyrim/world/activation-pick.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

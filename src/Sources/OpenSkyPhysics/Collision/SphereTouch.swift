@@ -7,7 +7,7 @@ import simd
 
 nonisolated extension StaticCollisionShape {
     /// The layers the crosshair's fuzzy test leaves out: static, terrain, ground, portal
-    /// (docs/skyrim/world/interaction.md).
+    /// (docs/skyrim/world/activation-pick.md).
     private static let sceneryLayers: Set<UInt8> = [1, 13, 17, 18]
     /// The layers a path's ground ray hits: no layer, static, moving static, transparent, tree,
     /// water, terrain, ground, large debris, small transparent, invisible wall, small moving
@@ -27,7 +27,7 @@ nonisolated extension StaticCollisionShape {
     /// (docs/skyrim/scripting/papyrus-registrations.md#the-player-as-viewer).
     private static let sightLayers: Set<UInt8> = [0, 1, 2, 4, 6, 8, 9, 10, 13, 17]
     /// The layers the use key's pick meets, which the game sets before each pick
-    /// (docs/skyrim/world/interaction.md#the-layers-it-meets).
+    /// (docs/skyrim/world/activation-pick.md#the-layers-it-meets).
     private static let pickLayers: Set<UInt8> = [
         1, 2, 3, 4, 5, 6, 8, 9, 10, 13, 14, 15, 17, 18, 19, 28, 30, 32, 33
     ]
@@ -46,7 +46,7 @@ nonisolated extension StaticCollisionShape {
     }
 
     /// Whether the use key's exact test meets this shape and not the drawn model: clutter, a
-    /// weapon, and a static mesh in its search tree (docs/skyrim/world/interaction.md). So does
+    /// weapon, and a static mesh in its search tree (docs/skyrim/world/activation-pick.md). So does
     /// a shape without a known layer.
     public var isPickedByCollision: Bool {
         switch layer {

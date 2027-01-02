@@ -60,7 +60,7 @@ extension CellStreamerTests {
         #expect(events.count == 1)
     }
 
-    /// docs/skyrim/world/interaction.md#picking-a-target: the pick passes over an object that
+    /// docs/skyrim/world/activation-pick.md: the pick passes over an object that
     /// Filter Activation refuses, and takes the one behind it.
     @Test
     func theRayPassesThroughAFilteredObject() {

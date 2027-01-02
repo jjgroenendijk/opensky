@@ -160,7 +160,7 @@ extension CellSceneBuilderTests {
         #expect(scene.staticCollision.fixedBodyBounds?.max == SIMD3(10, 20, 30))
     }
 
-    /// docs/skyrim/world/interaction.md#clickable-volumes
+    /// docs/skyrim/world/activation-pick.md#clickable-volumes
     @Test(.enabled(if: Self.hasDevice)) func onlyATurnedBoxOnAPickedLayerIsClickable() throws {
         let box = PrimitiveFixture(halfExtents: SIMD3(10, 20, 30), type: .box)
         func ref(_ formID: UInt32, layer: UInt32?, turned: Float = 1) -> Data {
