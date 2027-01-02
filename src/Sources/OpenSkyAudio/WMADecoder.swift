@@ -1,20 +1,16 @@
-// WMAv2 packet decoder: packets in, interleaved Float PCM out, through one
-// `FFmpegCodecSession`. Codec parameters come from the xWMA header. See
-// docs/opensky/decisions/ffmpeg-audio.md.
+// WMAv2 packet decoder for the engine: checks the header of a container, and runs one
+// `WMAStreamDecoder`. See docs/opensky/decisions/audio-video-decoders.md.
 
-import CFFmpeg
 public import Foundation
+import OpenSkyFormatsAudio
 
 nonisolated public final class WMADecoder {
     /// `WAVEFORMATEX.wFormatTag` for Windows Media Audio 2, the codec xWMA carries.
     public static let wmaV2FormatTag: UInt16 = 0x0161
-    /// Above this the decoder rejects the header rather than trusting a wild channel count.
-    public static let maximumChannelCount = 8
 
     public let parameters: AudioCodecParameters
 
-    private let session: FFmpegCodecSession
-    private var resampler: FFmpegResampler?
+    private let stream: WMAStreamDecoder
 
     /// Sample rate of the PCM this decoder produces, equal to the container's rate.
     var outputSampleRate: Int {
@@ -27,30 +23,37 @@ nonisolated public final class WMADecoder {
     }
 
     public init(parameters: AudioCodecParameters) throws {
-        try WMADecoder.validate(parameters)
-        session = try unsafe FFmpegCodecSession(codec: AV_CODEC_ID_WMAV2) { context in
-            try unsafe WMADecoder.configure(context, parameters: parameters)
+        guard parameters.formatTag == Self.wmaV2FormatTag else {
+            throw WMAError.unsupported("format tag \(parameters.formatTag)")
         }
+        // The product of two header fields can be too large for an Int.
+        let bitRate = parameters.averageBytesPerSecond.multipliedReportingOverflow(by: 8)
+        guard !bitRate.overflow else {
+            throw WMAError.invalidFormat("byte rate \(parameters.averageBytesPerSecond)")
+        }
+        stream = try WMAStreamDecoder(format: WMAStreamFormat(
+            channelCount: parameters.channelCount, sampleRate: parameters.sampleRate,
+            blockAlign: parameters.blockAlign, bitRate: bitRate.partialValue,
+            extraData: parameters.extradata
+        ))
         self.parameters = parameters
     }
 
     /// Decodes one compressed packet. The result may be empty: the decoder buffers input
     /// and only emits a frame once it has enough.
     public func decode(packet data: Data) throws -> [Float] {
-        try session.send(data)
-        return try drainFrames()
+        try stream.decode(packet: data)
     }
 
     /// Flushes the decoder and returns the PCM it was still holding. Hand it no further
     /// packets without calling `reset()` first.
-    public func flush() throws -> [Float] {
-        try session.sendEnd()
-        return try drainFrames()
+    public func flush() -> [Float] {
+        stream.flush()
     }
 
     /// Drops buffered state so the same decoder can restart at another packet.
     func reset() {
-        session.reset()
+        stream.reset()
     }
 
     /// Decodes a whole packet sequence into one array. A music file is about 37 MB of
@@ -84,13 +87,9 @@ nonisolated public final class WMADecoder {
                 try onChunk(samples)
             }
         }
-        let tail = try decoder.flush()
+        let tail = decoder.flush()
         if !tail.isEmpty {
             try onChunk(tail)
         }
-    }
-
-    private func drainFrames() throws -> [Float] {
-        try session.receiveSamples(resampler: &resampler)
     }
 }

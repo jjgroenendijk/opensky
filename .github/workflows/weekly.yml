@@ -50,12 +50,6 @@ jobs:
       - name: Start Metal Toolchain download
         run: tools/ci/metal-toolchain.sh start
       - uses: actions/cache/restore@v6
-        id: ffmpeg
-        with:
-          path: src/.vendor/ffmpeg
-          key: ffmpeg-${{ runner.arch }}-${{ hashFiles('tools/vendor-ffmpeg.sh') }}
-      - run: tools/vendor-ffmpeg.sh
-      - uses: actions/cache/restore@v6
         id: astcenc
         with:
           path: src/.vendor/astcenc
@@ -102,11 +96,6 @@ jobs:
       - uses: actions/checkout@v7
       - name: Start Metal Toolchain download
         run: tools/ci/metal-toolchain.sh start
-      - uses: actions/cache/restore@v6
-        with:
-          path: src/.vendor/ffmpeg
-          key: ffmpeg-${{ runner.arch }}-${{ hashFiles('tools/vendor-ffmpeg.sh') }}
-      - run: tools/vendor-ffmpeg.sh
       - uses: actions/cache/restore@v6
         with:
           path: src/.vendor/astcenc

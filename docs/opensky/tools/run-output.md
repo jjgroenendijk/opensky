@@ -69,7 +69,7 @@ reads like a stale file rather than contention.
 | `make test PLAN=<plan>` | `.logs/test-<plan>/` | xcodebuild transcript, `.xcresult` |
 | `make check`, `fix`, `format`, `lint` | `.logs/<target>/` | one log per check |
 | `tools/probe.sh` | `.logs/probe/` | `probe.log` and every PNG the probe renders |
-| `tools/vendor-ffmpeg.sh` | `.logs/vendor-ffmpeg/` | configure and build log, only when it actually builds |
+| `tools/vendor-astcenc.sh` | `.logs/vendor-astcenc/` | configure and build log, only when it actually builds |
 
 `python3 tools/xcresult_summary.py <bundle>` prints a bundle's errors, warnings, and failed tests
 again.
@@ -114,7 +114,7 @@ The plan is built from that fixed set of path shapes and nothing else — there 
 "delete everything untracked" rule, and no rule reaches a source directory. Every entry is
 checked before deletion to sit inside this checkout, the worktree home, or the cache root, and the checkout
 roots themselves are refused outright; a path that fails the check aborts the run instead
-of being deleted. Sources, `src/config/Build/Local.xcconfig`, and the shared `src/.vendor/ffmpeg` prefix
+of being deleted. Sources, `src/config/Build/Local.xcconfig`, and the shared `src/.vendor/astcenc` prefix
 are out of scope.
 
 `make clean` remains the way to empty the current checkout: it deletes this checkout's

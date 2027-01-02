@@ -11,7 +11,7 @@ The container layout and the naming rule are on [the Skyrim page](../../skyrim/f
 No Bethesda code was used.
 
 The audio goes to the [xWMA parser](xwm.md) and the
-[WMA decoder](../decisions/ffmpeg-audio.md). The lip data goes to the [LIP parser](../animation/lip.md).
+[WMA decoder](../decisions/audio-video-decoders.md). The lip data goes to the [LIP parser](../animation/lip.md).
 
 A wrong magic, a cut header, or a `LIP Size` that reaches past the end or eats the audio is
 an error. A version other than `1` is not supported. OpenSky widens `LIP Size` to `Int`

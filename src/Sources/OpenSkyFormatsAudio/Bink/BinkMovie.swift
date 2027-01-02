@@ -1,5 +1,5 @@
 // `.bik` Bink 1 movie framing: the header, the audio track list, the frame index,
-// and the packets of one frame. Decoding the packets is libavcodec's job.
+// and the packets of one frame. `BinkVideoDecoder` and `BinkAudioDecoder` decode them.
 // Layout and sources: docs/skyrim/formats/bink.md.
 
 public import Foundation

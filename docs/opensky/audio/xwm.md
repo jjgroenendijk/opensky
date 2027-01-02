@@ -18,8 +18,8 @@ sound (see [audio](audio.md)).
 OpenSky reads only `wFormatTag == 0x0161`. `0x0162` (WMA Pro) and `0x0163` (WMA Lossless) are
 recognized but not supported.
 
-OpenSky's decoder makes the same six-byte WMA version 2 extra data block as FFmpeg's xWMA
-reader. The container parser does not.
+The container parser passes the extra data on as it is. Without any, the
+[WMA decoder](../../skyrim/formats/wma.md) uses the flags that every xWMA file means.
 
 ## `dpds` chunk: packet table
 
@@ -30,8 +30,8 @@ reader. The container parser does not.
 
 ## `data` chunk: packets
 
-OpenSky reads what is left of a short last packet, as FFmpeg does. An empty `data` chunk is an
-error.
+The parser passes a short last packet on, and the decoder refuses it with an error. An empty `data`
+chunk is an error.
 
 ## Vanilla files
 

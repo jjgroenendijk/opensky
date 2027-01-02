@@ -14,7 +14,7 @@ DERIVED_DATA   := $(shell . tools/build-env.sh && echo "$$OPENSKY_DERIVED_DATA")
 PRODUCTS       := $(DERIVED_DATA)/Build/Products/$(or $(CONFIG),Debug)
 RELEASE        := $(DERIVED_DATA)/Build/Products/Release
 # The vendored libraries, built once in the main checkout and linked into worktrees.
-VENDOR         := src/.vendor/ffmpeg/opensky-build-stamp src/.vendor/astcenc/opensky-build-stamp
+VENDOR         := src/.vendor/astcenc/opensky-build-stamp
 ICON_SVG       := src/Sources/OpenSky/Resources/Branding/opensky-logo.svg
 ICON_DIR       := src/Sources/OpenSky/Resources/Assets.xcassets/AppIcon.appiconset
 
@@ -160,9 +160,6 @@ build-bridge: ## Install SKSE and build the bridge plugin [ARGS=<prefix>]
 	@./reference/bridge/build.sh $(ARGS)
 
 # The files the targets above produce, so make skips work that is done.
-
-src/.vendor/ffmpeg/opensky-build-stamp: tools/vendor-ffmpeg.sh
-	@./tools/link-shared.sh && ./tools/vendor-ffmpeg.sh && touch $@
 
 src/.vendor/astcenc/opensky-build-stamp: tools/vendor-astcenc.sh
 	@./tools/link-shared.sh && ./tools/vendor-astcenc.sh && touch $@

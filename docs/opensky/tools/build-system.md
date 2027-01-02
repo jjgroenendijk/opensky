@@ -127,8 +127,8 @@ src/config/
 │   ├── Debug.xcconfig       #include Base + -Onone, dwarf, testability
 │   ├── Release.xcconfig     #include Base + wholemodule, dSYM, VALIDATE_PRODUCT
 │   ├── Signing.xcconfig     CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM, one identity
-│   ├── App.xcconfig         OpenSky: bundle id, Info.plist keys, ffmpeg + astcenc link
-│   ├── CLI.xcconfig         OpenSkyCLI: binary name, isolation default, ffmpeg + astcenc link
+│   ├── App.xcconfig         OpenSky: bundle id, Info.plist keys, astcenc link
+│   ├── CLI.xcconfig         OpenSkyCLI: binary name, isolation default, astcenc link
 │   ├── Tests.xcconfig       the unit bundles: TEST_HOST, BUNDLE_LOADER
 │   ├── UITests.xcconfig     OpenSkyUITests: TEST_TARGET_NAME
 │   └── Overrides.xcconfig   above every target, package targets too

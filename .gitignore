@@ -16,7 +16,7 @@ xcuserdata/
 *.dSYM
 
 # ── Vendored native dependencies (built by make bootstrap, never committed) ───
-# tools/vendor-ffmpeg.sh builds a decode-only LGPL ffmpeg into src/.vendor/ffmpeg.
+# tools/vendor-astcenc.sh builds the ASTC encoder into src/.vendor/astcenc.
 /src/.vendor/
 
 # ── Per-developer build settings ──────────────────────────────────────────────

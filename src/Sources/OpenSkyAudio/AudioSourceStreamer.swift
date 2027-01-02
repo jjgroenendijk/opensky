@@ -141,7 +141,7 @@ nonisolated public final class AudioSourceStreamer: Sendable {
         do {
             while packetsUsed < Self.packetsPerChunk {
                 guard let packet = file.packet(at: decode.nextPacketIndex) else {
-                    let tail = try decoder.flush()
+                    let tail = decoder.flush()
                     append(tail, to: &samples, state: &decode)
                     rewindOrDrain(&decode, decoder: decoder)
                     break

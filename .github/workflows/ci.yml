@@ -264,19 +264,6 @@ jobs:
       # Restore and save apart, so a failing test does not throw away the build.
       # The self-hosted Mac uses no GitHub cache: its own tree is newer and local.
       - uses: actions/cache/restore@v6
-        id: ffmpeg
-        if: needs.runner.outputs.hosted == 'true'
-        with:
-          path: src/.vendor/ffmpeg
-          key: ffmpeg-${{ runner.arch }}-${{ hashFiles('tools/vendor-ffmpeg.sh') }}
-      # The app and CLI link the vendored ffmpeg, and a fresh checkout has none.
-      - run: tools/vendor-ffmpeg.sh
-      - if: steps.ffmpeg.outcome == 'success' && steps.ffmpeg.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: src/.vendor/ffmpeg
-          key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
-      - uses: actions/cache/restore@v6
         id: astcenc
         if: needs.runner.outputs.hosted == 'true'
         with:
