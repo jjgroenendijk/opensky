@@ -72,6 +72,18 @@ struct MapMenuViewTests {
         #expect((menu.camera?.yaw ?? 0) > 0.5)
     }
 
+    @Test func theLandFollowsADraggingFinger() throws {
+        let menu = openMap()
+        let before = try #require(menu.camera)
+        menu.drag(by: SIMD2(0.1, 0))
+        let right = try #require(menu.camera)
+        #expect(right.focus.x < before.focus.x)
+        #expect(abs(right.focus.y - before.focus.y) < 0.01)
+        menu.drag(by: SIMD2(-0.1, 0.1))
+        #expect(abs((menu.camera?.focus.x ?? 0) - before.focus.x) < 0.01)
+        #expect((menu.camera?.focus.y ?? 0) > before.focus.y)
+    }
+
     @Test func theLeftStickMovesTheCursorOfTheWorldMapOnly() {
         let menu = openMap()
         #expect(menu.pushCursor(SIMD2(1, 0), aspectRatio: 1.6) == true)
