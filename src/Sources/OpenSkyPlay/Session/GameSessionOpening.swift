@@ -43,8 +43,9 @@ struct GameSessionOpening {
         }
     }
 
-    /// The game plays its logo movie before the title menu.
+    /// The game plays its logo movie before the title menu. No world loads behind the movie.
     private func openTitleScreen() {
+        scope.menuWorld.holdWorldLoading()
         guard scope.playerSettings.store.bool(.startupLogo) else {
             openTitleMenu()
             return
