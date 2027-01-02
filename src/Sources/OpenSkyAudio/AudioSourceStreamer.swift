@@ -25,6 +25,8 @@ nonisolated public final class AudioSourceStreamer: Sendable {
         var chunkStarts: [Int] = []
         /// The engine stopped, so the chunks the node drops are not played.
         var held = false
+        /// Counts the holds, so a late report of a chunk dropped before a hold is ignored.
+        var generation = 0
         var drained = false
         var stopped = false
         /// A released loop plays to the end of its pass, then ends.
@@ -47,6 +49,11 @@ nonisolated public final class AudioSourceStreamer: Sendable {
 
     public var isFinished: Bool {
         finished.withLock { $0 }
+    }
+
+    /// The first packet of each chunk the node holds now.
+    var scheduledChunkStarts: [Int] {
+        state.withLock { $0.chunkStarts }
     }
 
     /// - Parameters:
@@ -111,6 +118,8 @@ nonisolated public final class AudioSourceStreamer: Sendable {
         state.withLock { decode in
             guard !decode.held else { return }
             decode.held = true
+            decode.generation += 1
+            decode.chunksInFlight = 0
             if let first = decode.chunkStarts.first {
                 decode.nextPacketIndex = first
                 decode.drained = false
@@ -153,10 +162,11 @@ nonisolated public final class AudioSourceStreamer: Sendable {
             }
             decode.chunksInFlight += 1
             decode.chunkStarts.append(start)
+            let generation = decode.generation
             // Completion fires on an AVFAudio queue; hop back to the decode queue.
             node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
                 guard let self else { return }
-                queue.async { self.chunkCompleted() }
+                queue.async { self.chunkCompleted(generation: generation) }
             }
         }
         if decode.drained, !decode.held, decode.chunksInFlight == 0 {
@@ -214,10 +224,13 @@ nonisolated public final class AudioSourceStreamer: Sendable {
         decode.passProducedSamples = false
     }
 
-    private func chunkCompleted() {
+    private func chunkCompleted(generation: Int) {
+        // A stopped engine reports the chunks it dropped as played. `hold()` needs them, to
+        // play on from the right one.
+        guard node.engine?.isRunning == true else { return }
         state.withLock { decode in
+            guard generation == decode.generation else { return }
             decode.chunksInFlight -= 1
-            guard !decode.held else { return }
             if decode.chunkStarts.count > decode.chunksInFlight {
                 decode.chunkStarts.removeFirst()
             }

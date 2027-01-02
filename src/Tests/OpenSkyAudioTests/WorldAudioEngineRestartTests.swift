@@ -1,8 +1,11 @@
 // The sound after the output went away, under offline rendering with a synthetic tone.
 
 import AVFAudio
+import Foundation
 @testable import OpenSkyAudio
+import OpenSkyFormatsAudio
 @testable import OpenSkyFormatsCore
+import OpenSkyFormatsTesting
 import Testing
 
 @MainActor
@@ -61,5 +64,54 @@ struct WorldAudioEngineRestartTests {
         engine.isEnabled = false
         engine.restartIfStopped()
         #expect(!engine.isRunning)
+    }
+
+    /// Silence: a packet of zeros codes no channel. The header turns off the codec's bit
+    /// reservoir and its variable blocks, so each packet is one frame.
+    private static func silentFile(packetCount: Int) throws -> XWMFile {
+        let blockAlign = Int(XWMFixture.defaultBlockAlign)
+        var chunks = XWMFixture.chunk(
+            "fmt ", XWMFixture.formatBody(extraData: Data([0, 0, 0, 0, 1, 0]))
+        )
+        let entries = (1 ... packetCount).map { UInt32($0) * 8192 }
+        chunks.append(XWMFixture.chunk("dpds", XWMFixture.packetTableBody(entries)))
+        chunks.append(XWMFixture.chunk("data", Data(count: packetCount * blockAlign)))
+        return try XWMFile(data: XWMFixture.container(chunks: chunks))
+    }
+
+    private func playStream(on engine: WorldAudioEngine) throws -> AudioSourceStreamer {
+        _ = try engine.playNonPositional(
+            file: Self.silentFile(packetCount: 64),
+            request: .nonPositional(name: "stream", category: .music, gain: 1, loops: false)
+        )
+        engine.decodeQueue.sync {}
+        return try #require(engine.sources.first?.streamer)
+    }
+
+    /// A call stops the engine before the game hears of it, and the player then reports the
+    /// chunks it dropped as played. The end of the stream is not checked, because a restarted
+    /// engine without a sound device reports no played buffer.
+    @Test func aStreamPlaysAgainAfterTheSystemStoppedTheOutput() throws {
+        let engine = try OfflineAudioFixture.makeRunningEngine()
+        let streamer = try playStream(on: engine)
+        #expect(streamer.scheduledChunkStarts == [0, 16, 32])
+        engine.engine.stop()
+        engine.restartIfStopped()
+        engine.decodeQueue.sync {}
+        #expect(engine.isRunning)
+        #expect(!streamer.isFinished)
+        #expect(streamer.scheduledChunkStarts == [0, 16, 32])
+    }
+
+    @Test func aSuspendedStreamHoldsNothingAndStartsAtTheSameChunk() throws {
+        let engine = try OfflineAudioFixture.makeRunningEngine()
+        let streamer = try playStream(on: engine)
+        engine.suspend()
+        engine.decodeQueue.sync {}
+        #expect(streamer.scheduledChunkStarts.isEmpty)
+        #expect(!streamer.isFinished)
+        engine.restartIfStopped()
+        engine.decodeQueue.sync {}
+        #expect(streamer.scheduledChunkStarts == [0, 16, 32])
     }
 }
