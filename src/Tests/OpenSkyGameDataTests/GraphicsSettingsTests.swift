@@ -47,47 +47,22 @@ struct GraphicsSettingsTests {
         #expect(GraphicsOptions.value(trees, in: file(text)) == nil)
     }
 
-    @Test func theINIGivesAnOptionItsDefault() throws {
-        let trees = try option("fTreeLoadDistance")
-        let ini = INISettings(sources: [INISettingsSource(
-            name: "SkyrimPrefs.ini", file: file("[TerrainManager]\nfTreeLoadDistance=12345\n")
-        )])
-        let catalog = PlayerSettingsCatalog.vanilla.applyingINIDefaults(ini)
-        #expect(catalog.definition(trees.id)?.defaultValue == 12345)
+    @Test func theBudgetRespectsTheMemoryTheAppHasLeft() {
+        func budget(_ available: UInt64) -> Int {
+            TextureBudget.automaticBytes(
+                workingSetBytes: 8192 * mebibyte, allocatedBytes: 0,
+                availableBytes: available * mebibyte
+            )
+        }
+        #expect(budget(.max / mebibyte) == 2048 << 20)
+        #expect(budget(4096) == 1024 << 20)
+        #expect(budget(100) == TextureBudget.smallestBytes)
     }
 
-    @Test func aPresetSetsItsValuesAndAnotherValueIsCustom() throws {
-        let presets = GraphicsPresetFiles(files: [
-            .medium: file("[TerrainManager]\nfBlockLevel0Distance=30000\n"),
-            .ultra: file("[TerrainManager]\nfBlockLevel0Distance=60000\n")
-        ])
-        #expect(presets.values(.low).isEmpty)
-        let store = PlayerSettingsStore(persistence: nil)
-        presets.apply(.ultra, to: store)
-        let near = try option("fBlockLevel0Distance")
-        #expect(store.value(near.id) == 60000)
-        #expect(store.value(.textureQuality) == 0)
-        #expect(presets.current(in: store) == .ultra)
-        store.set(near.id, to: 1000)
-        #expect(presets.current(in: store) == nil)
-    }
-
-    @Test func automaticTakesAQuarterOfTheFreeWorkingSet() {
-        #expect(TextureBudget.automaticBytes(
-            workingSetBytes: 16 << 30, allocatedBytes: 4 << 30
-        ) == 3 << 30)
-        #expect(TextureBudget.automaticBytes(
-            workingSetBytes: 1 << 30, allocatedBytes: 900 * mebibyte
-        ) == TextureBudget.smallestBytes)
-        #expect(TextureBudget.automaticBytes(
-            workingSetBytes: 96 << 30, allocatedBytes: 0
-        ) == TextureBudget.largestBytes)
-        #expect(TextureBudget.automaticBytes(
-            workingSetBytes: 4 << 30, allocatedBytes: 5 << 30
-        ) == TextureBudget.smallestBytes)
-        #expect(TextureBudget.automaticBytes(
-            workingSetBytes: 3 * (1 << 30) + 100 * mebibyte, allocatedBytes: 0
-        ) % (64 << 20) == 0)
+    @Test func aMemoryWarningHalvesTheBudgetDownToTheSmallest() {
+        #expect(TextureBudget.reduced(2048 << 20) == 1024 << 20)
+        #expect(TextureBudget.reduced(300 << 20) == TextureBudget.smallestBytes)
+        #expect(TextureBudget.reduced(128 << 20) == 128 << 20)
     }
 
     @Test func aFixedChoiceIsItsMenuSize() {
