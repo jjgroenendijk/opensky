@@ -10,20 +10,24 @@ import Testing
 
 @MainActor
 struct WorldAudioEngineRestartTests {
-    private func peak(
-        _ engine: WorldAudioEngine,
-        frames: AVAudioFrameCount = 4096
-    ) throws -> Float {
+    /// The peak once the sound has started. A node can start some render cycles late, and the
+    /// first render after that can hold the edge of the mixer's volume ramp.
+    private func peak(_ engine: WorldAudioEngine) throws -> Float {
         let format = engine.engine.manualRenderingFormat
-        let chunk = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames))
-        // The first render after a start can hold the edge of the mixer's volume ramp.
-        for _ in 0 ..< 3 {
-            _ = try engine.engine.renderOffline(frames, to: chunk)
+        let chunk = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096))
+        func renderedPeak() throws -> Float {
+            _ = try engine.engine.renderOffline(4096, to: chunk)
+            let samples = unsafe try #require(chunk.floatChannelData)
+            return (0 ..< Int(chunk.frameLength)).reduce(0) {
+                unsafe max($0, abs(samples[0][$1]))
+            }
         }
-        let samples = unsafe try #require(chunk.floatChannelData)
-        return (0 ..< Int(chunk.frameLength)).reduce(0) {
-            unsafe max($0, abs(samples[0][$1]))
+        let started = ContinuousClock.now
+        while try renderedPeak() <= 0.01 {
+            try #require(started.duration(to: .now) < .seconds(20), "the sound does not start")
         }
+        _ = try renderedPeak()
+        return try renderedPeak()
     }
 
     private func play(on engine: WorldAudioEngine, loops: Bool) throws -> Int {
