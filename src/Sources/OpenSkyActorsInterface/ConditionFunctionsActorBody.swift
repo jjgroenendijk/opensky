@@ -85,40 +85,36 @@ nonisolated extension ConditionFunctionsActorBody {
             index: base.index, name: base.name, parameter1: base.parameter1
         ) { call in
             guard
-                let keyword = keywordParameter(call),
                 case let .success(key) = call.referenceKey(),
-                let answer = actorHasKeyword(key, keyword: keyword, call: call)
+                let keywords = call.context.actors.keywords(of: key),
+                let keyword = keywordParameter(call)
             else { return base.body(&call) }
-            return .success(ConditionFunctions.isTrue(answer))
+            return .success(ConditionFunctions.isTrue(
+                hasKeyword(keyword, among: keywords, or: key, call: call)
+            ))
         })
     }
 
     /// Parameter 1 as a loaded keyword.
     static func keywordParameter(_ call: ConditionCall) -> ResolvedFormID? {
-        guard
-            let store = call.context.data.keywords,
-            let plugin = call.context.data.sourcePlugin,
-            let keyword = call.parameter1.flatMap({
-                store.resolvedID($0.asFormID, fromPlugin: plugin)
-            }),
-            store.keyword(keyword) != nil
-        else { return nil }
-        return keyword
+        call.parameter1.flatMap { call.context.data.keyword($0.asFormID) }
     }
 
     /// Nil when nothing observes the actor's race.
     static func actorHasKeyword(
         _ key: ReferenceKey, keyword: ResolvedFormID, call: ConditionCall
     ) -> Bool? {
-        guard
-            let state = call.context.actors.state(for: key),
-            let race = state.raceKeywords,
-            let store = call.context.data.keywords,
-            let plugin = call.context.data.sourcePlugin
-        else { return nil }
-        return call.context.aliasResolver?.aliasGivesKeyword(keyword, to: key) == true
-            || (state.actorKeywords + race).contains {
-                store.resolvedID($0, fromPlugin: plugin) == keyword
-            }
+        call.context.actors.keywords(of: key).map {
+            hasKeyword(keyword, among: $0, or: key, call: call)
+        }
+    }
+
+    /// Whether `keywords` or an alias that holds `key` gives the keyword.
+    private static func hasKeyword(
+        _ keyword: ResolvedFormID, among keywords: [FormID], or key: ReferenceKey,
+        call: ConditionCall
+    ) -> Bool {
+        call.context.aliasResolver?.aliasGivesKeyword(keyword, to: key) == true
+            || keywords.contains { call.context.data.keywordID($0) == keyword }
     }
 }

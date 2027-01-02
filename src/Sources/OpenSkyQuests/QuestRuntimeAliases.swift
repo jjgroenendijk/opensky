@@ -319,9 +319,8 @@ extension QuestRuntime {
         func withSavedState(_ search: QuestReferenceSearch) -> QuestReferenceSearch {
             var search = search
             let store = owner.store
-            search.isDeleted = { key in
-                store.component(ReferenceDeletionState.self, for: key)?.isDeleted ?? false
-            }
+            let deleted = owner.aliasFills.deletedReferences(in: store)
+            search.isDeleted = { deleted.contains($0) }
             let persistent = search.persistent
             let isDisabledPersistent = { @MainActor @Sendable (key: ReferenceKey) -> Bool? in
                 guard let persistent else { return nil }

@@ -27,9 +27,7 @@ nonisolated public enum ConditionFunctionsFaction {
         registry.register(ConditionFunction(
             index: 71, name: "GetInFaction", parameter1: .formID
         ) { call in
-            factionQuery(call) { seam, actor, faction in
-                ConditionFunctions.isTrue(seam.isMember(actor, of: faction))
-            }
+            call.referenceKey().flatMap { membership(of: $0, call) }
         })
         registry.register(ConditionFunction(
             index: 73, name: "GetFactionRank", parameter1: .formID
@@ -97,17 +95,32 @@ nonisolated public enum ConditionFunctionsFaction {
         }
     }
 
+    /// Whether `actor` is in the faction of parameter 1. 0 without a faction and for a
+    /// reference that is no actor.
+    static func membership(
+        of actor: ReferenceKey, _ call: ConditionCall
+    ) -> Result<Float, ConditionFailure> {
+        let isActor = call.context.factions.memberships(of: actor) != nil
+        return (isActor ? .success(()) : profile(call, of: actor).map { _ in }).flatMap {
+            faction(call).map { faction in
+                guard isActor, let faction else { return 0 }
+                return ConditionFunctions.isTrue(
+                    call.context.factions.isMember(actor, of: faction) == true
+                )
+            }
+        }
+    }
+
     /// One faction query about the run-on. `missing` answers without a faction and for a
     /// run-on that is no actor. A `FACT` the load order does not carry is a failure.
     static func factionQuery(
         _ call: ConditionCall, missing: Float = 0,
         read: (FactionConditionResolution, ActorSocialProfile, ReferenceKey) -> Float
     ) -> Result<Float, ConditionFailure> {
-        let seam = call.context.factions
-        return call.referenceKey().flatMap { profile(call, of: $0) }.flatMap { actor in
+        call.referenceKey().flatMap { profile(call, of: $0) }.flatMap { actor in
             faction(call).map { faction in
                 guard let actor, let faction else { return missing }
-                return read(seam, actor, faction)
+                return read(call.context.factions, actor, faction)
             }
         }
     }
@@ -158,12 +171,12 @@ nonisolated public enum ConditionFunctionsFaction {
     static func profile(
         _ call: ConditionCall, of key: ReferenceKey
     ) -> Result<ActorSocialProfile?, ConditionFailure> {
-        let seam = call.context.factions
-        if let profile = seam.profile(of: key) {
+        if let profile = call.context.factions.profile(of: key) {
             return .success(profile)
         }
         guard
-            seam.isAvailable, key != .player, let entry = call.context.references[key],
+            call.context.factions.isAvailable, key != .player,
+            let entry = call.context.references[key],
             entry.placedActor == nil
         else { return .failure(.unavailableFactions) }
         return .success(nil)

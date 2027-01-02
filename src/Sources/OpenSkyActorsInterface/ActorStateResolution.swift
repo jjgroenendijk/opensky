@@ -9,6 +9,7 @@ import Foundation
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import Synchronization
 
 /// One actor's state as a condition sees it.
 nonisolated public struct ActorConditionState: ActorValueReadable, Equatable, Sendable {
@@ -149,6 +150,7 @@ nonisolated public struct ActorStateResolution: Sendable {
 
     private let states: [ReferenceKey: ActorConditionState]
     private let elsewhere: (@MainActor @Sendable (ReferenceKey) -> ActorConditionState?)?
+    private let keywordLists = ActorKeywordLists()
 
     public init(states: [ReferenceKey: ActorConditionState] = [:]) {
         self.states = states
@@ -174,6 +176,14 @@ nonisolated public struct ActorStateResolution: Sendable {
         return MainActor.assumeIsolated { elsewhere(key) }
     }
 
+    /// The keywords of the actor and of its race. Nil when nothing observes the actor's race.
+    public func keywords(of key: ReferenceKey) -> [FormID]? {
+        keywordLists.list(of: key) {
+            guard let state = state(for: key), let race = state.raceKeywords else { return nil }
+            return state.actorKeywords + race
+        }
+    }
+
     /// Who `key` is fighting, or nil when it is fighting nobody and when
     /// nothing is known about it.
     public func combatTarget(of key: ReferenceKey) -> ReferenceKey? {
@@ -184,6 +194,18 @@ nonisolated public struct ActorStateResolution: Sendable {
     /// running carries.
     var isEmpty: Bool {
         states.isEmpty
+    }
+}
+
+/// The lists asked so far, because a search asks about each actor once per alias.
+nonisolated private final class ActorKeywordLists: Sendable {
+    private let known = Mutex<[ReferenceKey: [FormID]?]>([:])
+
+    func list(of key: ReferenceKey, read: () -> [FormID]?) -> [FormID]? {
+        if let list = known.withLock({ $0[key] }) { return list }
+        let list = read()
+        known.withLock { $0[key] = .some(list) }
+        return list
     }
 }
 

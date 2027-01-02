@@ -127,6 +127,42 @@ struct UnloadedActorStatesTests {
         #expect(resolution.state(of: .player) == nil)
     }
 
+    /// A search asks about each actor once per alias, and a lookup reads many records.
+    @Test func aLookupElsewhereReadsEachActorOnce() {
+        let counter = LookupCounter()
+        let magic = MagicConditionResolution().lookingElsewhere { key in
+            counter.asked.append(key)
+            return key == Self.far ? MagicConditionState(knownSpells: []) : nil
+        }
+        for _ in 0 ..< 3 {
+            #expect(magic.state(of: Self.far) != nil)
+            #expect(magic.state(of: .player) == nil)
+        }
+        #expect(counter.asked == [Self.far, .player])
+
+        counter.asked = []
+        let actors = ActorStateResolution(states: [:]) { key in
+            counter.asked.append(key)
+            guard key == Self.far else { return nil }
+            var state = ActorConditionState(
+                current: .zero, maximums: .zero, isDead: false, combatActivity: .notFighting
+            )
+            state.raceKeywords = [FormID(0x13794)]
+            state.actorKeywords = [FormID(0x13796)]
+            return state
+        }
+        for _ in 0 ..< 3 {
+            #expect(actors.keywords(of: Self.far) == [FormID(0x13796), FormID(0x13794)])
+            #expect(actors.keywords(of: .player) == nil)
+        }
+        #expect(counter.asked == [Self.far, .player])
+    }
+
+    @MainActor
+    private final class LookupCounter {
+        var asked: [ReferenceKey] = []
+    }
+
     @Test func anIndexLooksElsewhereByKeyOnly() throws {
         try place()
         let entry = try #require(host.fakeStreamer.pluginPlacementResult?.entry)

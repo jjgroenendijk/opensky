@@ -49,6 +49,21 @@ struct ConditionFunctionsFactionTests {
         ).outcome == .false)
     }
 
+    /// A search asks about the same actor and faction again and again.
+    @Test func aMembershipAnswersTheSameEachTime() throws {
+        let factions = try Self.context(subjectMemberships: [(Fixture.Factions.guards, 2)]).factions
+        let guards = ReferenceKey.plugin(
+            name: Fixture.pluginName.lowercased(), objectID: Fixture.Factions.guards
+        )
+        for _ in 0 ..< 2 {
+            #expect(factions.key(of: FormID(Fixture.Factions.guards)) == guards)
+            #expect(factions.key(of: FormID(0xBEEF)) == nil)
+            #expect(factions.isMember(Self.subject, of: guards) == true)
+            #expect(factions.isMember(Self.target, of: guards) == false)
+            #expect(factions.isMember(.plugin(name: "a.esm", objectID: 1), of: guards) == nil)
+        }
+    }
+
     /// Rank -1 marks a potential member, such as a potential follower, which
     /// `GetInFaction` does not count.
     @Test func aRankMinusOneListingIsNotAMember() throws {

@@ -5,6 +5,7 @@
 import Foundation
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import Synchronization
 
 /// A load-order store that a condition's FormID parameter resolves against.
 nonisolated public protocol ConditionParameterStore: Sendable {
@@ -18,13 +19,37 @@ nonisolated public protocol ConditionParameterStore: Sendable {
 nonisolated public struct ActorConditionFacts<Store: ConditionParameterStore, Fact: Sendable>:
     Sendable
 {
-    public let store: Store?
-    /// The plugin a condition's FormID parameters are spelled against.
-    public let sourcePlugin: String?
+    /// Behind a reference, because a search copies the resolution for each candidate.
+    private final class Contents: Sendable {
+        let store: Store?
+        let sourcePlugin: String?
+        let facts: [ReferenceKey: Fact]
+        /// Reads the fact of an actor that `facts` lacks, such as one in an unloaded cell.
+        let elsewhere: (@MainActor @Sendable (ReferenceKey) -> Fact?)?
+        /// What `elsewhere` gave, which is part of the snapshot from then on.
+        let found = Mutex<[ReferenceKey: Fact?]>([:])
 
-    private let facts: [ReferenceKey: Fact]
-    /// Reads the fact of an actor that `facts` lacks, such as one in an unloaded cell.
-    private let elsewhere: (@MainActor @Sendable (ReferenceKey) -> Fact?)?
+        init(
+            store: Store?, sourcePlugin: String?, facts: [ReferenceKey: Fact],
+            elsewhere: (@MainActor @Sendable (ReferenceKey) -> Fact?)?
+        ) {
+            self.store = store
+            self.sourcePlugin = sourcePlugin
+            self.facts = facts
+            self.elsewhere = elsewhere
+        }
+    }
+
+    private let contents: Contents
+
+    public var store: Store? {
+        contents.store
+    }
+
+    /// The plugin a condition's FormID parameters are spelled against.
+    public var sourcePlugin: String? {
+        contents.sourcePlugin
+    }
 
     public init(
         store: Store? = nil,
@@ -32,23 +57,24 @@ nonisolated public struct ActorConditionFacts<Store: ConditionParameterStore, Fa
         facts: [ReferenceKey: Fact] = [:],
         elsewhere: (@MainActor @Sendable (ReferenceKey) -> Fact?)? = nil
     ) {
-        self.store = store
-        self.sourcePlugin = sourcePlugin
-        self.facts = facts
-        self.elsewhere = elsewhere
+        contents = Contents(
+            store: store, sourcePlugin: sourcePlugin, facts: facts, elsewhere: elsewhere
+        )
     }
 
     public var isAvailable: Bool {
-        store != nil
+        contents.store != nil
     }
 
     public var allFacts: [ReferenceKey: Fact].Values {
-        facts.values
+        contents.facts.values
     }
 
     /// The parameter as a runtime key, whether or not a record exists for it.
     public func resolvedKey(of formID: FormID) -> ReferenceKey? {
-        guard let sourcePlugin, let resolved = store?.resolvedID(formID, fromPlugin: sourcePlugin)
+        guard
+            let plugin = contents.sourcePlugin,
+            let resolved = contents.store?.resolvedID(formID, fromPlugin: plugin)
         else { return nil }
         return ReferenceKey(resolved: resolved)
     }
@@ -57,28 +83,35 @@ nonisolated public struct ActorConditionFacts<Store: ConditionParameterStore, Fa
     /// so "no such record" stays apart from "the actor does not hold it".
     public func key(of formID: FormID) -> ReferenceKey? {
         guard
-            let sourcePlugin,
-            let store,
-            let resolved = store.resolvedID(formID, fromPlugin: sourcePlugin),
-            store.containsRecord(resolved)
+            let plugin = contents.sourcePlugin,
+            let resolved = contents.store?.resolvedID(formID, fromPlugin: plugin),
+            contents.store?.containsRecord(resolved) == true
         else { return nil }
         return ReferenceKey(resolved: resolved)
     }
 
     /// The fact stored for `actor`, whether or not the store is wired.
     public func fact(of actor: ReferenceKey) -> Fact? {
-        if let fact = facts[actor] {
+        if let fact = contents.facts[actor] {
             return fact
         }
-        guard let elsewhere else { return nil }
-        return MainActor.assumeIsolated { elsewhere(actor) }
+        guard let elsewhere = contents.elsewhere else { return nil }
+        if let known = contents.found.withLock({ $0[actor] }) {
+            return known
+        }
+        let fact = MainActor.assumeIsolated { elsewhere(actor) }
+        contents.found.withLock { $0[actor] = .some(fact) }
+        return fact
     }
 
     /// The same facts, with a lookup that goes on in `find`. Only for main-actor reads.
     public func lookingElsewhere(
         _ find: @escaping @MainActor @Sendable (ReferenceKey) -> Fact?
     ) -> Self {
-        Self(store: store, sourcePlugin: sourcePlugin, facts: facts, elsewhere: find)
+        Self(
+            store: contents.store, sourcePlugin: contents.sourcePlugin, facts: contents.facts,
+            elsewhere: find
+        )
     }
 }
 

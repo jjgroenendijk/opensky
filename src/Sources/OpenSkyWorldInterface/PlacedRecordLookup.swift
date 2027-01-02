@@ -4,12 +4,15 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyWorldState
 import simd
+import Synchronization
 
 nonisolated public struct PlacedRecordLookup: Sendable {
     let index: LoadOrderRecordIndex
     private let templates: ActorTemplateResolver?
     /// Every worldspace by its editor ID in lower case, decoded once.
     let worldspacesByName: FirstUseValue<[String: Worldspace]>
+
+    private let holders = HolderFacts()
 
     var resolver: FormIDResolver {
         index.space
@@ -232,12 +235,14 @@ nonisolated public struct PlacedRecordLookup: Sendable {
 
     /// The editor ID of the WRLD whose cells hold `formID`; nil for an interior record.
     public func worldspaceEditorID(holding formID: FormID) -> String? {
-        guard
-            let world = index.worldFormID(containing: formID),
-            let found = index.record(withFormID: world), found.record.type == "WRLD"
-        else { return nil }
-        return attempt { try Worldspace(record: found.record, localized: found.localized) }?
-            .editorID
+        guard let world = index.worldFormID(containing: formID) else { return nil }
+        return holders.worldspaceEditorID(of: world) {
+            guard let found = index.record(withFormID: world), found.record.type == "WRLD"
+            else { return nil }
+            return attempt {
+                try Worldspace(record: found.record, localized: found.localized)
+            }?.editorID
+        }
     }
 
     /// The CELL whose children hold `formID`, an exterior one's persistent cell included.
@@ -252,13 +257,35 @@ nonisolated public struct PlacedRecordLookup: Sendable {
 
     /// The interior CELL whose children hold `formID`; nil for an exterior one.
     public func interiorCell(holding formID: FormID) -> FormID? {
-        guard
-            let cellID = index.cellFormID(containing: formID),
-            let found = index.record(withFormID: cellID), found.record.type == "CELL",
-            let cell = attempt({ try Cell(record: found.record, localized: found.localized) }),
-            cell.isInterior
-        else { return nil }
-        return cellID
+        guard let cellID = index.cellFormID(containing: formID) else { return nil }
+        let isInterior = holders.isInterior(cellID) {
+            guard let found = index.record(withFormID: cellID), found.record.type == "CELL"
+            else { return false }
+            return attempt { try Cell(record: found.record, localized: found.localized) }?
+                .isInterior == true
+        }
+        return isInterior ? cellID : nil
+    }
+}
+
+/// What the worldspaces and cells asked so far are, because thousands of references share
+/// one, and reading its record again costs more than reading the reference.
+nonisolated private final class HolderFacts: Sendable {
+    private let editorIDs = Mutex<[FormID: String?]>([:])
+    private let interiors = Mutex<[FormID: Bool]>([:])
+
+    func worldspaceEditorID(of world: FormID, read: () -> String?) -> String? {
+        if let known = editorIDs.withLock({ $0[world] }) { return known }
+        let editorID = read()
+        editorIDs.withLock { $0[world] = .some(editorID) }
+        return editorID
+    }
+
+    func isInterior(_ cell: FormID, read: () -> Bool) -> Bool {
+        if let known = interiors.withLock({ $0[cell] }) { return known }
+        let isInterior = read()
+        interiors.withLock { $0[cell] = isInterior }
+        return isInterior
     }
 }
 
