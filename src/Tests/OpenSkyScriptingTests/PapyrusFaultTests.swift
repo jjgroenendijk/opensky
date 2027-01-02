@@ -47,6 +47,15 @@ struct PapyrusFaultTests {
         #expect(runtime.scriptLog.lines.messages == ["error: Unable to push new stack frame"])
     }
 
+    @Test func theSystemLogShowsALineOnce() {
+        let log = PapyrusScriptLog()
+        log.write(.error, "Cannot call GetValue() on a None object")
+        log.write(.error, "Cannot call GetValue() on a None object") { [] }
+        log.write(.warning, "Cannot call GetValue() on a None object")
+        #expect(log.lines.total == 3)
+        #expect(log.shownLines.count == 2)
+    }
+
     @Test func invalidJumpIsAFault() {
         let (runtime, handle) = runtime(
             instructions: [op(.jump, .integer(100))]
