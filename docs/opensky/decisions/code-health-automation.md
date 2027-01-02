@@ -198,7 +198,7 @@ bridge closure property with a default value.
 ([session scope](session-scope.md)). The structural rule
 `game_view_controller_extension` forbids `extension GameViewController` in any other
 file. The allowed file names are one regular expression
-in `tools/syntax-lint/Rules.swift`. It is a design rule for the future, not a list of old
+in `tools/syntax-lint/ArchitectureRules.swift`. It is a design rule for the future, not a list of old
 findings.
 
 ## Lint suppressions

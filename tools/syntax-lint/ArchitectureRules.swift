@@ -1,4 +1,4 @@
-// The structural rules. Each one names the decision page that holds its reason; the
+// The architecture rules. Each one names the decision page that holds its reason; the
 // classification of every rule is on docs/opensky/decisions/code-health-automation.md.
 
 import SwiftSyntax
@@ -15,8 +15,6 @@ let impureModules: Set = [
     "AppKit", "Cocoa", "SwiftUI", "Metal", "MetalKit", "MetalFX", "QuartzCore", "AVFoundation",
     "AVFAudio", "AudioToolbox", "CoreAudio", "GameController", "Dispatch", "OpenSkyRendering"
 ]
-
-let rules: [Rule] = architectureRules + recordRules + concurrencyRules
 
 let architectureRules: [Rule] = [
     Rule(
