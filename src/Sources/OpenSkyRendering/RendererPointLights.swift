@@ -48,6 +48,8 @@ extension Renderer {
         let fade = PointLightFade(
             distances: activeLighting.map(\.lightFade) ?? scene.exteriorLightFade
         )
+        // Not `camera`, which stays where the last load or teleport put it.
+        let viewer = frameInput.view.position
         let lights = activePointLights
         let stride = MemoryLayout<PointLightUniform>.stride
         let first = (slot * drawUniformSlotCapacity + draw) * limit
@@ -73,7 +75,7 @@ extension Renderer {
                 brightness: frameInput.instancePoses.lightBrightness[light.reference]
             )
             let share = entry.index == nil || light.neverFades
-                ? 1 : fade.share(light: live.position, radius: light.radius, camera: camera.eye)
+                ? 1 : fade.share(light: live.position, radius: light.radius, camera: viewer)
             var uniform = PointLightUniform(
                 positionRadius: SIMD4(live.position, light.radius),
                 colorFalloff: SIMD4(
