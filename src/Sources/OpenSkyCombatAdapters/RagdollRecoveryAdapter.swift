@@ -41,6 +41,7 @@ public protocol RagdollRecoveryHost: AnyObject, SendableMetatype {
 public struct RagdollRecoveryAdapter {
     public let game: any RagdollRecoveryHost
     public let poseReads: RagdollPoseReadsAdapter
+    let heldDeaths: HeldDeathsAdapter
 }
 
 extension RagdollRecoveryAdapter {
@@ -50,12 +51,13 @@ extension RagdollRecoveryAdapter {
     ) -> ZeroHealthOutcome {
         // A kill move holds both actors' deaths back, and flight holds a dragon's
         // (docs/skyrim/animation/paired-animations.md#the-player-as-the-victim).
-        if game.idleWorld.idles.holdsDeath(of: key) || game.dragonFlight.holdsDeath(of: key) {
+        if game.idleWorld.idles.holdsDeath(of: key) || heldDeaths.flightHolds(key) {
             return .deferred
         }
+        guard !heldDeaths.mountHolds(key) else { return .held }
         guard let bridge = game.scripts.bridge else { return .dies }
         if bridge.scriptedState(of: key).flag(ScriptedStateName.deferredKill) == true {
-            return .deferred
+            return .held
         }
         let scripted = bridge.scriptedState(of: key)
         return ZeroHealthOutcome(

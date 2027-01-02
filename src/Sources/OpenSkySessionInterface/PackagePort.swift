@@ -24,6 +24,8 @@ public protocol PackagePort: AnyObject {
     /// The actors whose follow procedure has `leader` as its target.
     func followers(of leader: ReferenceKey) -> [ReferenceKey]
     func followRunSlowdown(for actor: ReferenceKey) -> FollowSettings?
+    /// Whether an NPC's getting on or off a mount holds the death of `key`.
+    func holdsDeath(of key: ReferenceKey) -> Bool
     func holdCommanded(_ actor: ReferenceKey)
     func ignoresCombat(_ actor: ReferenceKey) -> Bool
     /// The actors whose package holds the weapon drawn now.

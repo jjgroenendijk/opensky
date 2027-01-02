@@ -171,7 +171,10 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
     ) -> Bool {
         guard
             let values = bridge.natives.actor.actorValueRuntime?(),
-            let holder = actorHolder(for: key)
+            let holder = actorHolder(for: key),
+            bridge.worldState.component(ActorDeathState.self, for: key)?.isDead != true,
+            !isInvulnerable(key), !values.baseline(of: holder).isChild,
+            bridge.natives.actor.tryHeldDeath?(key) != true
         else {
             return false
         }

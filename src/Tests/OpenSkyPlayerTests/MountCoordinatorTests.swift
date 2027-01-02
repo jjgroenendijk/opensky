@@ -184,6 +184,58 @@ struct MountCoordinatorTests {
         #expect(mounts.lastMount == Self.horse)
     }
 
+    /// The pair ends after the blend out of the clip, not at the event that seats the rider or
+    /// takes it off.
+    @Test func thePairEndsWhenThePlayersClipStops() {
+        let world = world()
+        let mounts = MountCoordinator(world: world)
+        #expect(mounts.advancePair().isEmpty)
+        _ = mounts.mount(Self.horse)
+        #expect(mounts.advancePair().isEmpty, "the clip has not started yet")
+        world.playsPair = true
+        #expect(mounts.advancePair().isEmpty)
+        _ = mounts.handleRiderEvents(["pairedStop"])
+        #expect(mounts.advancePair().isEmpty, "the graph still blends out")
+        world.playsPair = false
+        #expect(mounts.advancePair() == [.endPair(Self.horse)])
+        #expect(mounts.advancePair().isEmpty)
+        _ = mounts.dismount()
+        world.playsPair = true
+        #expect(mounts.advancePair().isEmpty)
+        _ = mounts.handleRiderEvents(["HorseExitOut"])
+        #expect(!mounts.isActive && mounts.advancePair().isEmpty)
+        world.playsPair = false
+        #expect(mounts.advancePair() == [.endPair(Self.horse)], "the ride is over already")
+    }
+
+    @Test func aClipThatNeverPlaysEndsItsPairWithThePhase() {
+        let world = world()
+        let mounts = MountCoordinator(world: world)
+        _ = mounts.mount(Self.horse)
+        _ = mounts.fallOff()
+        #expect(mounts.mount(Self.horse).first == .endPair(Self.horse), "a new pair ends it")
+        _ = mounts.fallOff()
+        #expect(mounts.advancePair() == [.endPair(Self.horse)])
+    }
+
+    @Test func neitherDiesWhileThePlayerGetsOnOrOff() {
+        let world = world()
+        let mounts = MountCoordinator(world: world)
+        #expect(!mounts.holdsDeath(of: .player))
+        _ = mounts.mount(Self.horse)
+        #expect(mounts.holdsDeath(of: .player))
+        #expect(mounts.holdsDeath(of: Self.horse))
+        _ = mounts.handleRiderEvents(["pairedStop"])
+        #expect(!mounts.holdsDeath(of: Self.horse))
+        _ = mounts.dismount()
+        #expect(mounts.holdsDeath(of: Self.horse))
+        _ = mounts.advance(
+            input: CameraInput(dt: 8), cameraYaw: 0, weaponDrawn: false, world: Self.flat
+        )
+        #expect(mounts.phase.isChangingSeat, "the clip may take 15 seconds")
+        #expect(!mounts.holdsDeath(of: Self.horse))
+    }
+
     @Test func aPhaseWithoutItsEventEndsOnTheTimeout() {
         let world = world()
         let mounts = MountCoordinator(world: world)

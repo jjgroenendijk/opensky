@@ -29,6 +29,8 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var followersResult: [ReferenceKey] = []
     public var followRunSlowdownCalls: [ReferenceKey] = []
     public var followRunSlowdownResult: FollowSettings?
+    public var holdsDeathCalls: [ReferenceKey] = []
+    public var holdsDeathResult = false
     public var holdCommandedCalls: [ReferenceKey] = []
     public var ignoresCombatCalls: [ReferenceKey] = []
     public var ignoresCombatResult = false
@@ -157,6 +159,11 @@ nonisolated extension FakePackagePort {
     public func followRunSlowdown(for actor: ReferenceKey) -> FollowSettings? {
         followRunSlowdownCalls.append(actor)
         return followRunSlowdownResult
+    }
+
+    public func holdsDeath(of key: ReferenceKey) -> Bool {
+        holdsDeathCalls.append(key)
+        return holdsDeathResult
     }
 
     public func holdCommanded(_ actor: ReferenceKey) {

@@ -97,6 +97,10 @@ public final class MountCoordinator {
     private var isWeaponOut = false
     /// The dismount clip starts once the weapon is away.
     private var waitsForWeapon = false
+    /// The seconds since the rider began to get on or off.
+    private var seatChangeSeconds: Float = 0
+    /// The mount or dismount clip both graphs play, until the player's half has stopped.
+    private var pair: (mount: ReferenceKey, hasPlayed: Bool)?
 
     public init(
         world: any MountWorld, settings: MountSettings = .vanilla,
@@ -110,6 +114,13 @@ public final class MountCoordinator {
     /// A mount is under the player, in any phase.
     public var isActive: Bool {
         drive != nil
+    }
+
+    /// The player and its mount cannot die while the player gets on or off
+    /// (docs/skyrim/world/mount-death.md).
+    public func holdsDeath(of key: ReferenceKey) -> Bool {
+        guard let drive, key == .player || key == drive.mount else { return false }
+        return phase.isChangingSeat && seatChangeSeconds < MountRules.phaseTimeout
     }
 
     /// Ends the ride at once, for a new or a loaded game, and names the mount that was ridden.
@@ -147,6 +158,7 @@ public final class MountCoordinator {
             lastMount = key
             ridesStolenMount = steals
             waitsForWeapon = false
+            seatChangeSeconds = 0
             phase = .mounting(elapsed: 0)
             return [.boardPlayer(key), .raiseOnPlayer(kind.events.riderEnter)]
                 + (steals ? [.reportTheft(key)] : [])
@@ -177,6 +189,7 @@ public final class MountCoordinator {
     /// Puts a drawn weapon away first; the clip starts after that.
     func beginDismount(_ drive: PlayerMountDrive) -> [MountCommand] {
         drive.isSteerable = false
+        seatChangeSeconds = 0
         phase = .dismounting(elapsed: 0)
         waitsForWeapon = isWeaponOut
         return waitsForWeapon ? [.putWeaponAway] : startDismountClip(drive)
@@ -230,6 +243,7 @@ public final class MountCoordinator {
             .reportMountEvents(drive.mount, events)
         ]
         let step = max(input.dt, 0)
+        seatChangeSeconds += step
         switch phase {
         case let .mounting(elapsed):
             phase = .mounting(elapsed: elapsed + step)

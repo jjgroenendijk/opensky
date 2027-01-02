@@ -44,7 +44,7 @@ extension PackageCoordinator {
             guard
                 mounts[actor] == nil, instantEntries.mountsAtOnce(actor),
                 execution.mountsAsLoaded,
-                let mount = world.mountPackageActor(actor, claimed: claimedMounts)
+                let mount = world.mountPackageActor(actor, claimed: mountsClaimed(besides: actor))
             else { return }
             take(mount, for: actor)
         } else if
@@ -60,8 +60,9 @@ extension PackageCoordinator {
     /// or when the mount is unloaded. A script can also start a dismount.
     func settleRides(by delta: Float) {
         seatSavedRiders()
+        advanceSeatChanges(by: delta)
         for rider in boardings.keys.sorted() {
-            advanceBoarding(of: rider, by: delta)
+            advanceBoarding(of: rider)
         }
         for (rider, mount) in mounts.sorted(by: { $0.key < $1.key }) {
             let isDead = [rider, mount].contains { world?.packageActorActivity($0) == .dead }
@@ -84,11 +85,13 @@ extension PackageCoordinator {
         case .gettingReady, .gettingOn, .riding: return false
         case .gettingOff:
             if gettingOff.insert(rider).inserted {
+                seatChanges[rider] = MountSeatChange(mount: mount)
                 pickAgain(mount: mount)
             }
             return false
         case .over:
             mounts[rider] = nil
+            seatChanges[rider] = nil
             if gettingOff.remove(rider) == nil {
                 pickAgain(mount: mount)
             }

@@ -67,6 +67,10 @@ public final class RagdollCoordinator {
     var deathRandom = ConditionRandom()
     /// The NPCs in bleedout.
     var bleedout = BleedoutTracker()
+    /// The NPCs whose death was tried while something held it.
+    var triedDeaths: Set<ReferenceKey> = []
+    /// The actors hit since the last step.
+    var struckActors: Set<ReferenceKey> = []
     public internal(set) var deathEffects = DeathEffectCounts()
     /// The player's own zero health. The app steps it each world tick.
     public var playerDeath = PlayerDeath()
@@ -236,6 +240,9 @@ public final class RagdollCoordinator {
             }
             switch outcome {
             case .deferred:
+                continue
+            case .held:
+                triedDeaths.insert(key)
                 continue
             case .bleedsOut:
                 murders += goDown(key)

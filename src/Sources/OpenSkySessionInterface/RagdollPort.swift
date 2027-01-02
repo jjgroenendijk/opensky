@@ -27,6 +27,9 @@ public protocol RagdollPort: AnyObject {
     func closestHitNodes(of key: ReferenceKey, to point: SIMD3<Float>) -> [String]
     /// The first body of `key` on `line`: its own, a held weapon's, or its shield's.
     func bodyStrike(on key: ReferenceKey, along line: RaySegment) -> ActorBodyStrike?
+    /// Notes a kill of an actor whose death is held, for the end of the hold. False when
+    /// nothing holds the death.
+    func tryHeldDeath(of key: ReferenceKey) -> Bool
     func dropPlayerBody()
     /// Raises a corpse with its get-up clip; `risen` runs when it may live. False when no
     /// clip can play.

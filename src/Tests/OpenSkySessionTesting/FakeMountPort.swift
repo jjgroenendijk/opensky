@@ -14,6 +14,8 @@ nonisolated public final class FakeMountPort: MountPort {
     public var drive: PlayerMountDrive?
     public var isActive = false
     public var lastMount: ReferenceKey?
+    public var holdsDeathCalls: [ReferenceKey] = []
+    public var holdsDeathResult = false
     public var orderDragonCalls: [DragonFlightOrder] = []
     public var orderDragonResult: [MountCommand] = []
     public var phaseValue: MountPhase?
@@ -76,6 +78,11 @@ extension FakeMountPort {
 }
 
 nonisolated extension FakeMountPort {
+    public func holdsDeath(of key: ReferenceKey) -> Bool {
+        holdsDeathCalls.append(key)
+        return holdsDeathResult
+    }
+
     public func orderDragon(_ order: DragonFlightOrder) -> [MountCommand] {
         orderDragonCalls.append(order)
         return orderDragonResult

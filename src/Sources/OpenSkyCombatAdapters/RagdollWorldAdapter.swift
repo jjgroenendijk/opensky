@@ -45,7 +45,7 @@ public protocol RagdollWorldHost: AnyObject, SendableMetatype {
 
 /// Answers `RagdollSessionWorld` from the session systems `game` owns.
 /// Every host a `RagdollWorldAdapter` part reads, all one object.
-public typealias RagdollWorldHosts = RagdollDeathsHost &
+public typealias RagdollWorldHosts = HeldDeathsHost & KillCountHost & RagdollDeathsHost &
     RagdollPlayerFallHost & RagdollPoseReadsHost & RagdollRecoveryHost & RagdollRemainsHost &
     RagdollWorldHost
 
@@ -56,7 +56,9 @@ public final class RagdollWorldAdapter {
     private let cameraSides = DownedCameraSides()
 
     public var recovery: RagdollRecoveryAdapter {
-        RagdollRecoveryAdapter(game: hosts, poseReads: poseReads)
+        RagdollRecoveryAdapter(
+            game: hosts, poseReads: poseReads, heldDeaths: HeldDeathsAdapter(game: hosts)
+        )
     }
 
     public var remains: RagdollRemainsAdapter {

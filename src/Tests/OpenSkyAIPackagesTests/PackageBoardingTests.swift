@@ -190,13 +190,42 @@ struct PackageBoardingTests {
 
     @Test func nobodyElseTakesTheHorseForEightSeconds() throws {
         let (coordinator, world) = try Self.walking()
-        #expect(coordinator.claimedMounts == [Self.horse])
+        #expect(coordinator.mountsClaimed(besides: Self.horse) == [Self.horse])
         coordinator.advance(by: 7.9)
-        #expect(coordinator.claimedMounts == [Self.horse])
+        #expect(coordinator.mountsClaimed(besides: Self.horse) == [Self.horse])
         coordinator.advance(by: 0.2)
-        #expect(coordinator.claimedMounts.isEmpty)
+        #expect(coordinator.mountsClaimed(besides: Self.horse).isEmpty)
+        #expect(!coordinator.holdsDeath(of: Self.rider))
         #expect(coordinator.boardings[Self.rider]?.step == .walking, "the walk goes on")
         #expect(world.dismounts.isEmpty)
+    }
+
+    @Test func neitherDiesFromTheWalkUntilTheRiderSits() throws {
+        let (coordinator, world) = try Self.walking()
+        #expect(coordinator.holdsDeath(of: Self.rider))
+        #expect(coordinator.holdsDeath(of: Self.horse))
+        coordinator.movementSettled(actor: Self.rider, reason: .giveUp)
+        world.ride = .riding
+        coordinator.advance(by: 0.1)
+        #expect(!coordinator.holdsDeath(of: Self.rider))
+        world.ride = .gettingOff
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.holdsDeath(of: Self.horse))
+        world.horse = nil
+        world.mountPlace = nil
+        world.ride = .over
+        coordinator.advance(by: 0.1)
+        #expect(!coordinator.holdsDeath(of: Self.horse))
+    }
+
+    @Test func aFightThatStopsTheWalkLeavesTheMark() throws {
+        let (coordinator, world) = try Self.walking()
+        world.activities[Self.rider] = .fighting
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.boardings.isEmpty)
+        #expect(coordinator.holdsDeath(of: Self.rider))
+        coordinator.advance(by: 8)
+        #expect(!coordinator.holdsDeath(of: Self.rider))
     }
 
     /// With its model just loaded the actor is in the saddle, near its horse or not.

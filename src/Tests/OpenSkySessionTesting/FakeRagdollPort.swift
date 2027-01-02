@@ -30,6 +30,8 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var closestHitNodesResult: [String] = []
     public var bodyStrikeCalls: [(key: ReferenceKey, line: RaySegment)] = []
     public var bodyStrikeResult: ActorBodyStrike?
+    public var tryHeldDeathCalls: [ReferenceKey] = []
+    public var tryHeldDeathResult = false
     public var dropPlayerBodyCallCount = 0
     public var raiseCorpseCalls: [ReferenceKey] = []
     public var raiseCorpseResult = false
@@ -175,6 +177,11 @@ nonisolated extension FakeRagdollPort {
     public func bodyStrike(on key: ReferenceKey, along line: RaySegment) -> ActorBodyStrike? {
         bodyStrikeCalls.append((key: key, line: line))
         return bodyStrikeResult
+    }
+
+    public func tryHeldDeath(of key: ReferenceKey) -> Bool {
+        tryHeldDeathCalls.append(key)
+        return tryHeldDeathResult
     }
 
     public func dropPlayerBody() {
