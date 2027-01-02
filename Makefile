@@ -20,8 +20,8 @@ ICON_DIR       := src/Sources/OpenSky/Resources/Assets.xcassets/AppIcon.appicons
 
 .DEFAULT_GOAL := help
 .PHONY: help bootstrap build-app build-cli build-phone build-tests compile install test test-rerun \
-	test-package check-perms check fix format format-check lint lint-index ci-wait dump-comments \
-	apply-comments run-cli benchmark tour-record tour-check profile sample-launch probe rank-gaps \
+	test-package check-perms check fix format format-check lint lint-index ci-wait \
+	run-cli benchmark tour-record tour-check profile sample-launch probe rank-gaps \
 	add-cli-command package-dmg render-icon prune clean setup-reference build-bridge
 
 ##@ Getting started
@@ -100,12 +100,6 @@ module-metrics: ## Report each module's abstractness, instability, and distance 
 
 design-groups: | $(VENDOR) ## Build the index, then report the natural type groups against the modules; fails nothing
 	@./tools/design/design-groups.sh
-
-dump-comments: ## Print long comment blocks to rewrite in bulk [ARGS='-r src/Sources/X']
-	@./tools/comment-blocks.sh dump $(ARGS)
-
-apply-comments: ## Write rewritten comment blocks back [ARGS=spec-file]
-	@./tools/comment-blocks.sh apply $(ARGS)
 
 ##@ Play and measure
 
