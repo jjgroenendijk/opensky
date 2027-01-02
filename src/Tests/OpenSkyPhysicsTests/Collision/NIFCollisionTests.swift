@@ -151,7 +151,9 @@ struct NIFCollisionTests {
             .init("bhkMoppBvTreeShape", NIFCollisionFixture.mopp(child: 9)),
             .init("bhkBoxShape", NIFCollisionFixture.box(SIMD3(repeating: 1)))
         ]))
-        let shapes = try #require(file.collisionModel().bodies.first).shapes
+        let body = try #require(file.collisionModel().bodies.first)
+        #expect(!body.isMeshTree, "the outermost shape is the list")
+        let shapes = body.shapes
         #expect(shapes.count == 3)
         #expect(near(shapes[0].transform.columns.3.x, scale))
         #expect(near(shapes[1].transform.columns.3.y, scale * 2))
@@ -159,6 +161,15 @@ struct NIFCollisionTests {
             Issue.record("MOPP child was not decoded")
             return
         }
+    }
+
+    @Test func aBodyKnowsThatItsOutermostShapeIsAMeshTree() throws {
+        let file = try simpleFile(
+            bodyType: "bhkRigidBody", body: NIFCollisionFixture.rigidBody(shape: 3),
+            shapeType: "bhkMoppBvTreeShape", shape: NIFCollisionFixture.mopp(child: 4),
+            extra: [.init("bhkBoxShape", NIFCollisionFixture.box(SIMD3(repeating: 1)))]
+        )
+        #expect(try #require(file.collisionModel().bodies.first).isMeshTree)
     }
 
     @Test func decodesCompressedBigTrianglesChunksStripsAndFlatTriangles() throws {

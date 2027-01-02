@@ -5,9 +5,11 @@ public import simd
 
 nonisolated extension RenderMesh {
     /// The mesh at its present pose in a model placed by `place`, or nil when a cast of
-    /// `length` from `start` leaves it out.
+    /// `length` from `start` leaves it out. With a unit `direction`, a mesh without a skin that
+    /// the ray cannot meet is left out too, which saves reading its triangles.
     public func pickShape(
-        placedBy place: float4x4, from start: SIMD3<Float>, within length: Float
+        placedBy place: float4x4, from start: SIMD3<Float>, within length: Float,
+        along direction: SIMD3<Float>? = nil
     ) -> DrawnPickShape? {
         let model = place * localTransform
         if let sphere = posedBound?.transformed(by: model) {
@@ -22,6 +24,7 @@ nonisolated extension RenderMesh {
             radius: simd_distance(localBounds.min, localBounds.max) / 2
         ).transformed(by: node)
         guard bound.isPickable(from: start, within: length) else { return nil }
+        if let direction, !bound.isMet(from: start, along: direction) { return nil }
         return .triangles(
             vertices: restPositions(), indices: triangleIndices().map(UInt32.init),
             transform: node

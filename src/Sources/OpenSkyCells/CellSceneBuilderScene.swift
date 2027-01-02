@@ -161,8 +161,10 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
     }
 
     nonisolated private func applyRecords(
-        _ found: FoundCell, geometry: CellGeometryBuild, to scene: inout CellScene
+        _ found: FoundCell, geometry: CellGeometryBuild, drawing instances: [ResolvedInstance],
+        to scene: inout CellScene
     ) {
+        scene.drawnReferences = DrawnReference.index(instances)
         Self.applyCellRecord(found, geometry: geometry, to: &scene)
         if !found.cell.isInterior {
             scene.placeName = interactions.placeName(of: found.cell)
@@ -255,7 +257,7 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
             references: geometry.referenceIndex,
             stateSequence: geometry.stateSequence
         )
-        applyRecords(cell.found, geometry: geometry, to: &scene)
+        applyRecords(cell.found, geometry: geometry, drawing: instances, to: &scene)
         scene.animatedObjects = objects.map(\.object) + markerParents
         scene.animatedVehicles = vehicles.map(\.vehicle)
         scene.sequenceDoors = doors.map(\.door)

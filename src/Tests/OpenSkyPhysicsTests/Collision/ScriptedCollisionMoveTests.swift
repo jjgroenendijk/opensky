@@ -23,6 +23,7 @@ struct ScriptedCollisionMoveTests {
             bounds: ModelBounds(min: centre - half, max: centre + half)
         )
         shape.layer = 2
+        shape.isMeshTree = true
         if isKeyframed {
             shape.keyframed = KeyframedBody(
                 placement: matrix_identity_float4x4, maximumLinearSpeed: 200,
@@ -64,7 +65,7 @@ struct ScriptedCollisionMoveTests {
         let moved = Self.move(SIMD3(0, 0, 40), to: SIMD3(0, 0, 30)).moved(Self.plate())
         #expect(moved.transform.columns.3 == SIMD4(0, 0, 25, 1))
         #expect(moved.bounds.max.z == 30)
-        #expect(moved.layer == 2)
+        #expect(moved.layer == 2 && moved.isMeshTree)
         #expect(moved.keyframed == nil)
         #expect(moved.motion?.linear == SIMD3(0, 0, 40))
     }

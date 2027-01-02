@@ -147,6 +147,7 @@ nonisolated struct ShapePlacement: Sendable {
     let transform: float4x4
     let reference: FormID
     let layer: UInt8
+    let isMeshTree: Bool
     var keyframed: KeyframedBody?
 }
 

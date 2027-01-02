@@ -76,6 +76,7 @@ nonisolated public enum CollisionCacheCodec {
         out.value(body.dynamics)
         out.value(body.bodyFlags)
         out.value(body.transform)
+        out.int(body.isMeshTree ? 1 : 0)
         out.int(body.shapes.count)
         body.shapes.forEach { encode($0, into: &out) }
     }
@@ -96,11 +97,12 @@ nonisolated public enum CollisionCacheCodec {
         let dynamics = try input.value(NIFRigidBodyDynamics.self)
         let bodyFlags = try input.value(UInt16.self)
         let transform = try input.value(float4x4.self)
+        let isMeshTree = try input.int() == 1
         let shapeCount = try input.int()
         guard (0 ... 1 << 20).contains(shapeCount)
         else { throw CachePayloadError.badCount(shapeCount) }
         let shapes = try (0 ..< shapeCount).map { _ in try shape(&input) }
-        return NIFCollisionBody(
+        var body = NIFCollisionBody(
             targetBlock: targetBlock, targetName: targetName, bodyBlock: bodyBlock,
             carrier: carrier,
             collisionObjectFlags: objectFlags, worldFilter: worldFilter,
@@ -108,6 +110,8 @@ nonisolated public enum CollisionCacheCodec {
             rigidBodyResponse: rigidBodyResponse, dynamics: dynamics, constraints: [],
             bodyFlags: bodyFlags, transform: transform, shapes: shapes
         )
+        body.isMeshTree = isMeshTree
+        return body
     }
 
     private static func encode(_ shape: NIFCollisionShape, into out: inout CachePayloadWriter) {

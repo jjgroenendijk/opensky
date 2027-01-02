@@ -177,6 +177,8 @@ public final class CellStreamer {
     public var interactionRayHit: InteractionRayHit?
     /// Everything Talk activation needs from the streamer.
     public var talk = TalkTargetingSeam()
+    /// How far a reference is drawn from where its cell was built; nil for one at rest.
+    public var drawnMove: ((FormID) -> float4x4?)?
     /// The lock check in front of every use-key activation.
     public var activationGate = ActivationGateSeam()
     /// Each sequence door's leaf moves from rest, by reference; its collision follows.

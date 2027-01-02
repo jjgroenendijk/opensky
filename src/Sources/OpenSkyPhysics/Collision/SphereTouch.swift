@@ -35,6 +35,17 @@ nonisolated extension StaticCollisionShape {
         layer.map(Self.sceneryLayers.contains) ?? false
     }
 
+    /// Whether the use key's exact test meets this shape and not the drawn model: clutter, a
+    /// weapon, and a static mesh in its search tree (docs/skyrim/world/interaction.md). So does
+    /// a shape without a known layer, such as the box of a `CollisionMarker`.
+    public var isPickedByCollision: Bool {
+        switch layer {
+        case nil, 4, 5: true
+        case 1: isMeshTree
+        default: false
+        }
+    }
+
     /// Whether a path's ground ray hits the shape. A shape without a known layer stops it.
     public var stopsPathRays: Bool {
         layer.map(Self.pathRayLayers.contains) ?? true

@@ -22,6 +22,8 @@ nonisolated public struct StaticCollisionShape: Sendable {
     public var isCharacterController = false
     /// The Havok collision layer of the body, where the mesh gives one.
     public var layer: UInt8?
+    /// The shape belongs to a body whose outermost shape is the search tree of a mesh.
+    public var isMeshTree = false
     /// Set for a body that a script can move. Nil for one the game fixes in place.
     public var keyframed: KeyframedBody?
     /// How the surface moves now. Nil while it stands still.

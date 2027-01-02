@@ -493,3 +493,10 @@ extension Renderer {
         wallClock.now
     }
 }
+
+extension Renderer {
+    /// How far a placed reference is drawn from where its cell was built; nil at rest.
+    public func drawnMove(of reference: UInt32) -> float4x4? {
+        instanceDeltas[reference]
+    }
+}

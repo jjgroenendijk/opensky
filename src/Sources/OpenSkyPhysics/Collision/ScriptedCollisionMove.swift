@@ -34,6 +34,7 @@ nonisolated public struct ScriptedCollisionMove: Equatable, Sendable {
             material: shape.material
         )
         moved.layer = shape.layer
+        moved.isMeshTree = shape.isMeshTree
         // A body that would be too fast is only placed, so it does not push.
         if
             !isStill, simd_length(velocity) <= body.maximumLinearSpeed,

@@ -3,7 +3,8 @@
 // into each shape's local space so affine placement keeps the world-ray
 // distance parameter intact.
 
-import OpenSkyFormatsESM
+public import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 public import OpenSkyPhysics
 public import OpenSkyWorldInterface
@@ -289,5 +290,31 @@ nonisolated extension InteractionRaycaster {
 nonisolated extension SIMD3 where Scalar == Float {
     fileprivate var isFinite: Bool {
         x.isFinite && y.isFinite && z.isFinite
+    }
+}
+
+nonisolated extension InteractionRaycaster {
+    /// The nearest hit on the drawn meshes of `reference`. The cast length does not cut this
+    /// ray, so a mesh that starts inside the cast can be hit behind its end.
+    public static func nearestHit(
+        ray: InteractionRay, drawn: [DrawnPickShape], of reference: FormID
+    ) -> InteractionRayHit? {
+        let uncut = InteractionRay(
+            origin: ray.origin, direction: ray.direction, maximumDistance: .greatestFiniteMagnitude
+        ) ?? ray
+        return drawn.compactMap { shape -> InteractionRayHit? in
+            switch shape {
+            case let .sphere(sphere):
+                sphere.pickDistance(from: ray.origin, along: ray.direction).map {
+                    InteractionRayHit(reference: reference, position: sphere.center, distance: $0)
+                }
+            case let .triangles(vertices, indices, transform):
+                hit(ray: uncut, shape: StaticCollisionShape(
+                    reference: reference, transform: transform,
+                    geometry: .triangleSoup(vertices: vertices, indices: indices),
+                    bounds: ray.bounds
+                ))
+            }
+        }.min { $0.distance < $1.distance }
     }
 }

@@ -61,7 +61,7 @@ reach.
 All values are in game units, and game settings control the 16, 180, and 500. The telekinesis
 range is 15 feet, at 22 units per foot, so 330 units; perks change it. A loose physics object
 past the activate limit but inside that range becomes the telekinesis target only, and the
-activate target is then none. Distance runs from the start point to the hit point.
+activate target is then none. The [distance table](#the-distance) says what each test measures.
 
 The limit of 500 does not lengthen the cast. So it matters only while a telekinesis effect makes
 the cast longer than 180 units.
@@ -75,10 +75,9 @@ its own collision layer. The collision layer records in `Skyrim.esm` say which l
 
 ```mermaid
 flowchart TD
-    A[Sphere cast: every hit, sorted by distance] --> B[Exact test on up to 10 hit objects of each kind]
-    B --> C{Kind of body}
-    C -- clutter, weapon, some statics --> D[Ray against its collision shape]
-    C -- anything else --> E[Ray against its drawn 3D: triangles, or a sphere for a skinned shape]
+    A[Sphere cast: every hit, sorted by distance] --> C{Kind of body}
+    C -- "clutter, weapon, a static mesh in a MOPP tree, CollisionMarker" --> D[Ray against its collision shape, for up to 10 bodies]
+    C -- anything else --> E[Ray against its drawn 3D, for up to 10 references]
     D --> F[Nearest exact hit]
     E --> F
     F --> G{Valid target?}
@@ -99,18 +98,62 @@ that path is hidden, or when a perk's "Filter Activation" entry point refuses th
 
 The fuzzy test is on by default; a game setting turns it off. Its line-of-sight check runs for at
 most 5 candidates. It is how a door behind a wall's edge can still be targeted: the wall is the
-nearest exact hit, it is not valid, and the door wins through the fuzzy test when the line to its
-contact point is clear. The fuzzy test also leaves out the controller body of a sitting or sleeping
-actor, and a projectile without a body. The reach limit is applied last, to the winner only: when
-the winner is too far, no second object is tried. Carryable items are weapons, armour, books, notes,
-scrolls, ingredients, potions, misc items, apparatus, ammunition, keys, soul gems, and lights marked
-carryable.
+nearest exact hit, it is not valid, and the door wins through the fuzzy test when no collision shape
+lies on the line to its contact point. The fuzzy test also leaves out the controller body of a
+sitting or sleeping actor, and a projectile without a body. The reach limit is applied last, to the
+winner only: when the winner is too far, no second object is tried. Carryable items are weapons,
+armour, books, notes, scrolls, ingredients, potions, misc items, apparatus, ammunition, keys, soul
+gems, and lights marked carryable.
 
 Refused targets: an object with an empty display name, any static or static collection, and a light
 that cannot be carried. An actor that sits or sleeps in furniture with marker flag bit 25 is refused
 too ([hidden sitters](furniture.md#hidden-sitters)). A moveable static is not refused here. Disabled
 and deleted references have no collision, so the cast cannot reach them. Dead actors are valid
 targets.
+
+#### Which shape the exact test meets
+
+The exact test never takes the hit of the sphere as it is. It sends a thin ray along the view
+direction against one of two things:
+
+| Tested by | When |
+| --- | --- |
+| The collision shape of that body | The body is on the clutter layer (4) or the weapon layer (5); or on the static layer (1) with a MOPP tree (`bhkMoppBvTreeShape`, the search tree around a triangle mesh) as its outermost shape; or its base is `CollisionMarker` (`000021`) |
+| The [drawn model](#the-test-against-the-drawn-model) of the whole reference | Every other case, such as a body on the static layer with a convex hull, a box, or a list of shapes |
+
+The record type plays no part, except for `CollisionMarker`.
+
+An object that its own ray misses blocks nothing. The test goes on through every hit of the cast,
+and the nearest exact hit wins. It is not skipped when it has no use: a wall that the ray hits
+leaves the exact test without a target.
+
+Example: the wall piece `WRShIntStrDoor01` has a doorway. Its collision is one convex hull on the
+static layer, which also fills the doorway. Its drawn model has no triangle there. So the ray passes
+through the doorway, and the exact test finds the door behind it.
+
+Terrain belongs to no reference and has no exact test `[likely]`.
+
+#### The line of sight of the fuzzy test
+
+The line runs from the start point of the cast to the point where the sphere touched the candidate.
+It is tested against collision shapes, not against the drawn model, on the same layers as the cast.
+So terrain, an invisible wall, and a hull over a doorway all block it. It is clear when it meets
+nothing, or when its first hit is the candidate. In the example above, the hull blocks the line to
+the door. The player has to aim at the door itself, and the 16 units beside the line do not help.
+
+#### The distance
+
+| Winner | Distance, from the start point |
+| --- | --- |
+| Exact, drawn model | To the triangle that the ray hits, or to the centre of the sphere of a skinned shape |
+| Exact, collision shape | To the point where the thin ray hits the shape |
+| Fuzzy | To the point where the sphere touched the object |
+| The same object in both tests | The shorter of the two |
+
+The cast length does not cut the ray against the drawn model. The reach limit is still tested.
+
+The game stores the position of the target as the start point plus the view direction times this
+distance. So for a fuzzy winner it is a point on the centre line, and not the contact point.
 
 #### Actors
 
@@ -153,6 +196,9 @@ The pick walks the node tree and leaves out, with everything below it:
 - one whose sphere centre is farther from the start point than its radius plus the cast length.
 
 All children of a switch node are tested, unless they are hidden.
+
+The whole model of the reference is tested, and not only the node whose body was hit. An object
+without triangles has no exact hit here, so it can only win through the fuzzy test.
 
 The target is picked again in each player update, every frame, not only after the view moves.
 The "Filter Activation" test runs on each hit the pick considers. While a pausing menu is open
