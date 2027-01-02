@@ -52,6 +52,10 @@ wins in front of it. The limit is checked last, and only for the winner.
 Each placed collision shape keeps the Havok layer of its body. The fuzzy test leaves out the static,
 terrain, ground, and portal layers.
 
+`StaticCollisionShape.isPicked(layer:)` holds the layers that the pick meets. Shapes that block no
+one, such as the clickable boxes on layer 15, are not in the collision of the world. Each cell keeps
+them apart in `pickVolumes`, which only the pick reads.
+
 `ActivationGateSeam.isFiltered` answers the "Filter Activation" perks. The pick asks it once for
 each reference it hits, and leaves a refused one out of both tests. The land quads under the ray
 take part in the exact test and in the sight ray of the fuzzy test, so nothing behind a hill is
@@ -87,7 +91,6 @@ Every actor the ray can reach takes part, also a hostile one. Only the player's 
 out. An actor the player can do nothing with is still the target, so it hides what is behind it. It
 shows no words and no marker, and the use key does nothing. In follower command mode it shows
 "Attack". An actor whose furniture disables activation is no target, but the exact ray ends at it.
-A living actor of a race with flag `0x40000` brings only its capsules, not its hit bodies.
 
 ## Activation
 

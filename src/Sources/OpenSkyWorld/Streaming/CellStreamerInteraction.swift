@@ -70,7 +70,7 @@ extension CellStreamer.ResidentSteps {
         ray: InteractionRay, near: [StaticCollisionShape], actors: [TalkCandidate],
         filter: inout ActivationFilter
     ) -> InteractionRayHit? {
-        // A reference no cell built has no known model, so its collision stands in.
+        // A `CollisionMarker`, or a reference no cell built, has no model: its collision counts.
         let byCollision = near.filter {
             $0.isPickedByCollision || streamer.collision.drawnModels(of: $0.reference) == nil
         }
@@ -117,7 +117,7 @@ extension CellStreamer.ResidentSteps {
         let near = ActivationPick.near(
             ray,
             shapes: streamer.collision
-                .collisionCandidates(overlapping: ActivationPick.bounds(of: ray))
+                .pickCandidates(overlapping: ActivationPick.bounds(of: ray))
         )
         let touches = ActivationPick.touches(
             along: ray,
@@ -125,7 +125,7 @@ extension CellStreamer.ResidentSteps {
         ).filter { !filter.refuses($0.reference) }
         let fuzzy = ActivationPick.fuzzyWinner(of: touches, along: ray) { sight in
             nearest([
-                streamer.collision.nearestCollisionHit(ray: sight), landHit(sight),
+                streamer.collision.pickSightHit(ray: sight), landHit(sight),
                 InteractionRaycaster.nearestHit(ray: sight, shapes: bodies)
             ])
         }

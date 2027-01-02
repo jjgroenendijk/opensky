@@ -128,6 +128,29 @@ extension CellStreamer.CollisionSteps {
         ) { !leftItsPlace($0) && !skipping($0.reference) }
     }
 
+    /// What the use key's pick can meet: the collision on its layers and the clickable volumes.
+    func pickCandidates(overlapping bounds: ModelBounds) -> [StaticCollisionShape] {
+        (collisionCandidates(overlapping: bounds)
+            + pickVolumeSets.flatMap { $0.candidates(overlapping: bounds) })
+            .filter { StaticCollisionShape.isPicked(layer: $0.layer) }
+    }
+
+    /// The nearest thing on the line of sight of the use key's pick.
+    func pickSightHit(ray: InteractionRay) -> InteractionRayHit? {
+        InteractionRaycaster.nearestHit(
+            ray: ray,
+            sets: fixedCollisionSets + pickVolumeSets,
+            shapes: movedCollisionCandidates(overlapping: ray.bounds)
+                + vehicleCollisionCandidates(overlapping: ray.bounds)
+                + doorCollisionCandidates(overlapping: ray.bounds)
+                + streamer.dynamicBodies.placedShapes(overlapping: ray.bounds)
+        ) { !leftItsPlace($0) && StaticCollisionShape.isPicked(layer: $0.layer) }
+    }
+
+    private var pickVolumeSets: [StaticCollisionSet] {
+        streamer.interiorScene.map { [$0.pickVolumes] } ?? streamer.composition.residentPickVolumes
+    }
+
     /// The meshes of a reference that the ray may meet, where they are drawn now. Nil for a
     /// reference no loaded cell built.
     func drawnShapes(of reference: FormID, along ray: InteractionRay) -> [DrawnPickShape]? {

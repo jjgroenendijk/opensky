@@ -4,8 +4,10 @@
 import OpenSkyActorPresentation
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
@@ -70,6 +72,11 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
         scene.hazards = hazards
         scene.vehicleCollision = collision.vehicles
         scene.doorCollision = collision.doors
+        scene.pickVolumes = collision.pickVolumes
+        // A clickable box without a mesh draws nothing, so the exact test passes through it.
+        for volume in collision.pickVolumes.shapes {
+            scene.drawnReferences[volume.reference.rawValue, default: []] += []
+        }
         scene.assets = owner.assembler.renderParts.drainTouchedAssets()
         return scene
     }
