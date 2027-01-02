@@ -60,6 +60,18 @@ nonisolated public struct PlayerControlLocks: Equatable, Sendable {
         self.showsChargenMessage = showsChargenMessage
     }
 
+    /// Locks the controls of a dead player, and of one that lies in bleedout or knocked down.
+    public mutating func lockFallen(isDead: Bool, isBleedingOut: Bool, isKnockedDown: Bool) {
+        if isDead {
+            disabled = Set(PlayerControlGroup.allCases)
+        } else if isBleedingOut || isKnockedDown {
+            disabled.formUnion([.movement, .fighting, .sneaking, .activate])
+            if isBleedingOut {
+                disabled.insert(.camSwitch)
+            }
+        }
+    }
+
     /// Why a control of `group` is refused, or nil when it is free. A beast form locks the
     /// character menus as a script would (UESP "Skyrim:Lycanthropy").
     public func refusal(for group: PlayerControlGroup, beastLocked: Bool = false)

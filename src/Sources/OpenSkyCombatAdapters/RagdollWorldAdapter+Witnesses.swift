@@ -35,18 +35,26 @@ extension RagdollWorldAdapter {
         recovery.zeroHealthOutcome(of: key, killer: killer)
     }
 
-    public func healthFraction(of key: ReferenceKey) -> Float? {
-        recovery.healthFraction(of: key)
+    public func bleedoutHealth(of key: ReferenceKey) -> BleedoutHealth? {
+        recovery.bleedoutHealth(of: key)
+    }
+
+    public func timesBleedout(of key: ReferenceKey) -> Bool {
+        recovery.timesBleedout(of: key)
+    }
+
+    public func canBleedOutPlainly(_ key: ReferenceKey) -> Bool {
+        recovery.canBleedOutPlainly(key)
+    }
+
+    public func raiseHealth(by points: Float, of key: ReferenceKey) {
+        recovery.raiseHealth(by: points, of: key)
     }
 
     public func startCorpseRise(
         _ key: ReferenceKey, feet: SIMD3<Float>, yaw: Float?
     ) -> CorpseRiseStart {
         recovery.startCorpseRise(key, feet: feet, yaw: yaw)
-    }
-
-    public func bleedoutThreshold(of key: ReferenceKey) -> Float? {
-        recovery.bleedoutThreshold(of: key)
     }
 
     public func blocksBleedoutRecovery(of key: ReferenceKey) -> Bool {
@@ -150,6 +158,7 @@ extension RagdollWorldAdapter {
 
     public func restartPlayerGraph() {
         poseReads.restartPlayerGraph()
+        playerFall.stopSlowTimeLoop()
     }
 
     public var ragdollStepWorld: DynamicStepWorld {

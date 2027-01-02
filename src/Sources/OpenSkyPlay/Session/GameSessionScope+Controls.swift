@@ -28,12 +28,10 @@ extension GameSessionScope {
         locks.isBeastForm = playerBeastForm.isBeast
         locks.isFaderOpen = gameSession?.imageSpace.isFadeOverlayOpen ?? false
         locks.hasVehicleLink = vehicles.core.boardedRiders.contains(.player)
-        let death = ragdoll.playerDeath
-        if death.isDead {
-            locks.disabled = Set(PlayerControlGroup.allCases)
-        } else if death.isBleedingOut || ragdoll.knockdowns.isKnockedDown(.player) {
-            locks.disabled.formUnion([.movement, .fighting, .sneaking, .activate])
-        }
+        locks.lockFallen(
+            isDead: ragdoll.playerDeath.isDead, isBleedingOut: ragdoll.playerDeath.isBleedingOut,
+            isKnockedDown: ragdoll.knockdowns.isKnockedDown(.player)
+        )
         return locks
     }
 
@@ -67,8 +65,6 @@ extension GameSessionScope {
     var billboardViewer: NIFBillboard.Viewer? {
         gameSession.map { NIFBillboard.Viewer(camera: $0.freeFlyCamera) }
     }
-}
 
-extension GameSessionScope {
     var playerBeastForm: PlayerBeastForm { beastForms.form }
 }

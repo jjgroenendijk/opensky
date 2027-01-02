@@ -178,10 +178,16 @@ public protocol RagdollSessionWorld: AnyObject {
     func removeCorpse(_ key: ReferenceKey)
     /// Whether zero health kills the actor now, holds the death, or starts a bleedout.
     func zeroHealthOutcome(of key: ReferenceKey, killer: ReferenceKey?) -> ZeroHealthOutcome
-    /// Current health over maximum health, or nil when unknown.
-    func healthFraction(of key: ReferenceKey) -> Float?
-    /// The class's bleedout ratio (CK "Class"), or nil when the class is unknown.
-    func bleedoutThreshold(of key: ReferenceKey) -> Float?
+    /// Nil when the actor's health is unknown.
+    func bleedoutHealth(of key: ReferenceKey) -> BleedoutHealth?
+    /// Whether the actor is down for a limited time: it fought the player, or is hostile to
+    /// the player.
+    func timesBleedout(of key: ReferenceKey) -> Bool
+    /// Whether the actor is not essential, not on furniture, not getting on or off a mount,
+    /// and not reanimated.
+    func canBleedOutPlainly(_ key: ReferenceKey) -> Bool
+    /// Adds health; 0 or less changes nothing.
+    func raiseHealth(by points: Float, of key: ReferenceKey)
     /// Papyrus `SetNoBleedoutRecovery(true)` keeps the actor kneeling.
     func blocksBleedoutRecovery(of key: ReferenceKey) -> Bool
     /// Refills the health of a kneeling actor for `seconds`, in which it regains `share` of
@@ -222,13 +228,19 @@ extension RagdollSessionWorld {
         .dies
     }
 
-    public func healthFraction(of _: ReferenceKey) -> Float? {
+    public func bleedoutHealth(of _: ReferenceKey) -> BleedoutHealth? {
         nil
     }
 
-    public func bleedoutThreshold(of _: ReferenceKey) -> Float? {
-        nil
+    public func timesBleedout(of _: ReferenceKey) -> Bool {
+        false
     }
+
+    public func canBleedOutPlainly(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func raiseHealth(by _: Float, of _: ReferenceKey) {}
 
     public func blocksBleedoutRecovery(of _: ReferenceKey) -> Bool {
         false

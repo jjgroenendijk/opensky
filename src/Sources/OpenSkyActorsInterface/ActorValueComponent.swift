@@ -1,8 +1,8 @@
 // Actor values as a world-state component: one actor's current values once
 // anything touched them. Maximums are not stored; they are re-derived from RACE,
 // CLAS, and NPC_ records, so a changed load order applies. Base writes are
-// offsets for the same reason. Every value is finite and not negative, enforced
-// in `init`. See docs/skyrim/progression/actor-value-store.md.
+// offsets for the same reason. Every value is finite, and only health can be
+// negative, enforced in `init`. See docs/skyrim/progression/actor-value-store.md.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -12,7 +12,7 @@ public import OpenSkyWorldState
 /// One actor's current primary values, plus whatever it has stored for the
 /// rest of the actor-value table.
 nonisolated public struct ActorValueState: WorldStateComponent, Sendable {
-    /// Current health, magicka and stamina. Never negative, never NaN, and
+    /// Current health, magicka and stamina. Only health can be negative, none is NaN, and
     /// never above the maximums the runtime clamped it against — though this
     /// type cannot enforce that last one on its own, because it does not know
     /// the maximums.
@@ -29,7 +29,7 @@ nonisolated public struct ActorValueState: WorldStateComponent, Sendable {
     }
 
     /// Whether the actor is dead. Derived, not stored, so it cannot disagree with
-    /// health. Exactly zero: every path that lowers health clamps at zero.
+    /// health.
     public var hasZeroHealth: Bool {
         current.health <= 0
     }
@@ -40,7 +40,7 @@ nonisolated public struct ActorValueState: WorldStateComponent, Sendable {
         var normalized = ActorValues.zero
         for kind in ActorValueKind.allCases {
             let value = current[kind]
-            normalized[kind] = value.isFinite ? max(0, value) : 0
+            normalized[kind] = value.isFinite ? Self.floored(value, kind) : 0
         }
         self.current = normalized
         self.overrides = overrides.filter { index, override in
@@ -54,7 +54,12 @@ nonisolated public struct ActorValueState: WorldStateComponent, Sendable {
         ActorValueState(current: maximums)
     }
 
-    /// This state with `amount` taken off one value, floored at zero.
+    /// A blow can take health below zero (docs/skyrim/physics/bleedout.md#essential-actor-down).
+    private static func floored(_ value: Float, _ kind: ActorValueKind) -> Float {
+        kind == .health ? value : max(0, value)
+    }
+
+    /// This state with `amount` taken off one value. Magicka and stamina stop at zero.
     ///
     /// A non-positive or non-finite `amount` changes nothing rather than
     /// healing: "damage" that restores is a caller bug, and letting it through
@@ -62,7 +67,7 @@ nonisolated public struct ActorValueState: WorldStateComponent, Sendable {
     public func damaging(_ kind: ActorValueKind, by amount: Float) -> Self {
         guard amount.isFinite, amount > 0 else { return self }
         var updated = current
-        updated[kind] = max(0, updated[kind] - amount)
+        updated[kind] = Self.floored(updated[kind] - amount, kind)
         return ActorValueState(current: updated, overrides: overrides)
     }
 

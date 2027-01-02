@@ -67,7 +67,7 @@ extension MagicSummonedActorsAdapter {
             let values = game.actorValues.runtime,
             let holder = game.actorWorld.actorValueHolder(for: corpse)
         {
-            values.restore(.health, by: values.maximums(of: holder)[.health], on: holder)
+            values.set(.health, to: values.maximums(of: holder)[.health], on: holder)
         }
         return game.ragdoll.raiseCorpse(corpse) { _ = live(corpse, for: caster) }
             || live(corpse, for: caster)

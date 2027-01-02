@@ -103,7 +103,7 @@ because no such stage can exist. `GetQuestCompleted` follows the fixed behavior.
   For the player, it and `GetPCIsSex` read the race menu choice. `GetPCIsRace` ignores the
   run-on.
 - `IsBleedingOut` reads the actor's bleedout state
-  ([bleedout](../../skyrim/physics/ragdoll.md#bleedout)). The kneeling player sets the same state.
+  ([bleedout](../../skyrim/physics/bleedout.md)). The kneeling player sets the same state.
   The kill clears it.
 - `IsSneaking` and `IsSprinting` of an NPC read the motion its graph shows. `IsInDangerousWater`
   samples the water at the feet when a condition asks, and takes the danger from the water type of

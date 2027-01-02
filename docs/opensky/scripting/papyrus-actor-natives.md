@@ -37,7 +37,7 @@ dirty counts, and the save by the same path as any other change.
 | `float GetActorValueMax(string)` | The value with every modifier and no damage | [Actor Script](https://ck.uesp.net/wiki/Actor_Script) |
 | `bool IsEssential()` | A script's `SetEssential` on the base, else the `ACBS` essential flag; false for the player | [Actor Script](https://ck.uesp.net/wiki/Actor_Script) |
 | `Race ActorBase.GetRace()`, `bool ActorBase.IsUnique()` | The race after "use traits" inheritance; the base record's own `ACBS` unique flag | [ActorBase Script](https://ck.uesp.net/wiki/ActorBase_Script) |
-| `bool IsBleedingOut()` | Whether the actor kneels in [bleedout](../../skyrim/physics/ragdoll.md#bleedout) | [Actor Script](https://ck.uesp.net/wiki/Actor_Script) |
+| `bool IsBleedingOut()` | Whether the actor kneels in [bleedout](../../skyrim/physics/bleedout.md) | [Actor Script](https://ck.uesp.net/wiki/Actor_Script) |
 | `bool IsCommandedActor()` | True for a summon or a raised corpse while its effect runs | [Actor Script](https://ck.uesp.net/wiki/Actor_Script) |
 | `bool HasLOS(ObjectReference)` | The check of a [line of sight registration](papyrus-registrations.md#line-of-sight) | [Line of sight](../../skyrim/scripting/papyrus-registrations.md#line-of-sight) |
 | `bool IsDetectedBy(Actor)` | Whether the other actor's pair with this one is detected | [IsDetectedBy - Actor](https://ck.uesp.net/wiki/IsDetectedBy_-_Actor) |

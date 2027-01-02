@@ -17,6 +17,8 @@ public final class SessionRigs {
     /// The conversation camera's focus, framing and saved player pose. An override on top
     /// of `movementMode`, never a mode (GameSession+DialogueCamera.swift).
     public var dialogueCameraState = RendererDialogueCameraState()
+    /// The camera on a player in bleedout or death, under a kill cam.
+    public var downedView = DownedView()
     /// The kill-cam pose and camera shake, applied over the dialogue camera.
     public var cinematicCameraState = RendererCinematicCameraState()
     /// The player's rendered body, attached once the app has assembled it and

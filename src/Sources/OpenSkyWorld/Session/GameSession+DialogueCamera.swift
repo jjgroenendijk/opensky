@@ -188,6 +188,11 @@ extension GameSession.DialogueCameraSteps {
             session.rigs.dialogueCameraState.restorePose = playerPose
             return
         }
+        if let picture = downedPicture(over: playerPose) {
+            session.rigs.dialogueCameraState.restorePose = playerPose
+            session.freeFlyCamera = picture
+            return
+        }
         guard let focus = session.rigs.dialogueCameraState.focus else { return }
         session.rigs.dialogueCameraState.restorePose = playerPose
         if let fixed = focus.fixedPose {

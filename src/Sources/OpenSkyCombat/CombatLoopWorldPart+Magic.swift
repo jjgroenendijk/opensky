@@ -42,6 +42,10 @@ extension CombatLoopWorldPart {
             port.isDark(for: key)
         }
 
+        func isInPlainBleedout(_ key: ReferenceKey) -> Bool {
+            port.isInPlainBleedout(key)
+        }
+
         func shoutAim(of key: ReferenceKey, with spell: ReferenceKey) -> CombatShoutAim {
             port.shoutAim(of: key, with: spell)
         }

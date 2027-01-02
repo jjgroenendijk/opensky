@@ -10,8 +10,14 @@ public protocol RagdollPort: AnyObject {
     associatedtype RagdollRuntime: RagdollRuntimePort
     func advance(events: [String], controls: RagdollGraphControls, delta: Float) -> [RagdollCommand]
     var deathSettings: DeathSettings { get }
-    /// True while `key`, an essential or protected actor, kneels instead of dying.
+    /// An event the graph of an NPC fired.
+    func hearGraphEvent(_ event: String, from key: ReferenceKey)
+    /// True while `key`, an essential or protected actor, is down instead of dying.
     func isDownedEssential(_ key: ReferenceKey) -> Bool
+    /// True while `key` is down or in plain bleedout.
+    func isBleedingOut(_ key: ReferenceKey) -> Bool
+    /// One step of the health that comes back to an actor that is down.
+    func recoverHealth(of key: ReferenceKey, delta: Float, isHeld: Bool)
     /// The ragdoll the actor's skeleton carries, while the actor is loaded.
     func ragdollDefinition(of key: ReferenceKey) -> RagdollDefinition?
     @discardableResult func dismember(_ key: ReferenceKey) -> Bool

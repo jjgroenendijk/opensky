@@ -65,7 +65,7 @@ public final class RagdollCoordinator {
     /// When each dead actor died, or was first seen dead.
     var deathTimes: [ReferenceKey: Float] = [:]
     var deathRandom = ConditionRandom()
-    /// Essential and protected actors kneeling at zero health.
+    /// The NPCs in bleedout.
     var bleedout = BleedoutTracker()
     public internal(set) var deathEffects = DeathEffectCounts()
     /// The player's own zero health. The app steps it each world tick.
@@ -114,7 +114,10 @@ public final class RagdollCoordinator {
         trackWeapons()
         let recoveries = recoverFromBleedout(delta: delta)
         applyPlacedDeaths(runtime: runtime)
-        let murders = killZeroHealthActors(runtime: runtime)
+        let falls = startPlainBleedouts(isDead: runtime.isDead)
+        let murders = killZeroHealthActors(
+            runtime: runtime, besides: Set(recoveries.compactMap(\.filledActor))
+        )
         RagdollDeathEffects(owner: self).removeExcessDead(runtime: runtime)
         for key in runtime.pendingHandOffs.sorted() {
             runtime.handleGraphEvents(events, on: key)
@@ -130,7 +133,7 @@ public final class RagdollCoordinator {
         RagdollDeathEffects(owner: self).advanceSeveredHeads(by: delta)
         advanceCorpseRises(delta: delta, runtime: runtime)
         let knocks = advanceKnockdowns(delta: delta, runtime: runtime)
-        return recoveries + murders + knocks + followBodies(runtime: runtime)
+        return recoveries + falls + murders + knocks + followBodies(runtime: runtime)
     }
 
     /// Rebuilt each frame, so a corpse whose cell unloaded stops being drawn as
@@ -179,10 +182,6 @@ public final class RagdollCoordinator {
         return bones
     }
 
-    public func isDownedEssential(_ key: ReferenceKey) -> Bool {
-        bleedout.contains(key)
-    }
-
     /// The dead player's body falls as an NPC's does, pushed by the killing hit.
     public func dropPlayerBody() {
         guard let runtime else { return }
@@ -218,10 +217,13 @@ public final class RagdollCoordinator {
 
     /// A sweep, not a hook, because health reaches zero from several places.
     /// `noteZeroHealth(of:)` is true only for the call that killed the actor,
-    /// so each murder is reported once. The last hit names the killer and pushes the body.
-    private func killZeroHealthActors(runtime: RagdollRuntime) -> [RagdollCommand] {
+    /// so each death is told once. The last hit names the killer and pushes the body.
+    /// An actor in `filled` gets its health back when the commands of this step run.
+    private func killZeroHealthActors(
+        runtime: RagdollRuntime, besides filled: Set<ReferenceKey>
+    ) -> [RagdollCommand] {
         var murders: [RagdollCommand] = []
-        for resident in world.ragdollResidents {
+        for resident in world.ragdollResidents where !filled.contains(resident.key) {
             let key = resident.key
             let wasTried = triedDeaths.contains(key)
             guard !runtime.isDead(key), wasTried || world.hasZeroHealth(key) else { continue }
@@ -236,9 +238,10 @@ public final class RagdollCoordinator {
             case .deferred:
                 continue
             case .bleedsOut:
-                if bleedout.enter(key) {
-                    murders.append(.enterBleedout(key))
-                }
+                murders += goDown(key)
+                continue
+            case .spared:
+                murders.append(.spareHealth(key))
                 continue
             case .dies:
                 bleedout.remove(key)
@@ -250,47 +253,6 @@ public final class RagdollCoordinator {
             deathEffects.applyDeathEffects(to: key)
         }
         return murders
-    }
-
-    /// An essential or protected actor kneels once its health share falls to its ratio,
-    /// before its health reaches zero.
-    private func kneelBelowThreshold(_ key: ReferenceKey) -> [RagdollCommand] {
-        guard
-            !bleedout.contains(key), let fraction = world.healthFraction(of: key),
-            // A healthy actor skips the threshold lookup, which reads its records.
-            fraction < 1,
-            fraction <= world.bleedoutThreshold(of: key) ?? deathSettings.bleedoutThreshold,
-            world.zeroHealthOutcome(
-                of: key,
-                killer: RagdollDeathEffects(owner: self).recentHit(on: key)?.attacker
-            ) == .bleedsOut,
-            bleedout.enter(key)
-        else { return [] }
-        return [.enterBleedout(key)]
-    }
-
-    /// An actor whose cell unloaded stands up at once, so it does not kneel forever.
-    private func recoverFromBleedout(delta: Float) -> [RagdollCommand] {
-        let resident = Set(world.ragdollResidents.map(\.key))
-        let unloaded = bleedout.seconds.keys.filter { !resident.contains($0) }.sorted()
-        for key in unloaded {
-            bleedout.remove(key)
-        }
-        for key in bleedout.seconds.keys.sorted() {
-            let ratio = world.bleedoutThreshold(of: key) ?? deathSettings.bleedoutThreshold
-            let regen = deathSettings.bleedoutRefill(threshold: ratio, delta: delta)
-            world.refillInBleedout(share: regen, seconds: delta, of: key)
-        }
-        let recovered = bleedout.advance(
-            by: delta, settings: deathSettings,
-            held: { world.blocksBleedoutRecovery(of: $0) },
-            recovered: { key in
-                let ratio = world.bleedoutThreshold(of: key) ?? deathSettings.bleedoutThreshold
-                let share = world.healthFraction(of: key) ?? 0
-                return share >= ratio + deathSettings.bleedoutRecoverMargin
-            }
-        )
-        return (unloaded + recovered).map { .leaveBleedout($0) }
     }
 
     func definition(for pose: RagdollActorPose) -> RagdollDefinition? {

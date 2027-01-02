@@ -53,8 +53,7 @@ struct ActorRegenerationReadsTests {
         host.fakeScripts.bridge = bridge
         #expect(actors.isUnkillable(Self.actor))
         #expect(!actors.isBleedingOut(Self.actor))
-        state.setFlag(ScriptedStateName.bleedingOut, true)
-        bridge.scriptedStateResult = state
+        host.fakeRagdoll.isDownedEssentialResult = true
         #expect(actors.isBleedingOut(Self.actor))
         bridge.actorFlagsResult = []
         #expect(!actors.isUnkillable(Self.actor))

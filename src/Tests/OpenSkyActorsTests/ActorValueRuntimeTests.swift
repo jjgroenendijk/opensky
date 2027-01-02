@@ -59,15 +59,17 @@ struct ActorValueRuntimeTests {
 
     // MARK: - Damage and restore
 
-    @Test func damageFloorsAtZeroAndSetsTheZeroHealthFlag() {
+    @Test func aBlowTakesHealthBelowZeroAndSetsTheZeroHealthFlag() {
         let (runtime, _) = self.runtime()
         let holder = holder()
         runtime.damage(.health, by: 40, on: holder)
         #expect(!runtime.hasZeroHealth(holder))
         let state = runtime.damage(.health, by: 500, on: holder)
-        #expect(state.current.health == 0)
+        #expect(state.current.health == -440)
         #expect(state.hasZeroHealth)
         #expect(runtime.hasZeroHealth(holder))
+        #expect(runtime.fractions(of: holder).health == 0)
+        #expect(runtime.damage(.magicka, by: 500, on: holder).current.magicka == 0)
     }
 
     @Test func restoreCapsAtTheDerivedMaximum() {
@@ -230,7 +232,7 @@ struct ActorValueRuntimeTests {
         for _ in 0 ..< 60 {
             runtime.stepRegeneration(over: [holder])
         }
-        #expect(runtime.current(of: holder).health == 0)
+        #expect(runtime.current(of: holder).health < 0)
         #expect(runtime.current(of: holder).magicka > 40)
     }
 
@@ -323,10 +325,10 @@ struct ActorValueRuntimeTests {
 }
 
 struct ActorValueComponentTests {
-    /// The type's one invariant: every value is finite and not negative.
+    /// The type's one invariant: every value is finite, and only health can be negative.
     @Test func initNormalizesNegativeAndNonFiniteValues() {
-        let state = ActorValueState(current: ActorValues(health: -5, magicka: .nan, stamina: 3))
-        #expect(state.current == ActorValues(health: 0, magicka: 0, stamina: 3))
+        let state = ActorValueState(current: ActorValues(health: -5, magicka: .nan, stamina: -3))
+        #expect(state.current == ActorValues(health: -5, magicka: 0, stamina: 0))
         #expect(state.hasZeroHealth)
     }
 

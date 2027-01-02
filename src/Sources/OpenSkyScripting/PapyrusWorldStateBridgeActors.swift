@@ -125,6 +125,32 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         return true
     }
 
+    public func startCombatRefusal(
+        of key: ReferenceKey, against target: ReferenceKey
+    ) -> String? {
+        if key == bridge.playerKey {
+            return "Actor is the player, cannot start combat"
+        }
+        if isOutOfAnyFight(key) || isOutOfAnyFight(target) {
+            return "Actor is dead, cannot start combat"
+        }
+        let speaker = bridge.natives.session.conditionEvaluator?().context.dialogue
+            .speakerInDialogue
+        if speaker == key, target != bridge.playerKey {
+            return "Actor is in a dialogue, cannot start combat"
+        }
+        return nil
+    }
+
+    /// Dead, dying, or an essential actor in bleedout.
+    private func isOutOfAnyFight(_ key: ReferenceKey) -> Bool {
+        if bridge.worldState.component(ActorDeathState.self, for: key)?.isDead == true {
+            return true
+        }
+        return bridge.scriptedState(of: key).flag(ScriptedStateName.bleedingOut) == true
+            && actorFlags(of: key)?.contains(.essential) == true
+    }
+
     @discardableResult
     public func stopActorCombat(_ key: ReferenceKey) -> Bool {
         bridge.natives.actor.endAlert?(key)

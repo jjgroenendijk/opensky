@@ -7,7 +7,8 @@ tags: [engine, physics, havok, ragdoll, actors, animation, persistence]
 
 # Death and ragdoll
 
-The game's rules for death, bleedout, and knockdown are on [the Skyrim page](../../skyrim/physics/ragdoll.md).
+The game's rules for death, bleedout, and knockdown are on [the Skyrim
+page](../../skyrim/physics/ragdoll.md).
 
 The joints are then solved on the fixed physics step
 ([ragdoll joint solver](ragdoll-solver.md)). The simulated bones write back through the
@@ -185,9 +186,11 @@ once. The last hit pushes the body as it pushes an NPC's. Unlike an NPC, the pla
 component: the reload brings the player back, so nothing about the fall is saved. The player body is
 drawn apart from the cell's actors, so its simulated bones go to that body, not to the scene.
 
-A first-person view sits inside the head, so the view steps out to third person when the player
-dies. `state player` shows `ragdoll` true while the body is simulated. The load or the main menu
-removes the ragdoll and returns the body to its graph.
+When the player dies, the view changes to third person, and the [bleedout
+camera](../../skyrim/physics/bleedout.md#the-bleedout-camera) takes the picture. It is an override
+on top of the player's own view, as the conversation camera is: the simulation never sees it. `state
+player` shows `ragdoll` true while the body is simulated. The load or the main menu removes the
+ragdoll and returns the body to its graph.
 
 `openskycli game debug knockdown <ref> [magnitude]` knocks an actor down away from the player.
 `openskycli game state impulses` lists each knockdown under `knockdowns`, with its `phase`

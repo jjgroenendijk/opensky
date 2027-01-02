@@ -52,7 +52,7 @@ extension CombatLoopRuntime {
             now.isSearching = machine?.phase == .searching
             now.isDark = now.isSearching && world.combatMagic.isDark(for: key)
             now.healthShare = world.combatHealthFraction(of: key)
-            now.bleedsOut = now.healthShare <= 0
+            now.bleedsOut = world.combatMagic.isInPlainBleedout(key)
             now.magicka = caster.magicka
             now.magickaShare = caster.magickaMaximum > 0
                 ? caster.magicka / caster.magickaMaximum : 0

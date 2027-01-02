@@ -111,7 +111,8 @@ struct RagdollWorldTests {
 
     @Test func bleedoutAndKnockdownRaiseTheActorGraph() {
         adapter.run([
-            .enterBleedout(Self.actor), .leaveBleedout(Self.actor), .enterKnockdown(Self.actor),
+            .enterBleedout(Self.actor, isPlain: false),
+            .leaveBleedout(Self.actor, fillsHealth: false), .enterKnockdown(Self.actor),
             .getUp(Self.actor, feet: SIMD3(1, 2, 3), yaw: 0.5), .endKnockdown(Self.actor)
         ])
         #expect(graphs.raiseCalls.map(\.event) == [
@@ -134,8 +135,9 @@ struct RagdollWorldTests {
     @Test func withoutABridgeAZeroHealthActorDies() {
         #expect(adapter.zeroHealthOutcome(of: Self.actor, killer: .player) == .dies)
         #expect(!adapter.blocksBleedoutRecovery(of: Self.actor))
-        #expect(adapter.healthFraction(of: Self.actor) == nil)
-        #expect(adapter.bleedoutThreshold(of: Self.actor) == nil)
+        #expect(adapter.bleedoutHealth(of: Self.actor) == nil)
+        #expect(!adapter.timesBleedout(of: Self.actor))
+        #expect(adapter.canBleedOutPlainly(Self.actor))
         adapter.refillInBleedout(share: 0.5, seconds: 1, of: Self.actor)
         #expect(adapter.getUpDuration(of: Self.actor) == nil)
         #expect(adapter.getUpDuration(of: .player) == nil)
@@ -361,16 +363,18 @@ extension RagdollWorldTests {
         let session = FakeGameSessionPort()
         host.gameSession = session
         host.fakeRagdoll.advancePlayerDeathResult = [
-            .enterBleedout, .leaveBleedout(restoreHealth: false)
+            .enterBleedout, .leaveBleedout
         ]
         let values = FakeActorValueRuntimePort()
-        values.fractionsResult = ActorValues(repeating: 0)
+        values.currentResult = ActorValues(repeating: 0)
         host.fakeActorValues.runtime = values
         host.fakeMapWorld.settingTextsResult = GameSettingTexts<PlayerDeathText>.vanilla
         adapter.playerFall.advancePlayerDeath(delta: 1 / 60)
         #expect(session.locomotion.raiseCalls == [
             RagdollGraphNames.bleedOutStart, RagdollGraphNames.bleedOutStop
         ])
+        #expect(session.setDownedViewCalls.count == 2)
+        #expect(session.setDownedViewCalls.last == .end)
     }
 
     /// A trap dealt the blow: the death has no killer.

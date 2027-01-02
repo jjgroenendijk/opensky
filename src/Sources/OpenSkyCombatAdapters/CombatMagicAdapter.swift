@@ -90,6 +90,10 @@ extension CombatMagicAdapter: CombatMagicPort {
         game.aiWorld.combatIsDark(for: key)
     }
 
+    func isInPlainBleedout(_ key: ReferenceKey) -> Bool {
+        game.ragdoll.isBleedingOut(key) && !game.ragdoll.isDownedEssential(key)
+    }
+
     func shoutAim(of key: ReferenceKey, with spell: ReferenceKey) -> CombatShoutAim {
         var aim = CombatShoutAim()
         aim.releaseSeconds = game.magic.shoutVoice.npcReleaseSeconds(of: spell)

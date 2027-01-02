@@ -32,7 +32,7 @@ struct ActorRegenerationReads {
     let game: any ActorBreathHost & ActorWorldHost
 
     func isBleedingOut(_ key: ReferenceKey) -> Bool {
-        game.scripts.bridge?.scriptedState(of: key).flag(ScriptedStateName.bleedingOut) == true
+        game.ragdoll.isDownedEssential(key)
     }
 
     func isUnkillable(_ key: ReferenceKey) -> Bool {

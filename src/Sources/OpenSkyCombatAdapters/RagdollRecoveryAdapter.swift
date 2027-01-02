@@ -65,15 +65,39 @@ extension RagdollRecoveryAdapter {
         )
     }
 
-    public func healthFraction(of key: ReferenceKey) -> Float? {
+    public func bleedoutHealth(of key: ReferenceKey) -> BleedoutHealth? {
         guard let values = game.actorValues.runtime, let holder = poseReads.holder(of: key) else {
             return nil
         }
-        return values.fractions(of: holder)[.health]
+        return BleedoutHealth(
+            current: values.current(of: holder)[.health],
+            permanentMaximum: values.permanentMaximum(of: .health, for: holder),
+            thresholdShare: RecoveryReads(owner: self).bleedoutThreshold(of: key)
+        )
     }
 
-    public func bleedoutThreshold(of key: ReferenceKey) -> Float? {
-        RecoveryReads(owner: self).bleedoutThreshold(of: key)
+    public func timesBleedout(of key: ReferenceKey) -> Bool {
+        game.combat.loop?.combatTargets(of: key).contains(.player) == true
+            || game.scripts.bridge?.isHostile(key, toward: .player) == true
+    }
+
+    public func canBleedOutPlainly(_ key: ReferenceKey) -> Bool {
+        game.scripts.bridge?.actorFlags(of: key)?.contains(.essential) != true
+            && !isOnFurniture(key) && !heldDeaths.mountHolds(key) && !game.magic.reanimatedActors
+            .contains(key)
+    }
+
+    public func raiseHealth(by points: Float, of key: ReferenceKey) {
+        guard points > 0, let holder = poseReads.holder(of: key) else { return }
+        game.actorValues.runtime?.restore(.health, by: points, on: holder)
+    }
+
+    func spareHealth(of key: ReferenceKey) {
+        guard
+            let values = game.actorValues.runtime, let holder = poseReads.holder(of: key),
+            let base = values.baseValue(at: ActorValueIdentity.index(of: .health), on: holder)
+        else { return }
+        values.set(.health, to: base * BleedoutHealth.sparedShare, on: holder)
     }
 
     public func blocksBleedoutRecovery(of key: ReferenceKey) -> Bool {
@@ -83,25 +107,25 @@ extension RagdollRecoveryAdapter {
 
     public func refillInBleedout(share: Float, seconds: Float, of key: ReferenceKey) {
         guard let holder = poseReads.holder(of: key) else { return }
-        let points = game.actorValues.bleedoutRefill(share: share, seconds: seconds, on: holder)
-        if points > 0 {
-            game.actorValues.runtime?.restore(.health, by: points, on: holder)
-        }
+        raiseHealth(
+            by: game.actorValues.bleedoutRefill(share: share, seconds: seconds, on: holder),
+            of: key
+        )
     }
 
-    func refillHealth(of key: ReferenceKey) {
-        guard
-            let values = game.actorValues.runtime, let holder = poseReads.holder(of: key)
-        else { return }
-        values.restore(.health, by: values.maximums(of: holder)[.health], on: holder)
-    }
-
-    public func enterBleedout(_ key: ReferenceKey) {
+    public func enterBleedout(_ key: ReferenceKey, isPlain: Bool) {
         game.scripts.bridge?.updateScriptedState(of: key) {
             $0.setFlag(ScriptedStateName.bleedingOut, true)
         }
         _ = game.actorGraphWorld.graphs.raise(RagdollGraphNames.bleedOutStart, on: key)
         game.scripts.runtime?.queueEnterBleedout(actor: key)
+        if !isPlain {
+            goDown(key)
+        }
+    }
+
+    func goDown(_ key: ReferenceKey) {
+        _ = game.scripts.bridge?.stopActorCombat(key)
         announceWoundedTeammate(key)
     }
 
@@ -118,16 +142,17 @@ extension RagdollRecoveryAdapter {
         game.hud.showNotification("\(name) \(down)")
     }
 
-    /// The actor stands up with full health (UESP "Skyrim:Essential NPCs").
-    public func leaveBleedout(_ key: ReferenceKey) {
+    /// An end that fills the health also stops the actor's fight.
+    public func leaveBleedout(_ key: ReferenceKey, fillsHealth: Bool) {
         game.scripts.bridge?.updateScriptedState(of: key) {
             $0.setFlag(ScriptedStateName.bleedingOut, nil)
         }
-        if let values = game.actorValues.runtime, let holder = poseReads.holder(of: key) {
-            let missing = values.maximums(of: holder)[.health] - values.current(of: holder)[.health]
-            if missing > 0 {
-                values.restore(.health, by: missing, on: holder)
-            }
+        if
+            fillsHealth, let values = game.actorValues.runtime,
+            let holder = poseReads.holder(of: key)
+        {
+            values.set(.health, to: values.maximums(of: holder)[.health], on: holder)
+            _ = game.scripts.bridge?.stopActorCombat(key)
         }
         _ = game.actorGraphWorld.graphs.raise(RagdollGraphNames.bleedOutStop, on: key)
     }
@@ -267,7 +292,7 @@ extension RagdollRecoveryAdapter {
         let owner: RagdollRecoveryAdapter
 
         /// A share of health. The `ACBS` override is in health points, so it is divided
-        /// by the permanent maximum (docs/skyrim/physics/ragdoll.md#bleedout).
+        /// by the permanent maximum (docs/skyrim/physics/bleedout.md).
         func bleedoutThreshold(of key: ReferenceKey) -> Float? {
             let game = owner.game
             guard

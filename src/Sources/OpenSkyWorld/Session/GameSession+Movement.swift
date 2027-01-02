@@ -101,6 +101,7 @@ extension GameSession.MovementSteps {
             paused: session.worldSimPaused
         )
             * session.playerTimeScale * session.bowZoomTimeScale
+            * session.rigs.downedView.timeScale
         session.lastCameraDelta = min(max(dt, 0), WalkController.maximumFrameTime)
         session.lastTransitionDelta = session.transitionClock.advance(
             to: session.renderer.wallClock.now, paused: false
@@ -118,6 +119,7 @@ extension GameSession.MovementSteps {
         if session.movementMode.isPlayerControlled {
             frameInput.lookUp *= min(1, FieldOfView.factor(vertical: session.viewFOVYRadians))
         }
+        session.rigs.downedView.advance(by: session.lastTransitionDelta)
         holdPlayer(&frameInput)
         steerPlayerWalk(&frameInput)
         session.dialogueCameraSteps.steerDialogueTurn(&frameInput)
@@ -159,6 +161,11 @@ extension GameSession.MovementSteps {
     /// A paralysed player does nothing. One that a package or the end of a ride moves only stands.
     private func holdPlayer(_ frameInput: inout CameraInput) {
         guard session.movementMode.isPlayerControlled else { return }
+        if session.rigs.downedView.isDown {
+            frameInput.lookRight = 0
+            frameInput.lookUp = 0
+            frameInput.zoomSteps = 0
+        }
         if session.motion.isPlayerParalysed {
             frameInput = frameInput.holdingStill
         }

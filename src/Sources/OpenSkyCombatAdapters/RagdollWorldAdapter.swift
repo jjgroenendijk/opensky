@@ -53,6 +53,7 @@ public final class RagdollWorldAdapter {
     public let game: any RagdollWorldHost
 
     let hosts: any RagdollWorldHosts
+    private let cameraSides = DownedCameraSides()
 
     public var recovery: RagdollRecoveryAdapter {
         RagdollRecoveryAdapter(game: hosts, poseReads: poseReads)
@@ -63,7 +64,7 @@ public final class RagdollWorldAdapter {
     }
 
     var playerFall: RagdollPlayerFallAdapter {
-        RagdollPlayerFallAdapter(game: hosts, recovery: recovery)
+        RagdollPlayerFallAdapter(game: hosts, recovery: recovery, cameraSides: cameraSides)
     }
 
     public var poseReads: RagdollPoseReadsAdapter {
@@ -107,35 +108,47 @@ public final class RagdollWorldAdapter {
 
         func run(_ commands: [RagdollCommand]) {
             for command in commands {
-                switch command {
-                case let .reportMurder(key):
-                    owner.recovery.endBleedoutByDeath(key)
-                    game.crime.reportMurder(of: key, by: nil)
-                    game.cinematicWorld.actorDied(key)
-                case let .publishPoses(poses):
-                    game.renderer?.scene.ragdollPoses = poses
-                case let .publishPlayerRagdoll(bones):
-                    game.gameSession?.playerAnimation?.setRagdollBones(bones)
-                case let .publishSeveredHeads(poses):
-                    game.renderer?.scene.severedHeadPoses = poses
-                case let .enterBleedout(key):
-                    owner.recovery.enterBleedout(key)
-                case let .leaveBleedout(key):
-                    owner.recovery.leaveBleedout(key)
-                case let .enterKnockdown(key):
-                    owner.recovery.enterKnockdown(key)
-                case let .getUp(key, feet, yaw):
-                    owner.recovery.getUp(key, feet: feet, yaw: yaw)
-                case let .followBody(key, place):
-                    game.streamer.actors.followBody(
-                        of: key, to: place.position, heading: place.heading,
-                        isAtRest: place.isAtRest
-                    )
-                case let .endKnockdown(key):
-                    owner.recovery.endKnockdown(key)
-                case let .stands(key):
-                    game.streamer.actors.raiseFallenActor(key)
-                }
+                apply(command)
+            }
+        }
+
+        private func apply(_ command: RagdollCommand) {
+            let game = owner.game
+            switch command {
+            case let .actorDied(key):
+                owner.recovery.endBleedoutByDeath(key)
+                game.cinematicWorld.actorDied(key)
+            case let .publishPoses(poses):
+                game.renderer?.scene.ragdollPoses = poses
+            case let .publishPlayerRagdoll(bones):
+                game.gameSession?.playerAnimation?.setRagdollBones(bones)
+            case let .publishSeveredHeads(poses):
+                game.renderer?.scene.severedHeadPoses = poses
+            case let .followBody(key, place):
+                game.streamer.actors.followBody(
+                    of: key, to: place.position, heading: place.heading, isAtRest: place.isAtRest
+                )
+            case let .stands(key):
+                game.streamer.actors.raiseFallenActor(key)
+            case .enterBleedout, .goDown, .leaveBleedout, .spareHealth, .enterKnockdown, .getUp,
+                 .endKnockdown:
+                recover(by: command)
+            }
+        }
+
+        /// The commands of an actor that goes down and gets up again.
+        private func recover(by command: RagdollCommand) {
+            let recovery = owner.recovery
+            switch command {
+            case let .enterBleedout(key, isPlain): recovery.enterBleedout(key, isPlain: isPlain)
+            case let .goDown(key): recovery.goDown(key)
+            case let .leaveBleedout(key, fillsHealth):
+                recovery.leaveBleedout(key, fillsHealth: fillsHealth)
+            case let .spareHealth(key): recovery.spareHealth(of: key)
+            case let .enterKnockdown(key): recovery.enterKnockdown(key)
+            case let .getUp(key, feet, yaw): recovery.getUp(key, feet: feet, yaw: yaw)
+            case let .endKnockdown(key): recovery.endKnockdown(key)
+            default: break
             }
         }
     }

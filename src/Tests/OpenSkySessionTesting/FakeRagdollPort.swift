@@ -17,6 +17,9 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var deathSettingsValue: DeathSettings?
     public var isDownedEssentialCalls: [ReferenceKey] = []
     public var isDownedEssentialResult = false
+    public var isBleedingOutCalls: [ReferenceKey] = []
+    public var isBleedingOutResult = false
+    public var recoverHealthCalls: [RecoverHealthCall] = []
     public var ragdollDefinitionCalls: [ReferenceKey] = []
     public var ragdollDefinitionResult: RagdollDefinition?
     public var dismemberCalls: [ReferenceKey] = []
@@ -136,6 +139,15 @@ nonisolated extension FakeRagdollPort {
     public func isDownedEssential(_ key: ReferenceKey) -> Bool {
         isDownedEssentialCalls.append(key)
         return isDownedEssentialResult
+    }
+
+    public func isBleedingOut(_ key: ReferenceKey) -> Bool {
+        isBleedingOutCalls.append(key)
+        return isBleedingOutResult
+    }
+
+    public func recoverHealth(of key: ReferenceKey, delta: Float, isHeld: Bool) {
+        recoverHealthCalls.append(RecoverHealthCall(key: key, delta: delta, isHeld: isHeld))
     }
 
     public func ragdollDefinition(of key: ReferenceKey) -> RagdollDefinition? {

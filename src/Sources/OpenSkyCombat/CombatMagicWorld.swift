@@ -19,6 +19,7 @@ public protocol CombatMagicWorld: CombatMagicCalls {
         _ item: CombatMagicItem, of key: ReferenceKey, against target: ReferenceKey
     ) -> CombatMagicItem
     func isDark(for key: ReferenceKey) -> Bool
+    func isInPlainBleedout(_ key: ReferenceKey) -> Bool
     func shoutAim(of key: ReferenceKey, with spell: ReferenceKey) -> CombatShoutAim
     /// Whether `key` holds a weapon that a disarm can take.
     func canBeDisarmed(_ key: ReferenceKey) -> Bool
@@ -43,6 +44,10 @@ extension CombatMagicWorld {
     }
 
     public func isDark(for _: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func isInPlainBleedout(_: ReferenceKey) -> Bool {
         false
     }
 
