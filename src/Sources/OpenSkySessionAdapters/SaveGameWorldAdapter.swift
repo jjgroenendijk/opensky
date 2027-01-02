@@ -56,6 +56,7 @@ public final class SaveGameWorldAdapter: SaveGameService {
     private var hasListed = false
     /// An autosave found the disk full; autosaves stay off until the app restarts.
     private var autosavesDisabled = false
+    private var runningAutosave: Task<Void, Never>?
     /// Runs after an autosave is written and after a save is deleted. The game then asks
     /// the open pause menu for its rows again.
     public var onSaveFilesChanged: () -> Void = {}
@@ -90,11 +91,16 @@ public final class SaveGameWorldAdapter: SaveGameService {
 
     /// The summary and picture are taken now, before the file work starts.
     public func saveGame(slot: String?) async throws -> String {
+        try await saveGame(slot: slot, picture: nil)
+    }
+
+    /// `picture` is one taken earlier; without it the save takes its own.
+    private func saveGame(slot: String?, picture: SaveThumbnail?) async throws -> String {
         let name = slot ?? Self.newSlotName(existing: Set(ownRows.map(\.slot)))
         lastSaveDate = now()
         do {
             try await game.runtimeStateWorld.saveSession(
-                slot: name, summary: summary(), thumbnail: thumbnail()
+                slot: name, summary: summary(), thumbnail: picture ?? thumbnail()
             )
         } catch {
             throw Self.failure(error)
@@ -227,21 +233,39 @@ public final class SaveGameWorldAdapter: SaveGameService {
             : autosaves.isEnabled(trigger, settings: settings)
         guard due else { return }
         game.hud.showNotification(game.mapWorld.settingTexts(SaveNoticeText.self)[.autosaving])
-        Task {
-            if !hasListed {
-                await refreshSaveRows()
-            }
-            let dates = Dictionary(ownRows.map { ($0.slot, $0.savedAt) }) { first, _ in first }
-            do {
-                _ = try await saveGame(slot: autosaves.nextSlot(saved: dates))
-                onSaveFilesChanged()
-            } catch SaveFailure.outOfDiskSpace {
-                autosavesDisabled = true
-                game.hud.showNotification(saveTexts.autosaveDisabled)
-            } catch {
-                Self.logger
-                    .error("[ERROR] autosave: \(String(describing: error), privacy: .public)")
-            }
+        runningAutosave = Task { await writeAutosave() }
+    }
+
+    /// Saves before iOS stops the app. A save begun after the game stopped at `stoppedAt`
+    /// holds the same moment, so it is only waited for. The picture is drawn before the
+    /// first wait, because iOS allows no drawing once the app is in the background.
+    public func saveBeforeSuspension(stoppedAt: Date) async {
+        if let runningAutosave {
+            await runningAutosave.value
+            return
+        }
+        guard
+            lastSaveDate.map({ $0 < stoppedAt }) ?? true, !autosavesDisabled,
+            !isSavingDisabled else { return }
+        let picture = thumbnail()
+        await writeAutosave(picture: picture)
+    }
+
+    private func writeAutosave(picture: SaveThumbnail? = nil) async {
+        defer { runningAutosave = nil }
+        if !hasListed {
+            await refreshSaveRows()
+        }
+        let dates = Dictionary(ownRows.map { ($0.slot, $0.savedAt) }) { first, _ in first }
+        do {
+            let slot = autosaves.nextSlot(saved: dates)
+            _ = try await saveGame(slot: slot, picture: picture)
+            onSaveFilesChanged()
+        } catch SaveFailure.outOfDiskSpace {
+            autosavesDisabled = true
+            game.hud.showNotification(saveTexts.autosaveDisabled)
+        } catch {
+            Self.logger.error("[ERROR] autosave: \(String(describing: error), privacy: .public)")
         }
     }
 
