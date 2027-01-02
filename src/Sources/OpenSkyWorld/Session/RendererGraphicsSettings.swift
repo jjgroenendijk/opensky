@@ -1,6 +1,9 @@
 // The GPU features the player settings ask for. The launcher's Graphics page and the
 // the rendering performance readout write the same settings.
 
+#if os(iOS)
+    import Darwin
+#endif
 public import Metal
 public import OpenSkyCells
 public import OpenSkyGameData
@@ -114,8 +117,18 @@ extension Renderer {
         return TextureBudget.bytes(
             choice: Int(store.value(.textureBudget)),
             workingSetBytes: device?.recommendedMaxWorkingSetSize ?? 0,
-            allocatedBytes: UInt64(device?.currentAllocatedSize ?? 0)
+            allocatedBytes: UInt64(device?.currentAllocatedSize ?? 0),
+            availableBytes: availableMemory
         )
+    }
+
+    /// What the app can still take before iOS ends it. A Mac has no such limit.
+    private static var availableMemory: UInt64 {
+        #if os(iOS)
+            UInt64(os_proc_available_memory())
+        #else
+            .max
+        #endif
     }
 
     /// Streams the textures of the cells `runner` builds from now on.

@@ -18,19 +18,34 @@ nonisolated public enum TextureBudget {
 
     /// A quarter of what is left of the working set, so meshes, render targets, and
     /// the next cells keep room. Rounded down to 64 MiB.
-    public static func automaticBytes(workingSetBytes: UInt64, allocatedBytes: UInt64) -> Int {
-        let free = workingSetBytes > allocatedBytes ? workingSetBytes - allocatedBytes : 0
+    /// `availableBytes` is what the system still lets the app take, where it has a limit.
+    public static func automaticBytes(
+        workingSetBytes: UInt64, allocatedBytes: UInt64, availableBytes: UInt64 = .max
+    ) -> Int {
+        let unused = workingSetBytes > allocatedBytes ? workingSetBytes - allocatedBytes : 0
+        let free = min(unused, availableBytes)
         let quarter = Int(clamping: free / 4)
         let rounded = quarter / (64 << 20) * (64 << 20)
         return min(max(rounded, smallestBytes), largestBytes)
     }
 
     /// The bytes for the stored choice; index 0 is Automatic.
-    public static func bytes(choice: Int, workingSetBytes: UInt64, allocatedBytes: UInt64) -> Int {
+    public static func bytes(
+        choice: Int, workingSetBytes: UInt64, allocatedBytes: UInt64,
+        availableBytes: UInt64 = .max
+    ) -> Int {
         let options = options
         guard choice > 0 else {
-            return automaticBytes(workingSetBytes: workingSetBytes, allocatedBytes: allocatedBytes)
+            return automaticBytes(
+                workingSetBytes: workingSetBytes, allocatedBytes: allocatedBytes,
+                availableBytes: availableBytes
+            )
         }
         return options[min(choice - 1, options.count - 1)] << 20
+    }
+
+    /// The budget after a memory warning: half, and never below the smallest.
+    public static func reduced(_ bytes: Int) -> Int {
+        max(bytes / 2, min(bytes, smallestBytes))
     }
 }
