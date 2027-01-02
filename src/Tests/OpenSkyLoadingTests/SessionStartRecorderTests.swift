@@ -35,4 +35,13 @@ struct SessionStartRecorderTests {
         recorder.measure(.firstFrame) {}
         #expect(events.isEmpty)
     }
+
+    @Test func aStartWaitsUntilTheFirstFrameDrew() {
+        let recorder = SessionStartRecorder(wallClock: { Date(timeIntervalSince1970: 0) })
+        #expect(!recorder.awaitsFirstFrame)
+        recorder.waitForFirstFrame()
+        #expect(recorder.awaitsFirstFrame)
+        recorder.frameDidDraw()
+        #expect(!recorder.awaitsFirstFrame)
+    }
 }
