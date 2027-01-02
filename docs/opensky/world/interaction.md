@@ -56,6 +56,10 @@ terrain, ground, and portal layers.
 one, such as the clickable boxes on layer 15, are not in the collision of the world. Each cell keeps
 them apart in `pickVolumes`, which only the pick reads.
 
+`StaticCollisionShape.holds(_:)` tells whether the camera point lies inside a shape. Only the pick
+asks it, and it follows the game's rule for
+[a shape around the start point](../../skyrim/world/interaction.md#a-shape-around-the-start-point).
+
 `ActivationGateSeam.isFiltered` answers the "Filter Activation" perks. The pick asks it once for
 each reference it hits, and leaves a refused one out of both tests. The land quads under the ray
 take part in the exact test and in the sight ray of the fuzzy test, so nothing behind a hill is

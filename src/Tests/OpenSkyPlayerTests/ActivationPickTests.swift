@@ -66,6 +66,17 @@ struct ActivationPickTests {
         #expect(try !byCollision(1) && !byCollision(10) && !byCollision(2, isMeshTree: true))
     }
 
+    /// docs/skyrim/world/interaction.md#a-shape-around-the-start-point
+    @Test func aBoxAroundTheCameraIsMetAtItsNearestFace() throws {
+        let ray = try Self.ray()
+        let around = Self.box(1, at: SIMD3(0, 1, 0))
+        let touches = ActivationPick.touches(along: ray, shapes: [around])
+        #expect(touches.map(\.position) == [SIMD3(0, -1, 0)])
+        let ahead = Self.box(2, at: SIMD3(100, 0, 0))
+        let hit = ActivationPick.collisionHit(along: ray, shapes: [around, ahead]) { _ in false }
+        #expect(hit?.reference == FormID(2))
+    }
+
     @Test func onlyShapesTheSphereCanMeetAreNear() throws {
         let beside = Self.box(1, at: SIMD3(100, 17, 0))
         let away = Self.box(2, at: SIMD3(100, 30, 0))

@@ -103,7 +103,7 @@ extension CellStreamer.ResidentSteps {
     ) -> (target: InteractionTarget?, speaker: ReferenceKey?) {
         let actors = (streamer.talk.candidateSource?(ray) ?? [])
             .filter { !filter.refuses($0.reference) }
-        let bodies = actors.flatMap(\.exactShapes)
+        let bodies = actors.flatMap(\.exactShapes).filter { !$0.holds(ray.origin) }
         // The land hides what is behind it. A land hit names no reference.
         let landHit = { (ray: InteractionRay) -> InteractionRayHit? in
             InteractionRaycaster.nearestHit(

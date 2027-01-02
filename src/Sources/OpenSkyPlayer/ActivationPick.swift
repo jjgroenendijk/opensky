@@ -56,7 +56,8 @@ nonisolated public enum ActivationPick {
             let met = Set(firstMet(touches(along: ray, shapes: shapes), isRefused: isRefused))
             tested = shapes.filter { met.contains($0.reference) }
         }
-        return tested.compactMap { InteractionRaycaster.hit(ray: ray, shape: $0) }
+        return tested.filter { !$0.holds(ray.origin) }
+            .compactMap { InteractionRaycaster.hit(ray: ray, shape: $0) }
             .filter { !isRefused($0.reference) }
             .min { ($0.distance, $0.reference.rawValue) < ($1.distance, $1.reference.rawValue) }
     }
@@ -75,7 +76,9 @@ nonisolated public enum ActivationPick {
             origin: ray.origin, direction: ray.direction, maximumDistance: ray.maximumDistance
         )
         return shapes.compactMap { shape in
-            shape.firstTouch(ofSphere: sphereRadius, along: segment).map {
+            let touch = shape.holds(ray.origin) ? shape.surfacePoint(around: ray.origin)
+                : shape.firstTouch(ofSphere: sphereRadius, along: segment)
+            return touch.map {
                 InteractionRayHit(
                     reference: shape.reference, position: $0,
                     distance: simd_distance(ray.origin, $0)

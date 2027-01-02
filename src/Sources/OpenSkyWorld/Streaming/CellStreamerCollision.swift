@@ -135,7 +135,8 @@ extension CellStreamer.CollisionSteps {
             .filter { StaticCollisionShape.isPicked(layer: $0.layer) }
     }
 
-    /// The nearest thing on the line of sight of the use key's pick.
+    /// The nearest thing on the line of sight of the use key's pick. The line leaves a solid
+    /// that it starts in without a hit.
     func pickSightHit(ray: InteractionRay) -> InteractionRayHit? {
         InteractionRaycaster.nearestHit(
             ray: ray,
@@ -144,7 +145,10 @@ extension CellStreamer.CollisionSteps {
                 + vehicleCollisionCandidates(overlapping: ray.bounds)
                 + doorCollisionCandidates(overlapping: ray.bounds)
                 + streamer.dynamicBodies.placedShapes(overlapping: ray.bounds)
-        ) { !leftItsPlace($0) && StaticCollisionShape.isPicked(layer: $0.layer) }
+        ) {
+            !leftItsPlace($0) && StaticCollisionShape.isPicked(layer: $0.layer)
+                && !$0.holds(ray.origin)
+        }
     }
 
     private var pickVolumeSets: [StaticCollisionSet] {

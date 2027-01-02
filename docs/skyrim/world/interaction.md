@@ -167,6 +167,22 @@ volume all block it. It is clear when it meets nothing, or when its nearest hit 
 the example above, the hull blocks the line to the door. The player has to aim at the door itself,
 and the 16 units beside the line do not help.
 
+#### A shape around the start point
+
+The start point can lie inside a shape, for example when the player stands in a doorway that the
+hull of the wall piece fills.
+
+| Shape around the start point | The thin ray and the line of sight | The sphere |
+| --- | --- | --- |
+| Convex hull | Leave it without a hit | Does not meet it |
+| Box | Leave it without a hit | Meets it at the nearest point of its nearest face |
+| Sphere | Leave it without a hit | Meets it at the surface point straight out from the centre through the start point |
+| Triangle mesh | Hit its triangles from inside | Meets each triangle within 16 units |
+
+Each part of a list of shapes follows its own row `[likely]`. The fuzzy test uses only the contact
+point. So a player inside a clickable box can use it while the nearest face is the best candidate.
+Hits at the start point come before all others in the list, sorted by their distance.
+
 #### The distance
 
 | Winner | Distance, from the start point |
