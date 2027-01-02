@@ -47,6 +47,81 @@ struct GraphicsSettingsTests {
         #expect(GraphicsOptions.value(trees, in: file(text)) == nil)
     }
 
+    @Test func thePhonePresetIsLowWithLessOnTop() {
+        let presets = GraphicsPresetFiles(files: [
+            .low: file("[Display]\nfShadowDistance=3000\nbSAOEnable=1\n"),
+            .high: file("[Display]\nfShadowDistance=8000\n")
+        ])
+        let store = PlayerSettingsStore(persistence: nil)
+        #expect(!PhoneGraphics.isCurrent(files: presets, in: store))
+        PhoneGraphics.apply(files: presets, to: store)
+        #expect(PhoneGraphics.isCurrent(files: presets, in: store))
+        #expect(store.value(.shadowDistance) == 3000)
+        #expect(!store.bool(.ambientOcclusion))
+        #expect(PlayerSettingsCatalog.renderScaleOptions[Int(store.value(.renderScale))] == "50%")
+        #expect(PlayerSettingsCatalog.frameRateCapOptions[Int(store.value(.frameRateCap))] == 30)
+        store.set(.shadowDistance, to: 8000)
+        #expect(!PhoneGraphics.isCurrent(files: presets, in: store))
+    }
+
+    @Test func aNumberOptionOffersTheValuesOfThePresets() throws {
+        let presets = GraphicsPresetFiles(files: [
+            .low: file("[Display]\niNumFocusShadow=1\n"),
+            .medium: file("[Display]\niNumFocusShadow=2\n"),
+            .high: file("[Display]\niNumFocusShadow=2\n")
+        ])
+        let shadows = try option("iNumFocusShadow")
+        #expect(presets.choices(shadows, current: 0) == [
+            GraphicsChoice(title: "0", value: 0), GraphicsChoice(title: "1 (Low)", value: 1),
+            GraphicsChoice(title: "2 (Medium, High)", value: 2)
+        ])
+        let grids = try option("uGridsToLoad")
+        #expect(presets.choices(grids, current: 5).map(\.value) == [3, 5, 7])
+    }
+
+    @Test func theINIGivesAnOptionItsDefault() throws {
+        let trees = try option("fTreeLoadDistance")
+        let ini = INISettings(sources: [INISettingsSource(
+            name: "SkyrimPrefs.ini", file: file("[TerrainManager]\nfTreeLoadDistance=12345\n")
+        )])
+        let catalog = PlayerSettingsCatalog.vanilla.applyingINIDefaults(ini)
+        #expect(catalog.definition(trees.id)?.defaultValue == 12345)
+    }
+
+    @Test func aPresetSetsItsValuesAndAnotherValueIsCustom() throws {
+        let presets = GraphicsPresetFiles(files: [
+            .medium: file("[TerrainManager]\nfBlockLevel0Distance=30000\n"),
+            .ultra: file("[TerrainManager]\nfBlockLevel0Distance=60000\n")
+        ])
+        #expect(presets.values(.low).isEmpty)
+        let store = PlayerSettingsStore(persistence: nil)
+        presets.apply(.ultra, to: store)
+        let near = try option("fBlockLevel0Distance")
+        #expect(store.value(near.id) == 60000)
+        #expect(store.value(.textureQuality) == 0)
+        #expect(presets.current(in: store) == .ultra)
+        store.set(near.id, to: 1000)
+        #expect(presets.current(in: store) == nil)
+    }
+
+    @Test func automaticTakesAQuarterOfTheFreeWorkingSet() {
+        #expect(TextureBudget.automaticBytes(
+            workingSetBytes: 16 << 30, allocatedBytes: 4 << 30
+        ) == 3 << 30)
+        #expect(TextureBudget.automaticBytes(
+            workingSetBytes: 1 << 30, allocatedBytes: 900 * mebibyte
+        ) == TextureBudget.smallestBytes)
+        #expect(TextureBudget.automaticBytes(
+            workingSetBytes: 96 << 30, allocatedBytes: 0
+        ) == TextureBudget.largestBytes)
+        #expect(TextureBudget.automaticBytes(
+            workingSetBytes: 4 << 30, allocatedBytes: 5 << 30
+        ) == TextureBudget.smallestBytes)
+        #expect(TextureBudget.automaticBytes(
+            workingSetBytes: 3 * (1 << 30) + 100 * mebibyte, allocatedBytes: 0
+        ) % (64 << 20) == 0)
+    }
+
     @Test func theBudgetRespectsTheMemoryTheAppHasLeft() {
         func budget(_ available: UInt64) -> Int {
             TextureBudget.automaticBytes(
