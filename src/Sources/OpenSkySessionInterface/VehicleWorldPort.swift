@@ -20,6 +20,8 @@ public protocol VehicleWorldPort: AnyObject, PapyrusActorAIBridge {
     func leaveAllVehicles()
     func handleBodyEvent(_ name: String, from actor: ReferenceKey)
     func handleIdleAnimationEvent(_ name: String, from actor: ReferenceKey)
+    /// An event of the player's own graph, under its vanilla name, may end a feed.
+    func handlePlayerGraphEvent(_ name: String)
     var isPlayerAIDriven: Bool { get }
     /// The feed that drives the player now; nil without one.
     var playerFeed: ActorFeed? { get }

@@ -20,6 +20,7 @@ nonisolated public final class FakeVehicleWorldPort: VehicleWorldPort {
     public var leaveAllVehiclesCallCount = 0
     public var handleBodyEventCalls: [(name: String, actor: ReferenceKey)] = []
     public var handleIdleAnimationEventCalls: [(name: String, actor: ReferenceKey)] = []
+    public var handlePlayerGraphEventCalls: [String] = []
     public var isPlayerAIDriven = false
     public var playerFeed: ActorFeed?
     public var setSittingRotationCalls: [Float] = []
@@ -156,6 +157,10 @@ nonisolated extension FakeVehicleWorldPort {
 
     public func handleIdleAnimationEvent(_ name: String, from actor: ReferenceKey) {
         handleIdleAnimationEventCalls.append((name: name, actor: actor))
+    }
+
+    public func handlePlayerGraphEvent(_ name: String) {
+        handlePlayerGraphEventCalls.append(name)
     }
 
     public func setSittingRotation(degrees: Float) {

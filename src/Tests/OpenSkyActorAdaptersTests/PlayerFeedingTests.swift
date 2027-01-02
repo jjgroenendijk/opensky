@@ -78,6 +78,21 @@ struct PlayerFeedingTests {
         #expect(session.setMovementModeCalls.isEmpty)
     }
 
+    /// The events of the player's own graph reach the feed.
+    @Test func theGraphOfThePlayerEndsItsFeed() {
+        let vehicles = VehicleWorldAdapter(game: host, riders: host, feeding: feeding)
+        #expect(feeding.start(.vampire, by: .player, on: Self.victim))
+        vehicles.handlePlayerGraphEvent("VampireFeedEnd")
+        feeding.advance()
+        #expect(feeding.current == nil)
+        host.fakeIdleWorld.idles = host.fakeIdles
+        host.fakeIdles.endKillMoveHoldResult = .notHeld
+        PlayerAnimationEventStep(game: host).hear(["pairedStop", "VampireFeedEnd"], killer: nil)
+        #expect(
+            host.fakeVehicleWorld.handlePlayerGraphEventCalls == ["pairedStop", "VampireFeedEnd"]
+        )
+    }
+
     @Test func aFeedNobodySawIsNoCrime() {
         #expect(feeding.start(.vampire, by: .player, on: Self.victim))
         feeding.handle(event: "VampireFeedEnd", from: .player)

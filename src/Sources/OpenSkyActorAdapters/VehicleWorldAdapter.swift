@@ -83,6 +83,10 @@ public final class VehicleWorldAdapter {
         game.scripts.runtime?.queueAnimationEvent(sender: actor, name: name)
     }
 
+    public func handlePlayerGraphEvent(_ name: String) {
+        feeding.handle(event: name, from: .player)
+    }
+
     /// The events that move or kill the actor, from an idle clip or the actor's own
     /// graph: the executionee's chop state raises `KillActor` in the graph.
     public func handleBodyEvent(_ event: String, from actor: ReferenceKey) {
