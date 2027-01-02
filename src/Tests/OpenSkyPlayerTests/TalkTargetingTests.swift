@@ -127,7 +127,7 @@ struct TalkTargetingTests {
 }
 
 /// The exact test against the drawn model
-/// (docs/skyrim/world/interaction.md#the-test-against-the-drawn-model).
+/// (docs/skyrim/world/activation-pick.md#the-test-against-the-drawn-model).
 struct DrawnActorPickTests {
     private func actor(_ shapes: [DrawnPickShape]?) -> TalkCandidate {
         var candidate = TalkCandidate(

@@ -69,7 +69,7 @@ struct SphereTouchTests {
         #expect(scenery == [1, 13, 17, 18])
     }
 
-    /// docs/skyrim/world/interaction.md#the-layers-it-meets
+    /// docs/skyrim/world/activation-pick.md#the-layers-it-meets
     @Test func thePickMeetsItsOwnListOfLayers() {
         let met = (UInt8(0) ... 54).filter { StaticCollisionShape.isPicked(layer: $0) }
         #expect(met == [1, 2, 3, 4, 5, 6, 8, 9, 10, 13, 14, 15, 17, 18, 19, 28, 30, 32, 33])

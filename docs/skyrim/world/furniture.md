@@ -377,7 +377,7 @@ With `MNAM` `0x02000000`, an actor that sits or sleeps in the furniture gives th
 prompt, talk, or pickpocket. Getting in and getting up count too. The furniture itself is not
 blocked: with collision and a name it shows its prompt and works, and nothing behind it is picked.
 After the refused actor, only the near-miss test can give another object
-([picking a target](interaction.md#picking-a-target)). NPCs never read the flag. Of the 515
+([picking a target](activation-pick.md)). NPCs never read the flag. Of the 515
 installed `FURN` records, only `DragonPriestCoffinMarker` and `DLC2TentacleWordBurnMarker` have it.
 Example: a dragon priest that lies in its coffin shows no name until it has got up.
 

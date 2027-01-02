@@ -1,5 +1,5 @@
 // A solid that holds the camera point, as the use key's pick treats it
-// (docs/skyrim/world/interaction.md#a-shape-around-the-start-point).
+// (docs/skyrim/world/activation-pick.md#a-shape-around-the-start-point).
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsMesh

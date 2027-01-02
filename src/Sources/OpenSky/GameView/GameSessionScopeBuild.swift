@@ -460,7 +460,7 @@ extension GameSessionScopeBuild {
         scope.streamer.update(
             cameraPosition: gameSession.dialogueCameraSteps.playerViewPosition,
             // While activation is disabled the game runs no pick and clears the target
-            // (docs/skyrim/world/interaction.md#in-the-game).
+            // (docs/skyrim/world/activation-pick.md#when-the-pick-runs).
             interactionRay: scope.playerControlLocks.disabled.contains(.activate) ? nil
                 : Self.interactionRay(of: gameSession, reach: scope.followerCommandWorld.pickReach),
             activate: activate,

@@ -213,7 +213,7 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
     private static let actorZoneLayer: UInt32 = 22
 
     /// The shapes that are neither solid nor simulated, on the layers the pick meets
-    /// (docs/skyrim/world/interaction.md#clickable-volumes).
+    /// (docs/skyrim/world/activation-pick.md#clickable-volumes).
     nonisolated private func pickVolumes(refs: [PlacedReference]) -> [StaticCollisionShape] {
         refs.flatMap(clickableShapes(of:)) + meshPickShapes(refs: refs)
     }

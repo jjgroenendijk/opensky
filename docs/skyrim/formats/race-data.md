@@ -131,7 +131,7 @@ What the flags do in detail:
 - `0x40000`: the body layer applies when the character controller is built and when the actor
   gets up. A ragdolled or dead actor uses layer 32 `DEADBIP` either way. The activation cast meets
   `BIPED_NO_CC` too, so such an actor can be picked at its hit bodies
-  ([interaction](../world/interaction.md#actors)). Other characters' controllers do collide with
+  ([interaction](../world/activation-pick.md#actors)). Other characters' controllers do collide with
   it, while they pass through `BIPED`.
 - `0x1000000`: the proxy controller is the kind the player gets, instead of the rigid-body
   controller. The player, or `bUseCharacterRB:HAVOK` at 0, gives every actor the proxy kind. Both

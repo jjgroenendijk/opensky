@@ -1,5 +1,5 @@
 // The use key's exact test on placed objects: a wall piece whose collision also fills its doorway
-// (docs/skyrim/world/interaction.md#which-shape-the-exact-test-meets).
+// (docs/skyrim/world/activation-pick.md#which-shape-the-exact-test-meets).
 
 import Metal
 import OpenSkyCells

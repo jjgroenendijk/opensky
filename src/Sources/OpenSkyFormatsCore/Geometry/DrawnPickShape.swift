@@ -1,5 +1,5 @@
 // One drawn shape as the use key's exact test meets it.
-// Rule: docs/skyrim/world/interaction.md#the-test-against-the-drawn-model.
+// Rule: docs/skyrim/world/activation-pick.md#the-test-against-the-drawn-model.
 
 public import simd
 

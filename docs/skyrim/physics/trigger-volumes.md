@@ -48,7 +48,7 @@ The layer decides what the box or sphere is:
 | Anything else | Neither | 0 `L_UNIDENTIFIED`, 15 `L_NONCOLLIDABLE`, 49 `L_NAVCUT` |
 
 A box on layer 15 can still be picked with the activate key
-([clickable volumes](../world/interaction.md#clickable-volumes)).
+([clickable volumes](../world/activation-pick.md#clickable-volumes)).
 
 Which layers collide comes from a table built into the game, not from the `CNAM` list of each
 `COLL`. The two differ for layer 0: its `COLL` says that it collides with characters, and the game's

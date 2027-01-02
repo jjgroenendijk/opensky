@@ -40,7 +40,7 @@ the cast gets longer.
 `ActivationPick` holds the rules, without any state. The streamer gives it two hits:
 
 - The exact hit is the nearest thing on the thin ray. The game's rule picks the
-  [collision shape or the drawn model](../../skyrim/world/interaction.md#which-shape-the-exact-test-meets)
+  [collision shape or the drawn model](../../skyrim/world/activation-pick.md#which-shape-the-exact-test-meets)
   of each object.
 - The fuzzy hit comes from a 16-unit sphere that moves along the ray. Each shape gives the point
   where the sphere first touches it. The touch nearest to the ray wins, if a sight ray to it is
@@ -58,7 +58,7 @@ them apart in `pickVolumes`, which only the pick reads.
 
 `StaticCollisionShape.holds(_:)` tells whether the camera point lies inside a shape. Only the pick
 asks it, and it follows the game's rule for
-[a shape around the start point](../../skyrim/world/interaction.md#a-shape-around-the-start-point).
+[a shape around the start point](../../skyrim/world/activation-pick.md#a-shape-around-the-start-point).
 
 `ActivationGateSeam.isFiltered` answers the "Filter Activation" perks. The pick asks it once for
 each reference it hits, and leaves a refused one out of both tests. The land quads under the ray
@@ -83,7 +83,7 @@ capsule, the capsules of a long body from its skeleton's `BBX` bound
 horse can be picked at its head and legs. The moving sphere and the sight ray use these shapes. A
 ragdoll gives its own bodies.
 
-The thin ray tests the [drawn model](../../skyrim/world/interaction.md#the-test-against-the-drawn-model)
+The thin ray tests the [drawn model](../../skyrim/world/activation-pick.md#the-test-against-the-drawn-model)
 of each actor that the moving sphere met. `ActorAnimationPlayback.pickShapes` gives it: the posed
 bone sphere of a skinned mesh, and the triangles of a mesh fixed to one bone, such as a sword.
 Hidden nodes are left out when the model is built. An actor without a playback is tested by its

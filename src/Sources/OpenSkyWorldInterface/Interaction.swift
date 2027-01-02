@@ -366,7 +366,7 @@ nonisolated public struct InteractionAnimationEvent: Equatable, Sendable {
 }
 
 /// How far the crosshair's cast goes, and how far its target may be
-/// (docs/skyrim/world/interaction.md).
+/// (docs/skyrim/world/activation-pick.md#the-cast).
 nonisolated public struct InteractionReach: Equatable, Sendable {
     public let cast: Float
     public let limit: Float

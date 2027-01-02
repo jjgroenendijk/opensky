@@ -51,7 +51,7 @@ struct ActivationPickTests {
         #expect(ActivationPick.bounds(of: ray).max.y >= 16)
     }
 
-    /// docs/skyrim/world/interaction.md#which-shape-the-exact-test-meets
+    /// docs/skyrim/world/activation-pick.md#which-shape-the-exact-test-meets
     @Test func theLayerAndTheMeshTreeDecideWhatTheExactTestMeets() throws {
         func byCollision(_ layer: UInt8?, isMeshTree: Bool = false) throws -> Bool {
             try #require(StaticCollisionShape.placed(
@@ -66,7 +66,7 @@ struct ActivationPickTests {
         #expect(try !byCollision(1) && !byCollision(10) && !byCollision(2, isMeshTree: true))
     }
 
-    /// docs/skyrim/world/interaction.md#a-shape-around-the-start-point
+    /// docs/skyrim/world/activation-pick.md#a-shape-around-the-start-point
     @Test func aBoxAroundTheCameraIsMetAtItsNearestFace() throws {
         let ray = try Self.ray()
         let around = Self.box(1, at: SIMD3(0, 1, 0))
