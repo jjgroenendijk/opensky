@@ -4,12 +4,14 @@
 # ones named, or else the ones the branch changed, plus every package target
 # that depends on them, test targets included, since an interface change
 # breaks those first. It builds only the top of that set, since each build
-# pulls in what it depends on, and keeps going after a failure so one run shows
-# every broken target.
+# pulls in what it depends on. It keeps going after a failure, so one run shows
+# the errors of every target that can still build.
 #
 # Usage: tools/compile-modules.sh [MODULE...]
 # Env:   OPENSKY_COMPILE_MAX  more top targets than this builds the whole
-#                             package instead (default 12)
+#                             package first, which is faster when it passes,
+#                             and target by target only after a failure
+#                             (default 12)
 #
 # Xcode-only code (the app, the CLI, OpenSkyTests, the real-data and UI tests)
 # is not a package target; make build-app, build-cli, or build-tests covers it.
@@ -80,24 +82,36 @@ log="$run_dir/compile.log"
 "$root/tools/opensky-lint.sh" || true
 "$root/tools/drop-signing-temp.sh" "$root/src/.build/out/Products"
 status=0
-if [ "$count" -gt "${OPENSKY_COMPILE_MAX:-12}" ]; then
-    printf '[INFO] %s top targets depend on %s; building the whole package\n' "$count" "$wanted"
-    swift build --package-path src --build-tests >"$log" 2>&1 || status=$?
-else
+build_each() {
     for target in $tops; do
         printf '[INFO] swift build --target %s\n' "$target"
         swift build --package-path src --target "$target" >>"$log" 2>&1 || status=$?
     done
+}
+if [ "$count" -gt "${OPENSKY_COMPILE_MAX:-12}" ]; then
+    printf '[INFO] %s top targets depend on %s; building the whole package\n' "$count" "$wanted"
+    swift build --package-path src --build-tests >"$log" 2>&1 || status=$?
+    # A whole build stops at its first failure, so the targets it skipped go one by one.
+    if [ "$status" -ne 0 ]; then
+        echo "[INFO] the whole build failed; building each target to find every error"
+        build_each
+    fi
+else
+    build_each
 fi
 # swift build adds a source excerpt under each error and a long compiler
 # command line per failed file; the error lines alone say the same. A failed
 # task with no compiler error, such as CodeSign, keeps its name and the reason
 # its tool printed above it.
+found="$run_dir/errors.txt"
 {
     grep -E '(error|warning): ' "$log" | grep -vE 'nonzero exit code|^error: Build failed' || true
     grep -B2 -E '^error: (CodeSign|Ld) .* nonzero exit code' "$log" \
         | sed -E 's/ failed with a nonzero exit code.*/ failed/' | grep -v '^--$' || true
-} | sed "s|$root/||" | awk '!seen[$0]++' | head -n 40
+} | sed "s|$root/||" | awk '!seen[$0]++' >"$found"
+head -n 40 "$found"
+lines="$(wc -l <"$found" | tr -d ' ')"
+[ "$lines" -le 40 ] || printf '[INFO] %s more lines in %s\n' "$((lines - 40))" "$found"
 [ "$status" -eq 0 ] || "$root/tools/failed-build-records.sh" -d "$log" "$root/src/.build/out"
 printf '[INFO] full transcript: %s\n' "$log"
 if [ "$status" -ne 0 ]; then
