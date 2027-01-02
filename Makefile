@@ -89,9 +89,6 @@ lint-index: | $(VENDOR) ## Build the index, then fail on unused code or an adapt
 ci-wait: ## Wait for a pull request's CI run, then print what failed [ARGS=pr]
 	@./tools/ci/wait.sh $(ARGS)
 
-design-index-report: | $(VENDOR) ## Build the index, then report the design rules that read it; fails nothing
-	@./tools/design/index-report.sh
-
 module-metrics: ## Report each module's abstractness, instability, and distance (design rule 6); fails nothing
 	@./tools/design/module-metrics.sh
 

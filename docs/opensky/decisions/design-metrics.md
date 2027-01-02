@@ -17,8 +17,8 @@ records each value and its reason.
 Each rule starts at zero, as every check here does
 ([code-health automation](code-health-automation.md)):
 
-1. The rule lands as a report, such as `make design-index-report` for the rules that read the
-   index store. The report prints each finding and the count per module, and it fails nothing.
+1. The rule lands as a report: a script in `tools/lint-index/` that runs without `--gate`. It
+   prints each finding and the count per module, and it fails nothing.
 2. The findings are fixed per module, one module or a group of modules per pull request.
 3. The limit moves into the lint config, and the rule becomes a gate, when the count on `main`
    is zero. There is no exception list.

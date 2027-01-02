@@ -57,7 +57,6 @@ CI job runs weekly.
 | Random test order ([Test order and coverage rules](test-coverage-rules.md)) | `tools/lint/test-order.sh`, `tools/lint/test-order.sh` | Lint, CI | Under a second, whole tree |
 | Coverage floors: parsers, game rules, pure cores ([Test order and coverage rules](test-coverage-rules.md)) | `llvm-cov`, `make test PLAN=UnitTests COVERAGE=1` | After `make test`, CI | Seconds |
 | Diff coverage ([Test order and coverage rules](test-coverage-rules.md)) | `llvm-cov`, `make test COVERAGE=1` | After `make test`, CI on a pull request | Seconds |
-| Fan-out per type, as a full report; `make lint-index` gates it ([Design metrics](design-metrics.md)) | libIndexStore, `make design-index-report` | By hand | The index build, then seconds |
 | Abstractness, instability, and distance per module ([Design metrics](design-metrics.md), rule 6) | `make module-metrics` | Weekly workflow | Seconds |
 | Natural type groups against the modules ([Design metrics](design-metrics.md), rule 7) | libIndexStore, `make design-groups` | Weekly workflow | The index build, then about 20 seconds |
 
