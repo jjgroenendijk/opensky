@@ -9,6 +9,8 @@ public protocol RagdollRuntimePort: DeathReporting {
     func addPin(_ pin: PhysicsPin) -> Bool
     func removeConstraints(_ first: PhysicsLinkEnd, _ second: PhysicsLinkEnd) -> Bool
     func reset()
+    /// Brings every ragdoll to rest behind a loading screen, but leaves those `skips` names.
+    func settle(skips: (ReferenceKey) -> Bool)
     func solveLinks(to loose: inout DynamicBodyWorld, frameTime: Float)
     @discardableResult func trim(to limit: Int) -> Int
     var world: RagdollWorld { get }

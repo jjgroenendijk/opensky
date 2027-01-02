@@ -78,7 +78,7 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     public private(set) var mass: Float
     public private(set) var inverseMass: Float
     /// Body-local inverse inertia about the centre of mass, in 1/(kg unit^2).
-    public let inverseInertia: float3x3
+    public private(set) var inverseInertia: float3x3
     /// Where the centre of mass sits relative to the reference's own origin, in
     /// engine units. Persisting a resting transform needs it, because the store
     /// records the origin and the solver tracks the centre of mass.
@@ -115,6 +115,8 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
 
     /// The brake of the solver on this body while it is slow.
     public var slowBodyLevel = NIFSolverDeactivation.low
+    /// The body keeps its pose behind a loading screen.
+    public var skipsSettling = false
     /// False for a body that never comes to rest.
     public var mayRest = true
 
@@ -355,6 +357,12 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
         self.angularDamping = angularDamping ?? self.angularDamping
     }
 
+    /// Nothing the solver does moves the body any more.
+    mutating func becomeImmovable() {
+        inverseMass = 1e-12
+        inverseInertia = inverseInertia * 1e-12
+    }
+
     private static func clampedDamping(_ value: Float) -> Float {
         clamped(value, low: 0, high: 10, fallback: 0)
     }
@@ -392,7 +400,7 @@ nonisolated public struct DynamicBody: Sendable {
     /// The cell containing the live origin. Exterior integration updates this
     /// at the end of every fixed step; interiors never re-bin.
     public var occupiedCell: CellSceneLocation
-    public let definition: DynamicBodyDefinition
+    public internal(set) var definition: DynamicBodyDefinition
     /// Which body of an object with joints this is; nil for an object that is one body.
     public internal(set) var part: DynamicBodyPart?
     /// A thrown debris piece, which stands for no reference.

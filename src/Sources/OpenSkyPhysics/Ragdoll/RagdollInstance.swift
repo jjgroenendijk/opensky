@@ -154,6 +154,19 @@ nonisolated public struct RagdollInstance: Sendable {
         return lastStats
     }
 
+    /// A step after which no body rests, as behind a loading screen.
+    mutating func stepAwake(world: DynamicStepWorld, dt: Float) {
+        for index in bodies.indices {
+            bodies[index].rest = BodyRest()
+        }
+        step(world: world, dt: dt)
+    }
+
+    /// Stops the ragdoll where it is.
+    mutating func putToRest() {
+        projectAtRest()
+    }
+
     private mutating func applyMotor(dt: Float) {
         guard let motor, motorTargets.count == bodies.count else { return }
         for joint in definition.joints {

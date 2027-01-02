@@ -44,9 +44,9 @@ Four rules keep this from taking geometry out of the world:
 A static (`STAT`) base never simulates, even where its mesh has a simulated body, such as
 wall-mounted antlers. A script's `SetMotionType` still wins.
 
-A reference without joints becomes one rigid body, because it has one key, one placement, and one transform to
-save. Its simulated bodies are welded: masses add, the center of mass is their mass-weighted mean,
-and every shape joins the collider.
+A reference without joints becomes one rigid body, because it has one key, one placement, and one
+transform to save. Its simulated bodies are welded: masses add, the center of mass is their
+mass-weighted mean, and every shape joins the collider.
 
 ### Objects with joints
 
@@ -191,6 +191,18 @@ Removing a cell retires the bodies that occupy it. So a barrel that rolled into 
 keeps moving after its placing cell unloads, and disappears when the neighbor unloads. A body that
 is already known keeps its live pose and velocity through a rebuild, so a world state change
 unrelated to physics cannot teleport it.
+
+## After a loading screen
+
+The bodies settle as the game's do ([settling behind a loading
+screen](../../skyrim/physics/rest.md#settling-behind-a-loading-screen)). The end of a covered move
+starts an arrival. While the arrival waits, no body is stepped. It waits until an interior is in, or
+until every near cell is in and drawn. Without this, a body near the edge of the first cell would
+fall through land that is not loaded yet.
+
+Then the run happens in one tick, before the view fades in. A body that skips it gets almost no
+inverse mass and is put back after each step, so the others lean on it as on a wall. The ragdolls
+run in the same tick, each with its own solver.
 
 ## Saving
 

@@ -118,7 +118,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     private var settled: [ReferenceKey: PlacedReference.Placement] = [:]
     /// Sleep state as of the last step, so a body is only recorded the step it
     /// falls asleep rather than on every step it stays asleep.
-    private var wasSleeping: Set<ReferenceKey> = []
+    var wasSleeping: Set<ReferenceKey> = []
     private var accumulatedTime: Float = 0
     /// How many debris bodies were ever added, which numbers the next one.
     var debrisTotal: UInt64 = 0
@@ -144,7 +144,9 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// comment on.
     public internal(set) var lastPushed: ReferenceKey?
     public var isFrozen = false
-    public private(set) var lastStats = DynamicStepStats()
+    /// What is left to do for the bodies behind a loading screen; nil after it.
+    public internal(set) var arrival: BodyArrival?
+    public internal(set) var lastStats = DynamicStepStats()
 
     // MARK: - Lifecycle
 
@@ -288,21 +290,31 @@ nonisolated public struct DynamicBodyWorld: Sendable {
         }
         accumulatedTime += min(max(frameTime, 0), PhysicsStep.maximumFrameTime)
         var stats = DynamicStepStats()
-        contactScratch.links = linkedPairs()
-        prepareJoints()
+        prepareSteps()
         while accumulatedTime + Float.ulpOfOne >= PhysicsStep.fixedTimeStep {
-            stats = DynamicBodySolver.step(
-                bodies: &bodies, world: world, dt: PhysicsStep.fixedTimeStep,
-                joints: propJoints.joints, selfCollision: nil, scratch: &contactScratch
-            )
-            breakOverloadedJoints()
             accumulatedTime -= PhysicsStep.fixedTimeStep
-            holdPins(dt: PhysicsStep.fixedTimeStep, timeLeft: accumulatedTime)
-            rebinExteriorBodies()
+            stats = step(in: world, timeLeft: accumulatedTime)
         }
         recordSettled()
         noteMovedObjects()
         lastStats = stats
+        return stats
+    }
+
+    mutating func prepareSteps() {
+        contactScratch.links = linkedPairs()
+        prepareJoints()
+    }
+
+    /// One fixed step. `timeLeft` is what the frame still has to run after it.
+    mutating func step(in world: DynamicStepWorld, timeLeft: Float) -> DynamicStepStats {
+        let stats = DynamicBodySolver.step(
+            bodies: &bodies, world: world, dt: PhysicsStep.fixedTimeStep,
+            joints: propJoints.joints, selfCollision: nil, scratch: &contactScratch
+        )
+        breakOverloadedJoints()
+        holdPins(dt: PhysicsStep.fixedTimeStep, timeLeft: timeLeft)
+        rebinExteriorBodies()
         return stats
     }
 
@@ -326,7 +338,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// Records the resting transform of every body that fell asleep since the
     /// last step, and forgets bodies that woke back up. A body asleep where its
     /// build drew it records nothing, because that write would only rebuild its cell.
-    private mutating func recordSettled() {
+    mutating func recordSettled() {
         for body in bodies where !body.isDebris && body.movesReference {
             guard body.isSleeping else {
                 wasSleeping.remove(body.key)

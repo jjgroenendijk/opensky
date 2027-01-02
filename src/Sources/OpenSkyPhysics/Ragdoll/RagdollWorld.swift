@@ -70,7 +70,7 @@ nonisolated public struct RagdollWorld: Sendable {
     private var settled: [ReferenceKey: PlacedReference.Placement] = [:]
     /// Which ragdolls had already settled at the last step, so a corpse is
     /// recorded the step it comes to rest rather than on every step after.
-    private var wasSettled: Set<ReferenceKey> = []
+    var wasSettled: Set<ReferenceKey> = []
     /// Keys in the order they were added, oldest first. `ragdolls` is sorted by key,
     /// so `trim(to:)` needs this separate age order.
     private var spawnOrder: [ReferenceKey] = []
@@ -257,7 +257,7 @@ nonisolated public struct RagdollWorld: Sendable {
 
     /// Records the resting root transform of every ragdoll that came to rest
     /// since the last step, and forgets the ones that woke back up.
-    private mutating func recordSettled() {
+    mutating func recordSettled() {
         for entry in ragdolls {
             guard entry.instance.isSettled else {
                 wasSettled.remove(entry.key)

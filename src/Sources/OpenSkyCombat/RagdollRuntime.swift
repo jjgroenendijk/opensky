@@ -506,6 +506,12 @@ extension RagdollRuntime {
         }
     }
 
+    /// Brings every ragdoll to rest behind a loading screen, but leaves those `skips` names.
+    public func settle(skips: (ReferenceKey) -> Bool) {
+        guard let seam else { return }
+        world.settle(in: seam.ragdollStepWorld, skips: skips)
+    }
+
     /// Suspends and resumes stepping without discarding the corpses, which is
     /// what the readout's freeze control drives.
     var isFrozen: Bool {

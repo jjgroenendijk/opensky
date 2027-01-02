@@ -239,6 +239,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             )
         else { return nil }
         definition.navigationPieces = navigationPieces
+        definition.skipsSettling = placement.skipsSettling
         return DynamicBodyPlacement(
             key: key,
             reference: placement.reference,

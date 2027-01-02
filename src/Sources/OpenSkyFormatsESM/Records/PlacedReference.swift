@@ -42,6 +42,10 @@ nonisolated public struct PlacedReference: Sendable {
     public let isInitiallyDisabled: Bool
     /// Record-header flag 0x4000_0000 (xEdit "No Respawn"): a cell reset leaves it alone.
     public var isNoRespawn = false
+    /// Record-header flag 0x20000000 (xEdit "Don't Havok Settle"): its bodies keep their
+    /// placed pose behind a loading screen.
+    public var skipsSettling = false
+    static let skipsSettlingFlag: UInt32 = 0x2000_0000
     /// Record-header flag 0x10000 (xEdit "Is Full LOD", "Never Fades" on a light): the full
     /// model draws at every distance in the worldspace.
     public var isFullLOD = false
@@ -124,13 +128,6 @@ nonisolated public struct PlacedReference: Sendable {
         }
         formID = FormID(record.formID)
         isInitiallyDisabled = record.isInitiallyDisabled
-        isNoRespawn = record.flags.rawValue & 0x4000_0000 != 0
-        isFullLOD = record.flags.rawValue & Self.fullLODFlag != 0
-        onlyFadesIn = record.flags.rawValue & ModelBase.onlyFadesInFlag != 0
-        isSkyMarker = record.flags.rawValue & Self.skyMarkerFlag != 0
-        isInaccessible = record.flags.rawValue & Self.inaccessibleFlag != 0
-        lightSkipsLandscape = record.flags.rawValue & Self.lightSkipsLandscapeFlag != 0
-        lightIsOff = record.flags.rawValue & Self.lightIsOffFlag != 0
 
         var base: FormID?
         var placement: Placement?
@@ -180,6 +177,18 @@ nonisolated public struct PlacedReference: Sendable {
         self.details = details
         extras.tally.merge(detailTally)
         skipped = extras.tally
+        readFlags(record.flags.rawValue)
+    }
+
+    private mutating func readFlags(_ flags: UInt32) {
+        isNoRespawn = flags & 0x4000_0000 != 0
+        skipsSettling = flags & Self.skipsSettlingFlag != 0
+        isFullLOD = flags & Self.fullLODFlag != 0
+        onlyFadesIn = flags & ModelBase.onlyFadesInFlag != 0
+        isSkyMarker = flags & Self.skyMarkerFlag != 0
+        isInaccessible = flags & Self.inaccessibleFlag != 0
+        lightSkipsLandscape = flags & Self.lightSkipsLandscapeFlag != 0
+        lightIsOff = flags & Self.lightIsOffFlag != 0
     }
 
     /// A reference the running game created. No record backs it, so all file

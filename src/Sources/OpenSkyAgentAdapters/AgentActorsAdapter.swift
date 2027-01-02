@@ -356,6 +356,7 @@ extension AgentActorsAdapter {
             "awake": .number(Double(world.activeBodyCount)),
             "sleeping": .number(Double(world.sleepingBodyCount)),
             "frozen": .bool(world.isFrozen),
+            "arrival": world.arrival.map { .string($0.rawValue) } ?? .null,
             "lastStep": [
                 "substeps": .number(Double(stats.substepCount)),
                 "contacts": .number(Double(stats.contactCount)),

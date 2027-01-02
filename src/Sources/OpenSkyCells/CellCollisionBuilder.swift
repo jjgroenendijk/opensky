@@ -37,6 +37,8 @@ nonisolated public struct CellCollisionPlacement: Sendable {
     public var isAttached = false
     /// The base has header flag 0x02000000: its bodies on a navmesh-cutting layer cut.
     public var isNavmeshObstacle = false
+    /// See `PlacedReference.skipsSettling`.
+    public var skipsSettling = false
     /// A door that is no load door and no sliding door: its bodies cut while it is not closed.
     public var isCuttingDoor = false
 
@@ -265,6 +267,7 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
             placement.isAttached = ref.details.links["XATR"] != nil
             placement.hasScriptedMotion = motionTypes[ref.formID] != nil
             placement.isNavmeshObstacle = base.isNavmeshObstacle
+            placement.skipsSettling = ref.skipsSettling
             placement.isCuttingDoor = ref.teleportDestination == nil
                 && modelBaseIndex[ref.base.rawValue].map {
                     $0.recordType == "DOOR" && !$0.isSlidingDoor

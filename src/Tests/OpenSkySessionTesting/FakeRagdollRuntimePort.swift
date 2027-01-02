@@ -16,6 +16,7 @@ nonisolated public final class FakeRagdollRuntimePort: RagdollRuntimePort {
     public var removeConstraintsCalls: [(first: PhysicsLinkEnd, second: PhysicsLinkEnd)] = []
     public var removeConstraintsResult = false
     public var resetCallCount = 0
+    public var settleCallCount = 0
     public var solveLinksCalls: [(loose: DynamicBodyWorld, frameTime: Float)] = []
     public var trimCalls: [Int] = []
     public var trimResult = 0
@@ -104,6 +105,10 @@ nonisolated extension FakeRagdollRuntimePort {
 
     public func reset() {
         resetCallCount += 1
+    }
+
+    public func settle(skips: (ReferenceKey) -> Bool) {
+        settleCallCount += 1
     }
 
     public func solveLinks(to loose: inout DynamicBodyWorld, frameTime: Float) {

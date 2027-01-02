@@ -119,6 +119,7 @@ public final class LoadingScreenWorldAdapter {
         let seconds = unsafe String(format: "%.2f", now - since)
         LoadingScreenLog.logger
             .notice("[INFO] start cover lifted after \(seconds, privacy: .public) s")
+        game.streamer.beginBodyArrival()
         game.loadingScreens.loadFinished(at: now)
     }
 

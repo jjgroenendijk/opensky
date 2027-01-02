@@ -4,6 +4,7 @@
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
+@testable import OpenSkyPhysics
 import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -39,6 +40,18 @@ struct RagdollFollowingAdapterTests {
         #expect(call?.position == SIMD3(1, 2, 3))
         #expect(call?.heading == 0.5)
         #expect(call?.isAtRest == true)
+    }
+
+    @Test func corpsesSettleOnlyInTheTickTheLooseBodiesDo() {
+        let runtime = FakeRagdollRuntimePort()
+        host.fakeRagdoll.runtime = runtime
+        let adapter = adapter
+        host.fakeStreamer.dynamicBodiesValue = DynamicBodyWorld()
+        adapter.settleArrivedRagdolls()
+        #expect(runtime.settleCallCount == 0)
+        host.fakeStreamer.dynamicBodies.arrival = .settled
+        adapter.settleArrivedRagdolls()
+        #expect(runtime.settleCallCount == 1)
     }
 
     @Test func anActorThatAWalkMovedIsLetGoAgain() {

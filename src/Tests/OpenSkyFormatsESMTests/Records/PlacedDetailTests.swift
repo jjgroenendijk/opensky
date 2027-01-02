@@ -88,6 +88,17 @@ struct PlacedDetailTests {
         #expect(actor.skipped.isEmpty)
     }
 
+    @Test func aHeaderFlagKeepsAReferenceOutOfTheSettling() throws {
+        let flag: UInt32 = 0x2000_0000
+        #expect(try PlacedReferenceFixture.reference(Data(), headerFlags: flag).skipsSettling)
+        #expect(try !PlacedReferenceFixture.reference(Data()).skipsSettling)
+        let actor = try PlacedActor(record: ESMFixture.parseRecord(ESMFixture.record(
+            "ACHR", flags: flag,
+            data: Fixture.field("NAME", Fixture.u32(0x10)) + Fixture.field("DATA", Data(count: 24))
+        )))
+        #expect(actor.skipsSettling)
+    }
+
     /// The game draws a placed actor upright whatever X and Y its `DATA` holds.
     @Test func anActorKeepsOnlyTheHeadingOfItsPlacedAngles() throws {
         let actor = try PlacedActor(record: Fixture.record("ACHR", fields: [

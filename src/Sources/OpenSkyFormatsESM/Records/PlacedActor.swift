@@ -21,6 +21,8 @@ nonisolated public struct PlacedActor: Sendable {
     public var isNoRespawn = false
     /// Record-header flag 0x200.
     public var startsDead = false
+    /// See `PlacedReference.skipsSettling`.
+    public var skipsSettling = false
     /// VMAD — Papyrus scripts attached directly to this placed actor.
     public let scriptData: ScriptData
     /// XESP.
@@ -41,6 +43,7 @@ nonisolated public struct PlacedActor: Sendable {
         isInitiallyDisabled = actor.isInitiallyDisabled
         isNoRespawn = actor.isNoRespawn
         startsDead = actor.startsDead
+        skipsSettling = actor.skipsSettling
         scriptData = actor.scriptData
         enableParent = actor.enableParent
         details = actor.details
@@ -77,6 +80,7 @@ nonisolated public struct PlacedActor: Sendable {
         isInitiallyDisabled = record.isInitiallyDisabled
         isNoRespawn = record.flags.rawValue & 0x4000_0000 != 0
         startsDead = record.flags.rawValue & 0x200 != 0
+        skipsSettling = record.flags.rawValue & PlacedReference.skipsSettlingFlag != 0
 
         var base: FormID?
         var placement: PlacedReference.Placement?

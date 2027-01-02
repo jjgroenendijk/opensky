@@ -264,6 +264,7 @@ extension MenuWorldTeleportsAdapter {
     private func liftTeleportCover(at now: Double) {
         guard state.teleportCovered else { return }
         state.teleportCovered = false
+        game.streamer.beginBodyArrival()
         game.loadingScreens.loadFinished(at: now)
         game.inventory.teammateTrades.saveLoadEnded()
         game.gameSession?.setMovementMode(.walk)

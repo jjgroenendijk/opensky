@@ -2,12 +2,14 @@
 // placements and a gone cell drops its bodies. Reconciling means coverage, door and
 // rebuild changes all work without knowing physics. See docs/skyrim/physics/dynamic-bodies.md.
 
+import OpenSkyActorPresentation
 import OpenSkyCells
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
@@ -18,20 +20,10 @@ extension CellStreamer.PhysicsSteps {
     func advancePhysics(frameTime: Float, player: PlayerCapsuleState?) {
         reconcileDynamicBodies()
         pushDynamicBodies(player: player, frameTime: frameTime)
-        streamer.dynamicBodies.advance(
-            by: frameTime,
-            world: DynamicStepWorld(
-                staticCandidates: { [weak streamer] bounds in
-                    guard let collision = streamer?.collision else { return [] }
-                    return collision.staticCollisionCandidates(overlapping: bounds)
-                        + collision.terrainCollisionCandidates(overlapping: bounds)
-                },
-                water: DynamicWaterWorld(
-                    sample: { [weak streamer] point in streamer?.collision.water(at: point) },
-                    player: player?.feetPosition
-                )
-            )
-        )
+        let world = stepWorld(player: player)
+        if !streamer.dynamicBodies.advanceArrival(isWorldWhole: isWorldWhole, in: world) {
+            streamer.dynamicBodies.advance(by: frameTime, world: world)
+        }
         streamer.retainDynamicBodies(in: Set(residentDynamicBodyScenes().keys))
         for settled in streamer.dynamicBodies.drainSettledTransforms() {
             streamer.events.onBodySettled?(
@@ -61,6 +53,26 @@ extension CellStreamer.PhysicsSteps {
         }
     }
 
+    /// Every cell around the player is in, so each body has its floor.
+    private var isWorldWhole: Bool {
+        streamer.interiorScene != nil
+            || streamer.coverage.nearGridResolved && streamer.stagedCells.isEmpty
+    }
+
+    private func stepWorld(player: PlayerCapsuleState?) -> DynamicStepWorld {
+        DynamicStepWorld(
+            staticCandidates: { [weak streamer] bounds in
+                guard let collision = streamer?.collision else { return [] }
+                return collision.staticCollisionCandidates(overlapping: bounds)
+                    + collision.terrainCollisionCandidates(overlapping: bounds)
+            },
+            water: DynamicWaterWorld(
+                sample: { [weak streamer] point in streamer?.collision.water(at: point) },
+                player: player?.feetPosition
+            )
+        )
+    }
+
     /// Adds the bodies of every newly resident or rebuilt cell and drops the
     /// bodies of every cell that left.
     func reconcileDynamicBodies() {
@@ -77,7 +89,7 @@ extension CellStreamer.PhysicsSteps {
                 let scene = resident[location],
                 streamer.dynamicBodies.installedCells[location] != scene.stateSequence
             else { continue }
-            streamer.installDynamicBodies(
+            streamer.placeDynamicBodies(
                 scene.dynamicBodies, in: location, sequence: scene.stateSequence
             )
         }
