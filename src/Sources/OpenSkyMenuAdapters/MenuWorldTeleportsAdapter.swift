@@ -201,6 +201,7 @@ extension MenuWorldTeleportsAdapter {
 
     public func coverUntilFirstMove() {
         state.newGameCoverSince = game.simulationClock.now
+        state.newGameCoverFrame = game.simulationClock.frame
         game.loadingScreens.coverRunningWorld()
         installStartTicker()
     }
@@ -220,7 +221,8 @@ extension MenuWorldTeleportsAdapter {
     private func pollNewGameTeleport(now: Double) {
         if
             let since = state.newGameCoverSince,
-            game.simulationClock.now - since > Self.newGameCoverLimitSeconds
+            game.simulationClock.now - since > Self.newGameCoverLimitSeconds,
+            game.simulationClock.frame - state.newGameCoverFrame > Self.newGameCoverLimitFrames
         {
             MenusLog.logger.warning("[WARNING] the opening quest did not move the player")
             abandonNewGameCover()
@@ -274,6 +276,8 @@ extension MenuWorldTeleportsAdapter {
 
 extension MenuWorldTeleportsAdapter {
     static let newGameCoverLimitSeconds = 30.0
+    /// Scripts advance by the frame, so a slow device gets as many frames as a fast one.
+    static let newGameCoverLimitFrames = 900
     /// The farthest horizontal `MoveTo` in one worldspace without a loading screen.
     static let shortMoveDistance: Float = 4096
     /// A stuck build must not trap the player behind the cover.

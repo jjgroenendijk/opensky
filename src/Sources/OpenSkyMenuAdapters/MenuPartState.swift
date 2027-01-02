@@ -47,6 +47,8 @@ public final class MenuPartState {
     /// loading menu, because that menu pauses the scripts that make the move. On the
     /// simulation clock, so a game paused by agent control does not run out the limit.
     public var newGameCoverSince: Double?
+    /// The simulation frame that cover went up in.
+    var newGameCoverFrame = 0
     /// The wall clock the loading cover times itself by.
     public let now: () -> Date
 
