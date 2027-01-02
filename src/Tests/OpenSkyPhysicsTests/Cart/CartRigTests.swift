@@ -135,6 +135,8 @@ struct CartRigTests {
         )
         let moves = rig.partMoves
         #expect(moves[CartShafts.nodeName] == moves["frontbar"])
+        let left = try #require(rig.harnessPlaces["HarnessLeftBone"]).columns.3
+        #expect(simd_distance(left, SIMD4(-50, 232.4, 58.6, 1)) < 0.001)
     }
 
     @Test func aWallHoldsTheCartWhileTheHorseWalksOn() throws {

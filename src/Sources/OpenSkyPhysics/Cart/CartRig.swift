@@ -1,6 +1,7 @@
 // A towed cart as its simulated bodies, pulled by a hitch that follows the horse's spine.
 // See docs/skyrim/world/cart-tow-rig.md.
 
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
@@ -143,12 +144,24 @@ nonisolated public struct CartRig: Sendable {
         for index in definition.bodies.indices where index != definition.carriage {
             moves[definition.names[index]] = toRoot * Self.pose(of: bodies[index])
         }
-        if let shafts = definition.shafts {
-            let bar = Self.pose(of: bodies[definition.frontBar])
-            let move = spine.map { shafts.move(barMove: bar, spine: $0) } ?? bar
+        if let move = shaftsMove {
             moves[CartShafts.nodeName] = toRoot * move
         }
         return moves
+    }
+
+    private var shaftsMove: float4x4? {
+        definition.shafts.map { shafts in
+            let bar = Self.pose(of: bodies[definition.frontBar])
+            return spine.map { shafts.move(barMove: bar, spine: $0) } ?? bar
+        }
+    }
+
+    /// Where the bones of the horse's harness hang now, by name; empty for a model without
+    /// shafts.
+    public var harnessPlaces: [String: float4x4] {
+        guard let shafts = definition.shafts, let move = shaftsMove else { return [:] }
+        return CartShafts.harness.mapValues { move * shafts.shafts * MatrixMath.translation($0) }
     }
 
     /// The cart's collision where its bodies are now.

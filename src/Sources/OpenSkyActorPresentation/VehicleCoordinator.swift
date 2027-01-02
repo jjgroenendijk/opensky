@@ -242,6 +242,7 @@ public final class VehicleCoordinator {
             }
         }
         commands += rigs.map { .movePartsOfCart($0.key, moves: $0.value.partMoves) }
+        commands += harnesses(world: world)
         commands += [
             .publishVehiclePoses(placements, unscaled: unscaled),
             .publishCarriedPoses(lastPoses.filter { $0.key != .player }),
@@ -249,6 +250,18 @@ public final class VehicleCoordinator {
         ] + takeFalls()
         hasDeltas = true
         return commands
+    }
+
+    private func harnesses(world: any VehicleWorld) -> [VehicleCommand] {
+        rigs.compactMap { cart, rig in
+            let places = rig.harnessPlaces
+            guard
+                !places.isEmpty, let horse = core.links[cart]?.carrier,
+                let pose = lastPoses[horse] ?? world.vehiclePose(of: horse)
+            else { return nil }
+            let toHorse = core.matrix(of: horse, pose).inverse
+            return .hangHarness(horse, bones: places.mapValues { toHorse * $0 })
+        }
     }
 
     /// A towed cart moves once its model has loaded.

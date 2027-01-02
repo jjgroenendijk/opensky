@@ -144,11 +144,20 @@ extension VehicleWorldAdapter: VehicleWorld {
                 game.streamer.actors.knockActor(key, velocity: .zero)
             case let .riderDrops(key): dismounts.drop(key)
             case let .turnPlayerView(heading): seatView.leaveSeat(heading: heading)
-            case let .movePartsOfCart(key, moves):
-                shapeCart(key)
-                reads.movePartsOfCart(key, moves: moves)
-            case let .carrierHitched(key, pose): hitchCarrier(key, at: pose)
+            case .movePartsOfCart, .hangHarness, .carrierHitched: runHarness(command)
             }
+        }
+    }
+
+    /// The commands of a cart and the horse in front of it.
+    private func runHarness(_ command: VehicleCommand) {
+        switch command {
+        case let .movePartsOfCart(key, moves):
+            shapeCart(key)
+            reads.movePartsOfCart(key, moves: moves)
+        case let .hangHarness(horse, bones): game.actorPlayback(for: horse)?.hangBones(bones)
+        case let .carrierHitched(key, pose): hitchCarrier(key, at: pose)
+        default: break
         }
     }
 

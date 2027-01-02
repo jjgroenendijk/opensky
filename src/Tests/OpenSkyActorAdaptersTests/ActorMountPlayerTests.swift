@@ -301,10 +301,14 @@ extension ActorMountPlayerTests {
     @Test func withoutPlaybackOrIdlesAVehicleReadsNothing() {
         let vehicles = VehicleWorldAdapter(game: host, stage: nil)
         #expect(vehicles.vehicleBone(of: .player, named: "NPC Head [Head]") == nil)
-        host.playbacks[Self.actor] = FakeActorAnimationPlaybackPort()
+        let playback = FakeActorAnimationPlaybackPort()
+        host.playbacks[Self.actor] = playback
         #expect(vehicles.vehicleBone(of: Self.actor, named: "NPC Head [Head]") == nil)
         #expect(vehicles.vehicleGround(at: SIMD3(0, 0, 100), excluding: [Self.actor]) == nil)
         vehicles.run([.movePartsOfCart(Self.actor, moves: [:])])
+        let bones = ["HarnessLeftBone": matrix_identity_float4x4]
+        vehicles.run([.hangHarness(Self.actor, bones: bones)])
+        #expect(playback.hangBonesCalls.map(\.count) == [1])
         #expect(host.fakeStreamer.residentAnimatedVehiclesCallCount == 0)
         let idle = ResolvedFormID(plugin: "base.esm", objectID: 0x30)
         host.fakeIdleWorld.idles = host.fakeIdles

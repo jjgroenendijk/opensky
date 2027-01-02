@@ -19,6 +19,11 @@ nonisolated public struct CartShafts: Sendable {
         self.shafts = shafts
     }
 
+    /// The bones of a horse's harness that hang from the shafts, and their places there.
+    public static let harness: [String: SIMD3<Float>] = [
+        "HarnessLeftBone": SIMD3(-50, 163, 13), "HarnessRightBone": SIMD3(50, 163, 13)
+    ]
+
     /// Nil for a model without the two nodes.
     public init?(file: NIFFile) throws {
         let hierarchy = try file.nodeHierarchy()

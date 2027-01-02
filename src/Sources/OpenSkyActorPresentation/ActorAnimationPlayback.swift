@@ -108,6 +108,7 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
     /// Changed on the main actor after the build queue hands the scene over.
     private let state: Mutex<State>
     private let meshes: [RenderMesh]
+    let hungBones = HungBones()
     /// Hand node to sheath node, from `ResolvedActorVisual.sheathNodes`.
     public let sheathNodes: [String: String]
     /// The armour addon models the actor wears; one that names a graph runs it as a sub-graph.
@@ -263,32 +264,11 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
             carried.lagMatrices = []
         }
         state.withLock { $0 = carried }
+        hungBones.take(from: old.hungBones)
     }
 
-    /// Hands the pose to the actor's behaviour graph: `pose` is what the graph publishes,
-    /// in the bone order of `skeleton`.
-    func attachGraph(skeleton: HKASkeleton, pose: SkinnedPoseBuffer) {
-        let source = GraphSource(
-            skeleton: skeleton, boneIndex: SkeletonBoneIndex(names: skeleton.boneNames),
-            buffer: pose
-        )
-        state.withLock { $0.graph = source }
-    }
-
-    /// Returns the actor to its clips.
-    func detachGraph() {
-        state.withLock { $0.graph = nil }
-    }
-
-    /// True while a behaviour graph poses the actor.
-    public var isGraphDriven: Bool {
-        state.withLock { $0.graph != nil }
-    }
-
-    /// True once the attached graph has published a pose. Until then the actor's own
-    /// clips still draw it.
-    public var hasGraphPose: Bool {
-        state.withLock { !($0.graph?.buffer.snapshot.bones.isEmpty ?? true) }
+    func hasSkinBone(named name: String) -> Bool {
+        meshes.contains { $0.hasSkinBone(named: name) }
     }
 
     @discardableResult
@@ -344,11 +324,39 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         }
         let sheathed = WeaponSheathing.apply(sheathNodes, drawn: drawn, to: pose)
         let posed = HeadTrackingCore.apply(look, to: sheathed, parents: skeleton.parentIndices)
-        return meshes.applySkinningPose(trailingLagBones(posed), updating: &updatedMeshes)
+        return meshes.applySkinningPose(
+            hungBones.adding(to: trailingLagBones(posed)), updating: &updatedMeshes
+        )
     }
 }
 
 nonisolated extension ActorAnimationPlayback {
+    /// Hands the pose to the actor's behaviour graph: `pose` is what the graph publishes,
+    /// in the bone order of `skeleton`.
+    func attachGraph(skeleton: HKASkeleton, pose: SkinnedPoseBuffer) {
+        let source = GraphSource(
+            skeleton: skeleton, boneIndex: SkeletonBoneIndex(names: skeleton.boneNames),
+            buffer: pose
+        )
+        state.withLock { $0.graph = source }
+    }
+
+    /// Returns the actor to its clips.
+    func detachGraph() {
+        state.withLock { $0.graph = nil }
+    }
+
+    /// True while a behaviour graph poses the actor.
+    public var isGraphDriven: Bool {
+        state.withLock { $0.graph != nil }
+    }
+
+    /// True once the attached graph has published a pose. Until then the actor's own
+    /// clips still draw it.
+    public var hasGraphPose: Bool {
+        state.withLock { !($0.graph?.buffer.snapshot.bones.isEmpty ?? true) }
+    }
+
     /// Where the actor stands now, which its lag bones trail.
     var placement: float4x4 {
         get { state.withLock { $0.placement } }

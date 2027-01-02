@@ -127,6 +127,8 @@ struct VehicleCoordinatorTests {
             return key == cart && moves.count == 5
         })
 
+        #expect(!commands.contains(.hangHarness(horse, bones: [:])), "this cart has no shafts")
+
         _ = vehicles.detach(cart)
         #expect(vehicles.cartShapes(of: cart).isEmpty)
     }

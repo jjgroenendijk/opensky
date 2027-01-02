@@ -388,6 +388,11 @@ nonisolated extension RenderMesh {
         bentPalette.withLock { $0 = bent }
     }
 
+    public func hasSkinBone(named name: String) -> Bool {
+        skinningPalette?.boneNames.contains { $0.caseInsensitiveCompare(name) == .orderedSame }
+            ?? false
+    }
+
     /// Refreshes CPU palette from an animated skeleton world pose. Unmatched
     /// helper/NIF-only bones keep their verified bind matrix.
     @discardableResult

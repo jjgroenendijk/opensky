@@ -28,4 +28,6 @@ nonisolated public enum VehicleCommand: Equatable, Sendable {
     /// Where the cart's parts are now: their moves from the model's places, by lowercased
     /// node name.
     case movePartsOfCart(ReferenceKey, moves: [String: float4x4])
+    /// Where the harness bones of the horse that pulls a cart are, in the horse's root frame.
+    case hangHarness(ReferenceKey, bones: [String: float4x4])
 }
