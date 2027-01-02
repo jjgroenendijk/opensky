@@ -17,8 +17,8 @@ nonisolated public struct RagdollBodyPlace: Equatable, Sendable {
 
 /// One change to the world outside the ragdoll domain.
 nonisolated public enum RagdollCommand: Equatable, Sendable {
-    /// An actor died this frame: crime records the murder, the kill camera may run.
-    case reportMurder(ReferenceKey)
+    /// An actor died this frame, so the kill camera may run.
+    case actorDied(ReferenceKey)
     /// The bone matrices the scene draws, by bone name, keyed by the ACHR form ID.
     case publishPoses([UInt32: [String: float4x4]])
     /// The player body's simulated bones by name; empty returns the body to its graph.

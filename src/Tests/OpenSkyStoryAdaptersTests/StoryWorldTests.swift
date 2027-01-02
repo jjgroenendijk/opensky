@@ -128,7 +128,8 @@ struct StoryWorldTests {
         #expect(social.requestConversationCalls.map(\.partner) == [Self.killer])
     }
 
-    @Test func aKillIsReportedAsMurderAndAStoryEvent() {
+    /// The story event of a murder waits for the dead moment, when the crime is settled.
+    @Test func aMurderIsReportedAtTheDeadMoment() {
         host.fakeCrime.killStatusResult = .murder
         adapter.reportKill(victim: Self.actor, killer: Self.killer)
         #expect(host.fakeCrime.reportMurderCalls.map(\.victim) == [Self.actor])

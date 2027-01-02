@@ -135,6 +135,27 @@ public struct CombatGroupsAdapter: CombatGroupWorld {
         return game.combatRecords?.encounterZones?.resolve(zone, fromPlugin: plugin)
     }
 
+    // MARK: - A script's start
+
+    public func isHelpless(_ key: ReferenceKey) -> Bool {
+        let scripted = game.worldState.component(ScriptedReferenceState.self, for: key)
+        return scripted?.flag(ScriptedStateName.restrained) == true
+            || scripted?.flag(ScriptedStateName.unconscious) == true
+    }
+
+    public func isArrestingPlayer(_ key: ReferenceKey) -> Bool {
+        game.crime.conditionResolution().situation?.alarmed.contains(key) == true
+    }
+
+    /// An actor without a race goes anywhere.
+    public func reaches(targetThatSwims: Bool, _ key: ReferenceKey) -> Bool {
+        guard let race = game.effectsWorld.race(of: key)?.flags else { return true }
+        if targetThatSwims {
+            return race.contains(.swims) || race.contains(.flies) || !race.contains(.walks)
+        }
+        return race.contains(.walks) || race.contains(.flies)
+    }
+
     // MARK: - Feelings
 
     public func shareSpecialCombat(_ one: ReferenceKey, _ other: ReferenceKey) -> Bool {

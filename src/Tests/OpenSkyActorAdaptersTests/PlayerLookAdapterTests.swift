@@ -83,7 +83,7 @@ struct PlayerLookAdapterTests {
         scripted.setForm(ScriptedStateName.lookAt, .player)
         bridge.scriptedStateResult = scripted
         host.fakePackages.packageLookResult = PackageLook(exact: Self.other, actor: .player)
-        var look = player.looks.lookFacts(of: Self.actor)
+        var look = player.looks.facts.lookFacts(of: Self.actor)
         #expect(look.targets[.exact] == Self.other)
         #expect(look.targets[.script] == .player)
         #expect(look.targets[.actor] == .player)
@@ -94,7 +94,7 @@ struct PlayerLookAdapterTests {
             speaker: Self.other, partner: Self.actor, startedAt: 0, phase: .talking
         )]
         host.fakeStoryManager.social.stateValue = social
-        look = player.looks.lookFacts(of: Self.actor)
+        look = player.looks.facts.lookFacts(of: Self.actor)
         #expect(look.targets[.actor] == Self.other, "the talk partner comes first")
     }
 }

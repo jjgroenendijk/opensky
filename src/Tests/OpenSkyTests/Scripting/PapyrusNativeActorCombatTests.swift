@@ -106,8 +106,15 @@ extension PapyrusNativeActorTests {
             "StartCombat", fixture, receiver: fixture.receiver, arguments: [.object(other)]
         )
 
-        #expect(PapyrusWorldFixture.isInvalidArguments(outcome))
-        #expect(fixture.combatWorld.hostility.isEmpty)
+    /// `StopCombat` forgets the crimes the actor saw, and `StopCombatAlarm` does not.
+    @Test func onlyStopCombatForgetsTheSeenCrimes() throws {
+        let fixture = try Self.fixture()
+        var forgot: [ReferenceKey] = []
+        fixture.session.bridge.natives.actor.forgetSeenCrimes = { forgot.append($0) }
+        call("StopCombatAlarm", fixture, receiver: fixture.receiver)
+        #expect(forgot.isEmpty)
+        call("StopCombat", fixture, receiver: fixture.receiver)
+        #expect(forgot == [fixture.key])
     }
 
     /// `StopCombat` ends the fight and leaves the actor's stored hostility

@@ -169,6 +169,12 @@ public final class CrimeCoordinator {
         pursuitTargets[actor] != nil
     }
 
+    public func chasedCriminal(by actor: ReferenceKey) -> ReferenceKey? {
+        guard pursuitTargets[actor] == nil else { return .player }
+        return alarm.witnesses[actor]
+            .flatMap { $0.role == .pursue ? alarm.criminal(of: $0) : nil }
+    }
+
     public internal(set) var lastCrime = CrimeNote.idle
     /// The crime names the bounty readout uses.
     public let crimeTexts: CrimeTexts

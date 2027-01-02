@@ -11,6 +11,7 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public typealias CrimeReporter = FakeCrimeReporterPort
     public var clearPrisonCallCount = 0
     public var endAlertCalls: [ReferenceKey] = []
+    public var forgetSeenCrimesCalls: [ReferenceKey] = []
     public var surrenderCalls: [[ReferenceKey]] = []
     public var surrenderResult = false
     public var resumeResistanceCallCount = 0
@@ -45,6 +46,8 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var isPlayerPursued = false
     public var isPursuingCalls: [ReferenceKey] = []
     public var isPursuingResult = false
+    public var chasedCriminalCalls: [ReferenceKey] = []
+    public var chasedCriminalResult: ReferenceKey?
     public var isPlayerTrespassing = false
     public var isPlayerWarnedToLeave = false
     public var isLockListActive = false
@@ -116,6 +119,10 @@ nonisolated extension FakeCrimePort {
 
     public func endAlert(of key: ReferenceKey) {
         endAlertCalls.append(key)
+    }
+
+    public func forgetSeenCrimes(by witness: ReferenceKey) {
+        forgetSeenCrimesCalls.append(witness)
     }
 
     public func surrender(to guards: [ReferenceKey]) -> Bool {
@@ -212,6 +219,11 @@ nonisolated extension FakeCrimePort {
     public func isPursuing(_ actor: ReferenceKey) -> Bool {
         isPursuingCalls.append(actor)
         return isPursuingResult
+    }
+
+    public func chasedCriminal(by actor: ReferenceKey) -> ReferenceKey? {
+        chasedCriminalCalls.append(actor)
+        return chasedCriminalResult
     }
 
     public func killStatus(of victim: ReferenceKey, by killer: ReferenceKey?) -> StoryKillStatus {

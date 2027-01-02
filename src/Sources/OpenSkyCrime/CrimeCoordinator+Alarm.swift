@@ -92,6 +92,10 @@ extension CrimeCoordinator {
         }
     }
 
+    public func forgetSeenCrimes(by witness: ReferenceKey) {
+        AlarmSteps(owner: self).finish(witness)
+    }
+
     /// A script reset `victim`: the crimes against it and its anger go. Bounties stay.
     public func forgetCrimes(against victim: ReferenceKey) {
         assaultedActors.remove(victim)

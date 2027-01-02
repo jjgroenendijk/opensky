@@ -62,6 +62,9 @@ extension ScriptActorBindingsAdapter {
             game?.crime.endAlert(of: $0)
             resets?.factions.forgetAnger(of: $0)
         }
+        bridge.natives.actor.forgetSeenCrimes = { [weak game = self.game] in
+            game?.crime.forgetSeenCrimes(by: $0)
+        }
         bridge.natives.actor.markBeingArrested = { [weak game = self.game] in
             game?.crime.markBeingArrested()
         }
