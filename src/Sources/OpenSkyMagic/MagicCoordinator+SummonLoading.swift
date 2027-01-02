@@ -14,6 +14,7 @@ extension MagicCoordinator.SummonCommands {
         coordinator.fadingSummons = []
         coordinator.commanded = []
         coordinator.takenSouls = []
+        coordinator.presentActors = PresentActors()
         let store = coordinator.effects?.store
         let bonds = coordinator.world.savedBonds()
             .sorted { ($0.sequence, $0.actor) < ($1.sequence, $1.actor) }

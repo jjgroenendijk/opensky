@@ -82,6 +82,8 @@ public final class MagicCoordinator {
     var arrivalClips = SummonArrivalClips()
     /// The bonds of a load that have not joined their caster again.
     var loadedBonds = LoadedBonds()
+    /// The actors of the last frame that can hold effects. Not saved.
+    var presentActors = PresentActors()
     /// Detect Life paint, Telekinesis and Grab Actor holds, and Guide trails. Not saved.
     var holds: [MagicHold] = []
     /// The one Slow Time value of the world. Not saved: the running effects bring it back.

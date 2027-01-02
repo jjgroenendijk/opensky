@@ -44,7 +44,8 @@ struct SummonTests {
 
     @discardableResult
     private static func cast(
-        _ formID: UInt32, on target: ReferenceKey, _ coordinator: MagicCoordinator
+        _ formID: UInt32, on target: ReferenceKey, by caster: ReferenceKey = .player,
+        _ coordinator: MagicCoordinator
     ) -> [ActiveEffect] {
         guard let holder = coordinator.world.actorValueHolder(for: target) else { return [] }
         return coordinator.withEffects { runtime in
@@ -57,7 +58,7 @@ struct SummonTests {
                 source: ActiveEffectSource(
                     kind: .spell, record: spell
                 ),
-                caster: .player,
+                caster: caster,
                 on: holder
             )
         } ?? []
@@ -75,6 +76,28 @@ struct SummonTests {
         #expect(coordinator.commanded.isEmpty)
         coordinator.summonCommands.advanceCommanded(delta: 2)
         #expect(world.releasedActors.map(\.actor) == [.generated(1)])
+    }
+
+    /// The effects of a caster that unloads end, those of the player go on.
+    @Test(arguments: [ReferenceKey.generated(50), .player])
+    func theEffectsOfAnUnloadedCasterEnd(caster: ReferenceKey) throws {
+        let coordinator = try makeCoordinator()
+        world.dead = [Self.victim]
+        world.residents = [.generated(50), Self.victim]
+        Self.cast(Archetype.reanimate, on: Self.victim, by: caster, coordinator)
+        _ = coordinator.frameStep.advanceEffects(delta: 0.1)
+        #expect(coordinator.commanded.map { $0.caster } == [caster])
+
+        // The raised actor leaves first, so its effect is no longer on a loaded actor.
+        world.residents = [.generated(50)]
+        _ = coordinator.frameStep.advanceEffects(delta: 0.1)
+        #expect(coordinator.commanded.count == 1)
+        world.residents = []
+        _ = coordinator.frameStep.advanceEffects(delta: 0.1)
+        #expect(coordinator.commanded.isEmpty == (caster != .player))
+        #expect(world.releasedActors.isEmpty == (caster == .player))
+        let holder = try #require(world.holders[Self.victim])
+        #expect(coordinator.effects?.state(of: holder).isEmpty == (caster != .player))
     }
 
     /// `fSummonedCreatureFadeOutSeconds` (1.5): halfway through, the summon is half faded.
