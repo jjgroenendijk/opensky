@@ -138,4 +138,29 @@ struct DrawnModelPickTests {
         #expect(Self.target(of: streamer) == FormID(0x40))
         #expect(streamer.collision.collisionCandidates(overlapping: box.bounds).isEmpty)
     }
+
+    /// A box around the camera does not block the sight of the fuzzy test, which finds the door
+    /// beside the line.
+    @Test func aBoxAroundTheCameraHidesNothing() {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        let place = Self.doorway + SIMD3(0, 5, 0)
+        let use = Fixture.interaction(reference: Self.door, position: place, action: .open)
+        let extent = SIMD3<Float>(repeating: 12)
+        var around = StaticCollisionShape(
+            reference: FormID(Self.wall), transform: MatrixMath.translation(Fixture.center),
+            geometry: .box(halfExtents: extent),
+            bounds: ModelBounds(min: Fixture.center - extent, max: Fixture.center + extent)
+        )
+        around.layer = 1
+        runner.complete(Fixture.coordinate(0, 0), with: .success(Fixture.cellScene(
+            location: .exterior(Fixture.coordinate(0, 0)),
+            interactions: [use.reference: use],
+            staticCollision: Fixture.collisionSet(shapes: [
+                around, Fixture.collisionShape(reference: Self.door, position: place)
+            ])
+        )))
+        #expect(Self.target(of: streamer) == FormID(Self.door))
+    }
 }
