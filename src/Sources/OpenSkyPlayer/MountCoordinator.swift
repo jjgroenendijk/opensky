@@ -29,8 +29,10 @@ public protocol MountWorld: AnyObject {
     func placeOfRider(offFlyingMount: Bool) -> SIMD3<Float>?
     /// The actors a ridden dragon's rider can lock, in the order the lock takes them.
     func lockCandidates() -> [ReferenceKey]
-    /// The actors in view a rider can switch to, left to right.
-    func switchCandidates() -> [ReferenceKey]
+    /// Whether a ridden dragon's rider can lock this actor now.
+    func canLock(_ key: ReferenceKey) -> Bool
+    /// Whether the player's graph plays its half of a paired clip, the blend out included.
+    func playsPairedClip() -> Bool
     /// `Game.SetAllowFlyingMountLandingRequests`; true until a script says otherwise.
     func allowsFlyingMountLandingRequests() -> Bool
     /// Where a living, loaded actor stands; nil once it is dead or gone, and for the
@@ -274,11 +276,26 @@ public final class MountCoordinator {
         phase = .riding
         drive.isSteerable = true
         startDragonOrders(drive)
-        drive.bridge.raise(MountGraphNames.pairEnd)
-        return [
-            .seatPlayer(drive.mount, bone: drive.saddleBone),
-            .raiseOnPlayer(MountGraphNames.pairEnd)
-        ]
+        return [.seatPlayer(drive.mount, bone: drive.saddleBone)]
+    }
+
+    /// Ends the pair once the player's half of the clip has stopped, after its blend out
+    /// (docs/skyrim/animation/paired-animations.md#ending-a-pair). Runs each frame, also after
+    /// the ride.
+    public func advancePair() -> [MountCommand] {
+        guard let pair else { return [] }
+        if world?.playsPairedClip() == true {
+            self.pair?.hasPlayed = true
+            return []
+        }
+        // A clip that never started ends with the phase that waited for it.
+        return pair.hasPlayed || !phase.isChangingSeat ? endPair() : []
+    }
+
+    private func endPair() -> [MountCommand] {
+        guard let mount = pair?.mount else { return [] }
+        pair = nil
+        return [.endPair(mount)]
     }
 
     /// The travel point and the orbit marker start where the player gets on.

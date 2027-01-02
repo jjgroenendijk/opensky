@@ -58,8 +58,16 @@ nonisolated public protocol AssetLoadWorking<Key, Value>: Sendable {
     associatedtype Value: Sendable
 
     func submit(_ key: Key, priority: AssetLoadPriority)
+    /// Runs the load on the caller's thread; nil when the worker cannot.
+    func loadNow(_ key: Key) throws -> Value?
     /// Finished loads since the last call. Never waits.
     func takeFinished() -> [AssetLoadCompletion<Key, Value>]
+}
+
+nonisolated extension AssetLoadWorking {
+    public func loadNow(_: Key) throws -> Value? {
+        nil
+    }
 }
 
 /// The one serial queue every play-time load shares, so loads never compete
@@ -137,6 +145,10 @@ nonisolated public final class SerialAssetLoadWorker<Key: Hashable & Sendable, V
             let result = Result { try load(key) }.mapError(AssetLoadFailure.init)
             finished.withLock { $0.append(AssetLoadCompletion(key: key, result: result)) }
         }
+    }
+
+    public func loadNow(_ key: Key) throws -> Value? {
+        try load(key)
     }
 
     public func takeFinished() -> [AssetLoadCompletion<Key, Value>] {

@@ -308,6 +308,7 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
             return switchState(&state, to: stateId, machine: machine, transition: nil)
         }
         effect.priority = info.priority
+        effect.silentSide = silent
         effect.interrupted = state.transition.map { [$0] } ?? []
         effect.trim(to: machine.maxSimultaneousTransitions)
         silence(silent, movingTo: stateId, in: &state, machine: machine)

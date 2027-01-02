@@ -387,7 +387,6 @@ extension RagdollCoordinator: RagdollWorldSeam {
         )
     }
 
-    /// Only the player has a graph, so every NPC death takes the fallback.
     @discardableResult
     public func raiseRagdollEvent(_ name: String, on key: ReferenceKey) -> Bool {
         guard key == .player else { return false }

@@ -65,6 +65,16 @@ extension IdleWorldAdapter {
         placement.placePairedActor(actor, at: pose)
     }
 
+    public func pairedHalf(
+        onEvent name: String, of actor: ReferenceKey
+    ) -> BehaviorSynchronizedMark? {
+        placement.pairedHalf(onEvent: name, of: actor)
+    }
+
+    public func hasRoom(for actor: ReferenceKey, at mark: PairedActorPose) -> Bool {
+        placement.hasRoom(for: actor, at: mark)
+    }
+
     public func synchronizedMark(of actor: ReferenceKey) -> BehaviorSynchronizedMark? {
         placement.synchronizedMark(of: actor)
     }

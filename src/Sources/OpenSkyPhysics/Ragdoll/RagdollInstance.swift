@@ -154,8 +154,6 @@ nonisolated public struct RagdollInstance: Sendable {
         return lastStats
     }
 
-    /// Pulls each body towards its hand-off pose, more weakly as the simulation
-    /// takes over. After the blend the motor does nothing.
     private mutating func applyMotor(dt: Float) {
         guard let motor, motorTargets.count == bodies.count else { return }
         for joint in definition.joints {

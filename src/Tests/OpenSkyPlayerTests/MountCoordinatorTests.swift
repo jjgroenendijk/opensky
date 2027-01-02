@@ -56,6 +56,10 @@ private final class FakeMountWorld: MountWorld {
         graphTakes
     }
 
+    func playsPairedClip() -> Bool {
+        playsPair
+    }
+
     func placeOfRider(offFlyingMount: Bool) -> SIMD3<Float>? {
         SIMD3(4, 112, offFlyingMount ? 30 : 0)
     }

@@ -145,6 +145,17 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
         return hold.clip
     }
 
+    public func clipNow(named name: String?, bindingIndex: Int) -> (any BehaviorClip)? {
+        let hold = hold(named: name, bindingIndex: bindingIndex, priority: .needed)
+        if
+            hold.isLoading, case let .worker(worker) = loading, let name,
+            let path = pathsByName[Self.key(name)]
+        {
+            finish(attempt { try worker.loadNow(path) }.flatMap(\.self), Self.key(name))
+        }
+        return hold.clip
+    }
+
     public func isLoading(named name: String?, bindingIndex _: Int) -> Bool {
         name.map { holds[Self.key($0)]?.isLoading ?? false } ?? false
     }

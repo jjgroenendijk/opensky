@@ -65,6 +65,9 @@ nonisolated public protocol BehaviorClipSource {
     /// Both spellings are passed because vanilla data uses both: most
     /// generators carry a name, and a few carry only a binding index.
     func clip(named name: String?, bindingIndex: Int) -> (any BehaviorClip)?
+    /// The same clip, read on the caller's thread when it is not loaded, for a rule that must
+    /// answer before the clip plays (docs/opensky/decisions/concurrency.md).
+    func clipNow(named name: String?, bindingIndex: Int) -> (any BehaviorClip)?
     /// True while the clip is being read off the main actor, so nil means "not yet".
     func isLoading(named name: String?, bindingIndex: Int) -> Bool
     /// The same clip, kept loaded for as long as the caller keeps the answer. `priority` marks
@@ -74,6 +77,10 @@ nonisolated public protocol BehaviorClipSource {
 }
 
 nonisolated extension BehaviorClipSource {
+    public func clipNow(named name: String?, bindingIndex: Int) -> (any BehaviorClip)? {
+        clip(named: name, bindingIndex: bindingIndex)
+    }
+
     /// A source that answers at once never has a clip in flight.
     public func isLoading(named _: String?, bindingIndex _: Int) -> Bool {
         false

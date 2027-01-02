@@ -188,8 +188,8 @@ clip needs the graph, so getting off takes these steps:
 3. The clip takes the rider's place over from the saddle, and the
    [pair](../animation/paired-animations.md) starts, in one frame. This runs after the idles and
    before the graphs, so no frame draws the seated pose in the wrong place. The place counts from
-   where the horse stood when the clip began. The rider keeps its last place while its graph plays no
-   paired clip.
+   where the horse stood when the clip began. The rider keeps its last place while its graph plays
+   no paired clip.
 4. On `HorseExitOut` the link ends and the rider falls, as after a cart.
 
 When the graph cannot run or refuses the clip, the rider is off at once. The packages of the rider

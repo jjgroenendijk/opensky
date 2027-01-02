@@ -113,10 +113,12 @@ extension IdleCoordinator {
             let target, target != actor, let chosen = selection.chosen,
             let event = chosen.record.animationEvent, PairedAnimationCore.isPaired(event: event)
         {
-            return PairedStart(owner: self).fire(PairedAnimationPlay(
+            var play = PairedAnimationPlay(
                 lead: actor, partner: target, idle: chosen.record.editorID ?? chosen.id.description,
                 event: event, start: now
-            ), trace: selection.trace)
+            )
+            play.idleID = chosen.id
+            return PairedStart(owner: self).fire(play, trace: selection.trace)
         }
         let report = play(selection, on: actor, source: "fired", now: now)
         if let target, let chosen = selection.chosen {

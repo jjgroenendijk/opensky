@@ -41,10 +41,10 @@ scene keeps one ragdoll pose per corpse `ACHR`, laid over the clip's pose during
 update. So a corpse reaches skinning through the same call as an idle animation, and the renderer
 knows nothing about physics.
 
-A pose is relative to the actor's place, so the world tick writes both together, right after it steps
-the bodies. A later step of the same tick can replace the drawn scene, for example when an idle puts
-a prop in a hand. The new scene takes over the poses of the old one, because without a pose a corpse
-is drawn standing in its idle clip. A new session starts with none.
+A pose is relative to the actor's place, so the world tick writes both together, right after it
+steps the bodies. A later step of the same tick can replace the drawn scene, for example when an
+idle puts a prop in a hand. The new scene takes over the poses of the old one, because without a
+pose a corpse is drawn standing in its idle clip. A new session starts with none.
 
 The ragdoll pose names only the simulated bones. A bone the ragdoll does not simulate (a finger,
 a clavicle, the skirt chain, a weapon node) moves with its nearest simulated ancestor in the

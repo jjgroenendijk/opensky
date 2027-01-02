@@ -68,6 +68,11 @@ public protocol IdleWorld: AnyObject {
     func placePairedActor(_ actor: ReferenceKey, at pose: PairedActorPose)
     /// How the synchronized clip the actor's graph runs brings it to the mark, or nil.
     func synchronizedMark(of actor: ReferenceKey) -> BehaviorSynchronizedMark?
+    /// The half of a synchronized clip the actor's graph would start on the event; nil when it
+    /// would start none.
+    func pairedHalf(onEvent name: String, of actor: ReferenceKey) -> BehaviorSynchronizedMark?
+    /// Whether the actor's body, turned as it is, has room at `mark` and on the way there.
+    func hasRoom(for actor: ReferenceKey, at mark: PairedActorPose) -> Bool
     /// Keeps the actor's synchronized clips on their first pose while `hold` is true.
     func holdSynchronizedClips(_ hold: Bool, of actor: ReferenceKey)
     /// Ends a playing kill cam at once, as a paired clip that stops early does.

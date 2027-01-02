@@ -169,6 +169,12 @@ extension IdleCoordinator.PairedStart {
     @discardableResult
     func fire(_ play: PairedAnimationPlay, trace: [IdleCandidateTrace]) -> IdleReport {
         let (lead, partner) = (play.lead, play.partner)
+        guard play.isRide || hasRoom(play) else {
+            return owner.record(IdleReport(
+                actor: lead, source: IdleCoordinator.pairedSource, trace: trace, chosen: play.idle,
+                plan: nil, seconds: 0, failure: "no room for the pair"
+            ))
+        }
         owner.endPairs(involving: lead)
         owner.endPairs(involving: partner)
         for actor in [lead, partner] {
@@ -201,6 +207,31 @@ extension IdleCoordinator.PairedStart {
             seconds: .infinity,
             failure: started.partnerTookEvent
                 ? nil : "the partner's graph did not take \(partnerEvent)"
+        ))
+    }
+}
+
+extension IdleCoordinator.PairedStart {
+    /// The test for room, before any actor gets its event
+    /// (docs/skyrim/animation/paired-animations.md#the-test-for-room).
+    private func hasRoom(_ play: PairedAnimationPlay) -> Bool {
+        guard
+            let world = owner.world,
+            let own = world.pairedHalf(onEvent: play.event, of: play.lead),
+            let other = world.pairedHalf(
+                onEvent: PairedAnimationCore.partnerEvent(of: play.event), of: play.partner
+            )
+        else { return true }
+        let partnerLeads = !own.leadsPair && other.leadsPair
+        let (anchor, mover) = partnerLeads
+            ? (play.partner, play.lead) : (play.lead, play.partner)
+        let (still, moving) = partnerLeads ? (other, own) : (own, other)
+        guard
+            !still.movesActor, !moving.movesActor,
+            let lead = world.pairedActorPose(of: anchor)
+        else { return true }
+        return world.hasRoom(for: mover, at: PairedAnimationCore.mark(
+            lead: lead, leadStart: still.start, ownStart: moving.start
         ))
     }
 }

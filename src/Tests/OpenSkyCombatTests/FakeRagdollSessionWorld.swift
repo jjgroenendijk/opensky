@@ -168,6 +168,32 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
         declaredPlayerEvents.contains(name)
     }
 
+    /// The events the graph of every NPC takes. Empty means that none runs.
+    var declaredActorEvents: Set<String> = []
+    /// Whether a graph that took a death event still plays it.
+    var carriesFalls = true
+    var actorControls = RagdollGraphControls()
+    /// The event the death actions pick.
+    var deathEvent: String? = RagdollGraphNames.deathAnim
+    private(set) var actions: [String] = []
+
+    func raiseActorGraphEvent(_ name: String, on _: ReferenceKey) -> Bool {
+        declaredActorEvents.contains(name)
+    }
+
+    func actionEvent(_ action: String, for _: ReferenceKey) -> String? {
+        actions.append(action)
+        return deathEvent
+    }
+
+    func carriesFall(of _: ReferenceKey, after _: String) -> Bool {
+        carriesFalls
+    }
+
+    func ragdollControls(of _: ReferenceKey) -> RagdollGraphControls {
+        actorControls
+    }
+
     func restartPlayerGraph() {
         playerGraphRestarts += 1
     }

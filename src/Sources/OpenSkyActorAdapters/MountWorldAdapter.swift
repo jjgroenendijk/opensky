@@ -297,6 +297,10 @@ extension MountWorldAdapter: MountWorld {
         game.gameSession?.locomotion.graph?.wouldTakeEvent(named: event) ?? false
     }
 
+    public func playsPairedClip() -> Bool {
+        game.gameSession?.playerGraph?.synchronizedMark != nil
+    }
+
     public func placeOfRider(offFlyingMount: Bool) -> SIMD3<Float>? {
         dismountReads.placeOfRider(offFlyingMount: offFlyingMount)
     }
