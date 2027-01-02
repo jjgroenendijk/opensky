@@ -21,8 +21,9 @@ gate that checks them; the rest are what no gate can see.
   `Terrain/`, `Weather/`, `Effects/`, `TextureStreaming/`, and `RayTracing/` in
   folders. `OpenSkyRenderCore/` and `OpenSkyRenderResources/` put every file in a folder.
 - `OpenSky/` (app only): `Shell/` (app lifecycle, windows, settings, theme), `Launcher/`
-  (the start window and its pages), `GameView/` (`GameViewController`, the world adapters,
-  and the menu controllers), and `Resources/`.
+  (the start window and its pages), `GameView/` (`GameViewController` and its view), and
+  `Resources/`. `OpenSkyPhone/` (iPhone app only): `Shell/`, `Setup/`, `Start/`, and `Game/`.
+  `OpenSkyPlay/` (both apps): the game session, its menus, and the world load.
 - `OpenSkyFormats*/`: one folder per format (`BSA/`, `NIF/`, `DDS/`, ...), plus `Binary/`,
   `Compression/`, and `Geometry/`. A module named after its one format (`OpenSkyFormatsESM`,
   `OpenSkyFormatsPEX`, `OpenSkyFormatsSWF`) keeps the format at its root, because a folder

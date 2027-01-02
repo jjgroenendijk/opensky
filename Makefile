@@ -19,7 +19,7 @@ ICON_SVG       := src/Sources/OpenSky/Resources/Branding/opensky-logo.svg
 ICON_DIR       := src/Sources/OpenSky/Resources/Assets.xcassets/AppIcon.appiconset
 
 .DEFAULT_GOAL := help
-.PHONY: help bootstrap build-app build-cli build-tests compile install test test-rerun \
+.PHONY: help bootstrap build-app build-cli build-phone build-tests compile install test test-rerun \
 	test-package check-perms check fix format format-check lint lint-index ci-wait dump-comments \
 	apply-comments run-cli benchmark tour-record tour-check profile sample-launch probe rank-gaps \
 	add-cli-command package-dmg render-icon prune clean setup-reference build-bridge
@@ -39,6 +39,9 @@ build-app: | $(VENDOR) ## Build the app [CONFIG=Debug|Release]
 
 build-cli: | $(VENDOR) ## Build openskycli [CONFIG=Debug|Release]
 	@./tools/build.sh cli
+
+build-phone: ## Build the engine and the iPhone app for iOS [CONFIG] [ARGS=app]
+	@./tools/build.sh phone $(ARGS)
 
 build-tests: | $(VENDOR) ## Compile a plan's test bundles without running them [PLAN]
 	@./tools/build.sh tests
@@ -165,4 +168,4 @@ src/.vendor/astcenc/opensky-build-stamp: tools/vendor-astcenc.sh
 	@./tools/link-shared.sh && ./tools/vendor-astcenc.sh && touch $@
 
 $(ICON_DIR)/icon_1024.png: $(ICON_SVG)
-	@./tools/render-icon.sh $< $(ICON_DIR)
+	@./tools/render-icon.sh $< $(ICON_DIR) $(PHONE_ICON_DIR)
