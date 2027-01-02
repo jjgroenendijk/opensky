@@ -48,7 +48,7 @@ public protocol EffectsWorldHost: AnyObject, SendableMetatype {
 public typealias EffectsWorldHosts = EffectsBlastsHost & EffectsBodyImpulsesHost &
     EffectsDestructionHost & EffectsEffectPlacementHost &
     EffectsHazardLooksHost & EffectsHeldLightsHost & EffectsLocatorHost & EffectsTrapBlameHost &
-    EffectsTrapControlHost & EffectsWorldHost
+    EffectsTrapControlHost & EffectsTrapWeaponHost & EffectsWorldHost
 
 public final class EffectsWorldAdapter {
     public let game: any EffectsWorldHost
@@ -74,7 +74,8 @@ public final class EffectsWorldAdapter {
 
     public var trapControl: EffectsTrapControlAdapter {
         EffectsTrapControlAdapter(
-            game: hosts, state: state, bodyImpulses: bodyImpulses, locator: locator
+            game: hosts, state: state, bodyImpulses: bodyImpulses, locator: locator,
+            weapons: EffectsTrapWeapon(game: hosts)
         )
     }
 

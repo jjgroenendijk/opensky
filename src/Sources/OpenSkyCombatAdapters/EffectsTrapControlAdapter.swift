@@ -7,6 +7,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
@@ -32,7 +33,6 @@ public protocol EffectsTrapControlHost: AnyObject, SendableMetatype {
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
-    var objectAnimationWorld: any ObjectAnimationWorldPort { get }
 }
 
 /// Part of `EffectsWorldAdapter`, over its own narrow host.
@@ -41,6 +41,7 @@ public struct EffectsTrapControlAdapter {
     public let state: EffectsPartState
     public let bodyImpulses: EffectsBodyImpulsesAdapter
     public let locator: EffectsLocatorAdapter
+    let weapons: EffectsTrapWeapon
 }
 
 extension EffectsTrapControlAdapter {
@@ -109,6 +110,10 @@ extension EffectsTrapControlAdapter {
         return true
     }
 
+    public func resetContents(of entry: RuntimeReferenceEntry) {
+        game.gameSession?.cellReset?.resetContents(of: entry)
+    }
+
     /// Only the position of the target is copied.
     static func resetPose(
         own: ReferenceTransformOverride?, target: ReferenceTransformOverride
@@ -121,7 +126,7 @@ extension EffectsTrapControlAdapter {
     public func fireWeapon(
         _ weapon: ReferenceKey, from source: ReferenceKey, ammunition: ReferenceKey?
     ) -> Bool {
-        EffectsTrapWeapon(game: game).fireWeapon(weapon, from: source, ammunition: ammunition)
+        weapons.fireWeapon(weapon, from: source, ammunition: ammunition)
     }
 }
 
@@ -160,7 +165,7 @@ extension EffectsTrapControlAdapter {
             return last
         }
         guard let spec = game.combat.explosions.spec(for: base) else {
-            let weapon = EffectsTrapWeapon(game: game)
+            let weapon = weapons
             guard let profile = weapon.projectile(base) else {
                 return spawn(base, at: anchor, count: count)
             }
@@ -219,8 +224,7 @@ extension EffectsTrapControlAdapter {
         return true
     }
 
-    /// The player and an NPC slide on their capsules. The game also ragdolls an NPC
-    /// that `PushActorAway` hits; OpenSky does not.
+    /// The player and an NPC slide on their capsules.
     public func pushActor(
         _ actor: ReferenceKey, awayFrom source: ReferenceKey,
         along direction: SIMD3<Float>?, speed: Float
@@ -321,96 +325,5 @@ extension EffectsTrapControlAdapter {
     public func removeImageSpaceModifier(_ modifier: ReferenceKey, fadeSeconds: Float) {
         guard let gameSession = game.gameSession else { return }
         game.effects.stopModifier(modifier, fadeOut: fadeSeconds, on: &gameSession.imageSpace)
-    }
-}
-
-/// A weapon a script fires from an object, such as a trap's bow, for
-/// `EffectsTrapControlAdapter`.
-struct EffectsTrapWeapon {
-    let game: any EffectsTrapControlHost
-
-    /// The CK wiki "Fire - Weapon": a shot from a non-actor needs `akAmmo`, spends no
-    /// ammunition, and leaves along the source's heading. Its damage is the weapon's
-    /// plus the arrow's, with no skill or perk, and the weapon's enchantment applies.
-    func fireWeapon(
-        _ weapon: ReferenceKey, from source: ReferenceKey, ammunition: ReferenceKey?
-    ) -> Bool {
-        guard
-            let items = game.combat.items, let bridge = game.scripts.bridge,
-            let runtime = game.combat.archery,
-            let weaponID = bridge.localFormID(of: weapon), let bow = items.weapon(weaponID),
-            let ammunitionID = ammunition.flatMap(bridge.localFormID(of:)),
-            let arrow = items.archeryAmmunition(ammunitionID),
-            let shooter = shooter(at: source, nodes: bow.launchNodeNames)
-        else { return false }
-        var payload = ArrowPayload(
-            damage: ArcheryDamage.resolve(
-                bowDamage: Float(bow.damage), arrowDamage: arrow.damage
-            ),
-            weapon: weaponID,
-            ammunition: arrow.item,
-            enchantment: game.magic.weaponEnchantments.enchantmentProfile(of: weaponID)
-        )
-        payload.spendsAmmunition = false
-        payload.impactDataSet = bow.impactDataSet
-        let shot = ProjectileShot(profile: arrow.profile, payload: .arrow(payload))
-        return runtime.projectiles.fire(shot, from: shooter) != nil
-    }
-
-    /// The profile of a `PROJ` base, or nil for a base that does not fly.
-    func projectile(_ base: ReferenceKey) -> ProjectileProfile? {
-        game.scripts.bridge?.localFormID(of: base)
-            .flatMap { game.combat.items?.projectileProfile($0) }
-    }
-
-    /// Launches projectiles that carry nothing from the place of `anchor`, along its heading
-    /// and pitch (docs/skyrim/scripting/papyrus-world.md#placing-a-projectile). Each gets a
-    /// key of its own, which is its shooter too. Returns the last one.
-    func launch(
-        _ profile: ProjectileProfile, from anchor: ReferenceKey, count: Int,
-        nextKey: () -> ReferenceKey
-    ) -> ReferenceKey? {
-        guard
-            let runtime = game.combat.archery,
-            let transform = game.scripts.bridge?.referenceState(for: anchor)?.transform
-        else { return nil }
-        var last: ReferenceKey?
-        for _ in 0 ..< max(1, count) {
-            let shooter = ProjectileShooter(
-                key: nextKey(), origin: transform.position,
-                aim: ExplosionObjectPlacement.direction(of: transform.rotation),
-                isFirstPerson: false, location: game.streamer.cellLocation(of: anchor)
-            )
-            let shot = ProjectileShot(profile: profile, payload: .bare)
-            guard runtime.projectiles.fire(shot, from: shooter) != nil else { return last }
-            last = shooter.key
-        }
-        return last
-    }
-
-    /// The world position of the first of `nodes` the source's running graph has.
-    func launchNode(of source: ReferenceKey, nodes: [String]) -> SIMD3<Float>? {
-        guard let entry = game.streamer.referenceEntry(key: source) else { return nil }
-        let objects = game.objectAnimationWorld.objects
-        for node in nodes {
-            if let bone = objects.worldBone(of: entry.formID.rawValue, named: node) {
-                return SIMD3(bone.columns.3.x, bone.columns.3.y, bone.columns.3.z)
-            }
-        }
-        return nil
-    }
-
-    /// The shot leaves from the source's launch node, else from its position.
-    func shooter(at source: ReferenceKey, nodes: [String]) -> ProjectileShooter? {
-        guard let transform = game.scripts.bridge?.referenceState(for: source)?.transform else {
-            return nil
-        }
-        return ProjectileShooter(
-            key: source,
-            origin: launchNode(of: source, nodes: nodes) ?? transform.position,
-            aim: ProjectileShooter.headingAim(zRotation: transform.rotation.z),
-            isFirstPerson: false,
-            location: game.streamer.cellLocation(of: source)
-        )
     }
 }

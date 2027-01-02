@@ -69,6 +69,7 @@ nonisolated public struct CellCollisionAccumulator: Sendable {
     public var doorPieces: [NavigationObstaclePiece] = []
     /// The box around the bodies fixed in place.
     public var fixedBodyBounds: ModelBounds?
+    var trapBodies: [CellTrapBody] = []
 
     mutating func include(fixedBodies boxes: [ModelBounds]) {
         fixedBodyBounds = boxes.reduce(fixedBodyBounds) { whole, box in
@@ -94,6 +95,7 @@ nonisolated public struct CellCollisionAccumulator: Sendable {
 nonisolated public struct CellCollisionProducts: Sendable {
     public var collision: StaticCollisionSet
     public var dynamicBodies: [DynamicBodyPlacement] = []
+    public var trapBodies: [CellTrapBody] = []
 }
 
 nonisolated public struct CellCollisionPartitionKey: Hashable, Sendable {
@@ -377,7 +379,10 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
         collision.navigationObstacles = accumulator.navigationObstacles
         collision.doorPieces = accumulator.doorPieces
         collision.fixedBodyBounds = accumulator.fixedBodyBounds
-        return CellCollisionProducts(collision: collision, dynamicBodies: accumulator.dynamicBodies)
+        return CellCollisionProducts(
+            collision: collision, dynamicBodies: accumulator.dynamicBodies,
+            trapBodies: accumulator.trapBodies
+        )
     }
 
     nonisolated public func evictCollisionPartitions(dropping keys: Set<String>) {

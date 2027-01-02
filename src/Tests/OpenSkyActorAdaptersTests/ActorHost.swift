@@ -22,7 +22,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     EffectGraphWorldHost, IdlePlacementHost, IdleWorldHost, MountCandidateHost,
     MountDismountHost, MountDragonRidingHost, MountTravelHost, MountWorldHost,
     ObjectAnimationWorldHost, ObjectTrapContactHost, PlayerFaceHost, PlayerFirstPersonHost,
-    PlayerGrabHost, PlayerLooksHost, PlayerBodyTurnHost,
+    PlayerGrabHost, PlayerLooksHost, HeadLookFactsHost, PlayerBodyTurnHost,
     PlayerWorldHost, VehicleWorldHost, VehicleSeatedLookHost, PlayerFeedingHost,
     RiderDismountHost, EnabledActorsHost
 {
@@ -73,6 +73,12 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakePackages = FakePackagePort()
     let fakePerks = FakePerkPort()
     let fakePlayer = FakePlayerPort()
+    let fakePlayerGrab: FakePlayerGrabPort = {
+        let fake = FakePlayerGrabPort()
+        fake.grabReadout = PlayerGrabReadout(isEnabled: true, phase: "idle")
+        return fake
+    }()
+
     let fakeRuntimeStateWorld = FakeRuntimeStateWorldPort()
     let fakeRuntimeState = FakeRuntimeStatePort()
     let fakeScripts = FakeScriptPort()
@@ -279,6 +285,10 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var mountWorld: any MountWorldPort {
         fakeMountWorld
+    }
+
+    var playerGrab: any PlayerGrabPort {
+        fakePlayerGrab
     }
 
     var ragdoll: any RagdollPort {

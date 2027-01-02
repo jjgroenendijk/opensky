@@ -154,6 +154,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
     @discardableResult
     public func stopActorCombat(_ key: ReferenceKey) -> Bool {
         bridge.natives.actor.endAlert?(key)
+        bridge.natives.actor.forgetSeenCrimes?(key)
         return bridge.natives.actor.combatRuntime?()?.stopCombat(key) ?? false
     }
 

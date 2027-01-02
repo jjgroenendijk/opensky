@@ -113,6 +113,10 @@ A second list of strings follows, one for each entry: the model the object shows
 of its base, empty for none. An arrow that hit something keeps the model it flew with. A chunk
 without this list loads too, and its arrows then show their ground model.
 
+Last comes one byte for each entry, 1 when a container dropped the object by itself. The key of that
+container follows a 1. A `Reset` of the container deletes the object. A chunk without this part
+loads.
+
 ## QSTS: quest state
 
 One entry per quest whose state differs from the plugins:

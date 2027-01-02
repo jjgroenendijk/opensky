@@ -37,6 +37,7 @@ struct PapyrusNativeTrapMotionTests {
         let door = fixture.handle(Fixture.doorID)
         #expect(fixture.call("Reset", arguments: [.none]) == .returned(.none))
         #expect(fixture.call("Reset", arguments: [.object(door)]) == .returned(.none))
+        #expect(trapWorld.contentResets == [fixture.key, fixture.key])
         #expect(trapWorld.resets.map(\.target) == [nil, Fixture.key(Fixture.doorID)])
         trapWorld.resetsReferences = false
         #expect(fixture.call("Reset", arguments: [.none]) == .deviated(.none, .stubbed))

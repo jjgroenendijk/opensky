@@ -139,11 +139,12 @@ the object before its body exists; the body falls under gravity anyway.
 
 ## Reset
 
-`Reset(target)` on an object drops the moves a script or physics made, drops the motion type,
-and removes the simulated body, so the next build places the object where its plugin put it.
-With a target it stands at the target instead. Every shipped trap calls it in `onReset`.
-
-Other state stays, and `Reset` on an actor stays a traced stub.
+`Reset(target)` on a container gives it the contents of its record again and deletes what the
+container itself dropped. On any object it drops the moves a script or physics made and the motion
+type. It also removes the simulated body, so the next build places the object where its plugin put
+it. With a target it stands at the target instead. Every shipped trap calls it in `onReset`. `Reset`
+on an actor follows the [reset of one
+actor](../../skyrim/world/cell-reset.md#a-script-reset-of-one-actor).
 
 ## Firing a weapon
 
@@ -206,16 +207,12 @@ disarms. OpenSky adds no disarm rule. A spent trap is a script state too: a trip
 
 ## Trap contact
 
-A trap whose scripts handle `OnTrapHitStart`, `OnTrapHit`, or `OnTrapHitStop` is checked every
-frame while its animation graph runs. At cell build, each rigid mesh that a rig bone moves gives
-15 sample points: the corners, face centres, and centre of its bounds, in that bone's space. A
-trap with no such mesh uses its bone origins instead. Each frame the current pose moves the
-points. A point that moves faster than a minimum speed and comes close to an actor's capsule hits
-that actor.
+The cell build keeps every body on the trap and gas layers apart, with its material number, its
+centre of mass, and its motion number. A volume without a solid body is one of them. Each frame, the
+bodies of each loaded trap whose scripts handle a trap event are placed by what moves them: the
+animation of the object, a script, the object it hangs from, or the physics simulation. They then
+meet the capsule of each living actor, so a hit and a push agree.
 
-The events and their order are on the Skyrim page. The velocity argument is the point's velocity
-over the last frame. The material argument is 0, and the motion type is keyframed.
-
-OpenSky measures mesh points against capsules. A swinging blade's only bone is
-its pivot, which turns but does not move, so bone origins alone never hit. The reach, minimum
-speed, and repeat interval are OpenSky's own numbers; no open source gives the game's.
+The events, their order, and their arguments are on the
+[Skyrim page](../../skyrim/physics/traps.md#trap-contact). A simulated body tells its own speed. The
+speed of any other body comes from its centre of mass in this frame and the last one.

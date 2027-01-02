@@ -24,6 +24,8 @@ nonisolated public struct DynamicBodyColliderShape: Sendable {
     public let transform: float4x4
     public let geometry: NIFCollisionGeometry
     public let material: FormID?
+    /// The number `material` came from, which a trap tells its scripts.
+    public var havokMaterial: UInt32?
 }
 
 /// Where a body last touched something, and that surface's `MATT`. Nil material: the
@@ -71,8 +73,8 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     /// shape sweeps.
     public let colliderShapes: [DynamicBodyColliderShape]
     /// Kilograms; always positive and finite.
-    public let mass: Float
-    public let inverseMass: Float
+    public private(set) var mass: Float
+    public private(set) var inverseMass: Float
     /// Body-local inverse inertia about the centre of mass, in 1/(kg unit^2).
     public let inverseInertia: float3x3
     /// Where the centre of mass sits relative to the reference's own origin, in
@@ -80,9 +82,9 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     /// records the origin and the solver tracks the centre of mass.
     public let centerOfMass: SIMD3<Float>
     /// Fraction of velocity shed per second.
-    public let linearDamping: Float
-    public let angularDamping: Float
-    public let friction: Float
+    public private(set) var linearDamping: Float
+    public private(set) var angularDamping: Float
+    public private(set) var friction: Float
     public let restitution: Float
     public let gravityFactor: Float
     /// Engine units per second.
@@ -100,6 +102,8 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     public let collisionLayer: UInt8
     /// The collision group the first body names; 0 gives each object a group of its own.
     public var collisionGroup: UInt16 = 0
+    /// The motion number of the heaviest body (docs/skyrim/formats/nif-rigid-body.md).
+    public var motionNumber = NIFRigidBodyDynamics.boxMotion
     /// The mean `MATT` `BNAM` of the shapes, times the share of a character's body part:
     /// 0 hangs in water, more floats, less sinks.
     public var buoyancy: Float = 0
@@ -196,6 +200,7 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
         collisionLayer = heaviest.rigidBodyFilter.layer
         slowBodyLevel = dominant.solverDeactivation ?? .off
         mayRest = dominant.mayRest
+        motionNumber = dominant.movingMotionNumber
         collisionGroup = bodies.first?.rigidBodyFilter.separatingGroup ?? 0
         buoyancy = Self.buoyancy(
             of: collider.shapes, part: heaviest.bipedPart, materials: materials
@@ -237,7 +242,9 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
                 shapes.append(DynamicBodyColliderShape(
                     transform: matrix,
                     geometry: shape.geometry,
-                    material: shape.material.flatMap { materials?.material(forHavokMaterial: $0) }
+                    material: shape.material
+                        .flatMap { materials?.material(forHavokMaterial: $0) },
+                    havokMaterial: shape.material
                 ))
             }
         }
@@ -315,6 +322,18 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
             factor * (squared.x + squared.y)
         )
         return float3x3(diagonal: 1 / simd_max(diagonal, SIMD3(repeating: .leastNormalMagnitude)))
+    }
+
+    /// Changes what the game's code changes on a loaded body. The inertia stays.
+    mutating func retune(
+        mass: Float, friction: Float? = nil, linearDamping: Float? = nil,
+        angularDamping: Float? = nil
+    ) {
+        self.mass = mass
+        inverseMass = 1 / mass
+        self.friction = friction ?? self.friction
+        self.linearDamping = linearDamping ?? self.linearDamping
+        self.angularDamping = angularDamping ?? self.angularDamping
     }
 
     private static func clampedDamping(_ value: Float) -> Float {

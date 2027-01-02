@@ -30,4 +30,5 @@ final class FakeActorRecords: ActorRecordsPort {
     var packageStore: PackageStore?
     var rootBehaviors: [String: String] = [:]
     var scriptFileSystem: (any GameFileSource)?
+    var materialTypes: MaterialTypeIndex?
 }

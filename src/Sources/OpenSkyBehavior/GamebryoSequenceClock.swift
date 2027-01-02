@@ -52,7 +52,8 @@ nonisolated public struct GamebryoSequenceTiming: Equatable, Sendable {
 /// at its first key when the graph comes back to it.
 nonisolated public struct GamebryoSequenceClock: Sendable {
     private let timings: [String: GamebryoSequenceTiming]
-    private var elapsed: [String: Float] = [:]
+    /// By lowercased sequence name.
+    var elapsed: [String: Float] = [:]
     /// The keys the last step passed, also those the graph declares no event for.
     public private(set) var lastPassed: [String] = []
 

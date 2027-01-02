@@ -38,6 +38,10 @@ nonisolated enum OpenSkySaveSpawnDecoder: Sendable {
             let model = try reader.string("SPWN model")
             entries[index].spawn.model = model.isEmpty ? nil : model
         }
+        guard reader.bytesRemaining > 0 else { return entries }
+        for index in entries.indices where try reader.bool("SPWN has dropper") {
+            entries[index].spawn.dropper = try OpenSkySaveEntryDecoder.decodeKey(&reader)
+        }
         return entries
     }
 

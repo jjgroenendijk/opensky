@@ -2,10 +2,12 @@
 
 public import OpenSkyFormatsESM
 public import OpenSkySessionInterface
+public import OpenSkyWorldState
 
 /// Stores each property and records each call to `CellResetPort`.
 nonisolated public final class FakeCellResetPort: CellResetPort {
     public var flagForResetCalls: [FormID] = []
+    public var resetContentsCalls: [RuntimeReferenceEntry] = []
 
     public init() {}
 }
@@ -13,5 +15,9 @@ nonisolated public final class FakeCellResetPort: CellResetPort {
 nonisolated extension FakeCellResetPort {
     public func flagForReset(_ cell: FormID) {
         flagForResetCalls.append(cell)
+    }
+
+    public func resetContents(of entry: RuntimeReferenceEntry) {
+        resetContentsCalls.append(entry)
     }
 }

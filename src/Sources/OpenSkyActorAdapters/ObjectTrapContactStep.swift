@@ -1,11 +1,10 @@
-// Trap contact: each frame, the moving parts of a scripted trap meet the resident
+// Trap contact: each frame, the bodies of a scripted trap meet the resident
 // actors, and the trap's scripts get `OnTrapHitStart`, `OnTrapHit`, and `OnTrapHitStop`.
 // The contact rule lives in `TrapContactTracker`. See docs/skyrim/physics/traps.md.
 
 import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
-import OpenSkyObjectAnimation
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyScriptingInterface
@@ -27,44 +26,45 @@ final class ObjectTrapContactStep {
 
     func advanceTrapContact(_ delta: Float) {
         let streamer = game.streamer
-        let objects = game.objectBehaviors
         guard let runtime = game.scripts.runtime else { return }
         var resident: Set<ReferenceKey> = []
         let targets = trapTargets()
-        for reference in objects.runningReferences {
+        trapContact.beginFrame(targets: targets, delta: delta)
+        for reference in streamer.collision.trapReferences {
             guard
-                let entry = streamer.referenceEntry(formID: FormID(reference)),
-                runtime.handlesTrapHits(on: entry.key),
-                let local = objects.contactPositions(of: reference),
-                let state = game.scripts.bridge?.referenceState(for: entry.key)
+                let trap = streamer.referenceEntry(formID: reference)?.key,
+                runtime.handlesTrapHits(on: trap)
             else { continue }
-            resident.insert(entry.key)
-            let toWorld = MatrixMath.placement(
-                position: state.transform.position, rotation: state.transform.rotation,
-                scale: entry.placedReference?.scale ?? 1
-            )
-            let positions = local.map { point in
-                let world = toWorld * SIMD4(point, 1)
-                return SIMD3(world.x, world.y, world.z)
-            }
-            let points = trapContact.points(of: entry.key, positions: positions, delta: delta)
+            resident.insert(trap)
             let events = trapContact.step(
-                trap: entry.key, points: points, targets: keyed(targets, for: entry.key),
-                delta: delta
+                trap: trap, bodies: streamer.collision.trapBodies(of: reference),
+                targets: keyed(targets, for: trap)
             )
+            let isHeld = game.playerGrab.grabReadout.held == reference.rawValue
             for event in events {
                 switch event {
-                case let .hit(trap, target, point, initial):
-                    runtime.queueTrapHit(PapyrusTrapHit(
-                        target: target, velocity: point.velocity, position: point.position,
-                        initial: initial
-                    ), on: trap)
-                case let .stop(trap, target):
+                case let .start(target, hit):
+                    runtime.queueTrapHit(Self.report(hit, .start, on: target), on: trap)
+                case let .again(target, hit):
+                    runtime.queueTrapHit(
+                        Self.report(hit, .again, on: target, isInitial: !isHeld), on: trap
+                    )
+                case let .stop(target):
                     runtime.queueTrapHitStop(target: target, on: trap)
                 }
             }
         }
         trapContact.retain(resident)
+    }
+
+    private static func report(
+        _ hit: TrapHitDetails, _ moment: PapyrusTrapHit.Moment, on target: ReferenceKey,
+        isInitial: Bool = false
+    ) -> PapyrusTrapHit {
+        PapyrusTrapHit(
+            target: target, moment: moment, velocity: hit.velocity, position: hit.position,
+            material: hit.material, motionType: hit.motionNumber, isInitial: isInitial
+        )
     }
 
     /// A trap whose activator has a `KNAM` counts only actors with the keyword.
@@ -78,15 +78,20 @@ final class ObjectTrapContactStep {
     }
 
     private func trapTargets() -> [TrapContactTarget] {
+        let knockdowns = game.ragdoll.knockdowns
         var targets = game.actorWorld.combatActors().filter { !$0.isDead }.map {
             TrapContactTarget(
-                key: $0.key, feet: $0.feet, radius: $0.capsule.radius, height: $0.capsule.height
+                key: $0.key, feet: $0.feet, capsule: $0.capsule,
+                isCapsuleActive: !knockdowns.isKnockedDown($0.key)
             )
         }
-        if let feet = game.gameSession?.locomotion.status.feetPosition {
-            let capsule = PlayerCapsule.standard
+        if
+            !game.ragdoll.playerDeath.phase.isDead,
+            let feet = game.gameSession?.locomotion.status.feetPosition
+        {
             targets.append(TrapContactTarget(
-                key: .player, feet: feet, radius: capsule.radius, height: capsule.height
+                key: .player, feet: feet, capsule: .standard,
+                isCapsuleActive: !knockdowns.isKnockedDown(.player)
             ))
         }
         return targets

@@ -12,6 +12,7 @@ public import OpenSkyWorldInterface
 nonisolated public protocol ActorRecordsPort: WorldRecordsPort {
     var dragonFlightSettings: DragonFlightSettings { get }
     var idleStore: IdleStore? { get }
+    var materialTypes: MaterialTypeIndex? { get }
     var mountMovementConfiguration: PlayerMovementConfiguration { get }
     var movementTypes: MovementTypeStore { get }
     var packageStore: PackageStore? { get }

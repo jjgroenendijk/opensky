@@ -44,23 +44,19 @@ struct PapyrusEngineEventSenderTests {
             ["onrelease"])
     }
 
-    @Test func theFirstTrapHitAlsoStartsContact() throws {
+    @Test func aTrapHitSendsOneEventForItsMoment() throws {
         let fixture = try Self.fixture(["OnTrapHitStart", "OnTrapHit", "OnTrapHitStop"])
         #expect(fixture.session.world.handlesTrapHits(on: fixture.key))
         let door = Fixture.key(Fixture.doorID)
         let first = PapyrusTrapHit(
             target: door,
-            velocity: [1, 0, 0],
-            position: .zero,
-            initial: true
+            moment: .start, velocity: [1, 0, 0], position: .zero
         )
         let firstNotes = Self.run(fixture) { $0.queueTrapHit(first, on: fixture.key) }
-        #expect(firstNotes.sorted() == ["ontraphit", "ontraphitstart"])
+        #expect(firstNotes == ["ontraphitstart"])
         let next = PapyrusTrapHit(
             target: door,
-            velocity: [1, 0, 0],
-            position: .zero,
-            initial: false
+            moment: .again, velocity: [1, 0, 0], position: .zero, isInitial: true
         )
         #expect(Self
             .run(fixture) { $0.queueTrapHit(next, on: fixture.key) } == ["ontraphit"])

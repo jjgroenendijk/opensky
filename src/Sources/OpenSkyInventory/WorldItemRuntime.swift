@@ -271,6 +271,7 @@ public final class WorldItemRuntime {
             key = freeKey(of: copies) ?? store.allocateGeneratedKey()
             spawn(item, count: count, as: key, at: placement)
         }
+        noteDropper(holder, of: key)
         if holder == player, let kept = placement.keptTurn {
             keptDropTurn = kept
         }

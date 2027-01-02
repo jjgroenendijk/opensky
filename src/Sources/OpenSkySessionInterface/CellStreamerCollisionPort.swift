@@ -35,6 +35,10 @@ public protocol CellStreamerCollisionPort {
     func movingPart(of reference: FormID, near point: SIMD3<Float>) -> Int?
     /// Where a moving part of `reference`, or a cart, is now. Nil for any other object.
     func movingPose(of reference: FormID, part: Int?) -> float4x4?
+    /// The references whose bodies can hit as a trap, in order.
+    var trapReferences: [FormID] { get }
+    /// The bodies of `reference` that can hit as a trap, where they are now.
+    func trapBodies(of reference: FormID) -> [Int: TrapBody]
     func water(at point: SIMD3<Float>) -> WaterReading?
     /// Where scripts have brought their moving objects.
     func setScriptedMoves(_ moves: [FormID: ScriptedCollisionMove])

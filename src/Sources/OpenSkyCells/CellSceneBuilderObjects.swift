@@ -87,7 +87,6 @@ nonisolated extension CellSceneBuilder.CellAnimatedObjectBuilder {
             )
             return CellAnimatedObject(
                 reference: parent, asset: asset, pose: playback.pose,
-                contactShape: TrapContactShape(boneNames: asset.skeleton.boneNames, parts: []),
                 nodes: nodes,
                 placement: MatrixMath.placement(
                     position: ref.placement.position, rotation: ref.placement.rotation,
@@ -104,12 +103,8 @@ nonisolated extension CellSceneBuilder.CellAnimatedObjectBuilder {
         let playback = SkinnedPosePlayback(
             skeleton: nodes?.skeleton ?? asset.skeleton, models: [instance.model]
         )
-        let parts = instance.model.meshes.compactMap { mesh in
-            mesh.skinning.map { TrapContactPart(skinning: $0, bounds: mesh.localBounds) }
-        }
         var object = CellAnimatedObject(
             reference: instance.formID, asset: asset, pose: playback.pose,
-            contactShape: TrapContactShape(boneNames: asset.skeleton.boneNames, parts: parts),
             nodes: nodes, placement: instance.transform
         )
         object.materials = instance.model.sequenceDrive

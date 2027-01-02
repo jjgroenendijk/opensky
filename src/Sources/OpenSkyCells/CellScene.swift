@@ -142,6 +142,8 @@ nonisolated public struct CellScene: Sendable {
     public var attachedReferences: [CellAttachedReference] = []
     /// The sequence doors' collision, moved with their leaves.
     public var doorCollision: [CellDoorCollision] = []
+    /// The bodies that can hit as a trap, moved with their parts.
+    public var trapBodies: [CellTrapBody] = []
     /// Swimmable water and currents (docs/skyrim/physics/water-physics.md).
     public var waterVolumes: WaterVolumeSet = .empty
 

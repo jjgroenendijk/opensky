@@ -40,24 +40,21 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             bodies: simulated.map(\.element),
             placement: placement,
             materialTypes: materialTypes,
-            navigationPieces: placement.isNavmeshObstacle
-                ? localPieces(
-                    obstaclePieces(simulated, placement: placement, modelKey: modelKey),
-                    placement: placement
-                )
-                : []
+            navigationPieces: placement.isNavmeshObstacle ? localPieces(
+                obstaclePieces(simulated, placement: placement, modelKey: modelKey),
+                placement: placement
+            ) : []
         )
         if let dynamic {
             accumulator.dynamicBodies.append(dynamic)
         }
         let remaining = dynamic == nil ? solid : solid.filter { !simulates($0.element) }
+        let fixed = model.bodies.enumerated().filter { dynamic == nil || !simulates($0.element) }
         if placement.isNavmeshObstacle {
             // A navmesh cut box such as an `L_NAVCUT` body blocks no one, so every fixed
             // body counts here, not only the solid ones.
-            let fixed = model.bodies.enumerated()
-                .filter { dynamic == nil || !simulates($0.element) }
             accumulator.navigationObstacles += obstaclePieces(
-                Array(fixed), placement: placement, modelKey: modelKey
+                fixed, placement: placement, modelKey: modelKey
             )
         }
         if placement.isCuttingDoor {
@@ -69,6 +66,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             let boxes = fixedBodyBounds(of: model, placement: placement, modelKey: modelKey)
             accumulator.include(fixedBodies: boxes)
         }
+        accumulator.trapBodies += Self.trapBodies(among: fixed, of: model, placement: placement)
         for (bodyIndex, body) in remaining {
             let keyframed = Self.keyframedBody(body, of: model, placement: placement)
             for (shapeIndex, shape) in body.shapes.enumerated() {
@@ -89,6 +87,18 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         }
     }
 
+    nonisolated private static func trapBodies(
+        among fixed: [(offset: Int, element: NIFCollisionBody)], of model: NIFCollisionModel,
+        placement: CellCollisionPlacement
+    ) -> [CellTrapBody] {
+        fixed.filter(\.element.isTrapBody).map { index, body in
+            body.trapBody(
+                at: index, placement: placement,
+                motionNumber: motionNumber(of: body, in: model, placement: placement)
+            )
+        }
+    }
+
     /// Whether `body` is fixed on this reference. A script can change a body without mass
     /// only to keyframed or fixed.
     nonisolated private static func isFixed(
@@ -101,6 +111,19 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             else { return false }
         }
         return body.isFixed || (placement.isStatic && model.hasHavokFlag)
+    }
+
+    /// The number a trap tells its scripts for a body the dynamic world does not simulate.
+    nonisolated private static func motionNumber(
+        of body: NIFCollisionBody, in model: NIFCollisionModel, placement: CellCollisionPlacement
+    ) -> Int32 {
+        if body.carrier == .shapePhantom { return TrapBody.volumeMotion }
+        if placement.isAttached { return Int32(NIFMotionSystem.keyframed.rawValue) }
+        if isFixed(body, of: model, placement: placement) {
+            return Int32(NIFMotionSystem.fixed.rawValue)
+        }
+        return simulates(under: placement.motionType)(body)
+            ? body.dynamics.movingMotionNumber : Int32(NIFMotionSystem.keyframed.rawValue)
     }
 
     /// The keyframed state of `body`, or nil when it is fixed or moves freely.

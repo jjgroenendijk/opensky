@@ -104,7 +104,7 @@ protocol SessionPortSet:
     MagicSpellDeliveryHost, MagicHeldMagicHost, MagicSummonedActorsHost, MagicWorldFactsHost,
     MagicDisarmHost, MagicSummonShowHost, MagicHeldBodiesHost,
     EffectsBodyImpulsesHost, EffectsDestructionHost, EffectsLocatorHost, EffectsTrapBlameHost,
-    EffectsTrapControlHost, EffectsHazardLooksHost, EffectsHeldLightsHost,
+    EffectsTrapControlHost, EffectsTrapWeaponHost, EffectsHazardLooksHost, EffectsHeldLightsHost,
     EffectsBlastsHost,
     EffectsEffectPlacementHost,
     RagdollRecoveryHost, RagdollRemainsHost, RagdollPlayerFallHost, RagdollPoseReadsHost,
