@@ -43,8 +43,7 @@ automation mode". Run this once per machine to drop the password:
 sudo automationmodetool enable-automationmode-without-authentication
 ```
 
-`automationmodetool` without arguments shows the setting, and `make check-perms` fails while the
-password is still required.
+`automationmodetool` without arguments shows whether the password is still required.
 
 A grant belongs to the built product, not the terminal. It lasts only while the product keeps
 one code signature, which is why signing names a real identity
@@ -57,8 +56,7 @@ one code signature, which is why signing names a real identity
 | Removable-volume access for package test targets | The plain `xctest` runner |
 
 A grant cannot be scripted: TCC is protected by SIP, and the Accessibility entry is in the
-root-owned system database. `make check-perms` checks what it can (the data root is readable,
-and both bundles have a real signature) and opens the right settings pane for the rest. A
+root-owned system database. Add each one in System Settings, Privacy & Security. A
 machine without the `xctest` grant shows a dialog on its first unit run, and the run waits
 until it times out with "timed out while preparing"; click Allow once.
 
