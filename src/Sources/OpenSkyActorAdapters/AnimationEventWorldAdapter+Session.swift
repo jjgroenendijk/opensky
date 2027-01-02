@@ -51,17 +51,8 @@ struct PlayerAnimationEventStep {
             let changes = idles?.eventChanges(for: .player) ?? [:]
             locomotion.graphEvents.changes = changes
             let names = locomotion.graphEvents.drainRaw(locomotion.animationEventConsumer)
-            // A kill move's victim half sends `2_KillActor`, which the graph raises as
-            // `KillActor`; it and `KillMoveEnd` end the held death
-            // (docs/skyrim/animation/paired-animations.md#the-player-as-the-victim).
-            for name in changes.engineEvents(names) {
-                guard
-                    let end = idles?.endKillMoveHold(of: .player, on: name),
-                    let kill = KillMoveHoldRules.request(
-                        after: end, event: name, unheldKiller: killer
-                    )
-                else { continue }
-                game?.scripts.bridge?.killActor(.player, killer: kill.killer)
+            if let game {
+                Self(game: game).hear(changes.engineEvents(names), killer: killer)
             }
             // The AI-driven player gets up too, as from the chopping block.
             for name in names {
@@ -71,6 +62,20 @@ struct PlayerAnimationEventStep {
             for name in names {
                 events?.handle(name, from: .player)
             }
+        }
+    }
+
+    /// A kill move's victim half sends `2_KillActor`, which the graph raises as `KillActor`;
+    /// it and `KillMoveEnd` end the held death
+    /// (docs/skyrim/animation/paired-animations.md#the-player-as-the-victim).
+    func hear(_ engineEvents: [String], killer: ReferenceKey?) {
+        for name in engineEvents {
+            game.vehicleWorld.handlePlayerGraphEvent(name)
+            let end = game.idleWorld.idles.endKillMoveHold(of: .player, on: name)
+            guard
+                let kill = KillMoveHoldRules.request(after: end, event: name, unheldKiller: killer)
+            else { continue }
+            game.scripts.bridge?.killActor(.player, killer: kill.killer)
         }
     }
 }

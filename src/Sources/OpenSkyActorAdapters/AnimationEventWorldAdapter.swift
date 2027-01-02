@@ -31,6 +31,7 @@ public protocol AnimationEventWorldHost: AnyObject, SendableMetatype {
     var idleWorld: any IdleWorldPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
+    var vehicleWorld: any VehicleWorldPort { get }
 }
 
 public final class AnimationEventWorldAdapter {
