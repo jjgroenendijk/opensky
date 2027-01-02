@@ -21,7 +21,7 @@ ICON_DIR       := src/Sources/OpenSky/Resources/Assets.xcassets/AppIcon.appicons
 .DEFAULT_GOAL := help
 .PHONY: help bootstrap build-app build-cli build-phone build-tests compile install test test-rerun \
 	test-package check fix format format-check lint lint-index ci-wait \
-	run-cli benchmark tour-record tour-check profile sample-launch probe rank-gaps \
+	run-cli benchmark tour-record tour-check profile probe rank-gaps \
 	package-dmg render-icon prune clean setup-reference build-bridge
 
 ##@ Getting started
@@ -114,9 +114,6 @@ tour-check: ## Replay the tour and diff its state reads against the reference
 
 profile: ## Record a Time Profiler trace of the benchmark tour [ARGS]
 	@./tools/profile.sh $(ARGS)
-
-sample-launch: ## Sample the installed app's main thread through its first minute [ARGS=seconds]
-	@./tools/launch-sample.sh "$(RELEASE)/openskycli" /Applications/OpenSky.app $(ARGS)
 
 probe: build-cli ## Smoke-test the CLI against the local install (skips if absent)
 	@./tools/probe.sh "$(PRODUCTS)/openskycli"
