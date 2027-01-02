@@ -30,7 +30,7 @@ extension CellStreamer.ActorSteps {
     ) -> Bool {
         // A vehicle owns a rider's pose; the rider's seat idle sets where it looks.
         guard
-            streamer.npcMovementState.carried[actor] == nil,
+            streamer.npcMovementState.carried[actor] == nil, !isDead(actor),
             let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
         else {
             return false
@@ -61,7 +61,7 @@ extension CellStreamer.ActorSteps {
         pace: NPCTurnPace
     ) -> Float? {
         guard
-            streamer.npcMovementState.carried[actor] == nil,
+            streamer.npcMovementState.carried[actor] == nil, !isDead(actor),
             let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
         else { return nil }
         guard !npcMovement.isWalking(actor) else { return .pi }

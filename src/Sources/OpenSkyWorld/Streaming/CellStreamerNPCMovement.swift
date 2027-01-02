@@ -90,6 +90,8 @@ public struct CellStreamerNPCMovementState {
 
     /// The live pose of each vehicle follower, which its collision moves to.
     public var vehiclePoses: [FormID: float4x4] = [:]
+    /// The collision of each towed cart where its bodies are now.
+    var vehicleShapes: [FormID: [StaticCollisionShape]] = [:]
     /// The objects a script moves, whose keyframed collision follows them.
     var scriptedMoves: [FormID: ScriptedCollisionMove] = [:]
     /// The carriers and riders of every vehicle link. Their own walks do not collide
@@ -295,10 +297,10 @@ extension CellStreamer.ActorSteps {
         ) { streamer.collision.vehicleCollisionCandidates(overlapping: $0, excluding: own) }
     }
 
-    /// Where a resident actor starts a slide, or nil when a vehicle carries it.
+    /// Where a resident actor starts a slide, or nil when it is dead or a vehicle carries it.
     private func slideStart(of actor: ReferenceKey) -> NPCFaceStart? {
         guard
-            streamer.npcMovementState.carried[actor] == nil,
+            streamer.npcMovementState.carried[actor] == nil, !isDead(actor),
             let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
         else { return nil }
         bindNPCMovementCallbacks()

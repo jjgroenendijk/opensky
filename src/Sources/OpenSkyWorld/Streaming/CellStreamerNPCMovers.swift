@@ -33,6 +33,7 @@ extension CellNPCMovers {
             return .actorNotResident
         }
         guard streamer.npcMovementState.isImmobile?(actor) != true else { return .immobile }
+        guard !streamer.actors.isDead(actor) else { return .dead }
         if
             staticVia == nil, runSlowdown == nil, targetSpace == nil, limits.via.isEmpty,
             streamer.actors.npcMovement.repace(

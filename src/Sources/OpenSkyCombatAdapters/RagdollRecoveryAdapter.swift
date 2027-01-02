@@ -158,6 +158,7 @@ extension RagdollRecoveryAdapter {
     /// Something else that steers the actor, such as a rider or a knockdown, lets it go itself.
     public func haltDying(_ key: ReferenceKey) -> SIMD3<Float> {
         let actors = game.streamer.actors
+        game.actorGraphWorld.graphs.setMotion(.still, for: key)
         let velocity = actors.npcMovement.motionFacts()[key]?.velocity ?? .zero
         if actors.riddenHold(of: key) != nil {
             actors.stopActor(key)

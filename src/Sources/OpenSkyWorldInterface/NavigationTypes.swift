@@ -312,4 +312,6 @@ nonisolated public enum NPCMoveCommandResult: Equatable, Sendable {
     case noPath(NavigationPathMiss)
     /// The player rides the actor, so nothing else walks it.
     case ridden
+    /// The actor is dead, so its body alone moves it.
+    case dead
 }
