@@ -136,6 +136,21 @@ struct GameRunTests {
         #expect(renderer.textureStreaming.budgetBytes == budget)
     }
 
+    @Test func aStartSaysWhatItWaitsFor() throws {
+        let view = try Self.view()
+        let run = Self.run()
+        run.playerSettingsStore = PlayerSettingsStore(persistence: nil)
+        #expect(run.loadingNotice == .starting)
+        try run.start(in: view, screen: FakeScreen())
+        defer { run.finish(in: view) }
+        #expect(run.loadingNotice == .starting, "no frame drew yet")
+        run.sessionStart.frameDidDraw()
+        #expect(run.loadingNotice?.progress == 0)
+        let session = try #require(run.session)
+        session.streamer.isHeld = true
+        #expect(run.loadingNotice == .loading)
+    }
+
     /// The world takes memory and time that the title does not need.
     @Test func noWorldLoadsBehindTheTitle() throws {
         let view = try Self.view()
@@ -145,6 +160,8 @@ struct GameRunTests {
         try run.start(in: view, screen: FakeScreen())
         defer { run.finish(in: view) }
         #expect(run.session?.streamer.isHeld == true)
+        run.sessionStart.frameDidDraw()
+        #expect(run.loadingNotice == nil)
     }
 
     /// The title reads the save list beside the game, and a player can quit before it is read.

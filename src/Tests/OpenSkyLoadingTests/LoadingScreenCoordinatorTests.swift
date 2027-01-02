@@ -70,6 +70,20 @@ struct LoadingScreenCoordinatorTests {
         #expect(world.frames.last??.drawsObject == true)
     }
 
+    /// The screen stays for its minimum time after the load, when nothing is awaited.
+    @Test func itLoadsUntilTheDestinationIsIn() throws {
+        let world = try Self.world()
+        let loading = LoadingScreenCoordinator(world: world)
+        #expect(!loading.isLoading)
+        loading.begin(at: 10)
+        #expect(loading.isLoading)
+        loading.destinationKnown(location: nil, at: 11)
+        #expect(loading.isLoading)
+        loading.loadFinished(at: 12)
+        #expect(!loading.isLoading)
+        #expect(loading.isCovering)
+    }
+
     @Test func coversAtOnceAndHoldsTheMinimumAfterTheBuild() throws {
         let world = try Self.world()
         let loading = LoadingScreenCoordinator(world: world)

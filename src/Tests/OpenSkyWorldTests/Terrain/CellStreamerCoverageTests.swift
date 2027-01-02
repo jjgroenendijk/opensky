@@ -63,6 +63,19 @@ struct CellStreamerCoverageTests {
         return (streamer, runner)
     }
 
+    @Test func theNearGridShareCountsTheBuiltCells() {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 2)
+        #expect(streamer.coverage.nearGridShare == 0)
+        let origin = Fixture.coordinate(0, 0)
+        streamer.update(cameraPosition: Self.position(origin))
+        runner.complete(origin, with: .success(Fixture.cellScene()))
+        streamer.update(cameraPosition: Self.position(origin))
+        #expect(streamer.coverage.nearGridShare == 1.0 / 25)
+        Self.buildRequested(streamer, runner: runner, at: origin)
+        #expect(streamer.coverage.nearGridShare == 1)
+    }
+
     @Test func theFirstRingLeavesOutExactlyTheDrawnCells() {
         let (streamer, runner) = Self.settledStreamer()
         let origin = Fixture.coordinate(0, 0)
