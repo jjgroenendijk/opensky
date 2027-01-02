@@ -113,10 +113,7 @@ nonisolated public enum DynamicBodySolver: Sendable {
         stats.substepCount = substeps
         let substepTime = dt / Float(substeps)
         scratch.staticShapes = DynamicStaticShapes(bodyCount: bodies.count)
-        for index in bodies.indices where !bodies[index].isSleeping {
-            bodies[index].touches.removeAll(keepingCapacity: true)
-            bodies[index].hasContacts = false
-        }
+        forgetTouches(&bodies)
         if scratch.joints.joints.count != joints.count {
             scratch.joints = RagdollConstraintSolver.VelocityState(joints: joints)
         }
@@ -153,7 +150,6 @@ nonisolated public enum DynamicBodySolver: Sendable {
                     contacts: contacts,
                     joints: &scratch.joints,
                     bodies: &bodies,
-                    jointed: jointed,
                     dt: substepTime
                 )
             } else {
@@ -167,6 +163,13 @@ nonisolated public enum DynamicBodySolver: Sendable {
         stats.sleepingBodyCount = bodies.count(where: \.isSleeping)
         stats.activeBodyCount = bodies.count - stats.sleepingBodyCount
         return stats
+    }
+
+    private static func forgetTouches(_ bodies: inout [DynamicBody]) {
+        for index in bodies.indices where !bodies[index].isSleeping {
+            bodies[index].touches.removeAll(keepingCapacity: true)
+            bodies[index].hasContacts = false
+        }
     }
 
     // MARK: - Integration
@@ -319,20 +322,24 @@ nonisolated extension DynamicBodySolver {
             bodies[other].hasContacts = true
         }
         if let other, let otherIndex = contact.other {
-            note(.body(other.key), speed: speed, on: &bodies[contact.body])
-            note(.body(body.key), speed: speed, on: &bodies[otherIndex])
+            note(.body(other.key), part: other.part?.index, speed: speed, on: &bodies[contact.body])
+            note(.body(body.key), part: body.part?.index, speed: speed, on: &bodies[otherIndex])
         } else if let reference = contact.shapeReference {
             note(.shape(reference), speed: speed, on: &bodies[contact.body])
         }
     }
 
     private static func note(
-        _ struck: DynamicBodyTouch.Struck, speed: Float, on body: inout DynamicBody
+        _ struck: DynamicBodyTouch.Struck, part: Int? = nil, speed: Float,
+        on body: inout DynamicBody
     ) {
-        if let index = body.touches.firstIndex(where: { $0.struck == struck }) {
+        if
+            let index = body.touches
+                .firstIndex(where: { $0.struck == struck && $0.part == part })
+        {
             body.touches[index].speed = max(body.touches[index].speed, speed)
         } else {
-            body.touches.append(DynamicBodyTouch(struck: struck, speed: speed))
+            body.touches.append(DynamicBodyTouch(struck: struck, speed: speed, part: part))
         }
     }
 }

@@ -29,7 +29,7 @@ nonisolated struct MagicHold: Equatable, Sendable {
     let sequence: UInt64
     var isDual = false
     /// The held bodies, or the grabbed actor.
-    var held: [ReferenceKey] = []
+    var held: [MagicHeldObject] = []
     /// How far Telekinesis has pulled its objects in.
     var pull: TelekinesisPull?
     /// The grabbed actor stays on its feet, so nothing pulls it.
@@ -107,7 +107,12 @@ nonisolated struct TelekinesisPull: Equatable, Sendable {
 /// The spring of a magic hold. See docs/skyrim/physics/grab.md#magic-holds.
 nonisolated enum MagicHoldSpring {
     static let object = spring(damping: 0.5, elasticity: 0.075, objectDamping: 0.95)
+    /// An actor, and an object whose model has the "complex" bit.
     static let actor = spring(damping: 0.9, elasticity: 0.1, objectDamping: 0.7)
+
+    static func spring(for body: MagicHeldBody) -> GrabHold {
+        body.isComplex ? actor : object
+    }
 
     private static func spring(
         damping: Float, elasticity: Float, objectDamping: Float

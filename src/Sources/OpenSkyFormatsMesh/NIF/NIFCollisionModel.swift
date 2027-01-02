@@ -250,6 +250,10 @@ nonisolated public struct NIFCollisionModel: Sendable {
     /// When it moves, it moves the reference
     /// (docs/skyrim/physics/objects-with-several-bodies.md).
     public var leadingBody: Int?
+    /// The block of the first body going down the node tree, whose mass limits a grab.
+    public var firstBody: Int?
+    /// The root's `BSXFlags` 0x8, which picks the spring of a magic hold.
+    public var isComplex = false
 
     public init(
         bodies: [NIFCollisionBody], unsupportedReachableBlocks: [String: Int],
@@ -259,6 +263,7 @@ nonisolated public struct NIFCollisionModel: Sendable {
         self.unsupportedReachableBlocks = unsupportedReachableBlocks
         self.decodeFailures = decodeFailures
         leadingBody = (bodies.first { $0.targetBlock == 0 } ?? bodies.first)?.bodyBlock
+        firstBody = leadingBody
     }
 
     public var shapeCount: Int {

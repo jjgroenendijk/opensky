@@ -52,12 +52,14 @@ extension MagicCoordinator.HoldEffects {
 
     /// The body the player's Telekinesis holds: Papyrus `Game.GetPlayerGrabbedRef`.
     var playerGrabbedReference: ReferenceKey? {
-        coordinator.holds.first { $0.kind == .telekinesis && $0.caster == .player }?.held.first
+        coordinator.holds.first { $0.kind == .telekinesis && $0.caster == .player }?.held.first?.key
     }
 
     /// Whether a running Grab Actor holds `key`, which keeps it from acting.
     func isGrabbed(_ key: ReferenceKey) -> Bool {
-        coordinator.holds.contains { $0.kind == .grabActor && $0.held.contains(key) }
+        coordinator.holds.contains {
+            $0.kind == .grabActor && $0.held.contains(MagicHeldObject(key))
+        }
     }
 
     func store(_ hold: MagicHold) {

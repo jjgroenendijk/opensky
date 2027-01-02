@@ -52,6 +52,10 @@ nonisolated extension NIFFile {
             )
             model.currentPlanes = scene.currentPlanes
             model.hasHavokFlag = file.bsxFlags.contains(.havok)
+            model.isComplex = file.bsxFlags.contains(.complex)
+            model.firstBody = scene.treeTargets.lazy.compactMap { block in
+                bodies.first { $0.targetBlock == block }?.bodyBlock
+            }.first
             model.leadingBody = scene.leadingTargets.lazy.compactMap { block in
                 bodies.first { $0.targetBlock == block }?.bodyBlock
             }.first
@@ -285,7 +289,8 @@ nonisolated extension NIFFile {
             }
             return SceneTargets(
                 transforms: visitor.transforms, names: visitor.names,
-                currentPlanes: visitor.currentPlanes, leadingTargets: visitor.leadingTargets
+                currentPlanes: visitor.currentPlanes, leadingTargets: visitor.leadingTargets,
+                treeTargets: visitor.treeTargets
             )
         }
     }
@@ -299,6 +304,8 @@ nonisolated public struct SceneTargets: Sendable {
     public var currentPlanes: [NIFCurrentPlane] = []
     /// The root node, then its direct children in the order of the file.
     var leadingTargets: [Int32] = []
+    /// Every node in the order of the walk down the tree.
+    var treeTargets: [Int32] = []
 }
 
 nonisolated extension NIFFile {
@@ -309,6 +316,7 @@ nonisolated extension NIFFile {
         var names: [Int: String] = [:]
         var currentPlanes: [NIFCurrentPlane] = []
         var leadingTargets: [Int32] = []
+        var treeTargets: [Int32] = []
         /// A node named `CurrentPlane` makes its first child the plane shape.
         private var planeChildren: Set<Int> = []
 
@@ -336,6 +344,7 @@ nonisolated extension NIFFile {
                 if transforms.isEmpty {
                     leadingTargets = [visit.ref] + node.children
                 }
+                treeTargets.append(visit.ref)
                 transforms[index] = world
                 names[index] = node.object.name
                 if

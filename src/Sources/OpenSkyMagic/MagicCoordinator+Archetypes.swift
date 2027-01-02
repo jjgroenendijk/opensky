@@ -28,7 +28,7 @@ extension MagicCoordinator.ArchetypeActions {
     }
 
     public func isHeldUpright(_ key: ReferenceKey) -> Bool {
-        coordinator.holds.contains { $0.isUpright && $0.held.contains(key) }
+        coordinator.holds.contains { $0.isUpright && $0.held.contains(MagicHeldObject(key)) }
     }
 
     public func invisibilityEffects(on key: ReferenceKey) -> [UInt64: Bool] {

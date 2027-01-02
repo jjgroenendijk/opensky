@@ -72,7 +72,8 @@ struct MagicHeldMagicTests {
         host.fakeStreamer.dynamicBodiesValue = world
         let ray = try #require(adapter.aimRay(of: .player))
         #expect(adapter.bodyHolds
-            .telekinesisTargets(along: ray, within: 500, limit: 1) == [.generated(5)])
+            .telekinesisTargets(along: ray, within: 500, limit: 1)
+            == [MagicHeldObject(.generated(5))])
 
         let fields = InventoryFixture.formIDField("NAME", 0x700)
             + ESMFixture.field("DATA", Data(count: 24))

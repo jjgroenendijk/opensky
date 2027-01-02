@@ -100,7 +100,6 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     var actorRecords: (any ActorRecordsPort)?
     var playbacks: [ReferenceKey: any ActorAnimationPlaybackPort] = [:]
     var poses: [ReferenceKey: [String: float4x4]] = [:]
-    var itemWeights: [FormID: Float] = [:]
     private(set) var playerBodyCount = 0
     private(set) var firstPersonRigCount = 0
 
@@ -294,10 +293,6 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var ragdoll: any RagdollPort {
         fakeRagdoll
-    }
-
-    func itemWeight(of base: FormID) -> Float? {
-        itemWeights[base]
     }
 
     var streamer: any CellStreamerPort {

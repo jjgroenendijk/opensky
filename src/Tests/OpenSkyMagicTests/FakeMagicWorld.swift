@@ -273,8 +273,8 @@ final class FakeMagicWorld: MagicWorld, MagicHeldBodyWorld {
 
     func telekinesisTargets(
         along _: MagicAimRay, within _: Float, limit: Int
-    ) -> [ReferenceKey] {
-        Array(looseBodies.prefix(limit))
+    ) -> [MagicHeldObject] {
+        looseBodies.prefix(limit).map { MagicHeldObject($0) }
     }
 
     func nearestHit(
@@ -288,12 +288,12 @@ final class FakeMagicWorld: MagicWorld, MagicHeldBodyWorld {
         FormID(throwing ? 0x0C02 : 0x0C01)
     }
 
-    func heldBody(_ key: ReferenceKey) -> MagicHeldBody? {
-        heldBodies[key]
+    func heldBody(_ object: MagicHeldObject) -> MagicHeldBody? {
+        heldBodies[object.key]
     }
 
-    func pushBody(_ key: ReferenceKey, impulse: SIMD3<Float>) {
-        pushes.append((body: key, impulse: impulse))
+    func pushBody(_ object: MagicHeldObject, impulse: SIMD3<Float>) {
+        pushes.append((body: object.key, impulse: impulse))
     }
 
     func markThrownByPlayer(_ key: ReferenceKey) {

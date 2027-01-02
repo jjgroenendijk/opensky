@@ -61,12 +61,14 @@ nonisolated extension DynamicBodyWorld {
         return carry
     }
 
-    /// Whether a capsule stands on the body of `key`, and the body carries it.
+    /// Whether a capsule stands on the body of `key`, or on one `part` of it, and the body
+    /// carries it.
     public func carries(
-        capsule: PlayerCapsule, feetPosition: SIMD3<Float>, on key: ReferenceKey
+        capsule: PlayerCapsule, feetPosition: SIMD3<Float>, on key: ReferenceKey,
+        part: Int? = nil
     ) -> Bool {
         guard
-            let carrier = body(for: key), carrier.definition.carriesCharacters,
+            let carrier = body(for: key, part: part), carrier.definition.carriesCharacters,
             let contact = Self.contact(of: carrier, capsule: capsule, feet: feetPosition)
         else { return false }
         return contact.normal.z >= Self.walkable

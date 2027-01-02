@@ -44,11 +44,13 @@ struct MagicHeldBodiesAdapter: MagicHeldBodyWorld {
 
     /// The nearest loose body on the clutter or weapon layer whose bounding sphere the aim
     /// ray passes through, but no container (docs/skyrim/physics/grab.md#starting-a-grab),
-    /// then others that overlap a small sphere around it.
+    /// then others that overlap a small sphere around it. The spring holds the body the ray
+    /// met, and the heaviest one of the others.
     func telekinesisTargets(
         along ray: MagicAimRay, within reach: Float, limit: Int
-    ) -> [ReferenceKey] {
-        let bodies = game.streamer.dynamicBodies.referenceBodies.filter(canFloat)
+    ) -> [MagicHeldObject] {
+        let loose = game.streamer.dynamicBodies
+        let bodies = loose.referenceBodies.filter(canFloat)
         let hits = bodies.compactMap { body -> (body: DynamicBody, along: Float)? in
             let along = simd_dot(body.position - ray.origin, ray.direction)
             guard along > 0, along <= reach else { return nil }
@@ -56,11 +58,13 @@ struct MagicHeldBodiesAdapter: MagicHeldBodyWorld {
             return miss <= body.definition.boundingRadius ? (body, along) : nil
         }
         guard limit > 0, let first = hits.min(by: { $0.along < $1.along })?.body else { return [] }
-        let others = bodies.filter { body in
+        let others = Set(bodies.filter { body in
             body.key != first.key && simd_distance(body.position, first.position)
                 <= Self.dualRadius + body.definition.boundingRadius
+        }.map(\.key)).sorted().prefix(limit - 1)
+        return [MagicHeldObject(first.key, part: first.part?.index)] + others.map { key in
+            MagicHeldObject(key, part: loose.bodyToHold(of: key, hitAt: nil)?.part?.index)
         }
-        return [first.key] + others.map(\.key).sorted().prefix(limit - 1)
     }
 
     private func canFloat(_ body: DynamicBody) -> Bool {
@@ -70,16 +74,21 @@ struct MagicHeldBodiesAdapter: MagicHeldBodyWorld {
         return base.flatMap { game.inventory.itemDefinitions?.container($0) } == nil
     }
 
-    func heldBody(_ key: ReferenceKey) -> MagicHeldBody? {
+    func heldBody(_ object: MagicHeldObject) -> MagicHeldBody? {
         let loose = game.streamer.dynamicBodies
-        guard let body = loose.body(for: key) ?? hangingBody(of: key)?.body else { return nil }
+        guard
+            let body = loose.body(for: object.key, part: object.part)
+            ?? hangingBody(of: object.key)?.body
+        else { return nil }
         var held = MagicHeldBody(
             position: body.position, velocity: body.linearVelocity, mass: body.definition.mass,
             heaviestContact: loose.heaviestMass(touching: body)
         )
+        held.isComplex = body.definition.isComplex
         if let walk = game.gameSession?.walkController {
             held.carriesPlayer = loose.carries(
-                capsule: walk.capsule, feetPosition: walk.feetPosition, on: key
+                capsule: walk.capsule, feetPosition: walk.feetPosition, on: object.key,
+                part: object.part
             )
         }
         return held
@@ -93,9 +102,11 @@ struct MagicHeldBodiesAdapter: MagicHeldBodyWorld {
         game.playerGrab.letGo()
     }
 
-    func pushBody(_ key: ReferenceKey, impulse: SIMD3<Float>) {
-        guard let body = game.streamer.dynamicBodies.body(for: key) else { return }
-        game.streamer.dynamicBodies.applyImpulse(impulse, at: body.position, to: key)
+    func pushBody(_ object: MagicHeldObject, impulse: SIMD3<Float>) {
+        guard
+            let body = game.streamer.dynamicBodies.body(for: object.key, part: object.part)
+        else { return }
+        game.streamer.dynamicBodies.applyImpulse(impulse, at: body.position, to: object.key)
     }
 
     func nearestHit(

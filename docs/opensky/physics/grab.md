@@ -12,8 +12,10 @@ The game's rules are on [the Skyrim page](../../skyrim/physics/grab.md).
 - The "Grab objects" setting on the launcher's settings page turns the grab on or off.
 - A tap of Activate on a grabbable object activates it as before. Only a hold of 0.2 seconds
   grabs.
-- A loose object is held by its body. A dead actor is held by the ragdoll body nearest to the
-  grabbed point.
+- An object is held by the body whose collider lies at the hit, else by its heaviest one. Each body
+  of an [object with joints](dynamic-bodies.md#objects-with-joints) knows the mass of the first
+  body of its model, which may be a fixed one that is not in the dynamic world. A dead actor is
+  held by the ragdoll body nearest to the grabbed point.
 - The "Grab living actors" setting is the game's "grab the living" option, and is off by default. A
   living actor is held by the body nearest to the grabbed point, where its animation holds that
   body. Its animation goes on, so the hold does not move it.

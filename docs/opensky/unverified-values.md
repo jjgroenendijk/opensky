@@ -224,6 +224,7 @@ values](rendering/unverified-values.md).
 | Package idle list | Plays only while the actor stands still and has no marker | [idle runtime](../skyrim/animation/idle-runtime.md#package-idles) |
 | Clip playing backwards | Outside ping-pong mode, it raises no triggers and no annotations | [behaviour clips](animation/behavior-clips.md#clips) |
 | Player shove efficiency | 0.175 of the player's momentum, before the game's mass and layer factor | [dynamic bodies](physics/dynamic-bodies.md#the-players-shove) |
+| Grabbed body of a jointed object | The body whose collider lies within 1 unit of the crosshair's hit | [grab](physics/grab.md) |
 | Contact warm start | A contact within 2 units of last substep's starts with 90% of its impulse; passes alternate direction | [dynamic contacts](physics/dynamic-narrowphase.md#warm-starting) |
 | Swim breadcrumb trail | A point every 128 units, the last 64 kept; joined within 1,024 units, serves targets within 512 of its end | [navigation](ai/navigation.md#swimming-after-the-player) |
 | Already-known tome notice | `sAlreadyKnown`, a space, the spell name, and a full stop | [spellcasting](magic/spellcasting.md#reading-a-tome) |

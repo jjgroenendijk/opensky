@@ -36,20 +36,19 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         // shelf fell through the world.
         let simulates = Self.simulates(under: placement.motionType)
         let simulated = owner.simulatesDynamicBodies ? solid.filter { simulates($0.element) } : []
-        let navigationPieces = placement.isNavmeshObstacle
-            ? localPieces(
-                obstaclePieces(simulated, placement: placement, modelKey: modelKey),
-                placement: placement
-            )
-            : []
+        let navigationPieces = movingPieces(simulated, placement: placement, modelKey: modelKey)
         let dynamic = jointedPlacements(
             of: model, placement: placement, materialTypes: materialTypes,
-            simulates: simulates, navigationPieces: navigationPieces
+            navigationPieces: navigationPieces
         ) ?? dynamicPlacement(
             bodies: simulated.map(\.element), placement: placement,
             materialTypes: materialTypes, navigationPieces: navigationPieces
         ).map { [$0] } ?? []
-        accumulator.dynamicBodies += dynamic
+        accumulator.dynamicBodies += dynamic.map { placed in
+            var placed = placed
+            placed.definition.isComplex = model.isComplex
+            return placed
+        }
         let remaining = dynamic.isEmpty ? solid : solid.filter { !simulates($0.element) }
         let fixed = model.bodies.enumerated().filter { dynamic.isEmpty || !simulates($0.element) }
         if placement.isNavmeshObstacle {
@@ -198,6 +197,16 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
 
     /// Moves `pieces` from the world into the reference's frame, keeping its scale, so a
     /// loose body can carry them.
+    nonisolated private func movingPieces(
+        _ bodies: [(offset: Int, element: NIFCollisionBody)], placement: CellCollisionPlacement,
+        modelKey: String
+    ) -> [NavigationObstaclePiece] {
+        guard placement.isNavmeshObstacle else { return [] }
+        return localPieces(
+            obstaclePieces(bodies, placement: placement, modelKey: modelKey), placement: placement
+        )
+    }
+
     nonisolated private func localPieces(
         _ pieces: [NavigationObstaclePiece], placement: CellCollisionPlacement
     ) -> [NavigationObstaclePiece] {
@@ -211,7 +220,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
 
     /// Which bodies simulate: the model's own choice, every body with a movable mass after
     /// `SetMotionType(Motion_Dynamic)`, or none after the two that hold.
-    nonisolated private static func simulates(
+    nonisolated static func simulates(
         under motionType: ReferenceMotionType?
     ) -> (NIFCollisionBody) -> Bool {
         switch motionType {

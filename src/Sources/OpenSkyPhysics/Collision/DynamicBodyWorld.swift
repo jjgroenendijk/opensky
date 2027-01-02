@@ -13,7 +13,7 @@ public import simd
 nonisolated public struct DynamicBodyPlacement: Sendable {
     public let key: ReferenceKey
     public let reference: FormID
-    public let definition: DynamicBodyDefinition
+    public var definition: DynamicBodyDefinition
     /// The reference's own origin, from its placement or its transform
     /// override.
     public let originPosition: SIMD3<Float>
@@ -113,7 +113,9 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// A loose body (`first`) held to a ragdoll bone (`second`).
     public internal(set) var ragdollLinks: [PhysicsLink] = []
     /// Pose each body was placed at, for the readout's reset action.
-    private(set) var placedPoses: [ReferenceKey: (position: SIMD3<Float>, orientation: simd_quatf)] = [:]
+    private(set) var placedPoses: [
+        ReferenceKey: (position: SIMD3<Float>, orientation: simd_quatf)
+    ] = [:]
     /// Resting poses observed since the last drain, for persistence.
     private var settled: [ReferenceKey: PlacedReference.Placement] = [:]
     /// Sleep state as of the last step, so a body is only recorded the step it
@@ -182,7 +184,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
             retained.append(DynamicBody(placement, in: location))
         }
         bodies = retained.sorted(by: DynamicBody.isOrderedBefore)
-        installJoints(of: placements, known: known)
+        takeJoints(of: placements, known: known)
         rebinExteriorBodies()
     }
 

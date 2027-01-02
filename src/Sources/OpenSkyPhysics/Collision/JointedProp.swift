@@ -1,6 +1,8 @@
 // A placed object with several moving bodies, such as a hanging sign or a plate of leeks: one
-// body for each moving node, and the joints of its model. See docs/opensky/physics/dynamic-bodies.md#objects-with-joints.
+// body for each moving node, and the joints of its model.
+// See docs/opensky/physics/dynamic-bodies.md#objects-with-joints.
 
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyFormatsMesh
 import simd
@@ -18,6 +20,8 @@ nonisolated public struct DynamicBodyPart: Equatable, Sendable {
     /// A fixed body at one end of a joint. It never moves and touches nothing here, because
     /// its shapes are in the static set.
     public var isAnchor = false
+    /// The mass of the first body of the model, which limits a grab. A fixed one has none.
+    public var firstBodyMass: Float = 0
     /// The scale of the reference, which the moves of the drawn parts divide out.
     public var scale: Float = 1
 
@@ -51,6 +55,7 @@ nonisolated public struct JointedPropDefinition: Sendable {
         let anchors = model.bodies.filter {
             ends.contains($0.bodyBlock) && !movingBlocks.contains($0.bodyBlock)
         }
+        let firstBodyMass = moving.first { $0.bodyBlock == model.firstBody }?.dynamics.mass ?? 0
         var parts: [(part: DynamicBodyPart, body: DynamicBodyDefinition)] = []
         var places: [Int: (index: Int, placement: RagdollBodyPlacement)] = [:]
         let scaling = MatrixMath.scale(uniform: referenceScale)
@@ -68,6 +73,7 @@ nonisolated public struct JointedPropDefinition: Sendable {
             part.isAnchor = isAnchor
             part.isOnRoot = body.targetBlock == 0
             part.scale = referenceScale
+            part.firstBodyMass = firstBodyMass
             places[body.bodyBlock] = (part.index, RagdollBodyPlacement(
                 matrix: scaling * body.transform, center: definition.centerOfMass
             ))

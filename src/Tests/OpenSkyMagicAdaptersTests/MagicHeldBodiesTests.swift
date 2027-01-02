@@ -74,9 +74,43 @@ struct MagicHeldBodiesTests {
     @Test func aDualCastTakesTheObjectsAroundTheFirst() {
         placeRow(3)
         #expect(bodies.telekinesisTargets(along: Self.ray, within: 500, limit: 1)
-            == [.generated(1)])
+            == [MagicHeldObject(.generated(1))])
         #expect(bodies.telekinesisTargets(along: Self.ray, within: 500, limit: 4)
-            == [.generated(1), .generated(2)])
+            == [MagicHeldObject(.generated(1)), MagicHeldObject(.generated(2))])
+    }
+
+    /// The ray meets the second body of an object, and another object has its heaviest last.
+    @Test func theSpringTakesTheBodyOfEachObject() throws {
+        func part(
+            _ index: Int, of key: UInt64, mass: Float, at place: SIMD3<Float>
+        ) -> DynamicBodyPlacement {
+            var body = Self.definition(mass: mass)
+            body.isComplex = key == 1
+            var placement = DynamicBodyPlacement(
+                key: .generated(key), reference: FormID(0x70 + UInt32(key)), definition: body,
+                originPosition: place, orientation: .identityRotation
+            )
+            placement.part = DynamicBodyPart(index: index, node: "part\(index)")
+            return placement
+        }
+        var world = DynamicBodyWorld()
+        world.setCell(.interior(FormID(0x10)), placements: [
+            part(0, of: 1, mass: 9, at: SIMD3(50, 0, 40)),
+            part(1, of: 1, mass: 3, at: SIMD3(50, 0, 0)),
+            part(0, of: 2, mass: 1, at: SIMD3(50, 20, 0)),
+            part(1, of: 2, mass: 4, at: SIMD3(50, 20, 15))
+        ])
+        host.fakeStreamer.dynamicBodiesValue = world
+        let held = bodies.telekinesisTargets(along: Self.ray, within: 500, limit: 4)
+        #expect(held == [
+            MagicHeldObject(.generated(1), part: 1), MagicHeldObject(.generated(2), part: 1)
+        ])
+        let first = try #require(bodies.heldBody(held[0]))
+        #expect(first.mass == 3)
+        #expect(first.isComplex)
+        bodies.pushBody(held[0], impulse: SIMD3(0, 0, 30))
+        let pushed = host.fakeStreamer.dynamicBodies.body(for: .generated(1), part: 1)
+        #expect(pushed?.linearVelocity == SIMD3(0, 0, 10))
     }
 
     @Test func theRayPassesTheHeldObjects() {
@@ -99,7 +133,7 @@ struct MagicHeldBodiesTests {
     @Test func anActorHangsFromItsChest() {
         ragdoll(bones: ["NPC Pelvis [Pelv]", MagicHeldBodiesAdapter.chestNode, "NPC Head [Head]"])
         #expect(bodies.hangActor(Self.actor) == .limp)
-        #expect(bodies.heldBody(Self.actor)?.mass == 2)
+        #expect(bodies.heldBody(MagicHeldObject(Self.actor))?.mass == 2)
         #expect(runtime.scaleGravityCalls.last?.scale == 0)
         bodies.steerHungActor(Self.actor, velocity: SIMD3(1, 2, 3))
         #expect(runtime.steerBodyCalls.map(\.index) == [1])
@@ -109,7 +143,7 @@ struct MagicHeldBodiesTests {
     @Test func aSkeletonWithNeitherNodeHangsFromItsHeaviestBody() {
         ragdoll(bones: ["Tail", "Body"])
         #expect(bodies.hangActor(Self.actor) == .limp)
-        #expect(bodies.heldBody(Self.actor)?.mass == 2)
+        #expect(bodies.heldBody(MagicHeldObject(Self.actor))?.mass == 2)
     }
 
     @Test func anActorWithoutARagdollCannotHang() {
