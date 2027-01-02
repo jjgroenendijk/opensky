@@ -191,6 +191,10 @@ nonisolated public struct RagdollWorld: Sendable {
         accumulatedTime = 0
     }
 
+    public func cell(of key: ReferenceKey) -> CellSceneLocation? {
+        cells[key]
+    }
+
     public func instance(for key: ReferenceKey) -> RagdollInstance? {
         ragdolls.first { $0.key == key }?.instance
     }

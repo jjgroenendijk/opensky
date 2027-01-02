@@ -36,11 +36,11 @@ nonisolated public struct RagdollInstance: Sendable {
     /// Whether the bones may touch each other this step; the switch over the
     /// definition's pairs.
     public var isSelfCollisionEnabled = true
-    /// The powered-ragdoll motor that holds the bones near the hand-off pose
-    /// while the blend runs. Nil leaves the bones to the solver alone.
+    /// The powered-ragdoll motor of the joints. Nil leaves the bones to the solver alone.
     public var motor: RagdollMotor?
-    /// The hand-off pose of each body, index-aligned with `bodies`: the motor's target.
-    public private(set) var motorTargets: [RagdollPose] = []
+    /// The animated pose of each body, index-aligned with `bodies`: the motor's target. Only
+    /// the turns of two bodies to each other count.
+    public internal(set) var motorTargets: [RagdollPose] = []
     public private(set) var blendElapsed: Float = 0
     /// Where the actor stood when the ragdoll began; nil for one built from bodies.
     private var startFrame: float4x4?
@@ -158,21 +158,8 @@ nonisolated public struct RagdollInstance: Sendable {
     /// takes over. After the blend the motor does nothing.
     private mutating func applyMotor(dt: Float) {
         guard let motor, motorTargets.count == bodies.count else { return }
-        let weight = 1 - simulationWeight
-        guard weight > 0 else { return }
-        for index in bodies.indices where !bodies[index].isSleeping {
-            let target = motorTargets[index]
-            let body = bodies[index]
-            let mass = body.definition.mass
-            bodies[index].linearVelocity = motor.driven(
-                body.linearVelocity, error: target.position - body.originPosition,
-                mass: mass, step: (dt, weight)
-            )
-            bodies[index].angularVelocity = motor.driven(
-                body.angularVelocity,
-                error: RagdollMotor.angularError(from: body.orientation, to: target.orientation),
-                mass: mass, step: (dt, weight)
-            )
+        for joint in definition.joints {
+            motor.drive(joint, bodies: &bodies, targets: motorTargets, dt: dt)
         }
     }
 

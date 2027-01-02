@@ -154,7 +154,7 @@ nonisolated enum CombatAcceptanceFixture {
             case .recoil:
                 [(0.20, CombatGraphNames.recoilStop)]
             case .death:
-                [(0.10, RagdollGraphNames.addRagdollToWorld)]
+                [(0.10, RagdollGraphNames.ragdoll)]
             default:
                 []
             }

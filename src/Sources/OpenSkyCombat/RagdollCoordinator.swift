@@ -80,6 +80,9 @@ public final class RagdollCoordinator {
     var fallenActors: Set<ReferenceKey> = []
     /// Knockdown commands raised between frames, run with the next frame's.
     var queuedKnockdownCommands: [RagdollCommand] = []
+    /// Whether the actors that load next come from a save: a corpse that lies still in it
+    /// rests at once.
+    var isBehindSave = false
     /// Residents whose record death was applied since they loaded.
     var placedDeathsApplied: Set<ReferenceKey> = []
     /// The record pose the next activation of an actor starts from.
@@ -88,6 +91,8 @@ public final class RagdollCoordinator {
     var deathDrifts: [ReferenceKey: SIMD3<Float>] = [:]
     /// Where each ragdoll last put its actor.
     var followedBodies: [ReferenceKey: RagdollBodyPlace] = [:]
+    /// What the graphs of falling actors fired since the last step.
+    var heardEvents: [ReferenceKey: [String]] = [:]
     /// The corpses a Reanimate effect raises, until they live.
     var corpseRises: [ReferenceKey: CorpseRise] = [:]
 
@@ -114,6 +119,7 @@ public final class RagdollCoordinator {
         if events.contains(RagdollGraphNames.getUpEnd) {
             knockdowns.endGetUp(of: .player)
         }
+        storeDepartingRagdolls()
         runtime.retainRagdolls(in: world.residentRagdollCells)
         trackWeapons()
         let recoveries = recoverFromBleedout(delta: delta)
@@ -124,8 +130,11 @@ public final class RagdollCoordinator {
         )
         RagdollDeathEffects(owner: self).removeExcessDead(runtime: runtime)
         for key in runtime.pendingHandOffs.sorted() {
-            runtime.handleGraphEvents(events, on: key)
+            runtime.handleGraphEvents(
+                key == .player ? events : heardEvents[key] ?? [], on: key
+            )
         }
+        heardEvents = [:]
         // A graph-driven death spawns its ragdoll frames later; keep its push until then.
         deathImpulses = deathImpulses.filter { runtime.pendingHandOffs.contains($0.key) }
         deathDrifts = deathDrifts.filter { runtime.pendingHandOffs.contains($0.key) }
@@ -208,7 +217,9 @@ public final class RagdollCoordinator {
         } ?? false
         let wasDown = playerDeath.phase != .alive || fell
         playerDeath.reset()
-        runtime?.removeRagdoll(.player)
+        runtime?.dropRagdolls()
+        placedDeathsApplied = []
+        isBehindSave = true
         deathImpulses[.player] = nil
         knockdowns.clearState(of: .player)
         triedDeaths = []

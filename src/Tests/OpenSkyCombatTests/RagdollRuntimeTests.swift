@@ -75,7 +75,7 @@ struct RagdollRuntimeTests {
     func steeringABodySetsItsVelocity() {
         let (runtime, world) = Self.session(declaring: RagdollGraphNames.deathEvents)
         runtime.noteZeroHealth(of: Self.key)
-        runtime.handleGraphEvents([RagdollGraphNames.addRagdollToWorld], on: Self.key)
+        runtime.handleGraphEvents([RagdollGraphNames.ragdoll], on: Self.key)
         let velocity = SIMD3<Float>(0, 0, 50)
         #expect(runtime.steerBody(1, of: Self.key, velocity: velocity))
         #expect(runtime.world.instance(for: Self.key)?.bodies[1].linearVelocity == velocity)

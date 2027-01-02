@@ -15,6 +15,7 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var advanceCalls: [AdvanceCall] = []
     public var advanceResult: [RagdollCommand] = []
     public var deathSettingsValue: DeathSettings?
+    public var hearGraphEventCalls: [(event: String, key: ReferenceKey)] = []
     public var isDownedEssentialCalls: [ReferenceKey] = []
     public var isDownedEssentialResult = false
     public var isBleedingOutCalls: [ReferenceKey] = []
@@ -136,6 +137,10 @@ nonisolated extension FakeRagdollPort {
             return deathSettingsValue
         }
         set { deathSettingsValue = newValue }
+    }
+
+    public func hearGraphEvent(_ event: String, from key: ReferenceKey) {
+        hearGraphEventCalls.append((event: event, key: key))
     }
 
     public func isDownedEssential(_ key: ReferenceKey) -> Bool {

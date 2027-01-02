@@ -69,7 +69,7 @@ struct RagdollCoordinatorTests {
         #expect(coordinator.deathState(of: Self.far)?.isDead == true)
         #expect(coordinator.deathState(of: Self.near) == nil)
         let runtime = try #require(coordinator.runtime)
-        #expect(runtime.deathEventsQueued == 2)
+        #expect(runtime.deathEventsQueued == 1)
         #expect(runtime.fallbackDeathCount == 1)
     }
 
@@ -145,13 +145,15 @@ struct RagdollCoordinatorTests {
     }
 
     @Test
-    func onlyThePlayerGraphTakesRagdollEvents() {
+    func eachGraphTakesItsOwnRagdollEvents() {
         let session = Self.session()
         let coordinator = session.coordinator
         let world = session.world
         world.declaredPlayerEvents = ["Death"]
         #expect(coordinator.raiseRagdollEvent("Death", on: .player))
         #expect(!coordinator.raiseRagdollEvent("Death", on: Self.near))
+        world.declaredActorEvents = ["Death"]
+        #expect(coordinator.raiseRagdollEvent("Death", on: Self.near))
     }
 
     @Test

@@ -132,7 +132,7 @@ public protocol RagdollSessionWorld: AnyObject {
     func ragdollPose(of key: ReferenceKey) -> RagdollActorPose?
     /// The animated pose by bone name, which a ragdoll blends from.
     func animatedPose(of key: ReferenceKey) -> [String: float4x4]?
-    /// Only the player has a graph. True when the graph declared the name.
+    /// True when the player's graph declared the name.
     func raisePlayerGraphEvent(_ name: String) -> Bool
     /// Puts the player's graph back in its start states, out of a death or a bleedout.
     func restartPlayerGraph()
@@ -205,6 +205,18 @@ public protocol RagdollSessionWorld: AnyObject {
 }
 
 extension RagdollSessionWorld {
+    public func raiseActorGraphEvent(_: String, on _: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func carriesFall(of _: ReferenceKey, after _: String) -> Bool {
+        false
+    }
+
+    public func ragdollControls(of _: ReferenceKey) -> RagdollGraphControls {
+        RagdollGraphControls()
+    }
+
     public func unloadedActorHome(of _: ReferenceKey) -> CellSceneLocation? {
         nil
     }

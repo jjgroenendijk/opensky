@@ -73,6 +73,15 @@ public protocol RagdollWorldSeam: AnyObject {
     @discardableResult
     func raiseRagdollEvent(_ name: String, on key: ReferenceKey) -> Bool
 
+    /// The event the death action of `key` picks. Nil for an actor without such an action,
+    /// which falls at once.
+    func deathEvent(of key: ReferenceKey, isInstant: Bool) -> String?
+    /// Whether the graph of `key` still plays the death that `event` started and can reach a
+    /// ragdoll state. An actor it does not carry falls at once.
+    func carriesFall(of key: ReferenceKey, after event: String) -> Bool
+    /// The ragdoll modifiers the graph of `key` ran. Nil uses the runtime's own.
+    func ragdollControls(of key: ReferenceKey) -> RagdollGraphControls?
+
     /// The static world a ragdoll collides with.
     var ragdollStepWorld: DynamicStepWorld { get }
 
@@ -110,6 +119,18 @@ public protocol RagdollWorldSeam: AnyObject {
 }
 
 extension RagdollWorldSeam {
+    public func deathEvent(of _: ReferenceKey, isInstant: Bool) -> String? {
+        isInstant ? RagdollGraphNames.ragdoll : RagdollGraphNames.deathAnim
+    }
+
+    public func carriesFall(of _: ReferenceKey, after _: String) -> Bool {
+        true
+    }
+
+    public func ragdollControls(of _: ReferenceKey) -> RagdollGraphControls? {
+        nil
+    }
+
     public func unloadedActorHome(of _: ReferenceKey) -> CellSceneLocation? {
         nil
     }
@@ -247,9 +268,18 @@ public final class RagdollRuntime: DeathReporting {
             dying[key] = nil
             deathEventsQueued += seam.finishDeath(of: key, killer: actor.killer)
         }
-        if accepted {
+    }
+
+    /// Plays the event of the death action and hands the skeleton to physics on the graph's
+    /// cue, or at once without a graph. Writes no death, so the player's own death uses it.
+    public func startFall(of key: ReferenceKey, isInstant: Bool = false) {
+        guard let seam, !world.isRagdolling(key), deathClips[key] == nil else { return }
+        if
+            let event = seam.deathEvent(of: key, isInstant: isInstant),
+            seam.raiseRagdollEvent(event, on: key)
+        {
             graphDrivenDeathCount += 1
-            pendingHandOffs.insert(key)
+            deathClips[key] = DeathClip(event: event)
         } else {
             fallbackDeathCount += 1
             activate(key, instant: false)
@@ -329,24 +359,74 @@ extension RagdollRuntime {
     /// - Returns: true when a ragdoll now exists for `key`.
     @discardableResult
     public func activate(_ key: ReferenceKey, instant: Bool) -> Bool {
+        guard let seam, !world.isRagdolling(key) else { return false }
+        let controls = seam.ragdollControls(of: key)
+        let blend = controls.map {
+            $0.blendDuration ?? HKBRigidBodyRagdollControlsModifier.vanillaBlendDuration
+        } ?? blendDuration
         guard
-            let seam, !world.isRagdolling(key), let actor = seam.ragdollActor(for: key),
+            let actor = seam.ragdollActor(for: key),
             var instance = RagdollInstance(
                 definition: actor.definition,
                 animatedBoneMatrices: actor.animatedBoneMatrices,
                 actorToWorld: actor.actorToWorld,
-                blendDuration: instant ? 0 : blendDuration,
+                blendDuration: instant ? 0 : blend,
                 cell: actor.cell,
                 actor: actor.reference,
                 key: key,
                 velocity: actor.velocity
             )
         else { return false }
-        instance.motor = motor
-        instance.applyImpulse(actor.impulse)
+        instance.motor = controls.map { $0.powered.map(RagdollMotor.init) } ?? motor
+        // Bodies that followed a clip have its motion, which the push before it does not change.
+        if let clip = deathClips[key], clip.event != RagdollGraphNames.ragdoll, clip.seconds > 0 {
+            instance.carryMotion(from: clip.older, to: clip.newer, seconds: clip.seconds)
+        } else {
+            instance.applyImpulse(actor.impulse)
+        }
         world.add(instance, for: key, in: actor.cell)
-        pendingHandOffs.remove(key)
+        deathClips[key] = nil
         return true
+    }
+
+    /// Notes how each death clip moves its bones, and drops the actors no clip carries.
+    private func advanceDeathClips(by delta: Float, seam: any RagdollWorldSeam) {
+        for key in deathClips.keys.sorted() {
+            guard var clip = deathClips[key], let actor = seam.ragdollActor(for: key) else {
+                deathClips[key] = nil
+                continue
+            }
+            guard seam.carriesFall(of: key, after: clip.event) else {
+                activate(key, instant: false)
+                continue
+            }
+            clip.older = clip.newer
+            clip.newer = actor.animatedBoneMatrices.map { actor.actorToWorld * $0 }
+            clip.seconds = clip.older.isEmpty ? 0 : delta
+            deathClips[key] = clip
+        }
+    }
+
+    /// Gives each ragdoll the motor its graph runs now, and the pose that motor aims at.
+    private func driveMotors(seam: any RagdollWorldSeam) {
+        for key in world.ragdolls.map(\.key) {
+            let controls = seam.ragdollControls(of: key)
+            let motor = controls.map { $0.powered.map(RagdollMotor.init) } ?? motor
+            let target = motor?.isLimp == false ? seam.ragdollActor(for: key) : nil
+            world.drive(key, by: motor, toward: target?.animatedBoneMatrices)
+        }
+    }
+
+    func restore(
+        _ saved: SavedRagdoll, of key: ReferenceKey, near place: SIMD3<Float>, atRest: Bool
+    ) {
+        world.update(key) { $0.restore(saved, near: place, atRest: atRest) }
+    }
+
+    /// Drops every body and death clip of a world that a load replaces.
+    func dropRagdolls() {
+        world.removeAll()
+        deathClips.removeAll()
     }
 
     /// Starts or wakes the ragdoll of a living `key` and adds `speed` units a second to
@@ -451,7 +531,7 @@ extension RagdollRuntime {
     /// Stops simulating one corpse, such as a body the excess-dead rule removed.
     public func removeRagdoll(_ key: ReferenceKey) {
         world.remove(key)
-        pendingHandOffs.remove(key)
+        deathClips[key] = nil
     }
 
     /// Stops simulating every corpse whose cell left `resident`. The death and its

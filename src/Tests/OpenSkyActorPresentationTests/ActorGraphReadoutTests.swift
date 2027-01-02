@@ -6,34 +6,6 @@ import OpenSkyWorldInterface
 import Testing
 
 @MainActor
-private final class OneActorGraphWorld: ActorGraphWorld {
-    let candidate: ActorGraphCandidate
-
-    init(_ candidate: ActorGraphCandidate) {
-        self.candidate = candidate
-    }
-
-    var actorGraphViewer: SIMD3<Float>? {
-        nil
-    }
-
-    func actorGraphCandidates() -> [ActorGraphCandidate] {
-        [candidate]
-    }
-
-    var isActorGraphWorldCovered = false
-
-    func actorGraphFired(_: String, from _: ReferenceKey) {}
-    func actorGraphSentObjectEvents(_: [String], from _: ReferenceKey) {}
-
-    func actorLoadedWithoutGraph(_: ReferenceKey, hasNode _: (String) -> Bool) {}
-
-    func animationWaitFinished(token _: UInt64, fired _: Bool) {}
-
-    func applyRootMotion(_: ActorRootMotionStep, to _: ReferenceKey) {}
-}
-
-@MainActor
 struct ActorGraphReadoutTests {
     private static let actor = ReferenceKey.plugin(name: "test.esm", objectID: 0x500)
     private static let project = "Actors\\Character\\DefaultMale.hkx"

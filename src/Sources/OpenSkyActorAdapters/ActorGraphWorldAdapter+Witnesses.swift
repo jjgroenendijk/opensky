@@ -34,6 +34,7 @@ extension ActorGraphWorldAdapter {
         if event?.caseInsensitiveCompare(Self.summonStop) == .orderedSame {
             voiceHost.magic.endArrival(of: actor)
         }
+        game.ragdoll.hearGraphEvent(fired, from: actor)
         graphEvents.actorGraphFired(fired, from: actor)
     }
 

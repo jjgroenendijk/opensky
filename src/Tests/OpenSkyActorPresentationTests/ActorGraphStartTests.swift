@@ -11,38 +11,6 @@ import simd
 import Testing
 
 @MainActor
-private final class StartWorld: ActorGraphWorld {
-    let candidate: ActorGraphCandidate
-
-    init(_ candidate: ActorGraphCandidate) {
-        self.candidate = candidate
-    }
-
-    var actorGraphViewer: SIMD3<Float>? {
-        nil
-    }
-
-    func actorGraphCandidates() -> [ActorGraphCandidate] {
-        [candidate]
-    }
-
-    var isActorGraphWorldCovered = false
-
-    func actorGraphFired(_: String, from _: ReferenceKey) {}
-    func actorGraphSentObjectEvents(_: [String], from _: ReferenceKey) {}
-
-    private(set) var loadedWithoutGraph: [ReferenceKey] = []
-
-    func actorLoadedWithoutGraph(_ actor: ReferenceKey, hasNode _: (String) -> Bool) {
-        loadedWithoutGraph.append(actor)
-    }
-
-    func animationWaitFinished(token _: UInt64, fired _: Bool) {}
-
-    func applyRootMotion(_: ActorRootMotionStep, to _: ReferenceKey) {}
-}
-
-@MainActor
 struct ActorGraphStartTests {
     private static let actor = ReferenceKey.plugin(name: "test.esm", objectID: 0x600)
 
@@ -214,7 +182,7 @@ struct ActorGraphStartTests {
     private struct Started {
         let graphs: ActorGraphCoordinator
         let playback: ActorAnimationPlayback
-        let world: StartWorld
+        let world: OneActorGraphWorld
     }
 
     /// The actors of a loaded save show at once, until the loading screen closes.
@@ -256,7 +224,7 @@ struct ActorGraphStartTests {
             skeleton: BehaviorProjectFixture.rig, ragdollSkeleton: nil,
             rigPath: project.rigPath, clipPaths: []
         )
-        let world = StartWorld(ActorGraphCandidate(
+        let world = OneActorGraphWorld(ActorGraphCandidate(
             key: actor, projectPath: asset.projectPath, feet: .zero, rotationZ: 0
         ))
         let graphs = ActorGraphCoordinator(world: world) { nil }

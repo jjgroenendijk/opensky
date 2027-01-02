@@ -40,11 +40,12 @@ struct RagdollPlacedDeathTests {
 
     @Test func anActorPlacedDeadLoadsDeadWithoutDeathEvents() throws {
         let (coordinator, _) = Self.session(PlacedDeath(startsDead: true, pose: nil))
-        #expect(Self.step(coordinator).isEmpty)
+        let commands = Self.step(coordinator)
         let runtime = try #require(coordinator.runtime)
+        #expect(!commands.contains(.actorDied(Self.corpse)))
         #expect(coordinator.deathState(of: Self.corpse)?.isDead == true)
         #expect(runtime.deathEventsQueued == 0)
-        #expect(!runtime.world.isRagdolling(Self.corpse), "no stored pose keeps it as it was")
+        #expect(runtime.world.isRagdolling(Self.corpse), "it falls from the pose it starts with")
     }
 
     @Test func aStoredPoseStartsTheRagdollOfADeadActor() throws {
@@ -64,7 +65,7 @@ struct RagdollPlacedDeathTests {
         #expect(!runtime.world.isRagdolling(Self.corpse))
     }
 
-    @Test func aCorpseThatCameToRestKeepsItsOwnPlace() throws {
+    @Test func aCorpseThatCameToRestIgnoresTheRecordPose() throws {
         let (coordinator, store) = Self.session(PlacedDeath(startsDead: true, pose: Self.pose))
         var state = ActorDeathState(isDead: true)
         state.restingTransform = ReferenceTransformOverride(
@@ -73,7 +74,8 @@ struct RagdollPlacedDeathTests {
         store.set(state, for: Self.corpse, in: FakeRagdollSessionWorld.cell)
         _ = Self.step(coordinator)
         let runtime = try #require(coordinator.runtime)
-        #expect(!runtime.world.isRagdolling(Self.corpse))
+        let body = try #require(runtime.world.ragdolls.first?.instance.bodies.first)
+        #expect(body.position.z > 60, "the record pose would put it near 7")
     }
 }
 

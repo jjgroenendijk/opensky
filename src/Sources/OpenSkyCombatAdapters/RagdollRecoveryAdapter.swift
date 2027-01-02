@@ -233,12 +233,14 @@ extension RagdollRecoveryAdapter {
         let graphs = game.actorGraphWorld.graphs
         guard game.actorGraphWorld.canRunGraph(key) else { return .unavailable }
         guard graphs.instance(of: key) != nil else { return .waiting }
-        switch graphs.handled(RagdollGraphNames.ragdollInstant, on: key) {
-        case nil:
-            return graphs.raise(RagdollGraphNames.ragdollInstant, on: key)
-                ? .waiting : .unavailable
-        case false?: return .unavailable
-        case true?: break
+        if !graphs.wouldTake(RagdollGraphNames.getUpBegin, on: key) {
+            switch graphs.handled(RagdollGraphNames.ragdollInstant, on: key) {
+            case nil:
+                return graphs.raise(RagdollGraphNames.ragdollInstant, on: key)
+                    ? .waiting : .unavailable
+            case false?: return .unavailable
+            case true?: break
+            }
         }
         graphs.setVariable(.int(0), named: ActorStateGraphNames.getUpType, on: key)
         guard graphs.raise(RagdollGraphNames.getUpBegin, on: key) else { return .unavailable }
@@ -265,6 +267,25 @@ extension RagdollRecoveryAdapter {
             return nil
         }
         return duration
+    }
+}
+
+/// What the graph of an NPC does for its ragdoll.
+extension RagdollRecoveryAdapter {
+    func carriesFall(of key: ReferenceKey, after event: String) -> Bool {
+        let graphs = game.actorGraphWorld.graphs
+        guard let graph = graphs.instance(of: key) else { return false }
+        return RagdollGraphNames.handOffEvents.contains(where: graph.declaresEvent(named:))
+            && graphs.handled(event, on: key) != false
+    }
+
+    func ragdollControls(of key: ReferenceKey) -> RagdollGraphControls {
+        let physics = game.actorGraphWorld.graphs.instance(of: key)?.physics
+        return RagdollGraphControls(
+            blendDuration: physics?.ragdollBlendDuration,
+            powered: physics?.poweredRagdollControls,
+            contactEvent: physics?.ragdollContactEvent
+        )
     }
 }
 
