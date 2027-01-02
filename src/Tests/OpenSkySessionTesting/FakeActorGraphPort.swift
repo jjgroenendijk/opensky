@@ -45,6 +45,9 @@ nonisolated public final class FakeActorGraphPort: ActorGraphPort {
     public var awaitEventResult: UInt64?
     public var tickCalls: [Float] = []
     public var saveLoadedCallCount = 0
+    public var savedGraphsCallCount = 0
+    public var savedGraphsResult: [ReferenceKey: SavedActorGraphs] = [:]
+    public var restoreGraphsCalls: [[ReferenceKey: SavedActorGraphs]] = []
     public var variableCalls: [(name: String, actor: ReferenceKey)] = []
     public var variableResult: BehaviorVariableValue?
     public var secondsCalls: [SecondsCall] = []
@@ -189,6 +192,15 @@ nonisolated extension FakeActorGraphPort {
 
     public func saveLoaded() {
         saveLoadedCallCount += 1
+    }
+
+    public func savedGraphs() -> [ReferenceKey: SavedActorGraphs] {
+        savedGraphsCallCount += 1
+        return savedGraphsResult
+    }
+
+    public func restoreGraphs(_ saved: [ReferenceKey: SavedActorGraphs]) {
+        restoreGraphsCalls.append(saved)
     }
 
     public func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {

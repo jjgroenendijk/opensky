@@ -33,6 +33,8 @@ nonisolated public final class BehaviorFileCaches {
     var referencedNames: BehaviorReferencedNames?
     /// The nodes at and below a node, found once.
     var subtrees: [HKXPointerTarget: Set<HKXPointerTarget>] = [:]
+    /// The nodes whose state a save keeps, by name.
+    var savedNodes: BehaviorNodeNames?
 
     public init() {}
 }
@@ -159,6 +161,8 @@ nonisolated public final class BehaviorGraphInstance {
     }
 
     public internal(set) var variables: BehaviorVariableStore
+    /// The values the file gives the variables.
+    let startVariables: BehaviorVariableStore
     /// The event queue and the tally are internal rather than `private(set)`
     /// because the evaluation satellites beside this file mutate both, and an
     /// extension in another file cannot reach a private setter.
@@ -268,7 +272,8 @@ nonisolated public final class BehaviorGraphInstance {
         self.source = source
         self.skeleton = skeleton
         self.clips = clips
-        variables = BehaviorVariableStore(data: data)
+        startVariables = BehaviorVariableStore(data: data)
+        variables = startVariables
         characterPropertyNames = data?.stringData?.characterPropertyNames ?? []
         events = BehaviorEventQueue(data: data)
         tally = BehaviorTally(nameLimit: tallyNameLimit)

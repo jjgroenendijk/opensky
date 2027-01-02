@@ -32,6 +32,8 @@ public protocol IdleWorld: AnyObject {
     /// Whether the actor will run its own graph, which is not up yet. False for the rider of
     /// a vehicle, which has none.
     func isGraphStarting(_ actor: ReferenceKey) -> Bool
+    /// Whether a loading screen covers the world, so actors may still be on their way.
+    var isIdleWorldCovered: Bool { get }
     /// The clock actor clips play on; nil without a renderer.
     var idleAnimationTime: Float? { get }
     /// A real-time clock in seconds that keeps running in menus; nil without a renderer.
@@ -76,6 +78,12 @@ public protocol IdleWorld: AnyObject {
     func killHeldActor(_ actor: ReferenceKey, killer: ReferenceKey?)
     /// A bool variable of the actor's own graph; false without one.
     func idleGraphFlag(_ name: String, on actor: ReferenceKey) -> Bool
+}
+
+extension IdleWorld {
+    public var isIdleWorldCovered: Bool {
+        false
+    }
 }
 
 /// What the idle coordinator is built from.

@@ -33,6 +33,7 @@ public protocol IdleWorldHost: AnyObject, SendableMetatype {
     var furniture: any FurniturePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var idles: any IdlePort { get }
+    var loadingScreens: any LoadingScreenPort { get }
     var runtimeStateWorld: any RuntimeStateWorldPort { get }
     var animationClips: ActorClipLoader? { get }
     var vehicleWorld: any VehicleWorldPort { get }

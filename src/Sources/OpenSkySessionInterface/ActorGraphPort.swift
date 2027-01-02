@@ -43,6 +43,10 @@ public protocol ActorGraphPort: AnyObject {
     func tick(deltaTime: Float)
     /// Called once a save is restored, before its actors show.
     func saveLoaded()
+    /// What a save keeps of every actor's graph.
+    func savedGraphs() -> [ReferenceKey: SavedActorGraphs]
+    /// Ends the running graphs; each actor's next one goes on from its part of `saved`.
+    func restoreGraphs(_ saved: [ReferenceKey: SavedActorGraphs])
     func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue?
     func seconds(until mark: String, after event: String, on actor: ReferenceKey) -> Float?
     /// The root travel the actor's graph gave since the last call, whatever drives the

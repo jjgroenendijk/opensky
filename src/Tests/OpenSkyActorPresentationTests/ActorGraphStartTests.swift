@@ -178,6 +178,47 @@ struct ActorGraphStartTests {
         _ = graphs.handled("Sit", on: Self.actor)
     }
 
+    /// A load ends the running graph. The next one goes on from the saved part, and hears that
+    /// the actor does not walk any more.
+    @Test func aLoadedSavePutsTheGraphBack() throws {
+        let behavior = HKBBehaviorGraph(
+            name: nil, userData: 0, variableMode: 0, rootGenerator: nil,
+            rootGeneratorClassName: nil,
+            data: BehaviorFixture.graphData(
+                variables: [BehaviorVariableSpec("iMood", .int32, 1)],
+                events: ["moveStart", "moveStop"]
+            ), unresolved: []
+        )
+        let started = try Self.started(behavior: behavior)
+        defer { withExtendedLifetime(started) {} }
+        let graphs = started.graphs
+        graphs.tick(deltaTime: 0)
+        graphs.setMotion(ActorGraphMotion(isMoving: true), for: Self.actor)
+        graphs.tick(deltaTime: 0.1)
+        graphs.setVariable(.int(4), named: "iMood", on: Self.actor)
+        let saved = graphs.savedGraphs()
+        #expect(saved[Self.actor]?.motion == .moving)
+
+        let other = ReferenceKey.generated(7)
+        let old = graphs.instance(of: Self.actor)
+        try graphs.restoreGraphs([Self.actor: #require(saved[Self.actor]), other: SavedActorGraphs(
+            project: "x", graphs: [], motion: []
+        )])
+        #expect(graphs.instance(of: Self.actor) == nil)
+        #expect(graphs.savedGraphs().count == 2, "an actor that is not loaded keeps its part")
+        graphs.setMotion(.still, for: Self.actor)
+        graphs.tick(deltaTime: 0.1)
+        #expect(graphs.instance(of: Self.actor) !== old)
+        #expect(graphs.variable(named: "iMood", on: Self.actor) == .int(4))
+        #expect(graphs.readout(for: Self.actor)?.recentEvents == ["moveStop"])
+
+        graphs.restoreGraphs([:])
+        graphs.tick(deltaTime: 0.1)
+        #expect(graphs.variable(named: "iMood", on: Self.actor) == .int(1))
+    }
+}
+
+extension ActorGraphStartTests {
     /// The coordinator holds its world weakly, so the world rides along.
     private struct Started {
         let graphs: ActorGraphCoordinator

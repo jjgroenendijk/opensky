@@ -12,9 +12,9 @@ quests, actor values, and many more write to it. It is mutable, so it lives on t
 it holds no locks. Identity is on the [reference identity](../core/reference-identity.md) page.
 
 Other pages cover what particular components mean:
-[global variables](../scripting/global-variables.md), [inventory state](../items/inventory-state.md),
-[quest state](../quests/state.md), [actor value store](../progression/actor-value-store.md), and
-[death](../physics/ragdoll.md).
+[global variables](../scripting/global-variables.md), [inventory
+state](../items/inventory-state.md), [quest state](../quests/state.md), [actor value
+store](../progression/actor-value-store.md), and [death](../physics/ragdoll.md).
 
 ## Components
 
@@ -66,16 +66,16 @@ kind is safe until its author decides otherwise.
 Writing to an unknown key is not a failure. A reference does not need to be loaded, or even defined
 by a plugin, to have state: a script can disable an object in a cell that was never loaded.
 Resetting a clean reference is a no-op that returns false. Writing the value already stored does
-nothing and journals nothing. This is runtime state, not file parsing, so there is no malformed input
-to reject.
+nothing and journals nothing. This is runtime state, not file parsing, so there is no malformed
+input to reject.
 
 ## Dirty counts and reset
 
 The dirty count is the number of references that differ from plugin data. Only dirty references have
 a delta: clearing the last component removes the key. Counts per cell are kept up to date as writes
-happen, so asking for one cell's count is a lookup, not a scan. The cell comes from the caller and is
-remembered in the delta, because the store outlives cell eviction. A change with no meaningful cell
-is allowed and counted as unattributed.
+happen, so asking for one cell's count is a lookup, not a scan. The cell comes from the caller and
+is remembered in the delta, because the store outlives cell eviction. A change with no meaningful
+cell is allowed and counted as unattributed.
 
 Reset drops one component, a reference's whole delta, or everything. Baselines are never cached. The
 resolved state takes the reference's entry, derives the plugin default from the record again, and
@@ -222,9 +222,9 @@ fires one unattributed change, so every loaded cell rebuilds, and one global cha
 other readers take the restored values.
 
 Some running state lives in a coordinator, not the store: the idle each actor plays, the
-running `TranslateTo` moves, and the social timers. A save writes them into the store as
-components just before the snapshot. A load hands them back to their coordinators and clears
-them from the store, where they would go stale.
+state of its behaviour graph, the running `TranslateTo` moves, and the social timers. A save writes
+them into the store as components just before the snapshot. A load hands them back to their
+coordinators and clears them from the store, where they would go stale.
 
 Papyrus state is restored last, after the snapshot and the clock. The rebuild queued by the restore
 attaches scripts on a later streaming update and checks the VM's record of which `OnInit` events

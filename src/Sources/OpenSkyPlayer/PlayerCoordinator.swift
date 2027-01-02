@@ -40,6 +40,8 @@ public final class PlayerCoordinator {
     private var arrivingRace: (project: String, graph: PlayerBehaviorGraph)?
     /// A save was loaded, and its race shows without that wait.
     private var isBehindSave = false
+    /// The graphs of a loaded save, until the graphs of its race run.
+    var waitingGraphs: SavedActorGraphs?
     /// Why the race project did not load. The body then rebuilds on the character graphs.
     public private(set) var raceGraphFailureReason: String?
     /// The set the newest rigs were requested for, to detect a change.
@@ -97,6 +99,7 @@ public final class PlayerCoordinator {
         if loadingProject == nil {
             isBehindSave = false
         }
+        putSavedGraphs()
         graph?.clips.drain()
         firstPersonGraph?.clips.drain()
         drainRigs()
@@ -130,7 +133,7 @@ public final class PlayerCoordinator {
 
     /// The race project the body should run: the world's, unless it failed to load or
     /// is the male character project the character graphs already run.
-    private var wantedProject: String? {
+    var wantedProject: String? {
         guard
             let wanted = world?.playerBehaviorProject, wanted != failedProject,
             wanted.lowercased() != PlayerBehaviorGraph.characterProjectPath

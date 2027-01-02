@@ -27,6 +27,10 @@ extension IdleWorldAdapter {
         placement.idleActors()
     }
 
+    public var isIdleWorldCovered: Bool {
+        game.loadingScreens.isCovering
+    }
+
     public var idleAnimationTime: Float? {
         placement.idleAnimationTime
     }

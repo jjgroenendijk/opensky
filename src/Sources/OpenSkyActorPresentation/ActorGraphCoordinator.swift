@@ -186,6 +186,8 @@ public final class ActorGraphCoordinator {
     var packageSneaking: Set<ReferenceKey> = []
     /// The variables of each graph that stopped while its actor stayed loaded.
     var lastVariables: [ReferenceKey: BehaviorVariableStore] = [:]
+    /// What a save kept of the graphs that have not started yet.
+    var waitingGraphs: [ReferenceKey: SavedActorGraphs] = [:]
     /// Loaded actors whose graph project failed.
     private(set) var graphless: Set<ReferenceKey> = []
     private(set) var fullRateCount = 0
@@ -325,6 +327,7 @@ public final class ActorGraphCoordinator {
         let entry = Running(project: project, instance: instance)
         entry.playback = playback
         entry.motion = motions[actor] ?? .still
+        putSavedGraph(in: entry, of: actor)
         playback.attachGraph(skeleton: project.asset.skeleton, pose: entry.pose)
         return entry
     }
