@@ -22,12 +22,13 @@ of these that works:
 4. Run to a [far place](#the-far-place) without passing close to a foe.
 5. The same, but a path near foes is only less liked.
 
-Steps 4 and 5 are tried only while the target is within 8,192 units outdoors, or 4,096 indoors. Below
-the High process level, and with the target in another cell or worldspace, no step is tried.
+Steps 4 and 5 are tried only while the target is within 8,192 units outdoors, or 4,096 indoors.
+Below the High process level, and with the target in another cell or worldspace, no step is tried.
 
-When a run ends, the actor [hides](#the-hiding). When no step works, its Confidence rises by one step
-and the next round starts at the next update. The raised value counts at the next flee test. The
-Confidence cannot rise above 4, and never for a Cowardly actor. Then the actor hides where it stands.
+When a run ends, the actor [hides](#the-hiding). When no step works, its Confidence rises by one
+step and the next round starts at the next update. The raised value counts at the next flee test.
+The Confidence cannot rise above 4, and never for a Cowardly actor. Then the actor hides where it
+stands.
 
 ```mermaid
 flowchart TD
@@ -53,13 +54,14 @@ An ally fits when all of these hold:
 - it is at least as far from the target as the fleeing actor is;
 - it is inside the [combat area](combat-area.md), when that is on.
 
-One path search has every ally that fits as a goal, and the cheapest path wins. The run stops when the
-two centres are 64 units plus both body radii apart. The ally's place is read once, at the start.
+One path search has every ally that fits as a goal, and the cheapest path wins. The run stops when
+the two centres are 64 units plus both body radii apart. The ally's place is read once, at the
+start.
 
 ### The door
 
-This step has a chance of 33%, rolled each time the steps come to it, before a door is looked for. The
-door is the nearest load door in straight distance that passes all of these:
+This step has a chance of 33%, rolled each time the steps come to it, before a door is looked for.
+The door is the nearest load door in straight distance that passes all of these:
 
 - it is within 1,024 units;
 - no target of the group is within 128 units of it;
@@ -70,8 +72,8 @@ door is the nearest load door in straight distance that passes all of these:
 - the actor's race can open doors.
 
 The actor really goes to the other cell. It keeps its group and its target, and hides there. No step
-sends it back: it returns when it stops fleeing and chases its target, or when the fight ends and its
-package calls it.
+sends it back: it returns when it stops fleeing and chases its target, or when the fight ends and
+its package calls it.
 
 ### The far place
 
@@ -82,22 +84,23 @@ is taken.
 
 Each target of the group within 3,072 units of the actor gets a zone at the start of the run. Its
 radius is 256 units plus the radius of that foe. In step 4 the zone is closed, and an actor that
-starts inside may walk out. In step 5 it only [costs more](../ai/combat-path-search.md#zones-of-each-movement).
+starts inside may walk out. In step 5 it only [costs
+more](../ai/combat-path-search.md#zones-of-each-movement).
 
 ### The hiding
 
 The actor stops where it is, with its weapon drawn, and turns to the target all the time. When the
-group lost the target, it faces half a turn away from the direction it had at the start of the hiding,
-so back along its run. Only the cover step picks a place behind cover, and at low cover the actor
-crouches. No cower step was found in a fight.
+group lost the target, it faces half a turn away from the direction it had at the start of the
+hiding, so back along its run. Only the cover step picks a place behind cover, and at low cover the
+actor crouches. No cower step was found in a fight.
 
 The first test comes after 1 s, and then one comes every 0.5 s. The hiding ends when one of these
 holds. The size of a body is its half length to the front:
 
 - it was attacked since the hiding began;
 - it has no clear line to its target, and the distance is below 128 units plus both sizes;
-- it has a clear line, and the distance is below 384 units plus both sizes. This uses the places both
-  will have in 0.5 s.
+- it has a clear line, and the distance is below 384 units plus both sizes. This uses the places
+  both will have in 0.5 s.
 
 An end by an attack or a near target raises the Confidence by one step, by the same limits as above.
 Else the hiding goes on until the actor stops fleeing or has no target.
@@ -117,7 +120,7 @@ paralysis, also when it is cornered or hit. It may heal, turn invisible, raise a
 potions](npc-potions.md). It strikes again only when it no longer flees.
 
 A child flees at any ratio, by the steps above. An essential actor that is
-[down](../physics/ragdoll.md#bleedout) counts as fleeing but lies still, because lying still ranks
+[down](../physics/bleedout.md) counts as fleeing but lies still, because lying still ranks
 above the flight. Plain bleedout is not named by the flee test.
 
 ## Hiding without a flight
@@ -128,8 +131,8 @@ of these must hold, tested in this order:
 1. It is already hiding.
 2. It was attacked less than 1 s ago.
 3. The target can shoot it. All of these must hold:
-   - the greatest range of the target's own equipment, with both body sizes added, is more than 1,024
-     units, as with a bow or a ranged spell;
+   - the greatest range of the target's own equipment, with both body sizes added, is more than
+     1,024 units, as with a bow or a ranged spell;
    - the target faces the fighter to within 30 degrees, measured flat and with the turn of its head;
    - the distance, height included, is below a limit plus both body sizes. The limit is 4,096 units
      at 0 degrees and falls evenly to 1,024 at 30 degrees.
@@ -143,8 +146,8 @@ The first of these that works wins:
 | Stay | None |
 
 The zones round the foes are closed for both runs, and the [combat area](combat-area.md) limits the
-goals. Then the fighter [hides](#the-hiding), with the same end tests. This hiding does not raise the
-Confidence.
+goals. Then the fighter [hides](#the-hiding), with the same end tests. This hiding does not raise
+the Confidence.
 
 ## Outside a fight
 
@@ -167,12 +170,13 @@ A load door fits when all of these hold:
 - it is unlocked, or the NPC has the key, and a path reaches it;
 - the NPC's race can open doors.
 
-The NPC goes through, so it can leave the cell. It looks for a door at the start and then every 20 s.
+The NPC goes through, so it can leave the cell. It looks for a door at the start and then every 20
+s.
 
 ### The run without a door
 
-This search is only for a flight outside a fight, and for a spectator of a fight that steps back. The
-game searches the navmesh outwards from the actor. The goal is the cheapest triangle whose
+This search is only for a flight outside a fight, and for a spectator of a fight that steps back.
+The game searches the navmesh outwards from the actor. The goal is the cheapest triangle whose
 centre fits both of these:
 
 - it is at least 2,500 units outdoors, or 600 indoors, from the place where the run starts, measured
@@ -206,8 +210,8 @@ procedure can set its own:
 ### When it runs again
 
 `fFleeDistanceExterior` (5,000) and `fFleeDistanceInterior` (3,000) are the "too near" limits. While
-the nearest foe is nearer than this, a new run starts when the last one is nearly over. Farther away,
-the actor waits. The two settings act only here, not in a fight.
+the nearest foe is nearer than this, a new run starts when the last one is nearly over. Farther
+away, the actor waits. The two settings act only here, not in a fight.
 
 Example: a foe stands 600 units north of a farmer outdoors. The farmer runs at least 2,500 units, to
 the south, east, or west. The foe is then about 3,000 units away, so the farmer runs again.

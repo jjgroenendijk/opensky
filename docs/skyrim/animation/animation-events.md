@@ -97,7 +97,8 @@ skeleton key the player shows in the Thieves Guild
 The events come from the actor's graph: from a clip's annotation or from a state's own events, as
 `<event>.<editor ID>` or as an event with a payload. Starting an idle attaches nothing by itself.
 
-- The model hangs on the node its `Prn` value names.
+- The model hangs on the node its `Prn` value names. When it names none, or the skeleton has no such
+  node, it hangs on the root of the skeleton.
 - A second load of an object the actor already has is ignored.
 - A draw with no earlier load shows nothing. When the model is still loading, the object shows as
   soon as it is ready.
@@ -106,8 +107,8 @@ The events come from the actor's graph: from a clip's annotation or from a state
   that names it, or until the actor's 3D is released. A second idle keeps it, unless its clips or
   transitions send that event. After a release only new events from the graph bring an object back.
 - The human graph sends `AnimObjectUnequip` when it enters a death clip, the ragdoll, or bleedout.
-  All vanilla objects name that event but two: `AnimObjectSeekerBook` names `AnimObjUnequip`, and `AnimObjectLog`
-  names none.
+  All vanilla objects name that event but two: `AnimObjectSeekerBook` names `AnimObjUnequip`, and
+  `AnimObjectLog` names none.
 - A name that matches no `ANIO` record does nothing, and the objects shown stay.
 
 For example, the headsman at the chopping block gets his axe from the state he waits in. The chop is
@@ -116,6 +117,25 @@ the marker `HadvarWriteLedger`, and the state his enter idle leads to loads and 
 `AnimObjectLedger` and `AnimObjectQuill`. Both leave with `AnimObjectUnequip` when he gets up. The
 execution clips also name `DecapitationHeadGore` and `DecapitationNeckGore`. No record in the
 vanilla load order has those editor IDs, so nothing is drawn.
+
+### Objects on the player
+
+The player has two skeletons, one for each view. The model hangs on one of them only: the skeleton
+of the view in use when the model has finished loading. The load runs in the background, so the view
+at the event does not count.
+
+While an object hangs there, hidden or shown, the player cannot change the view:
+
+- The view key and the zoom into the other view do nothing, and `Game.IsCamSwitchControlsEnabled`
+  returns false.
+- The switch works again when the last object is taken off, or when the player's 3D is released.
+- This block is separate from that of `DisablePlayerControls`. Each can block alone.
+- `Game.ForceFirstPerson` and `Game.ForceThirdPerson` still change the view. The object stays on the
+  old skeleton and is hidden with it. It shows again when the old view comes back.
+
+Example: the player plays the lute in third person. From the load on, the view key does nothing.
+When a script forces first person, the player sees no lute. `AnimObjectUnequip` removes it, and the
+key works again.
 
 ## Events the graph handles
 

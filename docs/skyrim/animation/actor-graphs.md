@@ -27,8 +27,10 @@ by folder.
 The mover moves a walking actor; the graph's walk and run states keep `bAnimationDriven` false,
 so the game also moves them by the movement speed. When the graph sets `bAnimationDriven`, as an
 attack, an idle, or a turn in place does, its root motion moves and turns a standing actor. With
-`bAllowRotation` also set, only the travel applies. Root motion does not move an actor that walks,
-turns to a target, or flies, because those already place it.
+`bAllowRotation` also set, its turn is added to the turn of the controls or the AI. For the player
+the clip replaces the movement of the controls, and the two graphs of the player hold different
+motion ([clips that move and turn an actor](clip-driven-movement.md)). Root motion does not move an
+actor that walks, turns to a target, or flies, because those already place it.
 
 A seated or sleeping actor (sit state 1 to 4, sleep state 5 to 8) is moved directly instead. The
 clip's travel is turned by the actor's heading, for a non-player actor first tilted by its

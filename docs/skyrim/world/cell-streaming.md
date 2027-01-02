@@ -24,6 +24,8 @@ desired grid is the `(2 * radius + 1)` squared cells around the center, where th
 `(uGridsToLoad - 1) / 2`, which is 2: 25 cells by default. An even side rounds down, so 6 loads
 the same grid as 5.
 
+A cell that leaves the grid [stays in memory](cells-in-memory.md) for a while.
+
 ## Warm-up
 
 The game loads the textures in full when a reference's 3D load job starts. It queues the files of

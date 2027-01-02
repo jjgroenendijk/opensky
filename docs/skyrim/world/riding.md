@@ -81,8 +81,8 @@ fights can still be mounted. All of these must hold:
 A seated player only stands up, also from the half states of getting in or out. The use is dropped,
 and the player must use the mount again. The checks above come first, so when one of them fails, the
 player stays seated. A failed try is silent. The theft of a mount is reported right after
-the get-on clip has started, and the last ridden horse and the horse mode of the HUD change then too.
-When the clip does not start, none of this happens.
+the get-on clip has started, and the last ridden horse and the horse mode of the HUD change then
+too. When the clip does not start, none of this happens.
 
 ## Mounting and dismounting
 
@@ -229,9 +229,9 @@ dead or in bleedout, or its race cannot be knocked down.
 
 ### Time limits
 
-An actor counts as getting on or off for at most 8 seconds. For an NPC that gets on, they start with
-its walk to the horse. An NPC on a flying mount gets 45. This
-limit only ends the mark. These limits take a rider off at once:
+An actor counts as getting on or off for at most 8 seconds, and [cannot die](mount-death.md) in that
+time. For an NPC that gets on, they start with its walk to the horse. An NPC on a flying mount gets
+45. This limit only ends the mark. These limits take a rider off at once:
 
 - The player, 3 seconds after the start of the dismount, when the clip has not started. The time in
   the air does not count.
@@ -268,10 +268,10 @@ graph only follows: it reads the mount's speed, turn, and sprint.
   - A seated player may look down at most `fSittingMaxLookingDown` (40) degrees and up 90.
   - Getting on and off does not change the limits. No data file sets the dragon, horse-up, or
     sitting values.
-- The rider keeps melee weapons, bows, and crossbows. Sneak, block, shouts, and attacks with
-  anything else (fists, staves, spells) are dropped. Source: UESP "Skyrim:Combat", Horse-Mounted
-  Combat. A dragon rider keeps shouts and readied spells instead, and no weapon. Whether the rider's
-  draw sends the horse its [stance event](../animation/actor-state-graph.md) is `[unknown]`.
+- The rider keeps melee weapons, bows, and crossbows. Sneak, block, shouts, and other attacks are
+  dropped (UESP "Skyrim:Combat", Horse-Mounted Combat). A dragon rider keeps shouts and readied
+  spells, and no weapon. Whether the rider's draw sends the horse its [stance
+  event](../animation/actor-state-graph.md) is `[unknown]`.
 - An automatic door is refused with `sNotAllowedToUseAutoDoorsWhileonHorse`, and a load door with no
   message ([doors and fast travel](mount-travel.md)).
 
@@ -304,8 +304,7 @@ With a weapon drawn the offset is (0, -150, 90) instead
 - A dragon's camera always turns with the dragon, and the player may look all around.
 - While the horse moves, that offset is held within 90 degrees either side. So the camera is
   dragged along only after the horse has turned more than 90 degrees away from it.
-- While the horse stands, the player may look all around. The camera never swings back behind
-  the horse on its own.
+- While the horse stands, the player may look all around. The camera never swings back on its own.
 - The mouse adds to the camera's yaw and pitch directly; a thumbstick adds the look input times 3
   times the frame time. The camera pitch is held between 25 degrees up and the rider's look-down
   limit ([steering](#steering)): 90 with the weapon sheathed, 30 with it drawn. Looking down below
@@ -324,8 +323,11 @@ The place moves in a straight line, and the rotation turns the short way. To fir
 the live eye, and the first-person body appears when the blend ends. To third person it aims at the
 camera on foot, as that moves.
 
-During the blend the player cannot use things, save, or walk. A rider that is knocked down gets no
-blend: the view goes to third person at once, also when it was first person before the ride.
+When the view goes back to third person, after a horse or a dragon, it starts with a [free
+turn](../camera/player-camera.md#the-free-turn) of 0.32 radians: 18.3 degrees to the right.
+
+During the blend the player cannot use things, save, or walk. A knocked down rider gets no blend:
+the view goes to third person at once, also when it was first person before the ride.
 
 ## Sprint and stamina
 
@@ -361,9 +363,8 @@ When the cells load again, the rider sits in the saddle at once, with no clip an
 horse, also in combat. The tie waits until both models are loaded.
 
 A cell that leaves the grid round the player is only detached at first, and its actors keep their
-models at the Middle-high level. The game keeps 36 exterior cells loaded, so with a grid of 5 by 5
-there are 11 more. An actor drops to Low when its cell leaves that list, or at a teleport to a cell
-that is not loaded.
+models at the Middle-high level. An actor drops to Low when its cell [leaves
+memory](cells-in-memory.md), or at a teleport to a cell that is not loaded.
 
 ## Saving and loading
 

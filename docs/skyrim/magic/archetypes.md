@@ -177,7 +177,8 @@ and takes away 2, so it is -3. Calm ends, and it is 1 again.
   weapon is sheathed." The weapon is added and equipped, then unequipped and removed when the
   effect ends. Sheathing the player's weapons ends every bound weapon effect the player
   holds.
-- Disarm: the weapon in the target's right hand falls to the ground ([world effects](world-effects.md#disarm)).
+- Disarm: the weapon in the target's right hand falls to the ground ([world
+  effects](world-effects.md#disarm)).
 - Cloak: "While this spell is active, casts an effect spell on all targets in the area. ... the
   `<MAG>` of the Cloak effect is not the damage ... but the radius". UESP: cloaks hit only actors
   "hostile to you", and "casting a second will cancel the first". The radius is in feet, and 128
@@ -198,8 +199,8 @@ and takes away 2, so it is -3. Calm ends, and it is 1 again.
   navmesh triangles marked "no large creatures".
 - Reanimate: "If the target is dead, reanimate them, putting them under the caster's control." Its
   magnitude is the highest level it raises, as for Calm. A living target ends the effect at once.
-  The corpse [gets up](#raising-a-corpse), and it falls dead again when the effect ends. Perk entry
-  point 53 (Apply Reanimate Spell) picks a spell for the raised actor, as Dark Souls does.
+  The corpse [gets up](raising-a-corpse.md), and it falls dead again when the effect ends. Perk
+  entry point 53 (Apply Reanimate Spell) picks a spell for the raised actor, as Dark Souls does.
 - A caster commands one summoned or reanimated actor at a time. Perk entry point 68 (Mod
   Commanded Actor Limit) adds to that 1: Twin Souls allows "two atronachs or reanimated
   zombies". Past the limit, the actor whose effect has run longest goes. This happens when the new
@@ -212,48 +213,6 @@ and takes away 2, so it is -3. Calm ends, and it is 1 again.
 - A Telekinesis or Grab Actor cast is refused while the player
   [holds anything](../physics/grab.md#magic-holds).
 
-### Raising a corpse
-
-A Reanimate effect raises a corpse in this order:
-
-1. Its health is made full.
-2. The [get-up clip](../animation/actor-state-graph.md) starts. It lasts 5.83 seconds. There is no
-   test for water, so the same clip plays in water.
-3. The clip sends `GetUpEnd` near 5.58 seconds. Only now does the actor count as alive, so only now
-   can it move and fight. Before that it counts as dead.
-4. When the effect ends, the actor dies again.
-
-An actor with no usable graph or no body is alive at once, with no clip. The same is true for a
-corpse that is not loaded.
-
-The time of the effect starts with the effect, not with `GetUpEnd` (inferred). When the effect ends
-before `GetUpEnd`, the body goes limp and stays dead. The game does not count a second death
-(inferred).
-
-A save during the clip:
-
-- The save holds the actor as dead. It also holds who raises it, the spell, a mark for "is getting
-  up", and the state and time of the clip. After `GetUpEnd` the save holds the actor as raised.
-- The load puts the clip back, and the mark stops the load from making the body a ragdoll. So the
-  rise most likely goes on, and the actor lives at `GetUpEnd` (inferred, not seen in the game).
-- The save holds the elapsed time of the effect. An effect of 60 seconds that is saved after
-  4 seconds has 56 seconds left.
-
-The actor can also unload during the clip. The result follows its
-[process level](../ai/ai-process-levels.md):
-
-| Change of level | Result |
-| --- | --- |
-| High to Middle-high: the cell detaches, but its bodies are still in memory | The rise ends at once, and the actor is alive. A walk away or a door most likely does this (inferred) |
-| High to Middle-low or Low: the body is gone first | The game forgets the rise, and the actor stays dead (inferred). A fast travel may do this (inferred) |
-
-A raised actor whose cell leaves memory in the running game comes back dead. Only the load of a save
-keeps it raised.
-
-A script's `Resurrect` is different. No get-up clip plays, the graph goes back to its default state,
-health is full, and the actor stands at once. An actor that is not loaded changes its state, and
-stands when it loads.
-
 ### The start of a summon
 
 The game starts the summoned-start action on a summon once its body has loaded. In vanilla only the
@@ -265,9 +224,9 @@ appears when the art sends its `PlaceActor` event, or after 4 s at the latest. T
 sends `EndAnim`, or 2 s after the effect ends.
 
 A save while the portal shows keeps the elapsed time of the effect, the place and angle, and the
-state of the portal's animation. The load builds the portal again at that place, and its animation and
-the time go on from there. So exactly one creature appears, at the event or at 4 s. When the caster
-no longer exists, the effect ends without a creature.
+state of the portal's animation. The load builds the portal again at that place, and its animation
+and the time go on from there. So exactly one creature appears, at the event or at 4 s. When the
+caster no longer exists, the effect ends without a creature.
 
 ### The end of a summon
 
@@ -282,8 +241,8 @@ level](../ai/ai-process-levels.md):
 When the creature dies, the effect ends at its next update, and the same fade runs.
 
 The game itself plays no effect shader. The violet look comes from scripts on the creature's own
-abilities, which play `AtronachUnsummonDeathFXS`: 0.5 s in, 2.0 s full, 0.5 s out. The scripts of the
-three atronachs read `Health` at the death. Above 0 the effect ended, and they play the violet
+abilities, which play `AtronachUnsummonDeathFXS`: 0.5 s in, 2.0 s full, 0.5 s out. The scripts of
+the three atronachs read `Health` at the death. Above 0 the effect ended, and they play the violet
 shader. At 0 or below the creature was killed, and they play its death explosion. Dawnguard uses
 `DLC1BonemanUnSummonFXS` and `DLC1DragonUnSummonFXS`.
 
@@ -305,20 +264,20 @@ asks for a knock-down, so the push can only come from the projectile. Dawnguard'
 - Werewolf and Vampire Lord: both act on the caster, which in vanilla is the target too. They put
   the weapons away at once and interrupt the casts of both hands. The associated race is only loaded
   early. The effect's script changes the race with `SetRace`, when the animation sends the event
-  `SetRace`, and it works on an NPC too. `SetRace` does nothing on a dead actor or for the same race.
-  It changes the race of the base actor, which remembers its first race, and the save keeps both. A
-  cell reset or a respawn does not give the first race back. Only a levelled NPC gets the race of its
-  new roll then. `SetRace` without a race changes nothing.
-  For the player, the effect also blocks some controls and menus and puts the display in its beast
-  form state. Its end only takes these two away: a script must set the race back.
+  `SetRace`, and it works on an NPC too. `SetRace` does nothing on a dead actor or for the same
+  race. It changes the race of the base actor, which remembers its first race, and the save keeps
+  both. A cell reset or a respawn does not give the first race back. Only a levelled NPC gets the
+  race of its new roll then. `SetRace` without a race changes nothing. For the player, the effect
+  also blocks some controls and menus and puts the display in its beast form state. Its end only
+  takes these two away: a script must set the race back.
 - Werewolf Feed: "When cast on a dead actor, sets the HasBeenEaten property on actor from 0 to
   1." A living target is refused.
 
 ## Light and Enhance Weapon
 
 - Light: "Creates the specified light object." On an actor, the associated `LIGH` hangs on the node
-  `AttachLight` of the Hit Effect Art, or on the art's root without that node. It is made once the art
-  has loaded. Without a Hit Effect Art an actor gets no light. The game never reads
+  `AttachLight` of the Hit Effect Art, or on the art's root without that node. It is made once the
+  art has loaded. Without a Hit Effect Art an actor gets no light. The game never reads
   `fMagicLightForwardOffset`, `fMagicLightSideOffset`, and `fMagicLightHeightOffset`.
   - The place beside the head comes from `LightSpellActorFX.nif`. Its moving node starts at
     (-3.4, 40.2, 20.3), rises for 1.3 s, and then loops every 7.33 s near (14.4, 56.4, 80.8). At the

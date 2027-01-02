@@ -17,9 +17,9 @@ phases are on the [dragon flight](dragon-flight.md#phases) page.
 
 This is the version for the High and Middle-high [process levels](../ai/ai-process-levels.md).
 
-1. A dragon on the ground or on a perch takes off first. The path is asked for in phases 1, 2, 3, and
-   4, so also during the take-off. A hover is not ended for it, and a landing is not called off: when
-   the landing ends, the dragon takes off again.
+1. A dragon on the ground or on a perch takes off first. The path is asked for in phases 1, 2, 3,
+   and 4, so also during the take-off. A hover is not ended for it, and a landing is not called off:
+   when the landing ends, the dragon takes off again.
 2. The game looks up the idle for a right power attack on this target. It must be a flight
    [sequence of three clips](#the-clips): approach, action, and exit. With any other number of clips
    there is no path.
@@ -82,7 +82,8 @@ The order of the three children gives each its role. The movement is for an acto
 
 The graph gets a place, a heading, and the entry direction, and it picks a front, left, or right
 clip. The heading is the flat direction from the dragon to the place, never the target's own facing.
-The entry direction is that heading minus the dragon's heading, as a part of a full turn from 0 to 1.
+The entry direction is that heading minus the dragon's heading, as a part of a full turn from 0 to
+1.
 
 | Moment | Place |
 | --- | --- |
@@ -133,7 +134,7 @@ of the kill, so every target gets the joint.
 | Target | At the grab |
 | --- | --- |
 | An ordinary actor | Dies |
-| Essential, or protected, because only the player may kill a protected actor | Goes into the [essential down state](../physics/ragdoll.md#essential-actor-down) |
+| Essential, or protected, because only the player may kill a protected actor | Goes into the [essential down state](../physics/bleedout.md#essential-actor-down) |
 | Already in that down state | Nothing. Its down time does not start again |
 | Essential or protected, and also unconscious or restrained | Is not killed. Its `Health` is set to 30% of its base |
 | A child | Is not killed, and goes on with its package |

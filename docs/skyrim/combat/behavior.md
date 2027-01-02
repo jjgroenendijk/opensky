@@ -85,7 +85,7 @@ never flee". For the levels between, the wiki gives only words. The game compare
 ratio, the actor's own group against all targets on its
 [list](loop.md#who-is-on-the-target-list), with a threshold. The actor flees when the ratio is below
 the threshold. Members and targets that flee do not count, but the actor always counts itself. A
-child flees at any ratio. An essential actor that is [down](../physics/ragdoll.md#bleedout) counts
+child flees at any ratio. An essential actor that is [down](../physics/bleedout.md) counts
 as fleeing at any ratio too, but it lies still. The test does not name plain bleedout.
 
 | Confidence | Threshold |

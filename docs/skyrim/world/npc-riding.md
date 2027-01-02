@@ -130,12 +130,13 @@ on when that package wants a new path. The test does not run again.
 | --- | --- |
 | The horse moves away | The NPC walks to the old goal. The clip then puts it beside the horse, from any distance |
 | Somebody else gets on the horse | The NPC walks to the goal. The package of the game ends there with no clip, and the NPC goes on on foot |
-| The horse dies | The NPC walks to the goal and stands there |
+| The horse dies, which needs more than those 8 seconds | The NPC walks to the goal and stands there |
 | The NPC gets another package | The NPC first gets on, and does the new package from the saddle |
 | The NPC starts to fight | The walk ends at once, unless the NPC's package ignores combat |
 
 The two count as [getting on](riding.md#time-limits) for 8 seconds from the start of the walk. In
-that time nobody else can take the horse. The walk goes on after it.
+that time nobody else can take the horse, and [neither of them can die](mount-death.md). The walk
+goes on after it.
 
 A horse that is not loaded, or is disabled, is a goal like any other. No clip plays then, and the
 NPC counts as its rider. The tie to the saddle waits until the horse's model loads.

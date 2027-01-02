@@ -39,6 +39,10 @@ flowchart TD
 The 40960 units are 10 exterior cells of 4096 units. The player's mount is never moved down by
 that distance. The meaning of "fully attached" and "loaded" is inferred from the cell's load state.
 
+A detach of the cell sets Middle-high at once, and the unload of the cell then sets Low. A door into
+an interior leaves the actors outside at Middle-high, because their cells [stay in
+memory](../world/cells-in-memory.md).
+
 When the level changes, the actor moves to the other level's list. On leaving High, its extra state
 is built again. An actor found on a list that no longer matches its level is moved.
 
@@ -117,8 +121,8 @@ from the start of getting on. It does not ask whether the rider sits already, ho
 in which cell it is. During the hold:
 
 - the 15 s timer and the hour make no pick, and the mount's own procedures do not run;
-- `EvaluatePackage` and a quest alias that is filled or cleared only leave a mark, and the pick waits
-  for the end of the hold;
+- `EvaluatePackage` and a quest alias that is filled or cleared only leave a mark, and the pick
+  waits for the end of the hold;
 - every walk the rider's package asks for goes to the mount.
 
 The hold ends when the rider starts to get off. The mount then picks a new package, stands still

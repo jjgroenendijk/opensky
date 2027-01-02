@@ -22,8 +22,9 @@ The player holds Activate on the crosshair reference for at least 0.2 seconds wh
 nothing. Then:
 
 - The object needs 3D with a collision body, and must not be held already.
-- Its root body's physics mass must be 100 or less. The game also has a running limit of 50, but
-  no rule was found that reads it.
+- The physics mass of the first body of its model must be 100 kg or less. That is the body on the
+  root node, else the first one going down the node tree.
+- The spring holds the body that the crosshair hit. Without one, it holds the heaviest body.
 - A living actor can be grabbed only when the "grab the living" control option is on, which it
   is not by default, or through the grab-actor effect. Otherwise the actor must be dead or dying.
 - Telekinesis holds no actor, living or dead. Its target needs a body on the clutter or weapon layer
@@ -83,10 +84,10 @@ stateDiagram-v2
     Holding --> Empty: player state reset, such as a load
 ```
 
-The held body is the one on the spring, not the whole object or ragdoll. A body touches when the held
-body has a contact with it. A fixed body counts with mass 0, so it never causes a let-go. The limit
-of 96 is for the hand only, not for the magic effects. The hold also ends when the held body is the
-one that carries the player.
+The held body is the one on the spring, not the whole object or ragdoll. A body touches when the
+held body has a contact with it. A fixed body counts with mass 0, so it never causes a let-go. The
+limit of 96 is for the hand only, not for the magic effects. The hold also ends when the held body
+is the one that carries the player.
 
 Releasing the Activate key that started the grab keeps the object held. On letting go, the spring
 is removed and the object keeps its speed. Grab has no throw. It was not found whether opening a
@@ -96,8 +97,8 @@ menu lets go.
 
 | Held thing | Damping | Elasticity | Object damping | Maximum force |
 | --- | --- | --- | --- | --- |
-| An object with one body | 0.5 | 0.075 | 0.95 | 1,000 |
-| An object with joints or several bodies, and every actor | 0.9 | 0.1 | 0.7 | 1,000 |
+| Any other object | 0.5 | 0.075 | 0.95 | 1,000 |
+| An object whose model has the "complex" bit (value 8) in its `BSXFlags`, and every actor | 0.9 | 0.1 | 0.7 | 1,000 |
 
 The maximum force is multiplied by the mass of the body, so a heavy and a light body follow equally
 well. The scales s and e of the hand are not used.
@@ -112,17 +113,17 @@ Telekinesis holds its object on the aim ray from the eye:
   behind a wall, and the spring presses the object against it.
 - The ray ignores the player and the first held object only. Another object of a dual cast shortens
   the distance for all.
-- The shorter distance stays: the object does not move out again once the wall is gone, as it does in
-  the hand.
+- The shorter distance stays: the object does not move out again once the wall is gone, as it does
+  in the hand.
 
-One frame of the pull runs in this order: the speed grows, the distance shrinks by the new speed times
-the frame time, a distance below 64 becomes 64 and completes the pull, the ray is tested, and the
-point is placed. The ray may leave a distance below 64. The next frame puts it back to 64, which also
-completes the pull. A distance that the ray shortened to 64 or more does not complete it.
+One frame of the pull runs in this order: the speed grows, the distance shrinks by the new speed
+times the frame time, a distance below 64 becomes 64 and completes the pull, the ray is tested, and
+the point is placed. The ray may leave a distance below 64. The next frame puts it back to 64, which
+also completes the pull. A distance that the ray shortened to 64 or more does not complete it.
 
 A dual cast can hold up to 4 objects. The first is the normal pick. The others are the ones that
-overlap a sphere of about 17.5 units around the centre of the first body, in no fixed order, and each
-must be one Telekinesis can hold. All are pulled to the same point, each by its own spring.
+overlap a sphere of about 17.5 units around the centre of the first body, in no fixed order, and
+each must be one Telekinesis can hold. All are pulled to the same point, each by its own spring.
 
 Grab Actor takes an actor on the aim ray within 750 units:
 
@@ -185,9 +186,9 @@ Only the first object of a dual cast can lose the hold. It does so when one of t
 When another object is gone, only that one is no longer moved, and the effect goes on.
 
 Grab Actor throws the held actor at every end. It is [knocked down](ragdoll.md#knockdown) and pushed
-away from the caster's position with `fMagicGrabActorThrowForce` (15). An actor of a No Knockdowns race
-gets a stagger of full size instead. A dead actor, a restrained one, and one of an Immobile race get
-nothing.
+away from the caster's position with `fMagicGrabActorThrowForce` (15). An actor of a No Knockdowns
+race gets a stagger of full size instead. A dead actor, a restrained one, and one of an Immobile
+race get nothing.
 
 The throw then counts as an attack, unless the actor is dead or a ghost, or the player's right-hand
 weapon has the Non-hostile flag:
@@ -196,9 +197,9 @@ weapon has the Non-hostile flag:
 2. A friend, an ally, or a teammate of the player bears it within the
    [limits of a friendly hit](../ai/hostility.md#friendly-fire). It may say a line, and nothing
    more happens.
-3. An animal with an owner is a crime against that owner. Any other actor is an assault, when it does
-   not yet fight the player and is not hostile to them. The normal [crime](../crime/bounty.md) rules
-   follow.
+3. An animal with an owner is a crime against that owner. Any other actor is an assault, when it
+   does not yet fight the player and is not hostile to them. The normal [crime](../crime/bounty.md)
+   rules follow.
 4. An actor in furniture stands up.
 5. The actor starts combat with the player. One already in combat makes the player known to its
    group.
@@ -213,8 +214,11 @@ Both Telekinesis sounds are default objects. They play on the player, not on the
 | `TKTS`, throw | The end of the effect, once for each object that is thrown. A dropped object plays nothing |
 
 Grab Actor plays neither. The script of its vanilla effect plays
-`MAGAlterationTelekinesisVampireThrow` on the caster when the effect ends, also when nobody was held.
+`MAGAlterationTelekinesisVampireThrow` on the caster when the effect ends, also when nobody was
+held.
 
 ## Running
 
-While the player holds an item whose carry weight is over 75, the player cannot run.
+The player cannot run while the physics masses of all bodies of the held thing add up to more than
+75 kg. This holds for a held actor too. Example: an object of three jointed bodies of 30 kg can be
+grabbed, because its first body has 30 kg. The sum is 90 kg, so the player can only walk with it.

@@ -17,7 +17,7 @@ for the rest. For `EnablePlayerControls` every default is true. Only an argument
 changes its group. `IsMovementControlsEnabled` and the seven other reads answer the stored state.
 
 While the player bleeds out, movement, fighting, sneaking, and activate are locked. A dead player
-has every group locked (see [Player death](../physics/ragdoll.md#player-death)).
+has every group locked (see [Player death](../physics/bleedout.md#player-death)).
 
 A locked group drops its input before anything handles it, with no message. Activate is the one
 exception. When a script locked activate and also set the third argument of `Game.SetInChargen`

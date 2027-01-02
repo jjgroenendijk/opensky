@@ -48,9 +48,10 @@ The bob has two sources, and neither has a number of its own:
 - The cart's physics body. Its bounce and sway on the road reach the eye through the root, with
   every axis; [the cart view mode](#the-cart-view-mode) then changes the rotation. The wheel hulls
   and the ground make that motion
-  ([how the cart moves up and down](../world/cart-tow-rig.md#how-the-cart-moves-up-and-down)). The view
-  takes the body's pose at the end of the last physics step, with no interpolation, so at a frame
-  rate other than 60 it judders too ([the physics step](../world/cart-tow-rig.md#the-physics-step)).
+  ([how the cart moves up and down](../world/cart-tow-rig.md#how-the-cart-moves-up-and-down)). The
+  view takes the body's pose at the end of the last physics step, with no interpolation, so at a
+  frame rate other than 60 it judders too ([the physics
+  step](../world/cart-tow-rig.md#the-physics-step)).
 - The first-person seat C clips. They move `Camera1st` about all three of its axes.
 
 The seat C clips, decoded from the install:
@@ -324,10 +325,12 @@ is 0.25 s (`f1st3rdSwitchDelay`), the hold time before the third-person hold mod
 
 ## The horse
 
-A horse rider has no vehicle link, so the root sync and the cart view mode do not apply, and the
-first-person camera collision stays on. The spring's weight falls to 0 in 2/3 of a second.
+A horse rider has no vehicle link, so the root sync and the cart view mode do not apply. There is no
+first-person view on a horse: the [horse camera](../world/riding.md#the-camera-on-a-horse) is always
+used, and neither Toggle POV nor a script changes that. The look limits are on the page
+[riding](../world/riding.md#steering).
 
-The mounted pitch limits are 25 degrees up and `fMountedMaxLookingDown` down (30 in `Update.esm`),
-the second only while the rider's weapon is drawn or being put away, and 90 degrees otherwise. A
-dragon rider is held to 45 up and 70 down in every state. The limits are the same in first and third
-person ([riding](../world/riding.md#steering)).
+A script can force first person on a dragon. The eye is then the world place and the whole rotation
+of `Camera1st [Cam1]`. The rider hangs from the saddle node with nothing between them, so the whole
+motion of the dragon reaches the eye. The [spring](#the-first-person-spring) fades out in 2/3 of a
+second, and the seated yaw offset applies.

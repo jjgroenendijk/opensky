@@ -49,7 +49,41 @@ the cell attaches. When the trap fires they set the objects dynamic and push the
 ## Reset
 
 The CK wiki ([Reset](https://ck.uesp.net/wiki/Reset_-_ObjectReference)) says the game also
-resets inventory and resurrects an actor.
+resets inventory and resurrects an actor. The reset runs as a later task. A call on None is an
+error.
+
+For a reference that is not an actor:
+
+1. The inventory, only for a container:
+   - With no quest item inside, the contents go back to the base record. Items a player added are
+     gone, base items that were taken are back, and levelled lists are rolled again. A stack that
+     belongs to a quest alias stays.
+   - With a quest item inside, only the items from levelled lists are removed and rolled again.
+   - The objects that the container itself dropped into the world are deleted, except quest items.
+     An object that the player put down is not one of them.
+2. The place. With no target, the reference goes to its editor place, angles, and cell. That needs a
+   persistent reference or a loaded editor cell; otherwise it does not move. With a target, it takes
+   only the target's position.
+3. The model. In an unloaded cell the model goes away. In a loaded cell a missing model is loaded.
+
+The lock, the open state, the damage and destruction, the enabled state, the scale, the owner, and a
+played animation stay as they are. Only the reset of a cell puts the lock, the open state, and the
+destruction back.
+
+For an actor, this comes before the place:
+
+- a levelled base is rolled again, and the body is dropped;
+- magic effects end, and the graph is reset;
+- `Health` is full and the actor is alive;
+- the inventory and the worn items are reset, and the marks of its death are cleared.
+
+| Actor with a target | What happens |
+| --- | --- |
+| Dead, with a body in the world | It fades out in 0.5 s, moves to the position and the cell of the target alive, and fades in |
+| Dead, with no body in the world | It moves at once |
+| Alive | It takes only the target's position |
+
+Script variables keep their values. `OnReset` is not sent; only the reset of a cell sends it.
 
 ## Firing a weapon
 
@@ -70,7 +104,14 @@ flag. Of the 93 vanilla projectiles that name an explosion, 18 have the flag off
 `BoundArrowPROJ` and `VoiceFireBreathProjectile01`. The hit
 gives the player no crime and no sneak attack.
 
-The CK wiki says a source with no `ammo` uses the ammo it has equipped.
+With no `ammo`, or with a form that is not ammunition, the weapon fires the ammunition that the
+source has equipped. Only an actor has any:
+
+| Source | Result |
+| --- | --- |
+| None, or in an unloaded cell | An error |
+| An object, with no `ammo` | Nothing is fired, with no error |
+| An actor with no ammunition | Nothing is fired. An arrow on the string is removed |
 
 ## The aggressor of a trap's hit
 
@@ -137,10 +178,48 @@ the CK wiki, which was unreachable when this was written.
 ## Trap contact
 
 A trap whose scripts handle `OnTrapHitStart`, `OnTrapHit`, or `OnTrapHitStop` reports contact.
-The first hit sends `OnTrapHitStart` and then `OnTrapHit` with `abInitialHit` true. While contact
-lasts, `OnTrapHit` repeats at a fixed interval with `abInitialHit` false. When no point is near the
-actor any more, `OnTrapHitStop` follows. Sources: the Creation Kit wiki pages
+Contact counts when a body of the trap on layer 14 (trap) or 16 (gas and clouds) touches the
+movement capsule of an actor. The player and NPCs follow the same rule.
+
+- A body on any other layer never hits. The motion type does not matter: a moving, a held, and a
+  fixed body all count, and so does a volume without a solid body.
+- Ragdoll bodies and hit bodies of the actor never count. An actor whose capsule is not active, such
+  as one in a ragdoll, gets no hit. A dead actor causes no events at all.
+- An activator can name an interaction keyword in its `KNAM` field; then the actor must have that
+  keyword.
+- There is no minimum speed. A trap at rest hits too.
+
+Each pair of one trap body and one actor has its own events:
+
+| Moment | Event | `abInitialHit` |
+| --- | --- | --- |
+| The first contact | `OnTrapHitStart` | false |
+| Every 500 ms while the contact lasts, the first time after 500 ms | `OnTrapHit` | true |
+| The first movement update without the contact | `OnTrapHitStop` | |
+
+The flag reads the wrong way round, but that is what the scripts get. The vanilla trap script does
+its damage in `OnTrapHitStart`. The pair ends with no `OnTrapHitStop` when the body changes to a
+layer with no collision, leaves the world, or loses its model.
+
+The arguments:
+
+- The position is in Havok metres.
+- The velocity is that of the body's centre of mass, in Havok metres a second. Spin is not added.
+  `OnTrapHitStart` gets the plain velocity `v`. `OnTrapHit` gets the velocity of that moment without
+  the actor's own movement along it: `v x (1 - (a . v) / |v|^2)`, where `a` is the velocity of the
+  actor. When `v` is zero it gets `-a`. A volume without a solid body always gives `-a`.
+- `aeMaterial` is the Havok material number of the touched shape part, as a signed 32-bit number.
+  0 means none.
+- `aeMotionType` is the motion number of the body: 2 sphere, 3 box, 4 keyframed, 5 fixed, 6 thin
+  box. A volume without a solid body gives 0.
+
+Example: a blade moves at (4, 0, 0) and the actor walks at (1, 1, 0). A repeat gives
+4 x (1 - 4 / 16) = 3, so (3, 0, 0).
+
+An object that the player holds gives the player no push and no damage, but the script events are
+sent, with `abInitialHit` false.
+
+The body of an animated trap is a held body. Each physics step gives it the speed that takes it to
+its animated bone. Sources for the events: the Creation Kit wiki pages
 [OnTrapHit](https://ck.uesp.net/wiki/OnTrapHit_-_ObjectReference) and
 [OnTrapHitStart](https://ck.uesp.net/wiki/OnTrapHitStart_-_ObjectReference).
-
-The game reads contact from the trap's collision bodies.

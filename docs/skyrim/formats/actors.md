@@ -92,7 +92,7 @@ More `ACBS` flags and what the game does with them:
 | `0x4` | Chargen face preset. The tint layers are kept at load only with this bit, or when `bUseFaceGenPreprocessedHeads:General` is off. Every `0x4` NPC of a race and sex, except the player's base, is one preset in the race menu |
 | `0x100` | The NPC has its own creature sounds. Reading `CSDT` or `CSDI` sets it, and `CSCR` clears it. Set: the sounds come from `CSDT`, `CSDI`, and `CSDC`; clear: from the `CSCR` NPC, one level deep |
 | `0x10000` | No blood on a hit: no screen blood when the player is hit, and no spatter or impact effect on the actor. `bDisableAllGore`, or the race flags `0x2000` and `0x4000` together, do the same. The attacker's weapon still gets [blood](body-parts.md#blood-around-a-hit) |
-| `0x40000` | The bleedout threshold is the `ACBS` bleedout override ([bleedout](../physics/ragdoll.md#bleedout)) |
+| `0x40000` | The bleedout threshold is the `ACBS` bleedout override ([bleedout](../physics/bleedout.md)) |
 | `0x80000` | The actor uses the behaviour graph of the opposite sex, and the graph gets the opposite sex value (1 female, 0 male) |
 | `0x100000` | No facial animation: no expressions, blinking, or lip movement, and no expression change on a hit, at death, or from mood |
 
@@ -302,8 +302,8 @@ the Khajiit male mask 1 preset whose `TIRS` is 46. `Skyrim.esm` has 26,370 layer
 or more and 6,680 with -1.
 
 An actor uses its `DEST` destruction data only when it has at least one `DSTD` stage. Its
-stages follow its Health ([actor stages](../scripting/papyrus-destruction.md#actors)). Only 2 vanilla
-`NPC_` have `DEST`: `EncSprigganSwarm` with no stage, so it is never destructible, and
+stages follow its Health ([actor stages](../scripting/papyrus-destruction.md#actors)). Only 2
+vanilla `NPC_` have `DEST`: `EncSprigganSwarm` with no stage, so it is never destructible, and
 `dunSnaplegSpriggan` with one. `RACE` never reads `DEST`.
 
 How the game uses some of them:

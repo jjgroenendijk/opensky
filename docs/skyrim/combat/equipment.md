@@ -44,7 +44,7 @@ is running.
 The same rules hold for a teammate, a summon, and a guard. No test for any of them was found. Two
 states limit the list:
 
-- an essential actor that is [down](../physics/ragdoll.md#bleedout) can use no item;
+- an essential actor that is [down](../physics/bleedout.md) can use no item;
 - an invisible melee fighter may use only melee weapons, a shield, and a torch.
 
 An NPC may also [pick up a weapon](weapon-pickup.md) from the ground, a container, or a corpse. That
@@ -132,9 +132,9 @@ torch that is not held is tested at each choice. It is usable when it is dark:
   colour is already blended for the hour and for a change of the weather, and a flash of lightning
   raises it. Sunlight does not count. It is dark below 1.2 after 20:00 or before 6:00, and below 0.6
   at other times.
-- Indoors, the game uses the light on the middle of the actor's body, from the lights near it and the
-  cell's ambient light. It is the light that [detection](../ai/detection.md) starts from, times 100
-  and at most 100, and an NPC's is at most 2 s old. It is dark below 40.
+- Indoors, the game uses the light on the middle of the actor's body, from the lights near it and
+  the cell's ambient light. It is the light that [detection](../ai/detection.md) starts from, times
+  100 and at most 100, and an NPC's is at most 2 s old. It is dark below 40.
 - It is never dark in a cell with the Public Area flag or with an owner, or whose encounter zone has
   an owner.
 - Any Night Eye on the actor takes 3 off the light. So outdoors it is then always dark.
@@ -317,8 +317,8 @@ and the left hand gets the block entry.
 Each choice is compared with what the actor holds in each slot. The default unarmed weapon counts
 as nothing held.
 
-- When bare hands or the empty-hand block is chosen for a hand, that hand is emptied. When nothing at
-  all is chosen for it, the old item stays.
+- When bare hands or the empty-hand block is chosen for a hand, that hand is emptied. When nothing
+  at all is chosen for it, the old item stays.
 - Otherwise the item is equipped through the normal equip path: queued, not forced, and with its
   sounds. Then the actor is told to draw its weapons, so the new item is drawn the normal way, not
   swapped in at once.
@@ -327,8 +327,8 @@ as nothing held.
 - The equip is not forced, which decides what happens to an item with "prevent removal".
 
 When only the left hand changes, the right weapon is not put away. The left hand type changes, and
-the Force Equip action plays. On foot, beside a melee weapon, a shield, a torch, a one-handed weapon,
-a staff, or a spell plays the idle `WeapOutLeftReplaceForceEquip`, and an empty hand plays
+the Force Equip action plays. On foot, beside a melee weapon, a shield, a torch, a one-handed
+weapon, a staff, or a spell plays the idle `WeapOutLeftReplaceForceEquip`, and an empty hand plays
 `WeapSoloEquip`, which has no clip. A draugr has an idle of its own, `ForceEquipNoWeapChange`. When
 the right hand changes too, the idle for the right hand plays. A dead, knocked down, or seated actor
 skips Force Equip.
@@ -369,7 +369,7 @@ No step was found that puts a default weapon back: the NPC keeps what it held la
 
 Outside a fight the torch is checked every 5 s. The NPC takes it out when it is
 [dark](#scores), it owns one, and its left hand is free or its weapon is not drawn. It puts it away
-when it is light. Indoors, the limit for a light already in the left hand is 120. The light is at most
-100, so a held torch always stays out there. After a check that only this higher limit passed, the
-next one comes after 25 s. A torch marked "cannot be removed" stays. In a fight, the choice above
-decides.
+when it is light. Indoors, the limit for a light already in the left hand is 120. The light is at
+most 100, so a held torch always stays out there. After a check that only this higher limit passed,
+the next one comes after 25 s. A torch marked "cannot be removed" stays. In a fight, the choice
+above decides.

@@ -16,8 +16,8 @@ that releases the spell ([casting cues](spellcasting.md#casting-cues)).
 - While a hand casts, the game sets `bWantCastRight` or `bWantCastLeft` to true. The graph raises
   `BeginCastRight` or `BeginCastLeft` itself when the value turns from false to true.
 - The variable `NotCasting` is false while one of the hand states that play the casting clips is
-  active. It is true again when the last of them is left, and then the graph raises `CastStop` in its
-  next update and leaves the casting state. The want-cast variable has no part in this.
+  active. It is true again when the last of them is left, and then the graph raises `CastStop` in
+  its next update and leaves the casting state. The want-cast variable has no part in this.
 - `iRightHandType` and `iLeftHandType` hold 9 for a spell and 8 for a staff. A staff plays the
   staff clips.
 
@@ -45,7 +45,7 @@ these: one for an actor in bleed-out, and one for [ritual spells](#ritual-spells
 The bleed-out branch sends the same hand events as for a standing actor: aimed, self, concentration,
 and ward casts. It has no ritual cast and no dual cast. The idles exist for humans and draugr, but a
 human graph does nothing with these events in bleed-out, so no cast is seen. An essential actor that
-is [down](../physics/ragdoll.md#bleedout) uses no item, so it does not cast at all.
+is [down](../physics/bleedout.md) uses no item, so it does not cast at all.
 
 ## Ritual spells
 
@@ -69,8 +69,8 @@ vampires' invisibility has `BothHands` without the keyword, so it plays the norm
 The names have no hand prefix. The conditions of the idles look at the spell in the right hand, for
 both buttons. The **equip slot**, and not the keyword, decides which hand casts:
 
-- The player casts with the left hand, by either button, when the slot has the "uses all parents" flag.
-  In `Skyrim.esm` that is `BothHands`.
+- The player casts with the left hand, by either button, when the slot has the "uses all parents"
+  flag. In `Skyrim.esm` that is `BothHands`.
 - An NPC casts with the first parent of the slot. For `BothHands` that is `LeftHand`.
 - `DLC2dunKarstaagBlizzard` uses the hand of the button, and the spells in the `Voice` slot use the
   voice.
@@ -94,9 +94,9 @@ The right hand of an aimed spell, in order:
 
 1. `bWantCastRight` turns true. Nothing else happens yet.
 2. The next graph update raises `BeginCastRight` and enters the casting state. When that update is
-   done, the caster hears the event and the charge starts. At the same moment the right attack action
-   sends `MRh_SpellAimedStart`, which the graph takes at once. The next update of the graph would
-   raise `CastStop`, so the start event must come before it.
+   done, the caster hears the event and the charge starts. At the same moment the right attack
+   action sends `MRh_SpellAimedStart`, which the graph takes at once. The next update of the graph
+   would raise `CastStop`, so the start event must come before it.
 3. The graph plays the charge clips and loops until the charge is full.
 4. When the charge is full, the right ready action raises `MRh_SpellReady_Event`. The program
    never names this event: it is the event of IDLE `ReadyRight` (`042BEB`). The program names only

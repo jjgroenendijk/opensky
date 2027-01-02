@@ -119,11 +119,11 @@ A drawn weapon is a rigid model on a named bone. The bone names come from
 
 | bone | parent | use |
 | --- | --- | --- |
-| `Weapon` (43) | `NPC R Hand [RHnd]` | drawn right-hand weapon |
-| `Shield` (42) | `NPC L Hand [LHnd]` | drawn left-hand shield |
+| `Weapon` (43) | `NPC R Hand [RHnd]` | drawn right-hand weapon, and a drawn crossbow |
+| `Shield` (42) | `NPC L Hand [LHnd]` | drawn left-hand shield, and a drawn bow |
 | `Quiver` (60) | spine | quiver |
 | `WeaponSword`, `WeaponAxe`, `WeaponDagger`, `WeaponMace` | pelvis | sheathed |
-| `WeaponBack`, `WeaponBow` | spine | sheathed on the back |
+| `WeaponBack`, `WeaponBow` | spine | sheathed on the back. `WeaponBow` holds both a bow and a crossbow |
 
 The node in `skeleton.nif` is spelled `WEAPON`, but the Havok rig spells it `Weapon`.
 
@@ -144,8 +144,12 @@ the string (`Arrow:0`) beside it. Its `Prn` names `QUIVER`. On the ground the sa
 The vanilla skeleton (`skeleton.nif`) has no node for a shield on the back. So a sheathed shield
 stays on the arm, as in the game. Vanilla has no left-hand sheath nodes either.
 
+Worn armour and the actor's weight [move the sheathed weapons
+outward](../animation/weapon-adjust.md).
+
 A bow is skinned to its own `Bow_*` bones, which bend the string while the bow is drawn. The
-actor's skeleton has none of them.
+actor's skeleton has none of them. They are moved by [the bow's own behaviour
+graph](../animation/weapon-adjust.md#the-bow-string).
 
 ## Body weight
 
@@ -156,6 +160,18 @@ chain like the head parts.
 
 An ARMA names the heavy file: `IronCuirassAA` `MOD2` is `Armor\Iron\Male\CuirassLight_1.nif`,
 and the archive holds `cuirasslight_0.nif` beside it.
+
+```text
+w = weight / 100
+vertex = _0 vertex x (1 - w) + _1 vertex x w
+```
+
+The weight is not rounded. Weight 0 uses only the `_0` file, and weight 100 only the `_1` file. The
+blend needs the weight-slider byte of the addon to be 2 or more for that sex. Without it, or when
+the other file is missing, the game draws the file that the record names.
+
+The game keeps each blended model under a name made of the weight in whole percent, the addon, the
+armour, and the sex. So two actors of weight 50.2 and 49.8 can share the model that was built first.
 
 The weight blend is the only body morph the game has. Heads add the race and chargen morphs
 (head part assembly).

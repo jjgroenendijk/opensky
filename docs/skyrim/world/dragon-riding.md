@@ -15,14 +15,13 @@ The rider does not steer (UESP "Skyrim:Dragon Riding",
 
 | Key | Order |
 | --- | --- |
-| Jump | Lock the nearest actor in range, or unlock the one locked |
+| Jump | [Lock](#the-target-lock) the nearest actor in range, or unlock the one locked |
 | Sneak | Attack the locked target, or stop |
 | Use | In the air: land, or call the landing off. On the ground: dismount |
-| Hotkey 1 and 2 | Switch Target: the next actor to the left or the right |
+| Hotkey 1 and 2 | Switch Target: hotkey 2 takes the next farther actor, hotkey 1 the next nearer one |
 
 Switch Target uses the favourites hotkeys 1 and 2 (UESP "Skyrim:Controls",
-<https://en.uesp.net/wiki/Skyrim:Controls>). It steps through the living actors in view, left to
-right, and wraps round. Switching ends an attack.
+<https://en.uesp.net/wiki/Skyrim:Controls>). Switching ends an attack.
 
 Locking a target starts no fight. The attack order asks the dragon to start combat with the
 locked target through the same check as any actor's combat start, with the ridden-mount gate
@@ -33,6 +32,30 @@ line and holds that target as a fixed choice. When the check refuses, it says
 group's targets. When the target dies, the group's normal target choice takes over, so the
 dragon goes on to the next enemy. A hostile dragon that attacks or is seen starts combat the
 normal way, and the ridden dragon fights it.
+
+## The target lock
+
+The game builds a list of actors once, when the lock is switched on. The centre is the dragon's
+combat target, or the player when it has none. The list holds the actors within 7,500 units of the
+centre, measured flat. It is sorted by the distance to the centre, height included, nearest first.
+The lock takes the first valid actor.
+
+Switch Target steps through this list, goes round at both ends, and skips actors that are not valid.
+It asks for no view and no direction. It works only while a lock is on, and it does not build the
+list again.
+
+A valid target is all of these:
+
+- not the player, not the ridden dragon, and not a child;
+- not dead, not sitting, and not sleeping; a rider is valid;
+- at the High [process level](../ai/ai-process-levels.md), in a cell that has finished loading.
+
+Hostility and sight do not count, so friends and followers can be locked.
+
+The target is tested in each frame, but not its distance. So a target that flies away stays locked.
+When it is no longer valid, the lock moves to the next valid actor of the old list. When none is
+left, it ends with no message. It also ends when the player presses the key again or gets off. An
+INI switch makes the lock last only while the key is held.
 
 A ridden dragon runs its whole AI: it has no `ActorTypeHorse` keyword and no flags 2 `0x8`.
 
@@ -209,7 +232,7 @@ does not start the timer. The accepted order shows "Your dragon is searching for
 land". Resetting the riding sets the timer to 0.
 
 `FMNT` is not said for an attack order with no target lock.
-When a locked target dies and no other target is found, the lock ends silently.
+When a locked target dies, [the lock moves on](#the-target-lock) with no line.
 
 Attacking, it circles the
 target 1,500 units out. Every 6 seconds, when the target is within 3,500 units and within 90° of
