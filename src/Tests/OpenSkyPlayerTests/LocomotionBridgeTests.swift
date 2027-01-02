@@ -59,6 +59,20 @@ struct LocomotionBridgeTests {
         #expect(bridge.status.feetPosition == seat + SIMD3(1, 0, 0))
     }
 
+    /// On a slow device the opening seats the player before its graph has loaded.
+    @Test(arguments: [nil, "SeatC"])
+    func aSeatIdleWaitsForTheGraph(state: String?) {
+        let bridge = LocomotionBridge(configuration: .synthetic)
+        let idle = LocomotionGraphNames.moveStart
+        bridge.playIdle(idle, state: state)
+        bridge.advanceSeated(deltaTime: Self.step, feet: .zero)
+        #expect(bridge.status.raisedEvents.isEmpty)
+
+        bridge.attach(graph: Self.graph())
+        bridge.advanceSeated(deltaTime: Self.step, feet: .zero)
+        #expect(bridge.status.raisedEvents == [idle])
+    }
+
     // MARK: - Zero dt
 
     @Test

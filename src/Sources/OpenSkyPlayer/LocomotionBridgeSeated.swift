@@ -7,7 +7,8 @@ import simd
 
 nonisolated extension LocomotionBridge {
     /// Plays an idle on the graph, as `PlayIdle` does. A seated step raises it again
-    /// until the graph is in `state`; a walking step raises it once.
+    /// until the graph is in `state`; a walking step raises it once. An idle that comes
+    /// while the graph still loads waits for it, or a cart's passenger misses its seat.
     public func playIdle(_ name: String, state: String?) {
         pendingIdle = (name, state)
     }
@@ -23,15 +24,15 @@ nonisolated extension LocomotionBridge {
             status.isGrounded = true
         }
         guard deltaTime > 0 else { return }
-        if let pendingIdle {
-            raise(pendingIdle.event)
-        }
-        _ = advanceGraph(deltaTime: deltaTime)
-        if let state = pendingIdle?.state {
-            let entered = graph?.activeStates.contains { $0.stateName == state } ?? true
-            pendingIdle = entered ? nil : pendingIdle
+        if let graph, let idle = pendingIdle {
+            raise(idle.event)
+            _ = advanceGraph(deltaTime: deltaTime)
+            let entered = idle.state.map { state in
+                graph.activeStates.contains { $0.stateName == state }
+            }
+            pendingIdle = entered ?? true ? nil : idle
         } else {
-            pendingIdle = nil
+            _ = advanceGraph(deltaTime: deltaTime)
         }
         wasGrounded = true
         wasMoving = false
