@@ -316,9 +316,8 @@ so the answer holds on any Mac and there is no per-Mac advice.
 
 ## Measurements
 
-`make benchmark ARGS=--compare-cache` flies the quick benchmark tour three times, each after a page
-cache eviction: from the original archives, from the optimised files, and with direct GPU loading.
-It reads the optimised files from the folder in the app settings, so build them first. The tables
+To compare the archives with the optimised files, run `make benchmark` with `--evict` and
+`--set assetOptimisation.enabled=off`, then with `on`. Build the optimised files first. The tables
 below came from an earlier single-view benchmark of one block, so their numbers do not compare with
 a tour.
 
