@@ -117,6 +117,9 @@ nonisolated public enum CollisionCacheCodec {
     private static func encode(_ shape: NIFCollisionShape, into out: inout CachePayloadWriter) {
         out.value(shape.transform)
         out.array(shape.material.map { [$0] } ?? [])
+        out.value(shape.convexRadius)
+        out.array(shape.storedPoints)
+        out.array(shape.welding.map(\.rawValue))
         switch shape.geometry {
         case let .triangleSoup(vertices, indices):
             out.tag(1)
@@ -142,6 +145,9 @@ nonisolated public enum CollisionCacheCodec {
     private static func shape(_ input: inout CachePayloadReader) throws -> NIFCollisionShape {
         let transform = try input.value(float4x4.self)
         let material = try input.array(UInt32.self).first
+        let convexRadius = try input.value(Float.self)
+        let storedPoints = try input.array(SIMD3<Float>.self)
+        let welding = try input.array(UInt16.self)
         let geometry: NIFCollisionGeometry
         switch try input.tag() {
         case 1: geometry = try .triangleSoup(vertices: input.array(), indices: input.array())
@@ -154,6 +160,11 @@ nonisolated public enum CollisionCacheCodec {
             geometry = try .capsule(first: ends[0], second: ends[1], radius: input.value())
         case let other: throw CachePayloadError.badTag(other)
         }
-        return NIFCollisionShape(transform: transform, geometry: geometry, material: material)
+        var shape = NIFCollisionShape(
+            transform: transform, geometry: geometry, material: material,
+            convexRadius: convexRadius, storedPoints: storedPoints
+        )
+        shape.welding = welding.map(NIFTriangleWelding.init(rawValue:))
+        return shape
     }
 }

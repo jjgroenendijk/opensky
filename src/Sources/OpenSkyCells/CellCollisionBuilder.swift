@@ -117,12 +117,13 @@ nonisolated public struct CellCollisionPartitionCache: Sendable {
 
     mutating func partitions(
         key: CellCollisionPartitionKey,
-        geometry: NIFCollisionGeometry
+        geometry: NIFCollisionGeometry,
+        welding: [NIFTriangleWelding] = []
     ) -> StaticCollisionPartitionResult {
         if let cached = entries[key] {
             return cached
         }
-        let partitions = StaticCollisionShape.partitions(for: geometry)
+        let partitions = StaticCollisionShape.partitions(for: geometry, welding: welding)
         entries[key] = partitions
         return partitions
     }

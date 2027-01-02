@@ -67,11 +67,13 @@ nonisolated extension NIFFile.CollisionDecoder {
             data: dataBlock.data,
             shapeScale: scale
         ).map {
-            NIFCollisionShape(
+            var shape = NIFCollisionShape(
                 transform: parent,
                 geometry: .triangleSoup(vertices: $0.vertices, indices: $0.indices),
                 material: $0.material
             )
+            shape.welding = $0.welding
+            return shape
         }
     }
 

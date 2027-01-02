@@ -66,6 +66,8 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     /// Convex volumes in centre-of-mass-local space. More than one where the
     /// source `bhkRigidBody` carried several shapes.
     public let volumes: [DynamicCollisionVolume]
+    /// The points each volume touches the static world with, index-aligned with `volumes`.
+    let surfaceSamples: [DynamicSurfaceSamples]
     /// Faces and edges of each hull in `volumes`, index-aligned; nil for a radial volume.
     public let hullTopologies: [DynamicHullTopology?]
     /// The same shapes undigested, for queries that want placed geometry rather
@@ -170,6 +172,7 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
         let dominant = simulated.max { $0.dynamics.mass < $1.dynamics.mass }?.dynamics
             ?? simulated[0].dynamics
         volumes = placed
+        surfaceSamples = collider.samples
         hullTopologies = placed.map(\.hullTopology)
         colliderShapes = collider.shapes
         centerOfMass = center
@@ -222,6 +225,12 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
         return mean > 0 ? mean * WaterBuoyancy.share(ofPart: part) : mean
     }
 
+    private struct Collider {
+        let volumes: [DynamicCollisionVolume]
+        let samples: [DynamicSurfaceSamples]
+        let shapes: [DynamicBodyColliderShape]
+    }
+
     /// Every simulated body's shapes as convex volumes and as placed geometry,
     /// both re-expressed against the welded centre of mass — which is the origin
     /// the solver integrates about. A shape that yields no convex volume is
@@ -231,10 +240,11 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
         scaling: float4x4,
         center: SIMD3<Float>,
         materials: MaterialTypeIndex?
-    ) -> (volumes: [DynamicCollisionVolume], shapes: [DynamicBodyColliderShape]) {
+    ) -> Collider {
         let recentre = MatrixMath.translation(-center)
         var volumes: [DynamicCollisionVolume] = []
         var shapes: [DynamicBodyColliderShape] = []
+        var samples: [DynamicSurfaceSamples] = []
         for body in bodies {
             let transform = scaling * body.transform
             for shape in body.shapes {
@@ -244,6 +254,9 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
                         .transformed(by: matrix)
                 else { continue }
                 volumes.append(volume)
+                samples.append(
+                    DynamicSurfaceSamples(core: shape, placedBy: matrix) ?? .init(of: volume)
+                )
                 shapes.append(DynamicBodyColliderShape(
                     transform: matrix,
                     geometry: shape.geometry,
@@ -253,7 +266,7 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
                 ))
             }
         }
-        return (volumes: volumes, shapes: shapes)
+        return Collider(volumes: volumes, samples: samples, shapes: shapes)
     }
 
     /// A definition assembled directly, for tests and for the dropped-item path
@@ -269,6 +282,7 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     ) {
         self.collisionLayer = collisionLayer
         self.volumes = volumes
+        surfaceSamples = volumes.map(DynamicSurfaceSamples.init(of:))
         hullTopologies = volumes.map(\.hullTopology)
         self.colliderShapes = colliderShapes
         self.mass = max(mass, .leastNormalMagnitude)
@@ -536,9 +550,8 @@ nonisolated public struct DynamicBody: Sendable {
 
     /// Contact samples of every volume, paired with the skin each carries.
     func contactSamples() -> [(point: SIMD3<Float>, radius: Float)] {
-        definition.volumes.flatMap { volume in
-            volume.contactSamples(position: position, orientation: orientation)
-                .map { (point: $0, radius: volume.skinRadius) }
+        definition.surfaceSamples.flatMap { samples in
+            samples.points.map { (position + orientation.act($0), samples.radius) }
         }
     }
 

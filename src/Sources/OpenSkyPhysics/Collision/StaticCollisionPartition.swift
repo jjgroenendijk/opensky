@@ -10,6 +10,7 @@ public import simd
 nonisolated public struct StaticCollisionPartition: Sendable {
     public let geometry: NIFCollisionGeometry
     public let localBounds: ModelBounds
+    public var welding: [NIFTriangleWelding] = []
 }
 
 nonisolated public struct StaticCollisionPartitionResult: Sendable {
@@ -60,23 +61,27 @@ nonisolated extension StaticCollisionShape {
             shape.layer = layer
             shape.isMeshTree = isMeshTree
             shape.keyframed = keyframed
+            shape.welding = partition.welding
             return shape
         }
     }
 
     public static func partitions(
-        for geometry: NIFCollisionGeometry
+        for geometry: NIFCollisionGeometry, welding: [NIFTriangleWelding] = []
     ) -> StaticCollisionPartitionResult {
         guard
             case let .triangleSoup(vertices, indices) = geometry,
             indices.count / 3 > maximumTrianglesPerLeaf
         else {
-            return singlePartition(geometry)
+            return singlePartition(geometry, welding: welding)
         }
+        let isWelded = welding.count == indices.count / 3
         var partitions: [StaticCollisionPartition] = []
         var failureCount = 0
-        for group in spatialGroups(vertices: vertices, indices: indices) {
-            if let partition = trianglePartition(vertices: vertices, indices: group) {
+        for triangles in triangleGroups(vertices: vertices, indices: indices) {
+            let group = triangles.flatMap { indices[$0 * 3 ..< $0 * 3 + 3] }
+            if var partition = trianglePartition(vertices: vertices, indices: group) {
+                partition.welding = isWelded ? triangles.map { welding[$0] } : []
                 partitions.append(partition)
             } else {
                 failureCount += 1
@@ -92,23 +97,24 @@ nonisolated extension StaticCollisionShape {
     /// and again, until each group fits a leaf. A leaf then covers a compact area, so a
     /// query near one point meets few leaves and few triangles. A split by file order gave
     /// leaves that each spanned the whole mesh.
-    static func spatialGroups(vertices: [SIMD3<Float>], indices: [UInt32]) -> [[UInt32]] {
+    /// - Returns: the numbers of the triangles of each group.
+    static func triangleGroups(vertices: [SIMD3<Float>], indices: [UInt32]) -> [[Int]] {
         var triangles: [(Int, SIMD3<Float>)] = []
-        var broken: [UInt32] = []
+        var broken: [Int] = []
         for triangle in 0 ..< indices.count / 3 {
             let corners = indices[triangle * 3 ..< triangle * 3 + 3]
             guard corners.allSatisfy({ Int($0) < vertices.count }) else {
-                broken += corners
+                broken.append(triangle)
                 continue
             }
             let centre = corners.reduce(SIMD3<Float>.zero) { $0 + vertices[Int($1)] } / 3
             triangles.append((triangle, centre))
         }
-        var groups: [[UInt32]] = []
+        var groups: [[Int]] = []
         var pending = triangles.isEmpty ? [] : [triangles[...]]
         while let group = pending.popLast() {
             guard group.count > maximumTrianglesPerLeaf else {
-                groups.append(group.flatMap { indices[$0.0 * 3 ..< $0.0 * 3 + 3] })
+                groups.append(group.map(\.0))
                 continue
             }
             var low = group.first?.1 ?? .zero
@@ -125,7 +131,7 @@ nonisolated extension StaticCollisionShape {
             pending.append(sorted[..<middle])
         }
         // A triangle with a vertex past the end makes its own leaf, which then fails.
-        let leaf = maximumTrianglesPerLeaf * 3
+        let leaf = maximumTrianglesPerLeaf
         return groups + stride(from: 0, to: broken.count, by: leaf).map {
             Array(broken[$0 ..< min($0 + leaf, broken.count)])
         }
@@ -151,13 +157,15 @@ nonisolated extension StaticCollisionShape {
     }
 
     private static func singlePartition(
-        _ geometry: NIFCollisionGeometry
+        _ geometry: NIFCollisionGeometry, welding: [NIFTriangleWelding]
     ) -> StaticCollisionPartitionResult {
         guard let bounds = localBounds(geometry) else {
             return StaticCollisionPartitionResult(partitions: [], failureCount: 1)
         }
         return StaticCollisionPartitionResult(
-            partitions: [StaticCollisionPartition(geometry: geometry, localBounds: bounds)],
+            partitions: [StaticCollisionPartition(
+                geometry: geometry, localBounds: bounds, welding: welding
+            )],
             failureCount: 0
         )
     }

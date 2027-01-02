@@ -174,6 +174,8 @@ nonisolated public struct NIFCollisionShape: Sendable {
     public let convexRadius: Float
     /// The points a convex hull stores, before the shell grows them; empty for other shapes.
     public let storedPoints: [SIMD3<Float>]
+    /// One value for each triangle of a compressed mesh; empty for any other shape.
+    public var welding: [NIFTriangleWelding] = []
 
     public init(
         transform: float4x4,

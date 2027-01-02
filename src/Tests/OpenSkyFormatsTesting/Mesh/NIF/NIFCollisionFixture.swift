@@ -187,31 +187,7 @@ public enum NIFCollisionFixture: Sendable {
         return data
     }
 
-    public static func compressedData(
-        materials: [UInt32] = [0],
-        bigTriangleMaterialIndex: UInt32 = 0,
-        chunkMaterialIndex: UInt32 = 0
-    ) -> Data {
-        var data = Data()
-        data.appendUInt32(17)
-        data.appendUInt32(18)
-        data.appendUInt32(0x3FFFF)
-        data.appendUInt32(0x1FFFF)
-        data.appendFloat32(0.001)
-        data.appendVector4(.zero)
-        data.appendVector4(SIMD4(repeating: 10))
-        data.append(contentsOf: [0, 1])
-        data.appendUInt32(0)
-        data.appendUInt32(0)
-        data.appendUInt32(0)
-        data.appendUInt32(UInt32(materials.count))
-        for material in materials {
-            data.appendUInt32(material)
-            data.appendFilter(layer: 1)
-        }
-        data.appendUInt32(0) // named materials
-        data.appendUInt32(0) // transforms
-
+    private static func appendBigTriangle(materialIndex: UInt32, to data: inout Data) {
         let bigVertices = [
             SIMD4<Float>(0, 0, 0, 0),
             SIMD4<Float>(1, 0, 0, 0),
@@ -223,10 +199,40 @@ public enum NIFCollisionFixture: Sendable {
         data.appendUInt16(0)
         data.appendUInt16(1)
         data.appendUInt16(2)
-        data.appendUInt32(bigTriangleMaterialIndex)
+        data.appendUInt32(materialIndex)
         data.appendUInt16(0)
+    }
 
-        data.appendUInt32(1) // chunks
+    public static func compressedData(
+        materials: [UInt32] = [0],
+        bigTriangleMaterialIndex: UInt32 = 0,
+        chunkMaterialIndex: UInt32 = 0,
+        chunkWelding: [UInt16] = Array(repeating: 0, count: 7),
+        weldingType: UInt8 = 0,
+        secondChunkReference: UInt16? = nil
+    ) -> Data {
+        var data = Data()
+        data.appendUInt32(17)
+        data.appendUInt32(18)
+        data.appendUInt32(0x3FFFF)
+        data.appendUInt32(0x1FFFF)
+        data.appendFloat32(0.001)
+        data.appendVector4(.zero)
+        data.appendVector4(SIMD4(repeating: 10))
+        data.append(contentsOf: [weldingType, 1])
+        data.appendUInt32(0)
+        data.appendUInt32(0)
+        data.appendUInt32(0)
+        data.appendUInt32(UInt32(materials.count))
+        for material in materials {
+            data.appendUInt32(material)
+            data.appendFilter(layer: 1)
+        }
+        data.appendUInt32(0) // named materials
+        data.appendUInt32(0) // transforms
+        appendBigTriangle(materialIndex: bigTriangleMaterialIndex, to: &data)
+
+        data.appendUInt32(secondChunkReference == nil ? 1 : 2) // chunks
         data.appendVector4(SIMD4<Float>(1, 2, 3, 0))
         data.appendUInt32(chunkMaterialIndex)
         data.appendUInt16(.max)
@@ -248,8 +254,15 @@ public enum NIFCollisionFixture: Sendable {
         indices.forEach { data.appendUInt16($0) }
         data.appendUInt32(1)
         data.appendUInt16(4)
-        data.appendUInt32(UInt32(indices.count))
-        indices.forEach { _ in data.appendUInt16(0) }
+        data.appendUInt32(UInt32(chunkWelding.count))
+        chunkWelding.forEach { data.appendUInt16($0) }
+        if let secondChunkReference {
+            data.appendVector4(SIMD4<Float>(50, 0, 0, 0))
+            data.appendUInt32(chunkMaterialIndex + 1)
+            data.appendUInt16(secondChunkReference)
+            data.appendUInt16(.max)
+            (0 ..< 4).forEach { _ in data.appendUInt32(0) } // its own arrays are empty
+        }
         data.appendUInt32(0) // convex pieces
         return data
     }

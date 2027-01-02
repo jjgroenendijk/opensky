@@ -156,7 +156,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             return body.shapes.enumerated().flatMap { shapeIndex, shape in
                 owner.collisionPartitionCache.partitions(
                     key: CellCollisionPartitionKey(modelKey, bodyIndex, shapeIndex),
-                    geometry: shape.geometry
+                    geometry: shape.geometry, welding: shape.welding
                 ).partitions.map {
                     $0.localBounds.transformed(
                         by: placement.transform * body.transform * shape.transform
@@ -180,7 +180,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             let bounds = body.shapes.enumerated().flatMap { shapeIndex, shape in
                 owner.collisionPartitionCache.partitions(
                     key: CellCollisionPartitionKey(modelKey, bodyIndex, shapeIndex),
-                    geometry: shape.geometry
+                    geometry: shape.geometry, welding: shape.welding
                 ).partitions.map { $0.localBounds.transformed(by: shape.transform) }
             }
             guard let first = bounds.first else { return nil }
@@ -260,7 +260,7 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     ) {
         let partitioning = owner.collisionPartitionCache.partitions(
             key: placement.key,
-            geometry: shape.geometry
+            geometry: shape.geometry, welding: shape.welding
         )
         accumulator.stats.decodeFailureCount += partitioning.failureCount
         guard !partitioning.partitions.isEmpty else { return }

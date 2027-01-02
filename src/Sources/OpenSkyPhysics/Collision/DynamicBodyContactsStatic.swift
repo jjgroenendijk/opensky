@@ -200,6 +200,8 @@ nonisolated struct DynamicSurfaceTriangle: Sendable {
     let triangle: CollisionTriangle
     /// The surface normal, already facing the way the shape's own rule says.
     let normal: SIMD3<Float>
+    /// What the edges allow; nil for a shape without welding.
+    let welding: NIFTriangleWelding?
     let lower: SIMD3<Float>
     let upper: SIMD3<Float>
 
@@ -207,13 +209,17 @@ nonisolated struct DynamicSurfaceTriangle: Sendable {
     private static let edgeSlack: Float = 1e-3
 
     /// Nil for a degenerate triangle, which has no surface to speak of.
-    init?(_ triangle: CollisionTriangle, orientation: DynamicSurfaceOrientation) {
+    init?(
+        _ triangle: CollisionTriangle, orientation: DynamicSurfaceOrientation,
+        welding: NIFTriangleWelding? = nil
+    ) {
         let raw = simd_cross(
             triangle.second - triangle.first,
             triangle.third - triangle.first
         )
         guard simd_length_squared(raw) > Float.ulpOfOne else { return nil }
         self.triangle = triangle
+        self.welding = welding
         normal = orientation.oriented(simd_normalize(raw), at: triangle.first)
         lower = simd_min(simd_min(triangle.first, triangle.second), triangle.third)
         upper = simd_max(simd_max(triangle.first, triangle.second), triangle.third)
@@ -249,10 +255,9 @@ nonisolated struct DynamicSurfaceTriangle: Sendable {
             guard distance < radius else { return DynamicSurfaceHit(distance: distance) }
             return DynamicSurfaceHit(
                 distance: distance,
-                penetration: DynamicPenetration(
-                    normal: isEdge ? (point - closest) / distance : normal,
-                    depth: radius - distance
-                ),
+                penetration: isEdge
+                    ? edgeTouch(of: point, radius: radius, at: closest, distance: distance)
+                    : DynamicPenetration(normal: normal, depth: radius - distance),
                 isEdge: isEdge
             )
         }
@@ -265,5 +270,26 @@ nonisolated struct DynamicSurfaceTriangle: Sendable {
             penetration: DynamicPenetration(normal: normal, depth: radius - separation),
             isEdge: isEdge
         )
+    }
+
+    /// A sample past the rim is pushed away from the nearest point, as far as the welding of
+    /// that edge lets the push lean. Nil when the sample is behind the edge's limit.
+    private func edgeTouch(
+        of point: SIMD3<Float>, radius: Float, at closest: SIMD3<Float>, distance: Float
+    ) -> DynamicPenetration? {
+        let free = DynamicPenetration(
+            normal: (point - closest) / distance, depth: radius - distance
+        )
+        guard let welding else { return free }
+        let touch = EdgeWelding.Touch(
+            surface: closest, core: point, radius: radius, normal: free.normal, centre: point
+        )
+        switch EdgeWelding.answer(
+            to: touch, on: triangle, face: normal, welding: welding
+        ) {
+        case .unchanged: return free
+        case let .turned(normal, depth): return DynamicPenetration(normal: normal, depth: depth)
+        case .dropped: return nil
+        }
     }
 }

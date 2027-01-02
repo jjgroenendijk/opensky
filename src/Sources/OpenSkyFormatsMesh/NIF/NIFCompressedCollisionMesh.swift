@@ -15,12 +15,25 @@ nonisolated enum NIFCompressedCollisionMesh: Sendable {
         /// table is empty or the index is past it; the geometry is kept,
         /// because a surface without a material still stops the player.
         let material: UInt32?
+        /// One value for each triangle of `indices`.
+        var welding: [NIFTriangleWelding] = []
 
-        init(vertices: [SIMD3<Float>], indices: [UInt32], material: UInt32? = nil) {
+        init(
+            vertices: [SIMD3<Float>], indices: [UInt32], material: UInt32? = nil,
+            welding: [NIFTriangleWelding] = []
+        ) {
             self.vertices = vertices
             self.indices = indices
             self.material = material
+            self.welding = welding
         }
+    }
+
+    /// The big triangles of one material.
+    private struct BigTriangles {
+        let material: UInt32?
+        var indices: [UInt32]
+        var welding: [NIFTriangleWelding]
     }
 
     struct ChunkTransform: Sendable {
@@ -34,7 +47,7 @@ nonisolated enum NIFCompressedCollisionMesh: Sendable {
 
     static func decode(data: Data, shapeScale: SIMD3<Float>) throws -> [Soup] {
         var reader = BinaryReader(data)
-        try readHeader(reader: &reader)
+        let weldingType = try readHeader(reader: &reader)
         try skipIntegerArray(reader: &reader, label: "32-bit materials")
         try skipIntegerArray(reader: &reader, label: "16-bit materials")
         try skipIntegerArray(reader: &reader, label: "8-bit materials")
@@ -56,13 +69,25 @@ nonisolated enum NIFCompressedCollisionMesh: Sendable {
         _ = try reader.readUInt32() // unused Num Convex Piece A
 
         var soups = bigTriangles.map {
-            Soup(vertices: bigVertices, indices: $0.indices, material: $0.material)
+            Soup(
+                vertices: bigVertices, indices: $0.indices, material: $0.material,
+                welding: $0.welding
+            )
         }
         soups.append(contentsOf: chunks)
+        guard weldingType == oneSidedWelding else {
+            return soups.map {
+                Soup(vertices: $0.vertices, indices: $0.indices, material: $0.material)
+            }
+        }
         return soups
     }
 
-    private static func readHeader(reader: inout BinaryReader) throws {
+    /// The one welding type in the files of the game: one-sided, the front anticlockwise.
+    private static let oneSidedWelding: UInt8 = 0
+
+    /// - Returns: the welding type.
+    private static func readHeader(reader: inout BinaryReader) throws -> UInt8 {
         _ = try reader.readUInt32() // bits per index
         _ = try reader.readUInt32() // bits per winding index
         _ = try reader.readUInt32() // winding mask
@@ -70,8 +95,9 @@ nonisolated enum NIFCompressedCollisionMesh: Sendable {
         _ = try reader.readFloat32() // quantization error
         _ = try reader.readVector4() // AABB min
         _ = try reader.readVector4() // AABB max
-        _ = try reader.readUInt8() // welding type
+        let weldingType = try reader.readUInt8()
         _ = try reader.readUInt8() // material type
+        return weldingType
     }
 
     private static func skipIntegerArray(
@@ -153,9 +179,9 @@ nonisolated enum NIFCompressedCollisionMesh: Sendable {
         reader: inout BinaryReader,
         vertexCount: Int,
         materials: [UInt32]
-    ) throws -> [(material: UInt32?, indices: [UInt32])] {
+    ) throws -> [BigTriangles] {
         let count = try checkedCount(reader: &reader, stride: 12, label: "big triangles")
-        var groups: [(material: UInt32?, indices: [UInt32])] = []
+        var groups: [BigTriangles] = []
         var groupIndexes: [Int: Int] = [:]
         for _ in 0 ..< count {
             let triangle = try [
@@ -164,14 +190,18 @@ nonisolated enum NIFCompressedCollisionMesh: Sendable {
                 reader.readUInt16()
             ]
             let materialIndex = try Int(reader.readUInt32())
-            _ = try reader.readUInt16() // welding info
+            let welding = try NIFTriangleWelding(rawValue: reader.readUInt16())
             var indices: [UInt32] = []
             try appendValidated(triangle, vertexCount: vertexCount, into: &indices)
             if let existing = groupIndexes[materialIndex] {
                 groups[existing].indices.append(contentsOf: indices)
+                groups[existing].welding.append(welding)
             } else {
                 groupIndexes[materialIndex] = groups.count
-                groups.append((material(at: materialIndex, in: materials), indices))
+                groups.append(BigTriangles(
+                    material: material(at: materialIndex, in: materials), indices: indices,
+                    welding: [welding]
+                ))
             }
         }
         return groups
