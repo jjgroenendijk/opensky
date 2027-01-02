@@ -91,6 +91,3 @@ gate that checks them; the rest are what no gate can see.
   layer, build again" sees one module layer per two-minute build.
 - After adding or widening a lint rule, run `OPENSKY_CHECK_ALL=1 make check`. A plain
   `make check` lints only the Swift files the branch changed, but CI lints every file.
-- Comments: `make dump-comments ARGS='src/Sources/X' > .logs/comments.txt` prints only the long
-  blocks, each under a `=== path:first-last` header. Rewrite the text under each header,
-  leave a body empty to delete the block, then run `make apply-comments ARGS=.logs/comments.txt`.

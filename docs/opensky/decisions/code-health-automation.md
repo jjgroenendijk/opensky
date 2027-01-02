@@ -132,8 +132,7 @@ The rules, the layer list, and the exceptions are in
 
 ## Comment length
 
-The limit and the rules are in AGENTS.md. `make dump-comments` and `make apply-comments`
-help rewrite many blocks at once.
+The limit and the rules are in AGENTS.md.
 
 ## File length
 
