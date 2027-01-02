@@ -27,6 +27,10 @@ nonisolated public struct ActorGraphCandidate: Equatable, Sendable {
     public let scale: Float
     /// In the air, so its graph steps at any distance.
     public var isFlying = false
+    /// The weapon adjust of the worn armour.
+    public var wornWeaponAdjust: Float = 0
+    /// Nil while something else than its walk carries the actor, such as a flight.
+    public var footing: ActorFooting?
 
     public init(
         key: ReferenceKey, projectPath: String, feet: SIMD3<Float>, rotationZ: Float,
@@ -62,6 +66,10 @@ public protocol ActorGraphWorld: AnyObject {
     var isActorGraphWorldCovered: Bool { get }
     /// Where the cutoff distance is measured from. Nil steps every graph at full rate.
     var actorGraphViewer: SIMD3<Float>? { get }
+    /// The graph event of a movement action, or nil when its idles refuse it.
+    func locomotionEvent(
+        _ action: LocomotionAction, of actor: ReferenceKey, facts: LocomotionActionFacts
+    ) -> String?
     /// Each event a graph fires, by actor, in fire order.
     func actorGraphFired(_ event: String, from actor: ReferenceKey)
     /// The declared events of one update, each payload after a dot, in fire order.
@@ -139,6 +147,19 @@ public final class ActorGraphCoordinator {
         var sneakOnce: Bool?
         var gait = ActorGraphGait()
         var pendingEvents: [String] = []
+        /// The actions of the change the next update shows, and the stance before it.
+        var pendingActions: [LocomotionAction] = []
+        /// What the next step performs after an instant idle stop.
+        var actionAfterStop: LocomotionAction?
+        /// The event that holds or releases the movement blend in the next update.
+        var pendingHold: String?
+        var hold = MovementBlendHold()
+        var heading = MovementHeading()
+        /// The velocity the drive asked for at the last step.
+        var wishedVelocity = SIMD2<Float>()
+        var wasSneaking = false
+        /// What carried the actor at the last step.
+        var footing = ActorFooting()
         /// Events raised before the graph heard the drive stop, for the update after it.
         var afterStop: [String] = []
         var lastFeet: SIMD3<Float>?
@@ -358,12 +379,12 @@ public final class ActorGraphCoordinator {
         for (name, value) in ActorGraphCore.variables(input) {
             instance.setVariable(value, named: name)
         }
-        entry.noteMovement(wasMoving: wasMoving)
         instance.characterContext = BehaviorCharacterContext(
             worldPosition: candidate.feet,
             worldRotation: ActorGraphCore.worldRotation(placementRotationZ: candidate.rotationZ),
             scale: candidate.scale, footIk: footIk
         )
+        performActions(of: entry, candidate)
         for event in entry.pendingEvents {
             instance.raiseEvent(named: event)
         }

@@ -8,7 +8,8 @@ tags: [engine, animation, behavior, locomotion, player]
 
 # Locomotion graph
 
-The graph names and the game's own driving of the graph are on [the Skyrim page](../../skyrim/animation/locomotion-graph.md).
+The graph names and the game's own driving of the graph are on [the Skyrim
+page](../../skyrim/animation/locomotion-graph.md).
 
 The movement bridge is where input, the behavior graph, and the character controller meet. Its rules
 for moving the capsule are on the [walk mode](../world/walk-mode.md) page. This page covers what it
@@ -38,15 +39,29 @@ Every name is checked against the census of the install's own behavior files.
 | `TurnDelta` | real | Turn rate in degrees per second, positive left |
 | `IsSprinting`, `IsSneaking` | bool | The resolved gait |
 | `iIsInSneak` | int32 | The same sneak state, in its int spelling |
-| `bInJumpState` | bool | True while off the ground |
+| `iSyncIdleLocomotion` | int32 | 1 from the start of movement to its stop |
+| `iSyncSprintState` | int32 | 1 while the actor sprints |
+| `VelocityZ` | real | The vertical speed at a landing. Written just before `ActionLand` and nowhere else |
 | `SpeedWalk`, `SpeedRun` | real | The configured gait speeds |
 
-The engine never writes `SpeedSampled`.
+The bridge never writes `SpeedSampled` or `bInJumpState`; the graph sets the second one itself.
 
-Events: `moveStart` and `moveStop`, `SprintStart` and `SprintStop`, `SneakStart` and `SneakStop`,
-`SwimStart` and `SwimStop`, and `JumpUp`, `JumpFall`, and `JumpLand`. Each is raised only when the
-state changes, in a fixed order. So a step that changes several things raises the same sequence on
-every run.
+## Events
+
+The bridge performs an action, such as `ActionMoveStart` or `ActionJump`, and the idle records
+attached to that action choose the graph event. So a mod that changes an idle record changes the
+movement too, and a graph with other event names needs no code. Without idle records, as in a test,
+a built-in event stands in for each action.
+
+`MovementHeading` keeps the turn, the front or back half, and the side last entered, and gives the
+turn and direction actions when one changes. The sync variable of an action, such as
+`iSyncTurnState`, is written when the action is tried, whether the graph accepts it or not.
+`MovementBlendHold` compares the present, wished, and new velocity of a step and gives
+`CyclicFreeze` or `CyclicCrossBlend`. Only a graph that declares these two events gets them. The
+player and the NPCs use the same two types.
+
+An action is performed only when the state changes, in a fixed order. So a step that changes several
+things raises the same sequence on every run. An action that no idle accepts sends nothing.
 
 Ground events start only once the capsule is standing. A door is a reset, and a fresh controller
 spends one step finding the ground. Without this rule, every door would report a fall and a landing
@@ -57,7 +72,7 @@ the player never made.
 Writing a variable and raising an event both answer whether the graph declares the name. The bridge
 records both answers instead of dropping the write. A graph that spells a name differently, such as
 a mod or a non-player graph, is recorded as a named miss, not as movement that does
-nothing. The vanilla `0_master.hkx` has no misses for all ten variables and all eleven events.
+nothing. The vanilla `0_master.hkx` has no misses.
 
 A bridge with no graph is a supported setup. Movement still works, and the writes are dropped.
 

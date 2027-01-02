@@ -354,13 +354,14 @@ public enum BehaviorFixture {
         root: HKXPointerTarget?,
         table: BehaviorObjectTable,
         data: HKBBehaviorGraphData = BehaviorFixture.graphData(),
-        clips: any BehaviorClipSource = EmptyBehaviorClipSource()
+        clips: any BehaviorClipSource = EmptyBehaviorClipSource(),
+        skeleton: BehaviorSkeleton = BehaviorFixture.skeleton()
     ) -> BehaviorGraphInstance {
         BehaviorGraphInstance(
             root: root,
             data: data,
             source: table,
-            skeleton: skeleton(),
+            skeleton: skeleton,
             clips: clips
         )
     }

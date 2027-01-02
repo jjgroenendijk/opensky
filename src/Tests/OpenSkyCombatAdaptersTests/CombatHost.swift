@@ -48,7 +48,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatBo
     let fakeHazards = FakeHazardPort()
     let fakeHeadTracking = FakeHeadTrackingPort()
     let fakeHud = FakeHUDPort()
-    let fakeIdleWorld = FakeIdleWorldPort()
+    let fakeIdleWorld = FakeIdleWorldPort.standing()
     let fakeDragonFlight = FakeDragonFlightPort()
     let fakeDragonFlightWorld = FakeDragonFlightWorldPort()
     let fakeInventory = FakeInventoryPort()

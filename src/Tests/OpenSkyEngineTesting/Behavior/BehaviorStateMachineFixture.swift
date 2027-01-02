@@ -226,7 +226,8 @@ public enum BehaviorStateMachineFixture {
 
     /// Two states, "Wait" and "Fire" on static clips; event 0 moves Wait to Fire.
     public static func waitAndFire(
-        events: [String], variables: [BehaviorVariableSpec] = []
+        events: [String], variables: [BehaviorVariableSpec] = [],
+        skeleton: BehaviorSkeleton = BehaviorFixture.skeleton()
     ) -> BehaviorGraphInstance {
         var table = BehaviorObjectTable()
         let wait = table.add(
@@ -255,7 +256,7 @@ public enum BehaviorStateMachineFixture {
         return BehaviorFixture.instance(
             root: root, table: table,
             data: BehaviorFixture.graphData(variables: variables, events: events),
-            clips: BehaviorFixture.staticClipPair(left: 0, right: 10)
+            clips: BehaviorFixture.staticClipPair(left: 0, right: 10), skeleton: skeleton
         )
     }
 

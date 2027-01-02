@@ -5,6 +5,7 @@ import OpenSkyBehavior
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyWorldInterface
+import simd
 
 extension ActorGraphCoordinator {
     /// Ends the actor's graph and forgets its variables; the next tick starts a new one.
@@ -34,7 +35,11 @@ extension ActorGraphCoordinator.Running {
         } ?? 0
         gait.sample(measured, seconds: seconds, isDriven: motion.isMoving)
         let next = gait.shown(takeWantedMotion())
-        pendingEvents += ActorGraphCore.events(from: shown, to: next)
+        pendingActions = ActorGraphCore.actions(from: shown, to: next)
+        wasSneaking = shown.isSneaking
+        if let stance = ActorGraphCore.stanceEvent(from: shown, to: next) {
+            pendingEvents.append(stance)
+        }
         shown = next
         let turn = lastRotation.map {
             // Placement rotation turns clockwise; the graph's turn is counter-clockwise.
@@ -43,6 +48,7 @@ extension ActorGraphCoordinator.Running {
                 seconds: seconds
             )
         } ?? 0
+        let travel = lastFeet.map { candidate.feet - $0 } ?? .zero
         lastFeet = candidate.feet
         lastRotation = candidate.rotationZ
         var input = ActorGraphStepInput(
@@ -50,6 +56,11 @@ extension ActorGraphCoordinator.Running {
             deltaTime: seconds
         )
         input.weight = candidate.weight
+        input.wornWeaponAdjust = candidate.wornWeaponAdjust
+        noteHeading(
+            input, travel: seconds > 0 ? SIMD2(travel.x, travel.y) / seconds : .zero,
+            rotation: candidate.rotationZ
+        )
         return input
     }
 }
@@ -75,10 +86,20 @@ extension ActorGraphCoordinator.Running {
         instance.writeTaggedState(to: ActorGraphNames.state)
     }
 
-    func noteMovement(wasMoving: Bool) {
-        guard shown.isMoving != wasMoving else { return }
-        instance.setVariable(
-            .int(shown.isMoving ? 1 : 0), named: ActorGraphNames.syncIdleLocomotion
+    /// Notes the turn, the direction, and a start, stop, or turn back of this step.
+    private func noteHeading(_ input: ActorGraphStepInput, travel: SIMD2<Float>, rotation: Float) {
+        let direction = shown.isMoving ? shown.direction : 0
+        let old = heading
+        heading = MovementHeading(turnDelta: input.turnDelta, direction: direction)
+        pendingActions += heading.actions(after: old)
+        // Placement rotation and the graph's direction both turn clockwise from north.
+        let angle = rotation + direction * 2 * .pi
+        let wish = shown.isMoving
+            ? SIMD2(sinf(angle), cosf(angle)) * max(gait.speed, MovementBlendHold.movingSpeed)
+            : .zero
+        pendingHold = hold.event(
+            from: wishedVelocity, wished: wish, to: hold.isHeld ? travel : wish
         )
+        wishedVelocity = wish
     }
 }

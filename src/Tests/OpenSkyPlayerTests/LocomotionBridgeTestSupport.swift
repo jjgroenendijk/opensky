@@ -38,7 +38,10 @@ extension LocomotionBridgeTests {
 
     /// A graph declaring the census names the bridge writes, minus `SpeedWalk`
     /// and `SpeedRun`, so one missing name is exercised too.
-    static func graph(declaring extra: [BehaviorVariableSpec] = []) -> BehaviorGraphInstance {
+    static func graph(
+        declaring extra: [BehaviorVariableSpec] = [], moreEvents: [String] = [],
+        takesJump: Bool = true
+    ) -> BehaviorGraphInstance {
         let variables = extra + [
             BehaviorVariableSpec(LocomotionGraphNames.speed, .real, 0),
             BehaviorVariableSpec(LocomotionGraphNames.speedSampled, .real, 0),
@@ -49,18 +52,39 @@ extension LocomotionBridgeTests {
             BehaviorVariableSpec(LocomotionGraphNames.isInSneak, .int32, 0),
             BehaviorVariableSpec(LocomotionGraphNames.inJumpState, .bool, 0)
         ]
+        let events = LocomotionGraphNames.events + [LocomotionGraphNames.jumpLandEnd]
+            + moreEvents
         var table = BehaviorObjectTable()
-        let root = table.add(
+        let idle = table.add(
             BehaviorFixture.clipGenerator("idle", animationName: "idle"),
             at: 0x10
+        )
+        // A graph takes the jump only through a transition.
+        let jump = takesJump ? events.firstIndex(of: LocomotionGraphNames.jumpStart) : nil
+        let transitions = jump.map {
+            table.add(
+                BehaviorStateMachineFixture.transitions([
+                    BehaviorTransitionSpec(eventId: $0, toStateId: 1)
+                ]),
+                at: 0x20
+            )
+        }
+        let states = [0, 1].map { id in
+            table.add(
+                BehaviorStateMachineFixture.stateInfo(BehaviorStateSpec(
+                    stateId: id, name: id == 0 ? "Stand" : "Jump", generator: idle,
+                    transitions: id == 0 ? transitions : nil
+                )),
+                at: 0x30 + id * 0x10
+            )
+        }
+        let root = table.add(
+            BehaviorStateMachineFixture.machine("Root", states: states), at: 0x60
         )
         return BehaviorFixture.instance(
             root: root,
             table: table,
-            data: BehaviorFixture.graphData(
-                variables: variables,
-                events: LocomotionGraphNames.events + [LocomotionGraphNames.jumpLandEnd]
-            )
+            data: BehaviorFixture.graphData(variables: variables, events: events)
         )
     }
 

@@ -23,7 +23,8 @@ nonisolated public struct MountMotion: Equatable, Sendable {
         self.pitch = pitch
     }
 
+    /// Only a speed of exactly 0 is still (docs/skyrim/world/riding.md).
     public var isMoving: Bool {
-        speed > 0.5
+        speed > 0
     }
 }

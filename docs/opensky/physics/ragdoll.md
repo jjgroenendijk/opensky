@@ -36,8 +36,8 @@ session can tell "the graph drove this" from "the engine had to".
 ## Writing the pose back
 
 The pose path ends in one skeleton-space matrix per bone name, which skinning reads
-([actor animation](../animation/actor-animation.md)). A simulated bone writes into the same table. The
-scene keeps one ragdoll pose per corpse `ACHR`, laid over the clip's pose during the animation
+([actor animation](../animation/actor-animation.md)). A simulated bone writes into the same table.
+The scene keeps one ragdoll pose per corpse `ACHR`, laid over the clip's pose during the animation
 update. So a corpse reaches skinning through the same call as an idle animation, and the renderer
 knows nothing about physics.
 
@@ -77,7 +77,8 @@ container menu with nothing under the crosshair, as the readout does, picks the 
 
 ## Behavior modifiers
 
-Three ragdoll modifier classes are decoded ([behavior node classes](../animation/hkx-behavior-nodes.md)):
+Three ragdoll modifier classes are decoded ([behavior node
+classes](../animation/hkx-behavior-nodes.md)):
 
 | Class | Status |
 | --- | --- |

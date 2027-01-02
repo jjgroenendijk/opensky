@@ -389,8 +389,30 @@ extension RagdollCoordinator: RagdollWorldSeam {
 
     @discardableResult
     public func raiseRagdollEvent(_ name: String, on key: ReferenceKey) -> Bool {
-        guard key == .player else { return false }
-        return world.raisePlayerGraphEvent(name)
+        key == .player
+            ? world.raisePlayerGraphEvent(name) : world.raiseActorGraphEvent(name, on: key)
+    }
+
+    public func deathEvent(of key: ReferenceKey, isInstant: Bool) -> String? {
+        world.actionEvent(
+            isInstant ? RagdollGraphNames.instantDeathAction : RagdollGraphNames.deathAction,
+            for: key
+        )
+    }
+
+    public func carriesFall(of key: ReferenceKey, after event: String) -> Bool {
+        key == .player || world.carriesFall(of: key, after: event)
+    }
+
+    /// The controls of the player's graph come with each step.
+    public func ragdollControls(of key: ReferenceKey) -> RagdollGraphControls? {
+        key == .player ? nil : world.ragdollControls(of: key)
+    }
+
+    /// An event the graph of an NPC fired. Only a falling one waits for it.
+    public func hearGraphEvent(_ event: String, from key: ReferenceKey) {
+        guard runtime?.pendingHandOffs.contains(key) == true else { return }
+        heardEvents[key, default: []].append(event)
     }
 
     public var ragdollStepWorld: DynamicStepWorld {

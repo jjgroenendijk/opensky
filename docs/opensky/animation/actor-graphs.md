@@ -43,9 +43,10 @@ bands](../core/update-bands.md)).
 Each step sets the locomotion variables from the actor's movement: `Speed`, `Direction`,
 `TurnDelta`, `IsSprinting`, `IsSneaking`, `IsNPC`, and the player flags set to false. It sets the
 three perspective flags to third person ([first person](../camera/first-person.md)); unset, a
-drawn weapon takes the first-person states. It also sets `weapAdj` from the NPC's weight
-([body-weight layer](behavior-clips.md#body-weight-layer)). A change of movement raises
-`moveStart`, `moveStop`, `SprintStart`, `SprintStop`, `SneakStart`, or `SneakStop`.
+drawn weapon takes the first-person states. It also sets
+[`weapAdj`](../../skyrim/animation/weapon-adjust.md) from the NPC's weight and worn armour. A change
+of movement raises `moveStart`, `moveStop`, `SprintStart`, `SprintStop`, `SneakStart`, or
+`SneakStop`.
 
 The [speed data](speed-data.md) of the actor's project turns `Speed` into the blend
 speed the graph plays, and `TurnDelta` is in degrees per second

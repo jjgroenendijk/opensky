@@ -97,6 +97,21 @@ extension GameSession.MovementSteps {
         session.lastTransitionDelta = session.transitionClock.advance(
             to: session.renderer.wallClock.now, paused: false
         )
+        return dt
+    }
+
+    /// Advances active movement mode by one input frame. First frame makes no
+    /// move. dt clamps to 100 ms; WalkController further uses fixed substeps.
+    public func advanceCamera() {
+        guard let input = session.input else { return }
+        // The dialogue camera stands in for the player's view between frames
+        // (RendererDialogueCamera.swift). Everything below simulates the
+        // player, and simulating against a pose that is looking at somebody
+        // else would turn the player to face them, so the player's own pose
+        // goes back first and the override is re-applied at the end.
+        session.dialogueCameraSteps.restorePlayerCameraPose()
+        beginRideFrame()
+        let dt = advanceClocks()
         if session.worldSimPaused, session.menuAnimatesPlayer() {
             session.locomotion.advanceInPausedMenu(
                 deltaTime: min(session.lastTransitionDelta, WalkController.maximumFrameTime)
@@ -105,6 +120,8 @@ extension GameSession.MovementSteps {
         if session.weatherSteps.fadeHoldsPlayerInput {
             input.releaseAll()
         }
+        input.isSneakKeyIdle = session.movementMode.isPlayerControlled
+            && session.locomotion.status.gait == .sprint
         var frameInput = input.makeInput(dt: dt)
         // A view narrower than the default turns up and down slower.
         if session.movementMode.isPlayerControlled {

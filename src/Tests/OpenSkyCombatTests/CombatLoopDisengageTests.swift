@@ -7,6 +7,7 @@
 import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
+import OpenSkyGameData
 @testable import OpenSkyPerceptionInterface
 import simd
 import Testing

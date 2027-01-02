@@ -276,7 +276,9 @@ struct ActorMountPlayerTests {
             "You are carrying too much to be able to run."
         ])
     }
+}
 
+extension ActorMountPlayerTests {
     @Test func withoutActorRecordsAnActorHasNoName() {
         let actors = ActorWorldAdapter(game: host, stage: nil)
         #expect(actors.displayName(of: Self.actor, base: FormID(0x20)) == nil)

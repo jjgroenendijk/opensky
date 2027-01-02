@@ -334,7 +334,9 @@ struct MountCoordinatorTests {
         #expect(drift(speed: 200, ground: nil) > 20)
         #expect(drift(speed: 500, ground: 0) > 100)
     }
+}
 
+extension MountCoordinatorTests {
     @Test func anOwnedHorseIsATheftOnceTheClipStarts() {
         let world = world(ownership: .other)
         let mounts = MountCoordinator(world: world)

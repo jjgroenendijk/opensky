@@ -105,7 +105,8 @@ nonisolated public enum ActorGraphNames {
     public static let firstPersonInt = "i1stPerson"
     public static let firstPersonReal = "fIsFirstPerson"
     public static let timeDelta = "TimeDelta"
-    /// The actor's weight as 0 to 1. `mt_behavior.hkx` turns it into the body-weight layer
+    /// The actor's weight and worn armour as 0 to 1. It moves the sheathed weapons, and
+    /// `mt_behavior.hkx` turns it into the body-weight layer
     /// weights `bodyMorphWeight` and `bodyMorphMuscular` with an expression. Real.
     public static let weaponAdjust = "weapAdj"
     public static let bodyMorphWeight = "bodyMorphWeight"
@@ -120,6 +121,22 @@ nonisolated public enum ActorGraphNames {
     public static let sprintStop = "SprintStop"
     public static let sneakStart = "SneakStart"
     public static let sneakStop = "SneakStop"
+    public static let swimStart = "SwimStart"
+    public static let swimStop = "SwimStop"
+    /// Takeoff on the spot.
+    public static let jumpStart = "JumpStandingStart"
+    public static let jumpFall = "JumpFall"
+    public static let jumpLand = "JumpLand"
+    /// The vertical speed of the last step in the air. Written just before a landing. Real.
+    public static let velocityZ = "VelocityZ"
+    /// 1 after a try to start a sprint, 0 after a try to stop one. Int32.
+    public static let syncSprintState = "iSyncSprintState"
+    public static let syncTurnState = "iSyncTurnState"
+    public static let syncForwardState = "iSyncForwardState"
+    public static let syncStrafeState = "iSyncStrafeState"
+    /// Holds the blend of the movement directions as it is, and blends back to the live one.
+    public static let cyclicFreeze = "CyclicFreeze"
+    public static let cyclicCrossBlend = "CyclicCrossBlend"
 
     /// A horse graph picks its start state from its stance: 0 is
     /// `NonCombatIdleState`, 1 is `CombatIdleState` (docs/skyrim/world/riding.md).
@@ -145,6 +162,8 @@ nonisolated public struct ActorGraphStepInput: Equatable, Sendable {
     public var deltaTime: Float
     /// The NPC weight, 0 (thin) to 100 (heavy).
     public var weight: Float = 50
+    /// The weapon adjust of the worn armour.
+    public var wornWeaponAdjust: Float = 0
 
     public init(motion: ActorGraphMotion, speed: Float, turnDelta: Float, deltaTime: Float) {
         self.motion = motion
@@ -155,23 +174,29 @@ nonisolated public struct ActorGraphStepInput: Equatable, Sendable {
 }
 
 nonisolated public enum ActorGraphCore {
-    /// The events a drive change raises, move before sprint before sneak.
-    public static func events(from old: ActorGraphMotion, to new: ActorGraphMotion) -> [String] {
-        typealias Names = ActorGraphNames
-        var events: [String] = []
+    /// The actions a drive change performs, move before sprint before sneak.
+    public static func actions(
+        from old: ActorGraphMotion, to new: ActorGraphMotion
+    ) -> [LocomotionAction] {
+        var actions: [LocomotionAction] = []
         if old.isMoving != new.isMoving {
-            events.append(new.isMoving ? Names.moveStart : Names.moveStop)
+            actions.append(new.isMoving ? .moveStart : .moveStop)
         }
         if old.isSprinting != new.isSprinting {
-            events.append(new.isSprinting ? Names.sprintStart : Names.sprintStop)
+            actions.append(new.isSprinting ? .sprintStart : .sprintStop)
         }
         if old.isSneaking != new.isSneaking {
-            events.append(new.isSneaking ? Names.sneakStart : Names.sneakStop)
+            actions.append(.sneak)
         }
-        if old.isInCombatStance != new.isInCombatStance {
-            events.append(new.isInCombatStance ? Names.combatStanceStart : Names.combatStanceStop)
-        }
-        return events
+        return actions
+    }
+
+    public static func stanceEvent(
+        from old: ActorGraphMotion, to new: ActorGraphMotion
+    ) -> String? {
+        guard old.isInCombatStance != new.isInCombatStance else { return nil }
+        return new.isInCombatStance
+            ? ActorGraphNames.combatStanceStart : ActorGraphNames.combatStanceStop
     }
 
     /// The variables one step writes, in write order. The graph's speed sampler writes
@@ -195,14 +220,18 @@ nonisolated public enum ActorGraphCore {
             (Names.firstPersonInt, .int(0)),
             (Names.firstPersonReal, .real(0)),
             (Names.timeDelta, .real(input.deltaTime)),
-            (Names.weaponAdjust, .real(weaponAdjust(weight: input.weight)))
+            (
+                Names.weaponAdjust,
+                .real(weaponAdjust(weight: input.weight, worn: input.wornWeaponAdjust))
+            )
         ]
     }
 
-    /// `weapAdj` for an actor weight from 0 (thin) to 100 (heavy)
-    /// (docs/skyrim/animation/behavior-clips.md#body-weight-layer).
-    public static func weaponAdjust(weight: Float) -> Float {
-        weight.isFinite ? min(max(weight / 100, 0), 1) : 0.5
+    /// `weapAdj` for an actor weight from 0 (thin) to 100 (heavy) and the sum of its worn
+    /// armour (docs/skyrim/animation/weapon-adjust.md).
+    public static func weaponAdjust(weight: Float, worn: Float) -> Float {
+        let share = weight.isFinite ? weight / 100 * 0.5 : 0.25
+        return min(max(share + (worn.isFinite ? worn : 0), 0), 1)
     }
 
     /// Horizontal speed between two feet positions, or 0 without a time step.

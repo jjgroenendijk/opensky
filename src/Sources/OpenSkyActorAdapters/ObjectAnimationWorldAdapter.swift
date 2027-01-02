@@ -20,7 +20,6 @@ public import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
-/// What `ObjectAnimationWorldAdapter` reads from the session. `GameViewController` conforms.
 /// What the trap contact and `HitShader` steps read beside `ObjectAnimationWorldHost`.
 @MainActor
 public protocol ObjectTrapContactHost: AnyObject, SendableMetatype {

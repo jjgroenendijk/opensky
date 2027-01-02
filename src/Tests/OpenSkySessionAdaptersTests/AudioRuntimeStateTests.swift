@@ -15,6 +15,7 @@ import OpenSkySaveInterface
 import OpenSkySessionAdapters
 import OpenSkySessionTesting
 import OpenSkyWorldConditionFunctions
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import Testing
 

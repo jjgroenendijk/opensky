@@ -276,7 +276,9 @@ struct StoryWorldTests {
             ))
         }
     }
+}
 
+extension StoryWorldTests {
     /// With no session the search has no origin, and an empty cell gives no candidates.
     @Test func theQuestReferenceSearchReadsTheLoadedCell() throws {
         host.fakeStreamer.residents.residentReferenceIndexResult = .empty

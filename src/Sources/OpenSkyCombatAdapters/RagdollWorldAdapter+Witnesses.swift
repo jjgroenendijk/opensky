@@ -156,6 +156,22 @@ extension RagdollWorldAdapter {
         poseReads.raisePlayerGraphEvent(name)
     }
 
+    public func raiseActorGraphEvent(_ name: String, on key: ReferenceKey) -> Bool {
+        recovery.game.actorGraphWorld.graphs.raise(name, on: key)
+    }
+
+    public func actionEvent(_ action: String, for key: ReferenceKey) -> String? {
+        game.idleWorld.idles.actionEvent(action, for: key)
+    }
+
+    public func carriesFall(of key: ReferenceKey, after event: String) -> Bool {
+        recovery.carriesFall(of: key, after: event)
+    }
+
+    public func ragdollControls(of key: ReferenceKey) -> RagdollGraphControls {
+        recovery.ragdollControls(of: key)
+    }
+
     public func restartPlayerGraph() {
         poseReads.restartPlayerGraph()
         playerFall.stopSlowTimeLoop()

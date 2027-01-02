@@ -134,6 +134,14 @@ public protocol RagdollSessionWorld: AnyObject {
     func animatedPose(of key: ReferenceKey) -> [String: float4x4]?
     /// True when the player's graph declared the name.
     func raisePlayerGraphEvent(_ name: String) -> Bool
+    /// True when the NPC's graph took the event.
+    func raiseActorGraphEvent(_ name: String, on key: ReferenceKey) -> Bool
+    /// The event that the idle tree of `action` picks for the actor.
+    func actionEvent(_ action: String, for key: ReferenceKey) -> String?
+    /// Whether the NPC's graph still plays what `event` started and has a ragdoll state.
+    func carriesFall(of key: ReferenceKey, after event: String) -> Bool
+    /// The ragdoll modifiers the NPC's graph ran; the defaults without a graph.
+    func ragdollControls(of key: ReferenceKey) -> RagdollGraphControls
     /// Puts the player's graph back in its start states, out of a death or a bleedout.
     func restartPlayerGraph()
     var ragdollStepWorld: DynamicStepWorld { get }

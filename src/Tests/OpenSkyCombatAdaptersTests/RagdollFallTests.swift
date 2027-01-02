@@ -37,7 +37,7 @@ struct RagdollFallTests {
     }
 
     @Test func aFallingActorLeavesItsFurnitureWithNoExitClip() {
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         host.fakeIdleWorld.idles = idles
         adapter.run([.enterKnockdown(Self.actor)])
         #expect(idles.leaveFurnitureCalls.map(\.actor) == [Self.actor])

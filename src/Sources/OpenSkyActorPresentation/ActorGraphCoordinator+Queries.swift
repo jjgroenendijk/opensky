@@ -69,6 +69,16 @@ extension ActorGraphCoordinator {
         return true
     }
 
+    /// The graph goes on moving or turning after its idle stopped at once.
+    public func resumeAfterInstantStop(_ actor: ReferenceKey) {
+        guard let entry = running[actor] else { return }
+        entry.actionAfterStop = .afterInstantStop(
+            locomotion: entry.instance.variable(named: ActorGraphNames.syncIdleLocomotion)?
+                .intValue,
+            turn: entry.instance.variable(named: ActorGraphNames.syncTurnState)?.intValue
+        )
+    }
+
     /// True as well for an actor this coordinator has not seen yet.
     public func isStarting(_ actor: ReferenceKey) -> Bool {
         isEnabled && running[actor] == nil && !graphless.contains(actor)

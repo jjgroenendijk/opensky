@@ -28,7 +28,7 @@ struct DragonGrabAdapterTests {
     private let host = ActorHost()
     private let bridge = FakePapyrusWorldStateBridgePort()
     private let runtime = FakeRagdollRuntimePort()
-    private let idles = FakeIdlePort()
+    private let idles = FakeIdlePort.standing()
 
     init() {
         host.fakeStreamer.dynamicBodiesValue = DynamicBodyWorld()

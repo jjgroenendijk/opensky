@@ -63,7 +63,6 @@ nonisolated extension LocomotionBridge {
         write(.int(isPlayerGraph ? 1 : 0), to: LocomotionGraphNames.isPlayerInt)
         write(.bool(!isPlayerGraph), to: LocomotionGraphNames.isNPC)
         write(.real(state.dt), to: LocomotionGraphNames.timeDelta)
-        write(.real(state.verticalVelocity), to: LocomotionGraphNames.velocityZ)
         let context = BehaviorCharacterContext(
             worldPosition: state.feetPosition,
             worldRotation: simd_quatf(angle: state.yaw - .pi / 2, axis: SIMD3(0, 0, 1)),

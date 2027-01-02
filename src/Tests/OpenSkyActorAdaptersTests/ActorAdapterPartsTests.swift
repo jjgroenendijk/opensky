@@ -132,7 +132,7 @@ struct ActorAdapterPartsTests {
     /// A rider's exit travel comes from the idle's root motion, held inside the clip.
     @Test func aRiderTravelReadsTheIdleRootMotion() {
         let vehicles = VehicleWorldAdapter(game: host, stage: nil)
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         host.fakeIdleWorld.idles = idles
         #expect(vehicles.vehicleRiderTravel(of: Self.actor) == nil)
         idles.rootMotionResult = (

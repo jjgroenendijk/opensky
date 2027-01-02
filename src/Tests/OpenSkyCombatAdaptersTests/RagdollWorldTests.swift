@@ -200,7 +200,7 @@ struct RagdollWorldTests {
     }
 
     @Test func theHoldsAndTheKillerComeFromMagicAndTheIdles() {
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         host.fakeIdleWorld.idles = idles
         idles.pairs = [PairedAnimationPlay(
             lead: .player, partner: Self.actor, idle: "Kill", event: "pa_Kill", start: 0

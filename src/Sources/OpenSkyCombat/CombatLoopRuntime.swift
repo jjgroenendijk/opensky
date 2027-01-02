@@ -9,6 +9,7 @@ public import OpenSkyActorsInterface
 public import OpenSkyCombatInterface
 import OpenSkyConditions
 public import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyWorldInterface
 import simd
 

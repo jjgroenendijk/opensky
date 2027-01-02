@@ -15,7 +15,7 @@ struct ActorResponseEventTests {
     private static let actor = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
 
     private func rename(_ changes: [String: String?]) {
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         idles.eventChangesResult = changes
         idles.endKillMoveHoldResult = .notHeld
         host.fakeIdleWorld.idles = idles

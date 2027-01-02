@@ -26,7 +26,12 @@ public protocol IdlePort: AnyObject {
         _ idle: ResolvedFormID, on actor: ReferenceKey, target: ReferenceKey?,
         isKnockedDown: Bool
     ) -> ScriptedIdleRefusal?
-    func actionEvent(_ action: String, for actor: ReferenceKey) -> String?
+    /// The graph event that the tree of `action` picks. `adjusting` changes the facts its
+    /// conditions read.
+    func actionEvent(
+        _ action: String, for actor: ReferenceKey,
+        adjusting: ((inout ConditionContext) -> Void)?
+    ) -> String?
     func actionClips(
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
         variables: [String: Float]
@@ -119,6 +124,10 @@ public protocol IdlePort: AnyObject {
 
 /// The default arguments a protocol requirement cannot carry.
 extension IdlePort {
+    public func actionEvent(_ action: String, for actor: ReferenceKey) -> String? {
+        actionEvent(action, for: actor, adjusting: nil)
+    }
+
     @discardableResult public func fireIdle(
         _ idle: ResolvedFormID,
         on actor: ReferenceKey,

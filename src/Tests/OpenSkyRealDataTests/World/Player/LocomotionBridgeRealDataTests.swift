@@ -75,7 +75,7 @@ struct LocomotionBridgeRealDataTests {
         // arbitrary one.
         #expect(jump.apex - jump.floor > 60)
         #expect(jump.apex - jump.floor < 120)
-        #expect(harness.bridge.status.raisedEvents.contains(LocomotionGraphNames.jumpUp))
+        #expect(harness.bridge.status.raisedEvents.contains(LocomotionGraphNames.jumpStart))
         #expect(harness.bridge.status.raisedEvents.contains(LocomotionGraphNames.jumpLand))
     }
 

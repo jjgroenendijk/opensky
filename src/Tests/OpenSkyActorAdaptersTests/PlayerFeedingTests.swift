@@ -141,7 +141,7 @@ struct PlayerFeedingTests {
     @Test func aFeedInABedEndsWhenItsIdleIsFinished() throws {
         detect()
         layVictim()
-        let idlePort = FakeIdlePort()
+        let idlePort = FakeIdlePort.standing()
         host.fakeIdleWorld.idles = idlePort
         #expect(feeding.start(.vampire, by: .player, on: Self.victim))
         #expect(session.placePlayerFeetCalls == [bedside])

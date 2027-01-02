@@ -214,7 +214,7 @@ struct CombatPickupAdapterTests {
     }
 
     @Test func theClipSaysWhenTheHandCloses() throws {
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         host.fakeIdleWorld.idles = idles
         let goal = try goal()
         #expect(adapter().play(goal, by: Self.fighter) == .none)

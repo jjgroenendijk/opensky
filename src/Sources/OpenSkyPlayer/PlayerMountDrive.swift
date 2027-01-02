@@ -4,7 +4,7 @@
 
 public import OpenSkyBehavior
 public import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 public import OpenSkyPhysics
 public import OpenSkyRenderCore
 import OpenSkyRendering
@@ -37,6 +37,8 @@ public struct PlayerMountDriveStart {
     public var waterPushRace = WaterPushRace.normal
     /// The race's flight radius times the mount's scale (`DragonRace` 400); 0 for none.
     public var flightRadius: Float = 0
+    /// The event of each movement action, from the idle records.
+    public var pickEvent: (@MainActor (LocomotionAction, LocomotionActionFacts) -> String?)?
 
     public init(
         mount: ReferenceKey, kind: MountKind, saddleBone: String, feet: SIMD3<Float>,
@@ -145,11 +147,7 @@ public final class PlayerMountDrive {
         mountInput.boost = input.boost
         mountInput.alwaysRun = input.alwaysRun
         mountInput.sprint = steerable && input.sprint
-        if steerable, input.jump {
-            let moving = throttle > 0
-            mountInput.jump = moving
-            bridge.raise(moving ? MountGraphNames.forwardJumpStart : MountGraphNames.standingRearUp)
-        }
+        mountInput.jump = steerable && input.jump
         raiseStance(weaponDrawn)
         bridge.acceptFrame(mountInput)
         walk.tilt = tilt

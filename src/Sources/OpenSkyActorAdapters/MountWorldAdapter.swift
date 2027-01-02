@@ -49,6 +49,7 @@ public protocol MountWorldHost: AnyObject, SendableMetatype {
     var mounts: any MountPort { get }
     var crime: any CrimePort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var idleWorld: any IdleWorldPort { get }
     var magicWorld: any MagicWorldPort { get }
     var messages: any MessageCoordinatorPort { get }
     var streamer: any CellStreamerPort { get }
@@ -407,6 +408,10 @@ struct MountCandidateReads {
             yaw: hold.yaw, graph: loan?.instance, pose: loan?.pose ?? SkinnedPoseBuffer(),
             configuration: candidateHost.actorRecords?.mountMovementConfiguration ?? .synthetic
         )
+        start.pickEvent = { [weak idleWorld = game.idleWorld] action, facts in
+            guard let idleWorld else { return facts.plainEvent(for: action) }
+            return idleWorld.idles.locomotionEvent(action, for: key, facts: facts)
+        }
         start.shape = bodyShape(of: key, scale: hold.scale)
         start.scale = hold.scale
         start.waterPushRace = game.streamer.actors.npcWaterPushRace?(key) ?? .normal

@@ -166,7 +166,9 @@ struct LocomotionBridgeFirstPersonTests {
         bridge.intent = LocomotionIntent(moveForward: 1)
         _ = bridge.plan(Self.state())
         // Both graphs also miss the actor-state inputs; only the locomotion names differ.
+        // The fall speed is written only at a landing.
         let locomotion = Set(LocomotionGraphNames.variables)
+            .subtracting([LocomotionGraphNames.velocityZ])
         #expect(locomotion.isDisjoint(with: bridge.status.missingVariables))
         #expect(locomotion.isSubset(of: bridge.status.firstPersonMissingVariables))
         _ = bridge.ragdollGraphControls

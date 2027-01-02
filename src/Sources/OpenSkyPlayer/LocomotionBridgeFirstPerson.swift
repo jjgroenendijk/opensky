@@ -81,6 +81,10 @@ nonisolated extension LocomotionBridge {
         for graph in [graph, firstPersonGraph].compactMap(\.self) {
             graph.clipSets?.idleStopped(isInstant: isInstant, in: graph)
         }
+        actionAfterStop = isInstant ? .afterInstantStop(
+            locomotion: graph?.variable(named: LocomotionGraphNames.syncIdleLocomotion)?.intValue,
+            turn: graph?.variable(named: ActorGraphNames.syncTurnState)?.intValue
+        ) : nil
     }
 }
 

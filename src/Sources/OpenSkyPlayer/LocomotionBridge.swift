@@ -36,7 +36,18 @@ nonisolated public final class LocomotionBridge {
 
     /// This frame's intent. The renderer writes it once per frame; every fixed
     /// step in that frame reads the same value.
-    public var intent: LocomotionIntent = .still
+    public var intent: LocomotionIntent = .still {
+        didSet {
+            if intent.sprint, !oldValue.sprint {
+                isSprintSwitchedOn.toggle()
+            }
+        }
+    }
+
+    /// Each press of the sprint key turns this over, and a failed sprint turns it off.
+    var isSprintSwitchedOn = false
+    /// What the next step performs after an instant idle stop.
+    var actionAfterStop: LocomotionAction?
     /// The player's speed adjustments: `SpeedMult` and worn weight.
     public var movement = ActorMovementSpeeds()
     public var walksOnWater: Bool {
@@ -100,14 +111,14 @@ nonisolated public final class LocomotionBridge {
     /// until the camera reads them.
     var cameraEvents: [String] = []
 
-    private var previousYaw: Float?
+    var previousYaw: Float?
     var wasMoving = false
     var wasSprinting = false
     /// Whether the graph fired `JumpLandEnd` on the last update.
     private var graphLandingEnded = false
     /// The stance the riding graph last heard an event for.
     var wasCombatStance = false
-    private var wasSneaking = false
+    var wasSneaking = false
     private var wasSwimming = false
     /// The swim edge the graph was last told about. Kept apart from
     /// `wasSwimming`, which drives the water-depth hysteresis: a forced swim
@@ -118,11 +129,17 @@ nonisolated public final class LocomotionBridge {
     /// False until a step sees the capsule standing. A reset leaves `isGrounded` false,
     /// and reporting that change would fake a landing on every teleport, so ground events
     /// start once standing.
-    private var hasGroundSample = false
-    private var isAirborneFromJump = false
+    var hasGroundSample = false
+    /// The motion the graphs of a loaded save know, until the first step compares with it. A
+    /// reset before that step keeps it.
+    var restoredMotion: SavedGraphMotion?
+    /// The event of each movement action, from the idle records. Nil raises the plain events.
+    public var pickEvent: (@MainActor (LocomotionAction, LocomotionActionFacts) -> String?)?
     /// True on the step that raises a requested idle, whose start may move the player.
     private var idleStartsThisStep = false
     private var pendingJump = false
+    /// The event of the jump this step takes.
+    var jumpEvent: String?
     /// The actor's full scale, which its jump height follows.
     public var jumpScale: Float = 1
     /// An idle the graph has not taken yet, because its current state has no
@@ -164,6 +181,7 @@ nonisolated public final class LocomotionBridge {
             status.lastPlan = .still
             return .still
         }
+        takeRestoredMotion()
         let water = sampleWater?(state.feetPosition)
         var swim = swimSurface(water, at: state, wasSwimming: wasSwimming)
         idleStartsThisStep = false
@@ -176,45 +194,48 @@ nonisolated public final class LocomotionBridge {
         let direction = intentDirection(yaw: state.yaw)
         let moving = direction != SIMD2<Float>()
 
-        writeVariables(state: state, gait: gait, direction: direction, moving: moving)
+        writeVariables(state: state, gait: gait)
         idleStartsThisStep = pendingIdle != nil
         if let pendingIdle {
             raise(pendingIdle.event)
             self.pendingIdle = nil
         }
-        raiseEdgeEvents(
-            moving: moving, gait: gait, swimming: swims || gait == .swim,
-            footing: (jumping: jumpImpulse != nil, grounded: state.isGrounded)
+        performActions(
+            moving: moving, gait: gait, swimming: swims || gait == .swim, state: state
         )
         let rootMotion = advanceGraph(deltaTime: state.dt)
+        let jumpImpulse = wantedJump.flatMap { isAccepted($0) ? $0.impulse : nil }
+        if wantedJump != nil, jumpImpulse == nil {
+            swim = swimSurface(water, at: state, wasSwimming: wasSwimming)
+        }
 
         var plan = LocomotionStepPlan()
         plan.jumpImpulse = jumpImpulse
         plan.swimSurfaceHeight = swim
         let resolved = resolveDisplacement(
             rootMotion: rootMotion,
-            direction: direction,
             gait: gait,
             state: state
         )
         plan.horizontalDisplacement = resolved.displacement
         plan.motionSource = resolved.source
+        if resolved.source == .rootMotion {
+            noteRootMotion(resolved.displacement, state: state)
+        }
         meetWater(&plan, water: water, at: state)
 
         previousYaw = state.yaw
-        // The graph leaves its movement states for the fall and stands when the landing
-        // clip ends, so it hears `moveStart` and `sprintStart` again on the next step.
-        wasMoving = moving && !graphLandingEnded
-        wasSprinting = gait == .sprint && !graphLandingEnded
+        wasMoving = moving
         wasSneaking = isSneakingNow
         wasSwimming = swim != nil
         wasGraphSwimming = swims || gait == .swim
-        wasGrounded = state.isGrounded
         hasGroundSample = hasGroundSample || state.isGrounded
         status.update(gait: gait, plan: plan, state: state, waterSurface: swim)
         return plan
     }
+}
 
+nonisolated extension LocomotionBridge {
     /// Attaches or detaches the graph and resets edge state, so a new graph hears no old
     /// transitions. Called once `0_master.hkx` has loaded.
     func attach(graph: BehaviorGraphInstance?) {
@@ -254,10 +275,12 @@ nonisolated public final class LocomotionBridge {
         wasGrounded = true
         graphLandingEnded = false
         hasGroundSample = false
-        isAirborneFromJump = false
         pendingJump = false
+        jumpEvent = nil
         graphEvents.clear()
         intent = .still
+        isSprintSwitchedOn = false
+        actionAfterStop = nil
         meleeIntent = .still
         archeryIntent = .still
         isShoutHeld = false
@@ -293,7 +316,7 @@ nonisolated public final class LocomotionBridge {
             return .sneak
         }
         guard isRunAllowed, !isCarryingHeavyItem, movement.canRun else { return .walk }
-        if intent.sprint, isSprintAllowed {
+        if wantsSprint {
             return .sprint
         }
         return intent.run ? .run : .walk
@@ -304,24 +327,28 @@ nonisolated public final class LocomotionBridge {
     /// from turning into a second jump the moment the capsule lands.
     /// A swimmer near the surface jumps out of the water, twice as high.
     /// An idle sent this step counts before the step raises it.
-    private var isSyncedThisStep: Bool {
+    var isSyncedThisStep: Bool {
         idleStartsThisStep || pendingIdle != nil
             || graph?.variable(named: LocomotionGraphNames.isSynced)?.boolValue ?? false
     }
 
-    private func resolveJump(state: LocomotionStepState, swimSurface: Float?) -> Float? {
+    private func resolveJump(state: LocomotionStepState, swimSurface: Float?) -> WantedJump? {
         guard pendingJump else { return nil }
         pendingJump = false
-        // The game refuses the Jump action while a paired clip places the player.
-        guard !isSyncedThisStep else { return nil }
-        guard let swimSurface else {
-            guard state.isGrounded else { return nil }
-            isAirborneFromJump = true
-            return takeoffSpeed
-        }
-        let impulse = swimJumpImpulse(state: state, surface: swimSurface)
-        isAirborneFromJump = impulse != nil
-        return impulse
+        // The game refuses the Jump action while a paired clip places the player, and the
+        // player's key does nothing during a sprint.
+        guard !isSyncedThisStep, !(isPlayerGraph && wasSprinting) else { return nil }
+        let impulse = swimSurface.map { swimJumpImpulse(state: state, surface: $0) }
+            ?? (state.isGrounded ? takeoffSpeed : nil)
+        guard let impulse else { return nil }
+        jumpEvent = event(
+            for: .jump, facts: facts(swimming: swimSurface != nil, gait: status.gait, state: state)
+        )
+        let isSwimmer = isPlayerGraph && swimSurface != nil
+        guard jumpEvent != nil || isSwimmer else { return nil }
+        // A horse that rears up stays on the ground.
+        guard jumpEvent != MountGraphNames.standingRearUp else { return nil }
+        return WantedJump(impulse: impulse, event: jumpEvent, isSwimmer: isSwimmer)
     }
 
     /// The takeoff grows with the root of the scale, so the jump height grows with the scale.
@@ -332,7 +359,6 @@ nonisolated public final class LocomotionBridge {
     /// The step's horizontal displacement and where it came from.
     private func resolveDisplacement(
         rootMotion: BehaviorRootMotion?,
-        direction: SIMD2<Float>,
         gait: LocomotionGait,
         state: LocomotionStepState
     ) -> (displacement: SIMD2<Float>, source: LocomotionMotionSource) {
@@ -347,9 +373,7 @@ nonisolated public final class LocomotionBridge {
             // Root travel is in the character's own frame; the character faces
             // the level camera yaw, so it rotates by the same angle the input
             // direction is built from.
-            let forward = SIMD2<Float>(cosf(state.yaw), sinf(state.yaw))
-            let right = SIMD2<Float>(sinf(state.yaw), -cosf(state.yaw))
-            return (forward * local.y + right * local.x, .rootMotion)
+            return (Self.world(local, yaw: state.yaw), .rootMotion)
         }
         guard direction != SIMD2<Float>() else { return (SIMD2<Float>(), .idle) }
         return (
@@ -362,9 +386,7 @@ nonisolated public final class LocomotionBridge {
 
     private func writeVariables(
         state: LocomotionStepState,
-        gait: LocomotionGait,
-        direction: SIMD2<Float>,
-        moving: Bool
+        gait: LocomotionGait
     ) {
         let turn = previousYaw.map { Self.shortestAngle(from: $0, to: state.yaw) } ?? 0
         let turnDelta = Self.turnRate(radians: turn, seconds: state.dt)
@@ -380,7 +402,6 @@ nonisolated public final class LocomotionBridge {
         write(.bool(gait == .sprint), to: LocomotionGraphNames.isSprinting)
         write(.bool(gait == .sneak), to: LocomotionGraphNames.isSneaking)
         write(.int(gait == .sneak ? 1 : 0), to: LocomotionGraphNames.isInSneak)
-        write(.bool(isAirborneFromJump || !state.isGrounded), to: LocomotionGraphNames.inJumpState)
         write(.real(configuration.walkSpeed.value), to: LocomotionGraphNames.speedWalk)
         write(.real(configuration.runSpeed.value), to: LocomotionGraphNames.speedRun)
         writeCharacterVariables(state: state)
@@ -443,8 +464,6 @@ nonisolated extension LocomotionBridge {
         guard let graph else { return nil }
         let result = graph.update(deltaTime: deltaTime)
         noteStateTags()
-        graphLandingEnded = result.firedEvents
-            .contains { $0.name == LocomotionGraphNames.jumpLandEnd }
         status.noteGraphUpdate(events: result.firedEvents)
         graphEvents.enqueue(result.firedEvents, unbound: result.unboundEvents)
         noteCameraEvents(result.firedEvents.compactMap(\.name))
@@ -457,50 +476,33 @@ nonisolated extension LocomotionBridge {
 }
 
 nonisolated extension LocomotionBridge {
-    /// Tells the graphs that the movement started or stopped. The variable picks the start
-    /// state of the standing and the moving machines, so it comes first.
-    func raiseMove(_ starts: Bool) {
-        write(.int(starts ? 1 : 0), to: LocomotionGraphNames.syncIdleLocomotion)
-        raise(starts ? LocomotionGraphNames.moveStart : LocomotionGraphNames.moveStop)
+    /// What the graphs last heard about the player's motion, for a save.
+    var savedMotion: SavedGraphMotion {
+        if let restoredMotion {
+            return restoredMotion
+        }
+        let parts: [(Bool, SavedGraphMotion)] = [
+            (wasMoving, .moving), (wasSprinting, .sprinting), (wasSneaking, .sneaking),
+            (wasCombatStance, .combatStance), (wasGraphSwimming, .swimming),
+            (footing.isInAir, .inAir)
+        ]
+        return SavedGraphMotion(parts.filter(\.0).map(\.1))
     }
 
-    /// Raises the transitions this step crossed, in a fixed order so a step
-    /// that changes several things at once still produces the same event
-    /// sequence on every run.
-    private func raiseEdgeEvents(
-        moving: Bool,
-        gait: LocomotionGait,
-        swimming: Bool,
-        footing: (jumping: Bool, grounded: Bool)
-    ) {
-        let (jumping, grounded) = footing
-        if moving != wasMoving {
-            raiseMove(moving)
-        }
-        let sprinting = gait == .sprint
-        if sprinting != wasSprinting {
-            raise(sprinting ? LocomotionGraphNames.sprintStart : LocomotionGraphNames.sprintStop)
-        }
-        let sneaking = isSneakingNow
-        if sneaking != wasSneaking {
-            raise(sneaking ? LocomotionGraphNames.sneakStart : LocomotionGraphNames.sneakStop)
-        }
-        if swimming != wasGraphSwimming {
-            raise(swimming ? LocomotionGraphNames.swimStart : LocomotionGraphNames.swimStop)
-        }
-        // An idle that starts this step, or a paired clip that runs, places the player: the
-        // game refuses the Jump, Fall, and Land actions then.
-        if isSyncedThisStep {
-            return
-        } else if jumping {
-            raise(LocomotionGraphNames.jumpUp)
-        } else if hasGroundSample, grounded, !wasGrounded {
-            // Landing is the controller's observation, not the graph's: the
-            // graph is told that the capsule arrived.
-            isAirborneFromJump = false
-            raise(LocomotionGraphNames.jumpLand)
-        } else if hasGroundSample, !grounded, wasGrounded {
-            raise(LocomotionGraphNames.jumpFall)
+    /// Compares the next step with the motion of a loaded save, so a graph that was saved in a
+    /// run hears that the player stands.
+    func takeRestoredMotion() {
+        guard let motion = restoredMotion else { return }
+        restoredMotion = nil
+        wasMoving = motion.contains(.moving)
+        wasSprinting = motion.contains(.sprinting)
+        wasSneaking = motion.contains(.sneaking)
+        wasCombatStance = motion.contains(.combatStance)
+        wasGraphSwimming = motion.contains(.swimming)
+        wasSwimming = wasGraphSwimming
+        if motion.contains(.inAir) {
+            footing.isInAir = true
+            hasGroundSample = true
         }
     }
 }

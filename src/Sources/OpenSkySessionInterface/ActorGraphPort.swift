@@ -13,6 +13,7 @@ public protocol ActorGraphPort: AnyObject {
     func movementStateName(of actor: ReferenceKey) -> String?
     func pose(of actor: ReferenceKey) -> SkinnedPoseBuffer?
     /// The actor runs no graph yet, and nothing says that it cannot.
+    func resumeAfterInstantStop(_ actor: ReferenceKey)
     func isStarting(_ actor: ReferenceKey) -> Bool
     @discardableResult func raise(_ event: String, on actor: ReferenceKey) -> Bool
     /// Whether a transition started on the event since `raise` sent it; nil until the

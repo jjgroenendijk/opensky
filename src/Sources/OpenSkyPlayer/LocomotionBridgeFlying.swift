@@ -33,6 +33,6 @@ nonisolated extension LocomotionBridge {
         }
         _ = advanceGraph(deltaTime: deltaTime)
         wasMoving = motion.isMoving
-        wasGrounded = true
+        footing = ActorFooting()
     }
 }

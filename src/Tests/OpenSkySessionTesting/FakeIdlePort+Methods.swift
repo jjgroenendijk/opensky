@@ -56,7 +56,10 @@ nonisolated extension FakeIdlePort {
         return playScriptedIdleResult
     }
 
-    public func actionEvent(_ action: String, for actor: ReferenceKey) -> String? {
+    public func actionEvent(
+        _ action: String, for actor: ReferenceKey,
+        adjusting: ((inout ConditionContext) -> Void)?
+    ) -> String? {
         actionEventCalls.append((action: action, actor: actor))
         return actionEventResult
     }

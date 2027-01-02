@@ -230,6 +230,9 @@ extension IdlePlacementAdapter {
         }
         guard let graph = game.actorGraphWorld.graphs.instance(of: actor) else { return }
         graph.clipSets?.idleStopped(isInstant: isInstant, in: graph)
+        if isInstant {
+            game.actorGraphWorld.graphs.resumeAfterInstantStop(actor)
+        }
     }
 
     public func idleEventWouldBeTaken(_ name: String, on actor: ReferenceKey) -> Bool {

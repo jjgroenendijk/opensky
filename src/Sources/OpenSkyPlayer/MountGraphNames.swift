@@ -29,6 +29,15 @@ nonisolated public enum MountGraphNames: Sendable {
     public static let standingRearUp = "standingRearUp"
     public static let forwardJumpStart = "forwardJumpStart"
 
+    /// The event of a horse graph, for a session with no idle records.
+    static func plainEvent(
+        for action: LocomotionAction, facts: LocomotionActionFacts
+    ) -> String? {
+        guard action == .jump else { return facts.plainEvent(for: action) }
+        let velocity = facts.motion?.velocity ?? .zero
+        return velocity.x == 0 && velocity.y == 0 ? standingRearUp : forwardJumpStart
+    }
+
     /// The event a change of stance raises, or nil when it did not change.
     public static func combatStanceEvent(from old: Bool, to new: Bool) -> String? {
         guard old != new else { return nil }

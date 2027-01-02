@@ -4,6 +4,7 @@ import OpenSkyActorAdapters
 import OpenSkyActorPresentation
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRendering
 import OpenSkySessionInterface
@@ -53,8 +54,8 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakeHeadTracking = FakeHeadTrackingPort()
     let fakeMenuRouter = FakeMenuRouterPort()
     let fakeHud = FakeHUDPort()
-    let fakeIdleWorld = FakeIdleWorldPort()
-    let fakeIdles = FakeIdlePort()
+    let fakeIdleWorld = FakeIdleWorldPort.standing()
+    let fakeIdles = FakeIdlePort.standing()
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
     let fakeJournal = FakeJournalPort()
@@ -326,7 +327,9 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     var worldState: any WorldStateStorePort {
         fakeWorldState
     }
+}
 
+extension ActorHost {
     func actorPlayback(for key: ReferenceKey) -> (any ActorAnimationPlaybackPort)? {
         playbacks[key]
     }

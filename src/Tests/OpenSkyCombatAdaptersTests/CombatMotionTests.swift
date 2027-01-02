@@ -183,7 +183,7 @@ struct CombatMotionTests {
     }
 
     @Test func aChangeOfHandsPlaysTheForceEquipAction() {
-        let idles = FakeIdlePort()
+        let idles = FakeIdlePort.standing()
         idles.actionEventResult = "WeapOutLeftReplaceForceEquip"
         host.fakeIdleWorld.idles = idles
         #expect(adapter.movement.actionEvent("ActionForceEquip", of: Self.foe)
