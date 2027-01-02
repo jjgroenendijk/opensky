@@ -3,6 +3,7 @@
 
 import OpenSkyActorsInterface
 import OpenSkyFormatsMesh
+import OpenSkyGameData
 import OpenSkyPhysics
 import simd
 

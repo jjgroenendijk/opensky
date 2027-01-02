@@ -34,6 +34,13 @@ struct VehicleWheelRigTests {
         #expect(rig.skeleton.boneNames == ["WheelBackLeft", "FrontBar", "FrontHorseCarriage01"])
     }
 
+    @Test func anObjectWithJointsRigsItsMovingNodesOnly() throws {
+        let file = try Self.file([("Bracket", [0, 0, 52]), ("Board", [0, 0, 20])])
+        let rig = try #require(try VehicleWheelRig(file: file, nodes: ["board"]))
+        #expect(rig.skeleton.boneNames == ["Board"])
+        #expect(try VehicleWheelRig(file: file, nodes: ["lamp"]) == nil)
+    }
+
     @Test func eachPartMovesWithItsBody() throws {
         let rig = try #require(try VehicleWheelRig(file: Self.file([
             ("FrontBar", [0, 0, 52]), ("WheelBackLeft", [-70, -215, 58])

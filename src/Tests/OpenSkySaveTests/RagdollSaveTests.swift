@@ -3,6 +3,7 @@
 import Foundation
 import OpenSkyActorsInterface
 @testable import OpenSkyFormatsESM
+import OpenSkyGameData
 @testable import OpenSkySave
 import OpenSkySaveFixtures
 @testable import OpenSkyWorldState
@@ -26,6 +27,18 @@ struct RagdollSaveTests {
         )
         let file = try OpenSkySaveDecoder.decode(OpenSkySaveFixture.encode(original))
         #expect(file.snapshot[Self.bandit]?.component(SavedRagdoll.self) == ragdoll)
+    }
+
+    @Test func theBodiesOfAnObjectSurviveAnEncodeAndDecode() throws {
+        let object = SavedObjectBodies(bodies: [
+            SavedBody(position: SIMD3(1, 2, 3), rotation: SIMD4(0, 1, 0, 0), speeds: nil)
+        ])
+        let original = OpenSkySaveFixture.snapshot(
+            [OpenSkySaveFixture.entry(key: Self.bandit, cell: nil, components: [object.erased])],
+            bystanderCell: OpenSkySaveFixture.riverwood
+        )
+        let file = try OpenSkySaveDecoder.decode(OpenSkySaveFixture.encode(original))
+        #expect(file.snapshot[Self.bandit]?.component(SavedObjectBodies.self) == object)
     }
 
     @Test func noCorpseWritesNoChunk() {

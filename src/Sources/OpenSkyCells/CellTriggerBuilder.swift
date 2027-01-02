@@ -51,15 +51,17 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
         location: CellSceneLocation
     ) -> CellCollisionBuild {
         owner.loadPhases.measure(.collision) {
+            let followers = resolved.vehicleFollowers
             let products = owner.collisionBuilder.buildCollisionProducts(
                 refs: resolved.references,
                 location: location,
+                // Without a key a towed cart gets no loose bodies: its tow rig moves it.
                 keys: resolved.entries.reduce(into: [:]) { keys, entry in
+                    guard !followers.contains(entry.formID.rawValue) else { return }
                     keys[entry.formID] = entry.key
                 },
                 motionTypes: resolved.motionTypes
             )
-            let followers = resolved.vehicleFollowers
             let split = CellVehicleCollision.split(
                 products.collision,
                 followers: resolved.references.reduce(into: [:]) { placements, ref in

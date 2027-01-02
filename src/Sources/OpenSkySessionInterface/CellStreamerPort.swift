@@ -30,6 +30,10 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     var composition: CellSceneComposition { get set }
     var currentCellLocation: CellSceneLocation? { get }
     var dynamicBodies: DynamicBodyWorld { get set }
+    /// A loading screen covers the move, so the loose bodies settle before it ends.
+    func beginBodyArrival()
+    /// Puts the parts of each moved object with several bodies in the world state, for a save.
+    func storeObjectBodies()
     func enterWorldspace(_ editorID: String, camera: SceneCamera)
     /// Draws the world map's LOD of `worldspace` in place of the loaded world; nil ends it.
     func showWorldMapLOD(_ worldspace: String?)

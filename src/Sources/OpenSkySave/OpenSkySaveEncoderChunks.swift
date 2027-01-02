@@ -99,6 +99,7 @@ nonisolated enum OpenSkySaveItemAndWorldChunks {
         OpenSkySaveDyingTimes.write(entries, into: &writer)
         OpenSkySaveCorpseRises.write(entries, into: &writer)
         OpenSkySaveRagdolls.write(entries, into: &writer)
+        OpenSkySaveRagdolls.writeObjects(entries, into: &writer)
         OpenSkySaveActorGraphs.write(entries, into: &writer)
         OpenSkySavePlayerRulesWriter.writePlayerRules(entries, into: &writer)
         OpenSkySaveScriptedStateWriter.writeScriptedStates(entries, into: &writer)

@@ -84,6 +84,7 @@ extension RuntimeStateSaveContentsAdapter {
         storeRuntimeExtras()
         RuntimeStatePackageProgressSave.store(from: actors)
         RuntimeStateRideSave.store(from: actors)
+        game.streamer.storeObjectBodies()
         game.ragdoll.storeDyingTimes()
         game.ragdoll.storeRagdolls()
         game.ragdoll.storeCorpseRises()

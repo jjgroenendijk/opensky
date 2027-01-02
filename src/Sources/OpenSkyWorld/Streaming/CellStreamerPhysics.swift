@@ -32,7 +32,7 @@ extension CellStreamer.PhysicsSteps {
                 )
             )
         )
-        streamer.dynamicBodies.retainBodies(occupying: Set(residentDynamicBodyScenes().keys))
+        streamer.retainDynamicBodies(in: Set(residentDynamicBodyScenes().keys))
         for settled in streamer.dynamicBodies.drainSettledTransforms() {
             streamer.events.onBodySettled?(
                 settled.key,
@@ -54,13 +54,18 @@ extension CellStreamer.PhysicsSteps {
         // the rebuild bakes it in, so "no movement this frame" is not "no
         // displacement to draw".
         streamer.events.onDynamicPosesChanged?(streamer.dynamicBodies.instanceDeltas)
+        for prop in streamer.props.residentJointedProps() {
+            if let moves = streamer.dynamicBodies.partMoves(of: FormID(prop.reference)) {
+                prop.pose.publish(prop.rig.pose(moves))
+            }
+        }
     }
 
     /// Adds the bodies of every newly resident or rebuilt cell and drops the
     /// bodies of every cell that left.
     func reconcileDynamicBodies() {
         let resident = residentDynamicBodyScenes()
-        streamer.dynamicBodies.retainBodies(occupying: Set(resident.keys))
+        streamer.retainDynamicBodies(in: Set(resident.keys))
         for location in streamer.dynamicBodies.installedCells.keys where resident[location] == nil {
             streamer.dynamicBodies.removeCell(location)
         }
@@ -72,8 +77,8 @@ extension CellStreamer.PhysicsSteps {
                 let scene = resident[location],
                 streamer.dynamicBodies.installedCells[location] != scene.stateSequence
             else { continue }
-            streamer.dynamicBodies.setCell(
-                location, placements: scene.dynamicBodies, sequence: scene.stateSequence
+            streamer.installDynamicBodies(
+                scene.dynamicBodies, in: location, sequence: scene.stateSequence
             )
         }
     }

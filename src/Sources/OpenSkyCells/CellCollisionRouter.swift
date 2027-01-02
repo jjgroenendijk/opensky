@@ -36,20 +36,22 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         // shelf fell through the world.
         let simulates = Self.simulates(under: placement.motionType)
         let simulated = owner.simulatesDynamicBodies ? solid.filter { simulates($0.element) } : []
-        let dynamic = dynamicPlacement(
-            bodies: simulated.map(\.element),
-            placement: placement,
-            materialTypes: materialTypes,
-            navigationPieces: placement.isNavmeshObstacle ? localPieces(
+        let navigationPieces = placement.isNavmeshObstacle
+            ? localPieces(
                 obstaclePieces(simulated, placement: placement, modelKey: modelKey),
                 placement: placement
-            ) : []
-        )
-        if let dynamic {
-            accumulator.dynamicBodies.append(dynamic)
-        }
-        let remaining = dynamic == nil ? solid : solid.filter { !simulates($0.element) }
-        let fixed = model.bodies.enumerated().filter { dynamic == nil || !simulates($0.element) }
+            )
+            : []
+        let dynamic = jointedPlacements(
+            of: model, placement: placement, materialTypes: materialTypes,
+            simulates: simulates, navigationPieces: navigationPieces
+        ) ?? dynamicPlacement(
+            bodies: simulated.map(\.element), placement: placement,
+            materialTypes: materialTypes, navigationPieces: navigationPieces
+        ).map { [$0] } ?? []
+        accumulator.dynamicBodies += dynamic
+        let remaining = dynamic.isEmpty ? solid : solid.filter { !simulates($0.element) }
+        let fixed = model.bodies.enumerated().filter { dynamic.isEmpty || !simulates($0.element) }
         if placement.isNavmeshObstacle {
             // A navmesh cut box such as an `L_NAVCUT` body blocks no one, so every fixed
             // body counts here, not only the solid ones.
@@ -220,8 +222,8 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     }
 
     /// One placed reference's simulated body, or nil where the whole reference stays
-    /// static. A model whose simulated bodies are joined by constraints stays static:
-    /// without a solver, a hanging rack would fall out of the world.
+    /// static. A model with joints the solver does not know stays static: without them, a
+    /// hanging rack would fall out of the world.
     nonisolated private func dynamicPlacement(
         bodies: [NIFCollisionBody],
         placement: CellCollisionPlacement,

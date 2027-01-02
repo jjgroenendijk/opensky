@@ -52,6 +52,9 @@ nonisolated extension NIFFile {
             )
             model.currentPlanes = scene.currentPlanes
             model.hasHavokFlag = file.bsxFlags.contains(.havok)
+            model.leadingBody = scene.leadingTargets.lazy.compactMap { block in
+                bodies.first { $0.targetBlock == block }?.bodyBlock
+            }.first
             return model
         }
 
@@ -282,7 +285,7 @@ nonisolated extension NIFFile {
             }
             return SceneTargets(
                 transforms: visitor.transforms, names: visitor.names,
-                currentPlanes: visitor.currentPlanes
+                currentPlanes: visitor.currentPlanes, leadingTargets: visitor.leadingTargets
             )
         }
     }
@@ -294,6 +297,8 @@ nonisolated public struct SceneTargets: Sendable {
     let transforms: [Int: float4x4]
     let names: [Int: String]
     public var currentPlanes: [NIFCurrentPlane] = []
+    /// The root node, then its direct children in the order of the file.
+    var leadingTargets: [Int32] = []
 }
 
 nonisolated extension NIFFile {
@@ -303,6 +308,7 @@ nonisolated extension NIFFile {
         /// Block index -> node name. The bone name on a character skeleton.
         var names: [Int: String] = [:]
         var currentPlanes: [NIFCurrentPlane] = []
+        var leadingTargets: [Int32] = []
         /// A node named `CurrentPlane` makes its first child the plane shape.
         private var planeChildren: Set<Int> = []
 
@@ -327,6 +333,9 @@ nonisolated extension NIFFile {
             if let node = try Self.placingNode(block, header: file.header) {
                 guard !file.hides(block, named: node.object.name) else { return }
                 let world = parent * node.object.localTransform
+                if transforms.isEmpty {
+                    leadingTargets = [visit.ref] + node.children
+                }
                 transforms[index] = world
                 names[index] = node.object.name
                 if

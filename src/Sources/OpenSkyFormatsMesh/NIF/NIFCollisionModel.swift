@@ -246,6 +246,10 @@ nonisolated public struct NIFCollisionModel: Sendable {
     public var currentPlanes: [NIFCurrentPlane] = []
     /// The root's `BSXFlags` 0x2, with which a static holds every body fixed.
     public var hasHavokFlag = false
+    /// The block of the body on the root node, else on its first direct child that has one.
+    /// When it moves, it moves the reference
+    /// (docs/skyrim/physics/objects-with-several-bodies.md).
+    public var leadingBody: Int?
 
     public init(
         bodies: [NIFCollisionBody], unsupportedReachableBlocks: [String: Int],
@@ -254,6 +258,7 @@ nonisolated public struct NIFCollisionModel: Sendable {
         self.bodies = bodies
         self.unsupportedReachableBlocks = unsupportedReachableBlocks
         self.decodeFailures = decodeFailures
+        leadingBody = (bodies.first { $0.targetBlock == 0 } ?? bodies.first)?.bodyBlock
     }
 
     public var shapeCount: Int {

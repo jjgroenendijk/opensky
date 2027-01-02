@@ -263,6 +263,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let dyingTimes = "DYNG"
         /// The bodies of each corpse.
         static let ragdolls = "RGDL"
+        /// The bodies of each moved object that has several.
+        static let objectBodies = "OBDY"
         /// The behaviour graphs of each loaded actor.
         static let actorGraphs = "AGRF"
         /// The corpses that get up.

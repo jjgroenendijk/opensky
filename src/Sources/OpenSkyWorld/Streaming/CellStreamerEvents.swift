@@ -79,6 +79,10 @@ public final class CellStreamerEvents {
     /// A body came to rest and its transform should be persisted under the
     /// reference's `.transform` component. `bind(to:)` wires it to the store.
     public var onBodySettled: SettledBodyHandler?
+    /// A moved object with several bodies leaves memory or goes into a save.
+    public var onObjectBodiesKept: ((ReferenceKey, SavedObjectBodies, CellSceneLocation) -> Void)?
+    /// Takes the kept bodies of an object that loads out of the store.
+    public var takeObjectBodies: ((ReferenceKey) -> SavedObjectBodies?)?
     /// Where simulated bodies have moved, published each physics tick. The app wires it to
     /// `GameSession.instancePoses.dynamicDeltas`.
     public var onDynamicPosesChanged: (([UInt32: float4x4]) -> Void)?

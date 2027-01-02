@@ -105,7 +105,7 @@ struct BodyRestTests {
         bodies[0].linearVelocity.x = 0.05 * metre
         let brake = SlowBodyBrake(iterationTime: 1 / (60 * Float(iterations)))
         for _ in 0 ..< iterations {
-            brake.apply(to: &bodies, hasJoints: true)
+            brake.apply(to: &bodies, jointed: [0])
         }
         #expect(abs(bodies[0].linearVelocity.x / metre - 0.05 * 0.878) < 0.0002)
     }
@@ -119,7 +119,7 @@ struct BodyRestTests {
         bodies[2].linearVelocity.x = 0.05 * metre
         bodies[2].angularVelocity.x = 0.06
         let before = bodies.map(\.linearVelocity.x)
-        brake.apply(to: &bodies, hasJoints: true)
+        brake.apply(to: &bodies, jointed: [0, 1, 2])
         #expect(bodies[0].linearVelocity == .zero)
         #expect(bodies[1].linearVelocity.x == before[1])
         #expect(bodies[2].linearVelocity.x == before[2], "the spin counts too")

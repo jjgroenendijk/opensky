@@ -150,6 +150,15 @@ indirect nonisolated public enum NIFConstraintData: Sendable {
         }
     }
 
+    /// The impulse one solve may take, in Havok units. Nil for a joint that never breaks.
+    public var breakThreshold: Float? {
+        switch self {
+        case let .breakable(threshold, _, _): threshold
+        case let .malleable(_, wrapped): wrapped.breakThreshold
+        default: nil
+        }
+    }
+
     var type: NIFConstraintType {
         switch self {
         case .ballAndSocket: .ballAndSocket

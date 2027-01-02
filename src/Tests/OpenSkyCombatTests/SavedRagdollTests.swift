@@ -4,6 +4,7 @@
 @testable import OpenSkyCombat
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsESM
+import OpenSkyGameData
 @testable import OpenSkyPhysics
 @testable import OpenSkyWorldState
 import simd

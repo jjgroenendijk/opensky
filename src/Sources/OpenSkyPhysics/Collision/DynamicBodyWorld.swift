@@ -18,6 +18,10 @@ nonisolated public struct DynamicBodyPlacement: Sendable {
     /// override.
     public let originPosition: SIMD3<Float>
     public let orientation: simd_quatf
+    /// Which body of an object with joints this is; nil for an object that is one body.
+    public var part: DynamicBodyPart?
+    /// The joints of the object, on its first body, which name bodies by part index.
+    public var joints: [RagdollJointDefinition] = []
 
     public init(
         key: ReferenceKey,
@@ -64,6 +68,35 @@ nonisolated public struct DynamicBodyStatsSnapshot: Equatable, Sendable {
     }
 }
 
+nonisolated extension DynamicBody {
+    init(_ placement: DynamicBodyPlacement, in location: CellSceneLocation) {
+        self.init(
+            key: placement.key, reference: placement.reference, cell: location,
+            definition: placement.definition, originPosition: placement.originPosition,
+            orientation: placement.orientation
+        )
+        become(placement.part)
+    }
+
+    mutating func become(_ part: DynamicBodyPart?) {
+        self.part = part
+        if isAnchor {
+            putToRest()
+        }
+    }
+
+    /// The reference is drawn and saved where this body is.
+    var movesReference: Bool {
+        part?.movesReference ?? true
+    }
+
+    /// By reference, and the bodies of one object by part.
+    static func isOrderedBefore(_ first: DynamicBody, _ second: DynamicBody) -> Bool {
+        first.key == second.key
+            ? (first.part?.index ?? 0) < (second.part?.index ?? 0) : first.key < second.key
+    }
+}
+
 nonisolated public struct SettledDynamicBodyTransform: Sendable {
     public let key: ReferenceKey
     public let placement: PlacedReference.Placement
@@ -80,7 +113,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// A loose body (`first`) held to a ragdoll bone (`second`).
     public internal(set) var ragdollLinks: [PhysicsLink] = []
     /// Pose each body was placed at, for the readout's reset action.
-    private var placedPoses: [ReferenceKey: (position: SIMD3<Float>, orientation: simd_quatf)] = [:]
+    private(set) var placedPoses: [ReferenceKey: (position: SIMD3<Float>, orientation: simd_quatf)] = [:]
     /// Resting poses observed since the last drain, for persistence.
     private var settled: [ReferenceKey: PlacedReference.Placement] = [:]
     /// Sleep state as of the last step, so a body is only recorded the step it
@@ -89,7 +122,16 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     private var accumulatedTime: Float = 0
     /// How many debris bodies were ever added, which numbers the next one.
     var debrisTotal: UInt64 = 0
-    private var contactScratch = DynamicContactScratch()
+    var contactScratch = DynamicContactScratch()
+    /// The joints of each object that has them, by number. A broken joint is gone.
+    var props: [ReferenceKey: [Int: RagdollJointDefinition]] = [:]
+    /// `props` as the solver has them now.
+    var propJoints = PropJoints()
+    var stepsSinceBreakTest = 0
+    /// The objects with several bodies that physics moved, whose parts a save keeps.
+    public internal(set) var movedObjects: Set<ReferenceKey> = []
+    /// The objects with several bodies that all rest.
+    var restingObjects: Set<ReferenceKey> = []
     /// `CellScene.stateSequence` of the scene whose placements are installed,
     /// per cell. A rebuilt cell arrives with a fresh sequence and so hands its
     /// placements over again; an unchanged one is skipped. Kept here rather than
@@ -117,6 +159,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     ) {
         installedCells[location] = sequence
         var retained = bodies.filter { $0.placingCell != location || $0.isDebris }
+        let known = Set(bodies.map(\.key))
         for placement in placements {
             // The placed pose is refreshed whether or not the body is new. It
             // is what this build *drew* the reference at, so a rebuild that
@@ -126,26 +169,25 @@ nonisolated public struct DynamicBodyWorld: Sendable {
             placedPoses[placement.key] = (
                 position: placement.originPosition, orientation: placement.orientation
             )
-            if let existing = bodies.first(where: { $0.key == placement.key }) {
+            if
+                let existing = bodies.first(where: {
+                    $0.key == placement.key && $0.part == placement.part
+                })
+            {
                 retained.append(existing)
                 continue
             }
-            retained.append(DynamicBody(
-                key: placement.key,
-                reference: placement.reference,
-                cell: location,
-                definition: placement.definition,
-                originPosition: placement.originPosition,
-                orientation: placement.orientation
-            ))
+            retained.append(DynamicBody(placement, in: location))
         }
-        bodies = retained.sorted { $0.key < $1.key }
+        bodies = retained.sorted(by: DynamicBody.isOrderedBefore)
+        installJoints(of: placements, known: known)
         rebinExteriorBodies()
     }
 
     /// Drops every body currently occupying a departing cell. A body that was
     /// placed there but crossed into a resident neighbour keeps simulating.
     public mutating func removeCell(_ location: CellSceneLocation) {
+        defer { dropLostJoints() }
         let departing = bodies.filter { $0.occupiedCell == location }
         for body in departing {
             placedPoses.removeValue(forKey: body.key)
@@ -159,6 +201,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// `removeCell`, this also covers an occupied cell that was never loaded and
     /// therefore never appears in `installedCells`.
     public mutating func retainBodies(occupying resident: Set<CellSceneLocation>) {
+        defer { dropLostJoints() }
         let departing = bodies.filter { !resident.contains($0.occupiedCell) }
         for body in departing {
             placedPoses.removeValue(forKey: body.key)
@@ -171,14 +214,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// item takes, which has a spawn state but no placed reference yet.
     mutating func add(_ placement: DynamicBodyPlacement, in location: CellSceneLocation) {
         bodies.removeAll { $0.key == placement.key }
-        bodies.append(DynamicBody(
-            key: placement.key,
-            reference: placement.reference,
-            cell: location,
-            definition: placement.definition,
-            originPosition: placement.originPosition,
-            orientation: placement.orientation
-        ))
+        bodies.append(DynamicBody(placement, in: location))
         placedPoses[placement.key] = (
             position: placement.originPosition, orientation: placement.orientation
         )
@@ -190,6 +226,9 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     public mutating func remove(_ key: ReferenceKey) {
         bodies.removeAll { $0.key == key }
         pins.removeAll { $0.end.reference == key }
+        props.removeValue(forKey: key)
+        movedObjects.remove(key)
+        restingObjects.remove(key)
         placedPoses.removeValue(forKey: key)
         settled.removeValue(forKey: key)
         wasSleeping.remove(key)
@@ -213,6 +252,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     mutating func reset() {
         for index in bodies.indices {
             guard let pose = placedPoses[bodies[index].key] else { continue }
+            let part = bodies[index].part
             bodies[index] = DynamicBody(
                 key: bodies[index].key,
                 reference: bodies[index].reference,
@@ -221,6 +261,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
                 originPosition: pose.position,
                 orientation: pose.orientation
             )
+            bodies[index].become(part)
         }
         wasSleeping.removeAll()
         settled.removeAll()
@@ -248,16 +289,19 @@ nonisolated public struct DynamicBodyWorld: Sendable {
         accumulatedTime += min(max(frameTime, 0), PhysicsStep.maximumFrameTime)
         var stats = DynamicStepStats()
         contactScratch.links = linkedPairs()
+        prepareJoints()
         while accumulatedTime + Float.ulpOfOne >= PhysicsStep.fixedTimeStep {
             stats = DynamicBodySolver.step(
                 bodies: &bodies, world: world, dt: PhysicsStep.fixedTimeStep,
-                scratch: &contactScratch
+                joints: propJoints.joints, selfCollision: nil, scratch: &contactScratch
             )
+            breakOverloadedJoints()
             accumulatedTime -= PhysicsStep.fixedTimeStep
             holdPins(dt: PhysicsStep.fixedTimeStep, timeLeft: accumulatedTime)
             rebinExteriorBodies()
         }
         recordSettled()
+        noteMovedObjects()
         lastStats = stats
         return stats
     }
@@ -268,6 +312,11 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     private mutating func rebinExteriorBodies() {
         for index in bodies.indices {
             guard case .exterior = bodies[index].occupiedCell else { continue }
+            // An object with joints is in the cell of its first body.
+            if let part = bodies[index].part, part.index > 0, index > 0 {
+                bodies[index].occupiedCell = bodies[index - 1].occupiedCell
+                continue
+            }
             bodies[index].occupiedCell = .exterior(
                 CellCoordinate(containing: bodies[index].originPosition)
             )
@@ -278,7 +327,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// last step, and forgets bodies that woke back up. A body asleep where its
     /// build drew it records nothing, because that write would only rebuild its cell.
     private mutating func recordSettled() {
-        for body in bodies where !body.isDebris {
+        for body in bodies where !body.isDebris && body.movesReference {
             guard body.isSleeping else {
                 wasSleeping.remove(body.key)
                 continue
@@ -330,7 +379,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// keyed by REFR. Unmoved bodies are absent. Rebuilt per frame; it is cheap.
     public var instanceDeltas: [UInt32: float4x4] {
         var deltas: [UInt32: float4x4] = [:]
-        for body in bodies {
+        for body in bodies where body.movesReference {
             guard
                 let placed = placedPoses[body.key],
                 let delta = body.instanceDelta(
@@ -364,7 +413,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
         angularScale: Float = 1,
         angular: SIMD3<Float> = .zero
     ) {
-        guard let index = bodies.firstIndex(where: { $0.key == key }) else { return }
+        guard let index = nearestBody(of: key, to: point) else { return }
         bodies[index].applyImpulse(impulse, at: point, angularScale: angularScale)
         bodies[index].applyAngularImpulse(angular)
     }
@@ -379,7 +428,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
 
 nonisolated extension DynamicBodyWorld {
     public var bodyCount: Int {
-        bodies.count
+        bodies.count(where: { !$0.isAnchor })
     }
 
     public var activeBodyCount: Int {
@@ -387,12 +436,12 @@ nonisolated extension DynamicBodyWorld {
     }
 
     public var sleepingBodyCount: Int {
-        bodies.count(where: \.isSleeping)
+        bodies.count(where: { $0.isSleeping && !$0.isAnchor })
     }
 
     public var statsSnapshot: DynamicBodyStatsSnapshot {
         DynamicBodyStatsSnapshot(
-            bodyCount: bodies.count,
+            bodyCount: bodyCount,
             activeBodyCount: activeBodyCount,
             sleepingBodyCount: sleepingBodyCount,
             contactCount: lastStats.contactCount,

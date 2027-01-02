@@ -261,7 +261,7 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumRideEntrySize = 9
     /// `DYNG` entry: the smallest key and cell (8), the seconds (4), and the killer byte.
     static let minimumDyingTimeEntrySize = 13
-    /// `RGDL` entry: the smallest key and cell (8) and the body count.
+    /// `RGDL` and `OBDY` entry: the smallest key and cell (8) and the body count.
     static let minimumRagdollEntrySize = 9
     /// `AGRF` entry: the smallest key and cell (8), an empty project name (2), the motion byte,
     /// and the graph count (2).

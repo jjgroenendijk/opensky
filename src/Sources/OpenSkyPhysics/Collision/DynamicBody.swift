@@ -331,7 +331,7 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
             let local = volume.localBounds
             bounds = bounds.map { $0.union(local) } ?? local
         }
-        guard let bounds else { return matrix_identity_float3x3 }
+        guard let bounds else { return float3x3(diagonal: SIMD3(repeating: 1 / mass)) }
         let extents = simd_max(bounds.max - bounds.min, SIMD3(repeating: 1))
         let squared = extents * extents
         let factor = mass / 12
@@ -393,6 +393,8 @@ nonisolated public struct DynamicBody: Sendable {
     /// at the end of every fixed step; interiors never re-bin.
     public var occupiedCell: CellSceneLocation
     public let definition: DynamicBodyDefinition
+    /// Which body of an object with joints this is; nil for an object that is one body.
+    public internal(set) var part: DynamicBodyPart?
     /// A thrown debris piece, which stands for no reference.
     public internal(set) var isDebris = false
     public var position: SIMD3<Float>
@@ -528,6 +530,7 @@ nonisolated public struct DynamicBody: Sendable {
         guard impulse.isFiniteVector, simd_length_squared(impulse) > Float.ulpOfOne else {
             return
         }
+        guard !isAnchor else { return }
         wake()
         linearVelocity += impulse * definition.inverseMass
         angularVelocity += worldInverseInertia * simd_cross(worldPoint - position, impulse)
@@ -543,7 +546,13 @@ nonisolated public struct DynamicBody: Sendable {
         angularVelocity += worldInverseInertia * impulse
     }
 
+    /// The fixed end of a joint, which never moves.
+    var isAnchor: Bool {
+        part?.isAnchor == true
+    }
+
     public mutating func wake() {
+        guard !isAnchor else { return }
         isSleeping = false
         rest = BodyRest()
     }

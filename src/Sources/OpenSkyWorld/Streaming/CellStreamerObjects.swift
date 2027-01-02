@@ -52,4 +52,10 @@ extension CellStreamer.PropSteps {
         let scenes = streamer.interiorScene.map { [$0] } ?? Array(streamer.composition.cells.values)
         return scenes.flatMap(\.animatedVehicles)
     }
+
+    /// The objects with joints, in the same scenes.
+    func residentJointedProps() -> [CellAnimatedVehicle] {
+        let scenes = streamer.interiorScene.map { [$0] } ?? Array(streamer.composition.cells.values)
+        return scenes.flatMap(\.jointedProps)
+    }
 }

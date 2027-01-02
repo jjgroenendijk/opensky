@@ -22,7 +22,18 @@ nonisolated public struct VehicleWheelRig: Sendable {
         guard !wheels.isEmpty else { return nil }
         let front = try [CartRigDefinition.frontBarName, CartShafts.nodeName]
             .compactMap { try Self.nodes(in: file, prefix: $0).first }
-        let nodes = wheels + front
+        self.init(wheels + front)
+    }
+
+    /// The named nodes of an object with joints, lowercased. Nil when it has none of them.
+    public init?(file: NIFFile, nodes wanted: Set<String>) throws {
+        let nodes = try Self.nodes(in: file, prefix: "")
+            .filter { wanted.contains($0.name.lowercased()) }
+        guard !nodes.isEmpty else { return nil }
+        self.init(nodes)
+    }
+
+    private init(_ nodes: [(name: String, transform: float4x4)]) {
         rest = nodes.map(\.transform)
         skeleton = HKASkeleton(
             name: nil,

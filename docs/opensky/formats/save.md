@@ -202,6 +202,7 @@ chunk cannot read into the next.
 | `AGRF` | the behaviour graph state of each loaded actor | [graph states](save-graph-states.md) |
 | `CRIS` | the get-up time of each corpse that a spell raises | key, cell, float32 seconds |
 | `RGDL` | the bodies of each corpse, in world space | key, cell, body count byte; per body: position, rotation quaternion (x, y, z, w), a byte that is 1 when two speeds follow |
+| `OBDY` | the bodies of each object with several that physics moved | as `RGDL` |
 
 `TILT` is a uint32 entry count, then per tilted actor its key and two float32 values, pitch and
 roll. An actor on level ground writes no entry.

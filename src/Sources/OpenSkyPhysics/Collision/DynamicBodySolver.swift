@@ -68,16 +68,17 @@ nonisolated public enum DynamicBodySolver: Sendable {
     /// bounce, whatever the body's restitution. Engine units per second.
     static let restitutionThreshold: Float = 120
 
-    /// Advances every body one fixed step. Non-empty `joints` means one ragdoll: the joint
-    /// solver runs after contacts in each substep. Bones touch only where `selfCollision`
-    /// allows, because overlapping vanilla capsules made corpses jitter. Default: none.
+    /// Advances every body one fixed step. Joints are solved after the contacts in each
+    /// substep. The bones of a ragdoll touch only where `selfCollision` allows, because
+    /// overlapping vanilla capsules made corpses jitter. Nil: each body meets the others by
+    /// its collision group.
     @discardableResult
     public static func step(
         bodies: inout [DynamicBody],
         world: DynamicStepWorld,
         dt: Float,
         joints: [RagdollJointDefinition] = [],
-        selfCollision: RagdollSelfCollision = .disabled
+        selfCollision: RagdollSelfCollision? = .disabled
     ) -> DynamicStepStats {
         var scratch = DynamicContactScratch()
         return step(
@@ -94,7 +95,7 @@ nonisolated public enum DynamicBodySolver: Sendable {
         world: DynamicStepWorld,
         dt: Float,
         joints: [RagdollJointDefinition] = [],
-        selfCollision: RagdollSelfCollision = .disabled,
+        selfCollision: RagdollSelfCollision? = .disabled,
         scratch: inout DynamicContactScratch
     ) -> DynamicStepStats {
         var stats = DynamicStepStats()
@@ -102,9 +103,11 @@ nonisolated public enum DynamicBodySolver: Sendable {
             stats.sleepingBodyCount = bodies.count(where: \.isSleeping)
             return stats
         }
-        let isRagdoll = !joints.isEmpty
+        let jointed = Set(joints.flatMap { [$0.bodyA, $0.bodyB] })
         for index in bodies.indices where !bodies[index].isSleeping {
-            integrateVelocity(&bodies[index], world: world, hasJoints: isRagdoll, dt: dt)
+            integrateVelocity(
+                &bodies[index], world: world, hasJoints: jointed.contains(index), dt: dt
+            )
         }
         let substeps = substepCount(bodies: bodies, dt: dt)
         stats.substepCount = substeps
@@ -117,14 +120,16 @@ nonisolated public enum DynamicBodySolver: Sendable {
         if scratch.joints.joints.count != joints.count {
             scratch.joints = RagdollConstraintSolver.VelocityState(joints: joints)
         }
-        var ties = joints.map { ($0.bodyA, $0.bodyB) } + scratch.links
+        // A fixed body connects nothing, so the signs of one wall rest on their own.
+        var ties = joints.map { ($0.bodyA, $0.bodyB) }
+            .filter { !bodies[$0.0].isAnchor && !bodies[$0.1].isAnchor } + scratch.links
         for _ in 0 ..< substeps {
             let contacts = gatherContacts(
                 bodies: bodies,
                 world: world,
                 scratch: &scratch,
                 dt: dt,
-                selfCollision: isRagdoll ? selfCollision : nil
+                selfCollision: joints.isEmpty ? nil : selfCollision
             )
             for contact in contacts {
                 bodies[contact.body].lastSurface = DynamicSurfaceTouch(
@@ -142,12 +147,13 @@ nonisolated public enum DynamicBodySolver: Sendable {
             // moving them, and running the pass anyway both costs a settled
             // corpse solver time forever and reports its sub-degree residual to
             // the readout as work still outstanding.
-            let solvesJoints = isRagdoll && bodies.contains { !$0.isSleeping }
+            let solvesJoints = jointed.contains { !bodies[$0].isSleeping }
             if solvesJoints {
                 stats.jointViolationCount = resolveRagdoll(
                     contacts: contacts,
                     joints: &scratch.joints,
                     bodies: &bodies,
+                    jointed: jointed,
                     dt: substepTime
                 )
             } else {

@@ -281,5 +281,13 @@ extension CellStreamer.RuntimeStateSteps {
             store.set(transform, for: key, in: placingCell)
             streamer?.isRecordingSettledBody = false
         }
+        streamer.events.onObjectBodiesKept = { key, bodies, placingCell in
+            store.set(bodies, for: key, in: placingCell)
+        }
+        streamer.events.takeObjectBodies = { key in
+            guard let bodies = store.component(SavedObjectBodies.self, for: key) else { return nil }
+            store.reset(.savedObjectBodies, for: key)
+            return bodies
+        }
     }
 }

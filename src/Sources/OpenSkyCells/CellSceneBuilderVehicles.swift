@@ -37,6 +37,31 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
         return result
     }
 
+    /// Rigs the moving nodes of each object with joints, as `animatedVehicles` does.
+    func jointedProps(
+        _ instances: inout [ResolvedInstance], bodies: [DynamicBodyPlacement]
+    ) -> [(vehicle: CellAnimatedVehicle, playback: any RenderAnimation)] {
+        let nodes = bodies.reduce(into: [UInt32: Set<String>]()) { nodes, body in
+            guard let part = body.part, !part.movesReference, !part.isAnchor else { return }
+            nodes[body.reference.rawValue, default: []].insert(part.node)
+        }
+        guard !nodes.isEmpty, let fileSystem = owner.fileSystem else { return [] }
+        var result: [(vehicle: CellAnimatedVehicle, playback: any RenderAnimation)] = []
+        for (index, instance) in instances.enumerated() where instance.animated == nil {
+            guard
+                let moving = nodes[instance.formID],
+                let key = attempt({ try owner.meshes.meshKey(for: instance.modelPath) }),
+                let file = attempt({ try NIFFile(data: fileSystem.contents(forPath: key)) }),
+                let rig = attempt({ try VehicleWheelRig(file: file, nodes: moving) }),
+                let copy = posedCopy(of: instance, skeleton: rig.skeleton)
+            else { continue }
+            instances[index] = copy.instance
+            let prop = CellAnimatedVehicle(reference: instance.formID, rig: rig, pose: copy.pose)
+            result.append((prop, copy.playback))
+        }
+        return result
+    }
+
     /// Swaps `instance` for its own node-skinned copy of its model, posed through a new buffer.
     func posedCopy(
         of instance: ResolvedInstance, skeleton: HKASkeleton

@@ -94,6 +94,7 @@ extension EffectsTrapControlAdapter {
             streamer.referenceEntry(key: reference)?.placedActor == nil
         else { return false }
         streamer.dynamicBodies.remove(reference)
+        game.worldState.reset(.savedObjectBodies, for: reference)
         game.worldState.reset(.motionType, for: reference)
         guard
             let target,

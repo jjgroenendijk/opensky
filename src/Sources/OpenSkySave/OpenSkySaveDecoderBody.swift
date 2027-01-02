@@ -186,6 +186,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var dyingTimes: [SaveStoryEntry<SavedDyingTime>] = []
     /// Absent `RGDL`: every corpse falls from the pose its model starts with.
     var ragdolls: [SaveStoryEntry<SavedRagdoll>] = []
+    /// Absent `OBDY`: every object with several bodies has the pose of its model.
+    var objectBodies: [SaveStoryEntry<SavedObjectBodies>] = []
     /// Absent `AGRF`: every graph starts from the beginning.
     var actorGraphs: [SaveStoryEntry<SavedActorGraphs>] = []
     /// Absent `CRIS`: no corpse gets up.

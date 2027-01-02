@@ -1,6 +1,7 @@
 // The iteration seam that lets DynamicBodySolver interleave ragdoll joints
 // with contacts. Split from RagdollConstraintSolver for the type-length limit.
 
+import OpenSkyFormatsMesh
 import simd
 
 nonisolated extension RagdollConstraintSolver {
@@ -11,6 +12,8 @@ nonisolated extension RagdollConstraintSolver {
         let joints: [RagdollJointDefinition]
         fileprivate var limits: [RagdollLimitImpulses]
         fileprivate var points: [SIMD3<Float>]
+        /// What each joint took since the last `takeOverloaded()`.
+        private var loads: [RagdollJointLoad]
 
         init(joints: [RagdollJointDefinition]) {
             self.joints = joints
@@ -18,6 +21,23 @@ nonisolated extension RagdollConstraintSolver {
                 repeating: RagdollLimitImpulses(), count: joints.count
             )
             points = [SIMD3<Float>](repeating: .zero, count: joints.count)
+            loads = [RagdollJointLoad](repeating: RagdollJointLoad(), count: joints.count)
+        }
+
+        /// Adds the impulses of a finished substep to what each joint took.
+        mutating func recordLoads() {
+            for (index, joint) in joints.enumerated() where joint.breakImpulse != nil {
+                loads[index].add(pull: points[index], turns: limits[index])
+            }
+        }
+
+        /// The joints that took more than they can hold since the last call.
+        mutating func takeOverloaded() -> [Int] {
+            let overloaded = joints.indices.filter { index in
+                joints[index].breakImpulse.map { loads[index].havokSize > $0 } ?? false
+            }
+            loads = [RagdollJointLoad](repeating: RagdollJointLoad(), count: joints.count)
+            return overloaded
         }
 
         /// Starts a substep: each joint begins with a share of its last point impulse.
@@ -62,5 +82,24 @@ nonisolated extension RagdollConstraintSolver {
     ) {
         correctLimits(joints: joints, bodies: &bodies, includeSleeping: includeSleeping)
         correctPositions(joints: joints, bodies: &bodies, includeSleeping: includeSleeping)
+    }
+}
+
+/// The sum of the impulses of each row of a joint, pulls and turns alike.
+nonisolated struct RagdollJointLoad: Sendable {
+    private var pull = SIMD3<Float>.zero
+    private var turns = SIMD4<Float>.zero
+
+    mutating func add(pull: SIMD3<Float>, turns: RagdollLimitImpulses) {
+        self.pull += pull
+        self.turns += SIMD4(turns[0], turns[1], turns[2], turns[3])
+    }
+
+    /// The root of the sum of the squares, in Havok units.
+    var havokSize: Float {
+        let scale = NIFCollisionModel.havokToEngineScale
+        return simd_length(SIMD2(
+            simd_length(pull) / scale, simd_length(turns) / (scale * scale)
+        ))
     }
 }

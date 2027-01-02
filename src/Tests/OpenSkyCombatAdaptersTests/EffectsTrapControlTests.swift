@@ -43,7 +43,7 @@ struct EffectsTrapControlTests {
         #expect(adapter.resetReference(Self.trap, to: nil))
         #expect(adapter.resetReference(Self.trap, to: Self.actor))
         #expect(host.fakeWorldState.resetKindForCalls.map(\.key) == Array(
-            repeating: Self.trap, count: 4
+            repeating: Self.trap, count: 6
         ))
     }
 
