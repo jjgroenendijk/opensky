@@ -28,8 +28,18 @@ extension CellStreamer.CoverageSteps {
 
     /// Every desired near cell is loaded, empty, or failed.
     public var nearGridResolved: Bool {
+        resolvedCells.isSuperset(of: streamer.grid.desiredCells)
+    }
+
+    /// How much of the desired near grid is resolved, from 0 to 1.
+    public var nearGridShare: Double {
+        let desired = streamer.grid.desiredCells
+        guard !desired.isEmpty else { return 0 }
+        return Double(desired.intersection(resolvedCells).count) / Double(desired.count)
+    }
+
+    private var resolvedCells: Set<CellCoordinate> {
         streamer.core.resident.union(streamer.core.void).union(streamer.core.failed)
-            .isSuperset(of: streamer.grid.desiredCells)
     }
 
     /// The start area can show without holes: an interior is in, or the near grid

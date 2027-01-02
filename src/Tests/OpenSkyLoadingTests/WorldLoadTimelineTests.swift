@@ -36,6 +36,23 @@ struct WorldLoadTimelineTests {
     }
 
     @Test
+    func theDataFractionCountsStagesByTheirLastTime() {
+        var timeline = WorldLoadTimeline()
+        #expect(timeline.dataFraction() == 0)
+        timeline.apply(WorldLoadEvent(stage: .items, kind: .finished(.seconds(3))))
+        #expect(timeline.seconds == [.items: 3])
+        let others = Double(WorldLoadStage.allCases.count - 3)
+        #expect(abs(timeline.dataFraction() - 1 / (others + 1)) < 1e-9)
+        // The average of 3 and 1 stands in for each stage without a time.
+        let weighed = timeline.dataFraction(weighing: [.items: 3, .quests: 1])
+        #expect(abs(weighed - 3 / (4 + 2 * (others - 1))) < 1e-9)
+        for stage in WorldLoadStage.allCases where !stage.runsOnMainThread {
+            timeline.apply(WorldLoadEvent(stage: stage, kind: .finished(.seconds(1))))
+        }
+        #expect(timeline.dataFraction() == 1, "the game opens after these stages")
+    }
+
+    @Test
     func listsFinishedStagesSlowestFirst() {
         var timeline = WorldLoadTimeline()
         timeline.apply(WorldLoadEvent(stage: .settings, kind: .finished(.milliseconds(70))))

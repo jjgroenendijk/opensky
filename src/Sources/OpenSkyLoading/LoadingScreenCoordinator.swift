@@ -94,6 +94,11 @@ public final class LoadingScreenCoordinator {
         waitingSince != nil || session != nil || forced != nil || coversRunningWorld
     }
 
+    /// Whether the cover still waits for something, and not only fades or shows its tip.
+    public var isLoading: Bool {
+        waitingSince != nil || loadInFlight || coversRunningWorld
+    }
+
     /// Black over a world that keeps running, as between a new game and the opening
     /// quest's first move: the quest must run to move the player. A screen that starts
     /// replaces it.

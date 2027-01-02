@@ -48,6 +48,11 @@ public final class SessionStartRecorder {
         return try body()
     }
 
+    /// Whether the game started and drew no frame yet.
+    public var awaitsFirstFrame: Bool {
+        firstFrameWait != nil
+    }
+
     /// Starts the first-frame phase; `frameDidDraw()` ends it.
     public func waitForFirstFrame() {
         let state = Self.signposter.beginInterval(
