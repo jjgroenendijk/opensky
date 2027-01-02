@@ -49,6 +49,8 @@ nonisolated public struct CellSceneComposition {
     /// Each resident cell's triggers in (x, y) cell order, so a query copies no scene.
     public private(set) var residentTriggers: [TriggerVolumeSet] = []
     private var residentWater: [WaterVolumeSet] = []
+    /// Each resident cell's shapes that only the use key's pick meets.
+    public private(set) var residentPickVolumes: [StaticCollisionSet] = []
     private var residentDrawn: [[UInt32: [DrawnReference]]] = []
     /// `actorEntries()`, merged when residency changes rather than on each read.
     private var residentActors: [RuntimeReferenceEntry] = []
@@ -442,6 +444,7 @@ nonisolated extension CellSceneComposition {
     private mutating func reindexResidents() {
         residentRevision &+= 1
         residentCollision = cells.values.map(\.staticCollision)
+        residentPickVolumes = cells.values.map(\.pickVolumes)
         residentDrawn = cells.values.map(\.drawnReferences)
         residentWater = cells.values.map(\.waterVolumes)
             .filter { !$0.volumes.isEmpty || $0.isDangerousCell }

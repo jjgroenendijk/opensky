@@ -43,13 +43,14 @@ struct DrawnModelPickTests {
 
     /// A streamer whose wall collision fills the doorway in front of the door.
     private static func streamer(
-        wall drawn: [DrawnReference]?, isMeshTree: Bool = false, isInterior: Bool = false
+        wall drawn: [DrawnReference]?, isMeshTree: Bool = false, isInterior: Bool = false,
+        wallLayer: UInt8 = 1
     ) -> CellStreamer {
         let runner = ManualCellBuildRunner()
         let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
         streamer.update(cameraPosition: Fixture.center)
         var hull = Fixture.collisionShape(reference: wall, position: doorway)
-        hull.layer = 1
+        hull.layer = wallLayer
         hull.isMeshTree = isMeshTree
         let behind = doorway + SIMD3(20, 0, 0)
         let use = Fixture.interaction(reference: door, position: behind, action: .open)
@@ -105,5 +106,36 @@ struct DrawnModelPickTests {
         #expect(Self.target(of: Self.streamer(wall: [], isMeshTree: true)) == nil)
         #expect(Self.target(of: Self.streamer(wall: nil)) == nil)
         #expect(Self.target(of: Self.streamer(wall: [])) == FormID(Self.door))
+    }
+
+    /// A wall on a layer the pick does not meet hides nothing, also without a known model.
+    @Test(arguments: [(UInt8(27), true), (12, true), (15, false), (1, false)])
+    func aLayerThePickDoesNotMeetHidesNothing(layer: UInt8, isDoorFound: Bool) {
+        let streamer = Self.streamer(wall: nil, wallLayer: layer)
+        #expect((Self.target(of: streamer) == FormID(Self.door)) == isDoorFound)
+    }
+
+    /// A clickable box beside the line, which only the fuzzy test meets.
+    @Test(arguments: [false, true])
+    func aClickableBoxIsPickedBesideTheLine(isInterior: Bool) {
+        let runner = ManualCellBuildRunner()
+        let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
+        streamer.update(cameraPosition: Fixture.center)
+        let place = Self.doorway + SIMD3(0, 5, 0)
+        let shelf = Fixture.interaction(reference: 0x40, position: place, action: .activate)
+        var box = Fixture.collisionShape(reference: 0x40, position: place)
+        box.layer = 15
+        var scene = Fixture.cellScene(
+            location: .exterior(Fixture.coordinate(0, 0)),
+            interactions: [shelf.reference: shelf]
+        )
+        scene.pickVolumes = Fixture.collisionSet(shapes: [box])
+        scene.drawnReferences = [0x40: []]
+        runner.complete(Fixture.coordinate(0, 0), with: .success(scene))
+        if isInterior {
+            streamer.interiorScene = scene
+        }
+        #expect(Self.target(of: streamer) == FormID(0x40))
+        #expect(streamer.collision.collisionCandidates(overlapping: box.bounds).isEmpty)
     }
 }

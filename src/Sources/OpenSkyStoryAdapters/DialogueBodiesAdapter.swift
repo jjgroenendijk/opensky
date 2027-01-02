@@ -35,16 +35,14 @@ struct DialogueBodiesAdapter {
         game.furniture.occupancies[actor]?.seat.seat.rules.disablesActivation == true
     }
 
-    /// The pick does not meet the hit bodies of a living actor whose race keeps them away
-    /// from controllers (`race`).
+    /// The shapes that the two tests of the pick meet.
     func fill(
-        _ candidate: inout TalkCandidate, from actor: CombatActorObservation, race: Race?,
+        _ candidate: inout TalkCandidate, from actor: CombatActorObservation,
         along ray: InteractionRay
     ) {
         candidate.drawnShapes = drawnShapes(of: actor.key, along: ray)
         candidate.bodyParts = longBodyParts(of: actor)
-        let avoidsPick = race?.flags.contains(.bodyAvoidsControllers) == true && !actor.isDead
-        candidate.hitBodies = avoidsPick ? [] : game.ragdollWorld.hitBodies(of: actor.key)
+        candidate.hitBodies = game.ragdollWorld.hitBodies(of: actor.key)
         candidate.isOffItsController = actor.isDead
             || game.furniture.occupancies[actor.key] != nil
     }

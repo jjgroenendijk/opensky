@@ -66,12 +66,37 @@ activate target is then none. The [distance table](#the-distance) says what each
 The limit of 500 does not lengthen the cast. So it matters only while a telekinesis effect makes
 the cast longer than 180 units.
 
-Only physics collision can be hit, so an object without collision is never picked. The cast has
-its own collision layer. The collision layer records in `Skyrim.esm` say which layers it meets:
+Only physics collision can be hit, so an object without collision is never picked. A trigger volume
+can be hit too, when it has a shape and lies on a layer that the pick meets.
+
+#### The layers it meets
+
+The cast has its own collision layer (44). Before each pick, the game sets the list of layers that it
+meets. The list is fixed in the program, and the collision layer record for layer 44 in `Skyrim.esm`
+has no effect here. The line of sight of the fuzzy test uses the same list.
 
 | Meets | Does not meet |
 | --- | --- |
-| static, animated static (door leaves), clutter, weapon, props, trees, terrain, ground, trigger, trap, debris, transparent, invisible wall, water, biped, dead ragdoll, character controller, projectile, spell | non-collidable, portal, acoustic space, critter, ward, biped without controller, avoid box, camera sphere, door detection |
+| static (1), animated static (2, door leaves), transparent (3), clutter (4), weapon (5), projectile (6), biped (8), trees (9), props (10), terrain (13), trap (14), non-collidable (15), ground (17), portal (18), small debris (19), transparent small animated (28), character controller (30), dead biped (32), biped without controller (33) | unidentified (0), spell (7), water (11), trigger (12), cloud trap (16), large debris (20), acoustic space (21), actor zone (22), projectile zone (23), gas trap (24), shell casing (25), transparent small (26), invisible wall (27), ward (29), stair helper (31), 34 to 47, and every layer from 48 up |
+
+The pick ignores the "no collision" mark on a body: the layer alone decides.
+
+#### Clickable volumes
+
+An activator can be only a box or a sphere (`XPRM`). On layer 15 it is a clickable volume, such as
+`PlayerBookShelfClickTrigger` or `MannequinActivateTrig`. The game data holds 388 of them, and 387
+have a name.
+
+- It wins only through the fuzzy test, because it has no drawn model.
+- A box without rotation is a region without a shape, so no cast ever meets it, on any layer.
+- Normal triggers are on layer 12 or 22. They play no part, and they block no line of sight.
+- The name is tested only on the winner. So a volume without a name on a met layer can take the
+  place of a real object. The data holds two: `MQ204HrothgarPushbackTRIG` (layer 3) and
+  `DLC1VQ01PuzzleControllerScriptTrigger` (layer 15).
+- The box of a `CollisionMarker` is a fixed body, not a volume. Its layer is its `XTRI`, or 3
+  without one.
+
+#### The two tests
 
 ```mermaid
 flowchart TD
@@ -136,10 +161,11 @@ Terrain belongs to no reference and has no exact test `[likely]`.
 #### The line of sight of the fuzzy test
 
 The line runs from the start point of the cast to the point where the sphere touched the candidate.
-It is tested against collision shapes, not against the drawn model, on the same layers as the cast.
-So terrain, an invisible wall, and a hull over a doorway all block it. It is clear when it meets
-nothing, or when its first hit is the candidate. In the example above, the hull blocks the line to
-the door. The player has to aim at the door itself, and the 16 units beside the line do not help.
+It is tested against collision shapes, not against the drawn model, on
+[the layers of the cast](#the-layers-it-meets). So terrain, a hull over a doorway, and a clickable
+volume all block it. It is clear when it meets nothing, or when its nearest hit is the candidate. In
+the example above, the hull blocks the line to the door. The player has to aim at the door itself,
+and the 16 units beside the line do not help.
 
 #### The distance
 
@@ -163,12 +189,11 @@ distance. So for a fuzzy winner it is a point on the centre line, and not the co
   not against a collision shape.
 - An actor hit that fails the exact test can still win the fuzzy test: one of its collision bodies
   lies within 16 units of the centre line, and the line of sight is clear.
-- So a horse can be picked anywhere on its body: head, rump, or legs. `HorseRace` lacks race flag
-  `0x40000`, so its hit bodies are on `L_BIPED`, which the cast meets. The distance of an exact hit
-  on it is the distance to the centre of a sphere, not to its skin.
-- A race with flag `0x40000` puts its hit bodies on `L_BIPED_NO_CC`, which the cast does not meet.
-  Only its controller body can be picked. These are the dragons, the wisps, the ice wraiths, the
-  swarms, and the magic anomaly ([race data](../formats/race-data.md)).
+- So a horse can be picked anywhere on its body: head, rump, or legs. The distance of an exact hit on
+  it is the distance to the centre of a sphere, not to its skin.
+- A race with flag `0x40000` puts its hit bodies on `L_BIPED_NO_CC` (33). The cast meets that layer
+  too, so a living dragon can be picked at its head or a wing. These races are the dragons, the
+  wisps, the ice wraiths, the swarms, and the magic anomaly ([race data](../formats/race-data.md)).
 - The reach is the same as for any object: 180 units, with the limit of 500 above for an "extra
   large" target race.
 

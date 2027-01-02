@@ -18,6 +18,8 @@ import simd
 nonisolated public struct CellCollisionBuild: Sendable {
     public let staticCollision: StaticCollisionSet
     public let triggerVolumes: TriggerVolumeSet
+    /// What only the use key's pick meets, such as the clickable boxes on layer 15.
+    public var pickVolumes: StaticCollisionSet = .empty
     /// Bodies of this cell the dynamic world simulates. Empty for a build with
     /// no reference retention, because a simulated body needs the
     /// `ReferenceKey` the entries carry.
@@ -26,6 +28,18 @@ nonisolated public struct CellCollisionBuild: Sendable {
     public var vehicles: [CellVehicleCollision] = []
     /// The sequence doors' collision, whose leaves move.
     public var doors: [CellDoorCollision] = []
+}
+
+nonisolated extension NIFCollisionBody {
+    fileprivate var pickLayer: UInt8 {
+        carrier == .shapePhantom ? worldFilter.layer : collisionLayer
+    }
+
+    /// The use key's pick meets the body, and nothing else does.
+    fileprivate var isPickedOnly: Bool {
+        (carrier == .shapePhantom || pickLayer == 15 || hasNoCollision)
+            && !isPlayerSolid && StaticCollisionShape.isPicked(layer: pickLayer)
+    }
 }
 
 nonisolated extension CellSceneBuilder.CellTriggerBuilder {
@@ -63,7 +77,7 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
             var solid = doors.fixed.adding(walls)
             solid.fixedBodyBounds = Self.markerBodyBounds(refs: resolved.references)
                 .reduce(products.collision.fixedBodyBounds) { $0?.union($1) ?? $1 }
-            return CellCollisionBuild(
+            var build = CellCollisionBuild(
                 staticCollision: solid,
                 triggerVolumes: buildTriggerVolumes(
                     refs: resolved.references, entries: resolved.entries, location: location
@@ -72,6 +86,11 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
                 vehicles: split.vehicles,
                 doors: doors.doors
             )
+            build.pickVolumes = StaticCollisionSet(
+                location: location, shapes: pickVolumes(refs: resolved.references),
+                stats: StaticCollisionStats()
+            )
+            return build
         }
     }
 
@@ -182,9 +201,63 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
                     position: ref.placement.position, rotation: ref.placement.rotation,
                     scale: ref.scale
                 ),
-                geometry: geometry
+                geometry: geometry,
+                layer: UInt8(exactly: ref.details.collisionLayer ?? Self.transparentLayer)
             )
         }
+    }
+
+    /// `L_TRANSPARENT`, the layer of a `CollisionMarker` without `XTRI`.
+    private static let transparentLayer: UInt32 = 3
+    /// `L_ACTORZONE`, the layer of an activator's volume without `XTRI`.
+    private static let actorZoneLayer: UInt32 = 22
+
+    /// The shapes that are neither solid nor simulated, on the layers the pick meets
+    /// (docs/skyrim/world/interaction.md#clickable-volumes).
+    nonisolated private func pickVolumes(refs: [PlacedReference]) -> [StaticCollisionShape] {
+        refs.flatMap(clickableShapes(of:)) + meshPickShapes(refs: refs)
+    }
+
+    /// The volume of an activator's `XPRM`. A box without rotation has no shape to meet.
+    nonisolated private func clickableShapes(of ref: PlacedReference) -> [StaticCollisionShape] {
+        let number = ref.details.collisionLayer ?? Self.actorZoneLayer
+        let roles = owner.modelIndex.collisionLayerRolesBuildingIfNeeded()
+        guard
+            let primitive = ref.primitive, primitive.type == .box || primitive.type == .sphere,
+            ref.base != Self.collisionMarker, ref.base != RoomPortalGraphBuilder.roomMarker,
+            let layer = UInt8(exactly: number), StaticCollisionShape.isPicked(layer: layer),
+            // `solidPrimitives` already placed it.
+            roles.role(ofLayer: number) != .solid,
+            let volume = Self.volume(of: primitive, on: ref, key: .player), !volume.isAxisAligned
+        else { return [] }
+        return StaticCollisionShape.placed(
+            reference: ref.formID, transform: volume.transform, geometry: volume.geometry,
+            layer: layer
+        )
+    }
+
+    /// The bodies and phantoms of the placed meshes that block no one: those on layer 15, and
+    /// those whose filter switches collision off, which the pick ignores.
+    nonisolated private func meshPickShapes(refs: [PlacedReference]) -> [StaticCollisionShape] {
+        guard let collisionModels = owner.collisionModels else { return [] }
+        return owner.collisionBuilder.resolveCollisionPlacements(refs: refs)
+            .flatMap { placement -> [StaticCollisionShape] in
+                // The static pass already counted this model's load failure.
+                guard
+                    placement.ammunition == nil,
+                    let model = attempt({ try collisionModels.model(path: placement.modelPath) })
+                else { return [] }
+                return model.bodies.filter(\.isPickedOnly).flatMap { body in
+                    body.shapes.flatMap { shape in
+                        StaticCollisionShape.placed(
+                            reference: placement.reference,
+                            transform: placement.transform * body.transform * shape.transform,
+                            geometry: shape.geometry, layer: body.pickLayer,
+                            isMeshTree: body.isMeshTree
+                        )
+                    }
+                }
+            }
     }
 
     /// `CollisionMarker`, the only base whose `XPRM` shape is a fixed body.

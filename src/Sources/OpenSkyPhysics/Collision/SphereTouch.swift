@@ -26,6 +26,11 @@ nonisolated extension StaticCollisionShape {
     /// static, clutter, projectile, biped, tree, prop, terrain, ground
     /// (docs/skyrim/scripting/papyrus-registrations.md#the-player-as-viewer).
     private static let sightLayers: Set<UInt8> = [0, 1, 2, 4, 6, 8, 9, 10, 13, 17]
+    /// The layers the use key's pick meets, which the game sets before each pick
+    /// (docs/skyrim/world/interaction.md#the-layers-it-meets).
+    private static let pickLayers: Set<UInt8> = [
+        1, 2, 3, 4, 5, 6, 8, 9, 10, 13, 14, 15, 17, 18, 19, 28, 30, 32, 33
+    ]
     private static let sphereTouchSlop: Float = 0.01
     private static let sphereTouchSteps = 64
 
@@ -35,9 +40,14 @@ nonisolated extension StaticCollisionShape {
         layer.map(Self.sceneryLayers.contains) ?? false
     }
 
+    /// Whether the use key's pick can meet a shape on `layer`. It meets one without a known layer.
+    public static func isPicked(layer: UInt8?) -> Bool {
+        layer.map(pickLayers.contains) ?? true
+    }
+
     /// Whether the use key's exact test meets this shape and not the drawn model: clutter, a
     /// weapon, and a static mesh in its search tree (docs/skyrim/world/interaction.md). So does
-    /// a shape without a known layer, such as the box of a `CollisionMarker`.
+    /// a shape without a known layer.
     public var isPickedByCollision: Bool {
         switch layer {
         case nil, 4, 5: true

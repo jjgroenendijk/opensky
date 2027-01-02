@@ -60,8 +60,7 @@ extension DialogueSpeakersAdapter {
             guard
                 bodies.mayPick(observation, along: ray), var candidate = candidate(observation)
             else { return nil }
-            let race = game.effectsWorld.race(of: observation.key)
-            bodies.fill(&candidate, from: observation, race: race, along: ray)
+            bodies.fill(&candidate, from: observation, along: ray)
             return candidate
         }
     }

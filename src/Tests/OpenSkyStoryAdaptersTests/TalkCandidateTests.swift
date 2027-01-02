@@ -166,9 +166,8 @@ struct TalkCandidateTests {
         #expect(!candidate.opensPockets && !candidate.hidesPrompt)
     }
 
-    /// The pick does not meet the hit bodies of a race with `DATA` flag `0x40000` while the
-    /// actor lives.
-    @Test func aRaceOffTheControllerLayerIsPickedByItsControllerOnly() throws {
+    /// The pick meets the hit bodies of a race with `DATA` flag `0x40000`, alive or dead.
+    @Test func aRaceOffTheControllerLayerIsPickedAtItsHitBodies() throws {
         var data = Data(count: 0x20)
         data.appendUInt32(0x40000)
         data.append(Data(count: 128 - data.count))
@@ -181,8 +180,7 @@ struct TalkCandidateTests {
         host.fakeRagdollWorld.hitBodiesResult = [Self.body]
         let ray = try #require(InteractionRay(origin: .zero, direction: SIMD3(0, 1, 0)))
         try placeSpeaker(isDead: false)
-        let living = try #require(adapter.speakers.talkCandidates(along: ray).first)
-        #expect(living.hitBodies.isEmpty && !living.exactShapes.isEmpty)
+        #expect(adapter.speakers.talkCandidates(along: ray).first?.hitBodies.count == 1)
         try placeSpeaker(isDead: true)
         #expect(adapter.speakers.talkCandidates(along: ray).first?.hitBodies.count == 1)
     }

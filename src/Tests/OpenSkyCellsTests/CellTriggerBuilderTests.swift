@@ -160,6 +160,39 @@ extension CellSceneBuilderTests {
         #expect(scene.staticCollision.fixedBodyBounds?.max == SIMD3(10, 20, 30))
     }
 
+    /// docs/skyrim/world/interaction.md#clickable-volumes
+    @Test(.enabled(if: Self.hasDevice)) func onlyATurnedBoxOnAPickedLayerIsClickable() throws {
+        let box = PrimitiveFixture(halfExtents: SIMD3(10, 20, 30), type: .box)
+        func ref(_ formID: UInt32, layer: UInt32?, turned: Float = 1) -> Data {
+            var data = Data()
+            layer.map { data.appendUInt32($0) }
+            return primitiveRefrRecord(
+                formID: formID, base: 0x100, rotation: SIMD3(0, 0, turned), primitive: box,
+                extraFields: layer == nil ? Data() : ESMFixture.field("XTRI", data)
+            )
+        }
+        let scene = try build(pluginData: plugin(
+            temporaryRefs: ref(0x200, layer: 15) + ref(0x201, layer: 15, turned: 0)
+                + ref(0x202, layer: nil) + ref(0x203, layer: 49),
+            statRecords: statRecord(formID: 0x100, modelPath: nil)
+        ))
+        #expect(scene.pickVolumes.shapes.map(\.reference) == [FormID(0x200)])
+        #expect(scene.pickVolumes.shapes.first?.layer == 15)
+        #expect(scene.drawnReferences[0x200]?.isEmpty == true, "it draws nothing")
+    }
+
+    /// The pick meets a mesh body on layer 15, which blocks no one.
+    @Test(.enabled(if: Self.hasDevice), arguments: [(UInt8(15), 1), (12, 0)])
+    func aMeshBodyThatBlocksNoOneIsPickedByItsLayer(layer: UInt8, count: Int) throws {
+        try writeLooseFile("meshes/arch/click.nif", rigidBodyNIF(layer: layer))
+        let scene = try build(pluginData: plugin(
+            temporaryRefs: refrRecord(formID: 0x201, base: 0x101),
+            statRecords: statRecord(formID: 0x101, modelPath: "arch\\click.nif")
+        ))
+        #expect(scene.staticCollision.shapes.isEmpty)
+        #expect(scene.pickVolumes.shapes.count == count)
+    }
+
     @Test(.enabled(if: Self.hasDevice)) func excludesRoomMarkerBoxes() throws {
         let scene = try build(pluginData: plugin(
             temporaryRefs: primitiveRefrRecord(
@@ -283,13 +316,17 @@ extension CellSceneBuilderTests {
 
     /// As `triggerCollisionNIF`, with a rigid body in the phantom's place.
     func triggerRigidBodyNIF() -> Data {
+        rigidBodyNIF(layer: 12)
+    }
+
+    func rigidBodyNIF(layer: UInt8) -> Data {
         NIFFixture.file(blocks: [
             .init("NiNode", NIFFixture.niNode(
                 prefix: NIFFixture.avObjectPrefix(collisionRef: 1)
             )),
             .init("bhkCollisionObject", NIFCollisionFixture.collisionObject(body: 2)),
             .init("bhkRigidBody", NIFCollisionFixture.rigidBody(
-                shape: 3, worldLayer: 12, rigidLayer: 12
+                shape: 3, worldLayer: layer, rigidLayer: layer
             )),
             .init("bhkSphereShape", NIFCollisionFixture.sphere(radius: 1))
         ])

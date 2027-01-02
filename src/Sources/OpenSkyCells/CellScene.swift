@@ -127,6 +127,8 @@ nonisolated public struct CellScene: Sendable {
     public var placeName: String?
     /// Activators and doors a behaviour graph animates, posed through their buffers.
     public var animatedObjects: [CellAnimatedObject] = []
+    /// What only the use key's pick meets, such as the clickable boxes on layer 15.
+    public var pickVolumes: StaticCollisionSet = .empty
     /// The drawn models of each placed reference, for the use key's exact test.
     public var drawnReferences: [UInt32: [DrawnReference]] = [:]
     /// Towed carts whose wheels turn, posed through their buffers.

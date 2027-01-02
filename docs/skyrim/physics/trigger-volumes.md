@@ -47,6 +47,9 @@ The layer decides what the box or sphere is:
 | The character controller layer (30) collides with it | Solid collision that blocks actors | 1 `L_STATIC`, 2 `L_ANIMSTATIC`, 31 `L_STAIRHELPER`, 35 `L_COLLISIONBOX` |
 | Anything else | Neither | 0 `L_UNIDENTIFIED`, 15 `L_NONCOLLIDABLE`, 49 `L_NAVCUT` |
 
+A box on layer 15 can still be picked with the activate key
+([clickable volumes](../world/interaction.md#clickable-volumes)).
+
 Which layers collide comes from a table built into the game, not from the `CNAM` list of each
 `COLL`. The two differ for layer 0: its `COLL` says that it collides with characters, and the game's
 table says no. In `Skyrim.esm`, 1,374 boxes carry
