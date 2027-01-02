@@ -22,8 +22,8 @@ extension MountWorldAdapter {
         dragonRiding.lockCandidates()
     }
 
-    public func switchCandidates() -> [ReferenceKey] {
-        dragonRiding.switchCandidates()
+    public func canLock(_ key: ReferenceKey) -> Bool {
+        dragonRiding.canLock(key)
     }
 
     public func allowsFlyingMountLandingRequests() -> Bool {

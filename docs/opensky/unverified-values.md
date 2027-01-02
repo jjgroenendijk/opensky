@@ -83,7 +83,7 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Load time of an enabled dragon | 1 s from the enable until the dragon starts at the place of its package. In the game it is the time the 3D takes to load | [package schedules](ai/package-schedules.md#walking-into-another-cell) |
 | Dragon landing markers | The land and crash zone markers are the bases `DragonMarker` and `DragonMarkerCrashStrip`, matched by their editor IDs; only an injured dragon takes the combat land step | [dragon flight](world/dragon-flight.md) |
 | Far tilt view cone | A far walker counts as seen within 55 degrees either side of the camera's forward axis | [actor tilt](actors/actor-tilt.md) |
-| Dragon rider target lock | The candidates are taken nearest first; a lock that moves ends the attack order; the notification text is "No target in range."; Switch Target looks 60 degrees | [combat assist](combat/assist.md#in-opensky) |
+| Dragon rider target lock | The candidates are taken nearest first; a lock that moves ends the attack order; the notification text is "No target in range." | [combat assist](combat/assist.md#in-opensky) |
 | Dismount without race data | The free place is 50 units left of the mount, 65 above its feet | [riding](world/riding.md#values-opensky-chose) |
 | Wall touched in the saddle | It refuses the dismount only when the way to the place goes into it | [riding](world/riding.md#values-opensky-chose) |
 | Driven actor stands still | Below 0.5 units per second | [riding](world/riding.md) |

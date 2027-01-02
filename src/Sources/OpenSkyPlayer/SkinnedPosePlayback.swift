@@ -101,6 +101,11 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
         animatedBoneMatrices.map { SkeletonPose(bones: boneIndex, matrices: $0).named }
     }
 
+    /// A bone as it is drawn, in rig space: its ragdoll's place, else the graph's.
+    public func drawnBone(_ name: String) -> float4x4? {
+        ragdollBones.withLock { $0[name] } ?? animatedBonesByName?[name]
+    }
+
     /// Lays a ragdoll's simulated bones over the graph's pose; empty gives the pose back.
     public func setRagdollBones(_ bones: [String: float4x4]) {
         let changed = ragdollBones.withLock { old in

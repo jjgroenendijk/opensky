@@ -83,17 +83,8 @@ extension GameSession.MovementSteps {
         placePlayerFeet(at: SIMD3(eye.x, eye.y, eye.z - session.walkController.capsule.eyeHeight))
     }
 
-    /// Advances active movement mode by one input frame. First frame makes no
-    /// move. dt clamps to 100 ms; WalkController further uses fixed substeps.
-    public func advanceCamera() {
-        guard let input = session.input else { return }
-        // The dialogue camera stands in for the player's view between frames
-        // (RendererDialogueCamera.swift). Everything below simulates the
-        // player, and simulating against a pose that is looking at somebody
-        // else would turn the player to face them, so the player's own pose
-        // goes back first and the override is re-applied at the end.
-        session.dialogueCameraSteps.restorePlayerCameraPose()
-        beginRideFrame()
+    /// Steps the camera and the transition clock, and returns the camera's time step.
+    private func advanceClocks() -> Float {
         // Menu mode pauses the sim: dt goes to zero so the camera holds its pose
         // while the clock keeps its mark fresh (resume carries no time jump).
         let dt = session.cameraClock.advance(

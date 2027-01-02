@@ -120,7 +120,7 @@ struct ActorMountPlayerTests {
             == MountSettings.vanilla.lookPitchRange(on: .horse, weaponOut: true))
         #expect(mounts.sittingMaximumLookDown == MountSettings.vanilla.sittingMaximumLookDown)
         #expect(mounts.lockCandidates().isEmpty)
-        #expect(mounts.switchCandidates().isEmpty)
+        #expect(!mounts.canLock(Self.actor))
         #expect(mounts.allowsFlyingMountLandingRequests())
         #expect(mounts.cameraOffset == nil)
         #expect(mounts.riddenMountGate(of: Self.actor) == nil, "nothing rides it")
@@ -188,6 +188,32 @@ struct ActorMountPlayerTests {
             isDead: true
         )
         #expect(mounts.livingActorFeet(Self.actor) == nil)
+    }
+
+    @Test func theLockRefusesAnActorThatSitsOrIsDead() {
+        let mounts = MountWorldAdapter(game: host, stage: nil)
+        host.fakeIdleWorld.idles = host.fakeIdles
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(key: Self.actor, feet: .one)
+        #expect(mounts.canLock(Self.actor))
+        #expect(!mounts.canLock(.player))
+        host.fakeIdles.furnitureResolutionValue = FurnitureConditionResolution(uses: [
+            Self.actor: FurnitureUse(
+                sitState: .sitting, animationType: 1, entry: 1, furniture: nil
+            )
+        ])
+        #expect(!mounts.canLock(Self.actor))
+        host.fakeIdles.furnitureResolutionValue = .empty
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: .one, isDead: true
+        )
+        #expect(!mounts.canLock(Self.actor))
+    }
+
+    @Test func thePairEndReachesAMountThatIsNotRiddenAnyMore() {
+        let graphs = FakeActorGraphPort()
+        host.fakeActorGraphWorld.graphs = graphs
+        MountWorldAdapter(game: host, stage: nil).run([.endPair(Self.actor)])
+        #expect(graphs.raiseCalls.map(\.event) == ["PairEnd"])
     }
 
     @Test func withoutASessionThePlayerReadsHaveDefaults() {

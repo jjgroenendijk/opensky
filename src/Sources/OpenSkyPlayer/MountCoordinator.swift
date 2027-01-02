@@ -27,7 +27,7 @@ public protocol MountWorld: AnyObject {
     func riderTakes(_ event: String) -> Bool
     /// The feet of a rider that gets off where its body is now; nil without a body.
     func placeOfRider(offFlyingMount: Bool) -> SIMD3<Float>?
-    /// The actors a ridden dragon's rider can lock, in the order the lock takes them.
+    /// The actors in lock range of a ridden dragon, in the order the lock takes them.
     func lockCandidates() -> [ReferenceKey]
     /// Whether a ridden dragon's rider can lock this actor now.
     func canLock(_ key: ReferenceKey) -> Bool
@@ -66,6 +66,15 @@ extension MountWorld {
 
     public func placeOfRider(offFlyingMount _: Bool) -> SIMD3<Float>? {
         nil
+    }
+
+    /// No lock and no clip, as in a test world.
+    public func canLock(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func playsPairedClip() -> Bool {
+        false
     }
 
     /// No combat start and no enemies, as in a test world.
@@ -135,6 +144,7 @@ public final class MountCoordinator {
         ridesStolenMount = false
         dragonOrders = RiddenDragonOrders()
         waitsForWeapon = false
+        pair = nil
         return ridden
     }
 
@@ -155,14 +165,16 @@ public final class MountCoordinator {
             drive.flightSettings = flightSettings
             drive.flightSettings.flightRadius = start.flightRadius
             dragonOrders = RiddenDragonOrders()
+            let lastPair = endPair()
             drive.bridge.raise(kind.events.mountEnter)
+            pair = (key, false)
             self.drive = drive
             lastMount = key
             ridesStolenMount = steals
             waitsForWeapon = false
             seatChangeSeconds = 0
             phase = .mounting(elapsed: 0)
-            return [.boardPlayer(key), .raiseOnPlayer(kind.events.riderEnter)]
+            return lastPair + [.boardPlayer(key), .raiseOnPlayer(kind.events.riderEnter)]
                 + (steals ? [.reportTheft(key)] : [])
         }
     }
@@ -202,8 +214,11 @@ public final class MountCoordinator {
         guard world?.riderTakes(drive.kind.events.riderExit) ?? true else {
             return finishDismount()
         }
+        let lastPair = endPair()
         drive.bridge.raise(drive.kind.events.mountExit)
-        return [.boardPlayer(drive.mount), .raiseOnPlayer(drive.kind.events.riderExit)]
+        pair = (drive.mount, false)
+        return lastPair
+            + [.boardPlayer(drive.mount), .raiseOnPlayer(drive.kind.events.riderExit)]
     }
 
     /// Reads the events the player's graph fired: they end the mount and the dismount.
@@ -315,13 +330,11 @@ public final class MountCoordinator {
         guard let drive else { return [] }
         let pose = drive.transform
         let feet = world?.placeOfRider(offFlyingMount: drive.kind == .dragon) ?? pose.feet
-        drive.bridge.raise(MountGraphNames.pairEnd)
         self.drive = nil
         phase = .none
         dragonOrders = RiddenDragonOrders()
         let place = MountCommand.placePlayer(feet: feet, yaw: pose.yaw)
         return [
-            .raiseOnPlayer(MountGraphNames.pairEnd),
             .detachPlayer,
             place,
             .releaseMount(drive.mount)

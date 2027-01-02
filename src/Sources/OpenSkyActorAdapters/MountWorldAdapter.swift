@@ -233,6 +233,7 @@ public final class MountWorldAdapter {
             game.gameSession?.placePlayerFeet(at: feet)
             game.gameSession?.freeFlyCamera.yaw = yaw
         case let .raiseOnPlayer(event): game.gameSession?.locomotion.raise(event)
+        case let .endPair(mount): endPair(mount)
         case let .steerMount(mount, feet, yaw, tilt):
             if let tilt {
                 game.streamer.actors.tiltRiddenActor(mount, to: tilt)

@@ -68,8 +68,8 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
     public var breath = BreathPhase.ready
     /// The sneak toggle at the last step: a change is the attack key.
     var lastSneak: Bool?
-    /// The actors gathered when the lock was taken, in order. A dropped target passes
-    /// the lock to the next one.
+    /// The actors gathered when the lock was taken, in order, the ones it cannot take too.
+    /// Switch Target steps through them, and a dropped target passes the lock to the next one.
     public var lockCandidates: [ReferenceKey] = []
     /// The travel point and the order that waits for it.
     public var travel = RiddenDragonTravel(at: .zero)
@@ -113,15 +113,17 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
         breath = .ready
     }
 
-    /// One press of the lock button: unlocks, or locks the first candidate.
-    /// - Returns: false when there was no lock and no candidate.
-    mutating func pressLock(_ candidates: () -> [ReferenceKey]) -> Bool {
+    /// One press of the lock button: unlocks, or locks the first valid candidate.
+    /// - Returns: false when there was no lock and no valid candidate.
+    mutating func pressLock(
+        _ candidates: () -> [ReferenceKey], isValid: (ReferenceKey) -> Bool = { _ in true }
+    ) -> Bool {
         guard lockedTarget == nil else {
             unlock()
             return true
         }
         let gathered = candidates()
-        guard let first = gathered.first else { return false }
+        guard let first = gathered.first(where: isValid) else { return false }
         lockCandidates = gathered
         lockedTarget = first
         return true
@@ -132,15 +134,15 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
     /// - Returns: false when a press found no candidate.
     mutating func takeLockButton(
         _ button: (pressed: Bool, held: Bool), isToggle: Bool,
-        candidates: () -> [ReferenceKey]
+        isValid: (ReferenceKey) -> Bool = { _ in true }, candidates: () -> [ReferenceKey]
     ) -> Bool {
         guard !isToggle else {
-            return button.pressed ? pressLock(candidates) : true
+            return button.pressed ? pressLock(candidates, isValid: isValid) : true
         }
         if !button.held {
             unlock()
         } else if button.pressed, lockedTarget == nil {
-            return pressLock(candidates)
+            return pressLock(candidates, isValid: isValid)
         }
         return true
     }
@@ -149,38 +151,40 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
     /// `isValid` accepts, wrapping round the list, or ends with none. The attack ends.
     mutating func passLock(isValid: (ReferenceKey) -> Bool) {
         guard let dropped = lockedTarget else { return }
-        let count = lockCandidates.count
-        let start = lockCandidates.firstIndex(of: dropped) ?? -1
-        let list = lockCandidates
-        let next = (0 ..< count)
-            .map { list[(start + 1 + $0) % count] }
-            .first { $0 != dropped && isValid($0) }
-        guard let next else {
+        guard let next = nextCandidate(after: dropped, forward: true, isValid: isValid) else {
             unlock()
             return
         }
-        lockCandidates.removeAll { $0 == dropped }
-        lockedTarget = next
+        takeTarget(next)
+    }
+
+    /// Switch Target (keys 1 and 2): locks the next or the previous valid actor of the list the
+    /// lock gathered (docs/skyrim/world/dragon-riding.md#the-target-lock).
+    /// - Returns: false without a lock, or without another valid actor.
+    public mutating func switchTarget(
+        forward: Bool, isValid: (ReferenceKey) -> Bool = { _ in true }
+    ) -> Bool {
+        guard
+            let current = lockedTarget,
+            let next = nextCandidate(after: current, forward: forward, isValid: isValid)
+        else { return false }
+        takeTarget(next)
+        switchedTarget = next
+        return true
+    }
+
+    private mutating func takeTarget(_ target: ReferenceKey) {
+        lockedTarget = target
         isAttacking = false
         breath = .ready
     }
 
-    /// Switch Target (keys 1 and 2): locks the next actor in view, left to right, or the
-    /// one before it. Switching calls the attack off (UESP "Skyrim:Dragon Riding").
-    /// - Returns: false when nothing is in view.
-    public mutating func switchTarget(among candidates: [ReferenceKey], forward: Bool) -> Bool {
-        guard !candidates.isEmpty else { return false }
-        let step = forward ? 1 : -1
-        let next = if let current = lockedTarget.flatMap(candidates.firstIndex(of:)) {
-            (current + step + candidates.count) % candidates.count
-        } else {
-            forward ? 0 : candidates.count - 1
-        }
-        lockedTarget = candidates[next]
-        switchedTarget = candidates[next]
-        isAttacking = false
-        breath = .ready
-        return true
+    private func nextCandidate(
+        after key: ReferenceKey, forward: Bool, isValid: (ReferenceKey) -> Bool
+    ) -> ReferenceKey? {
+        let list = forward ? lockCandidates : lockCandidates.reversed()
+        let start = list.firstIndex(of: key).map { $0 + 1 } ?? 0
+        return (list[start...] + list[..<start]).first { $0 != key && isValid($0) }
     }
 
     /// The dragon starts its own fight: it locks an enemy and attacks it.

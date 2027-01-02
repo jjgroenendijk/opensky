@@ -23,6 +23,8 @@ nonisolated public final class FakeMountPort: MountPort {
     public var switchDragonTargetResult = false
     public var advanceCalls: [AdvanceCall] = []
     public var advanceResult: [MountCommand] = []
+    public var advancePairCallCount = 0
+    public var advancePairResult: [MountCommand] = []
     public var dismountCallCount = 0
     public var dismountResult: [MountCommand] = []
     public var fallOffCallCount = 0
@@ -114,6 +116,11 @@ nonisolated extension FakeMountPort {
             stepWorld: stepWorld
         ))
         return advanceResult
+    }
+
+    public func advancePair() -> [MountCommand] {
+        advancePairCallCount += 1
+        return advancePairResult
     }
 
     public func dismount() -> [MountCommand] {

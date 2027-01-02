@@ -1,5 +1,6 @@
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
+import OpenSkyConditions
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
@@ -32,44 +33,43 @@ public struct MountDragonRidingAdapter {
 }
 
 extension MountDragonRidingAdapter {
-    /// The living actors in the lock range, nearest first. The range is centred on the
-    /// mount's combat target when it has one, else on the player.
+    /// The actors in the lock range, nearest first. The range is centred on the mount's
+    /// combat target when it has one, else on the player.
     public func lockCandidates() -> [ReferenceKey] {
         guard let session = game.gameSession else { return [] }
         let mount = game.mounts.drive?.mount
         let fought = mount.flatMap { game.combat.loop?.combatTarget(of: $0) }
         let centre = fought.flatMap(livingActorFeet) ?? session.walkController.feetPosition
-        let actors = game.actorWorld.combatActors()
-            .filter { !$0.isDead && $0.key != .player && $0.key != mount }
-            .map { (key: $0.key, feet: $0.feet) }
-        return MountTargeting.lockOrder(of: actors, around: centre)
+        let actors = game.actorWorld.combatActors().filter { $0.key != .player && $0.key != mount }
+        return MountTargeting.lockOrder(
+            of: actors.map { (key: $0.key, feet: $0.feet) }, around: centre
+        )
+    }
+
+    /// A living adult that neither sits nor sleeps; a rider is on no furniture, so it counts
+    /// (docs/skyrim/world/dragon-riding.md#the-target-lock).
+    public func canLock(_ key: ReferenceKey) -> Bool {
+        guard livingActorFeet(key) != nil else { return false }
+        let use = game.idleWorld.idles.furnitureResolution.uses[key]
+        return use?.sitState != .sitting && !isChild(key)
+    }
+
+    private func isChild(_ key: ReferenceKey) -> Bool {
+        guard
+            let holder = game.magicWorld.actorValueHolder(for: key),
+            let values = game.actorValues.runtime
+        else { return false }
+        return values.baseline(of: holder).isChild
     }
 
     /// The lock candidates that fight the player or the ridden mount.
     public func enemyCandidates() -> [ReferenceKey] {
         let mount = game.mounts.drive?.mount
         return lockCandidates().filter { key in
-            game.combat.loop.map { loop in
+            canLock(key) && game.combat.loop.map { loop in
                 loop.hostility(of: key) == .hostile
                     || (mount != nil && loop.combatTarget(of: key) == mount)
             } ?? false
-        }
-    }
-
-    /// The living actors in view and range, left to right as the rider sees them.
-    public func switchCandidates() -> [ReferenceKey] {
-        actorsInView(within: MountTargeting.switchCone)
-            .sorted { $0.view.bearing > $1.view.bearing }.map(\.key)
-    }
-
-    private func actorsInView(within cone: Float) -> [ActorInView] {
-        guard let camera = game.gameSession?.freeFlyCamera else { return [] }
-        let mount = game.mounts.drive?.mount
-        return game.actorWorld.combatActors().compactMap { actor in
-            guard !actor.isDead, actor.key != .player, actor.key != mount else { return nil }
-            return MountTargeting.view(
-                of: actor.feet - camera.position, forward: camera.forward, within: cone
-            ).map { ActorInView(key: actor.key, view: $0) }
         }
     }
 
@@ -107,9 +107,4 @@ extension MountDragonRidingAdapter {
         else { return }
         game.scripts.bridge?.castSpell(spell.key, from: mount, at: target, blame: nil)
     }
-}
-
-private struct ActorInView {
-    let key: ReferenceKey
-    let view: MountTargetView
 }

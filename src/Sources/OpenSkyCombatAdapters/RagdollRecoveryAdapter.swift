@@ -30,7 +30,6 @@ public protocol RagdollRecoveryHost: AnyObject, SendableMetatype {
     var hud: any HUDPort { get }
     var idleWorld: any IdleWorldPort { get }
     var magic: any MagicPort { get }
-    var dragonFlight: any DragonFlightPort { get }
     var mapWorld: any MapWorldPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }

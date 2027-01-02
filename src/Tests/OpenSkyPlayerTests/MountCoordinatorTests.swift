@@ -19,6 +19,7 @@ private final class FakeMountWorld: MountWorld {
     var taken: [ReferenceKey] = []
     var hasRoom = true
     var graphTakes = true
+    var playsPair = false
     var testedPlaces: [SIMD3<Float>] = []
 
     func isCellLoaded(at _: SIMD3<Float>) -> Bool {
@@ -72,10 +73,6 @@ private final class FakeMountWorld: MountWorld {
         true
     }
 
-    func switchCandidates() -> [ReferenceKey] {
-        []
-    }
-
     func livingActorFeet(_: ReferenceKey) -> SIMD3<Float>? {
         nil
     }
@@ -117,7 +114,7 @@ struct MountCoordinatorTests {
         #expect(mounts.phase == .mounting(elapsed: 0))
         #expect(mounts.drive?.isSteerable == false)
         #expect(mounts.handleRiderEvents(["pairedStop"]) == [
-            .seatPlayer(Self.horse, bone: "SaddleBone"), .raiseOnPlayer("PairEnd")
+            .seatPlayer(Self.horse, bone: "SaddleBone")
         ])
         #expect(mounts.phase == .riding)
         #expect(mounts.drive?.isSteerable == true)
@@ -170,14 +167,14 @@ struct MountCoordinatorTests {
         let mounts = MountCoordinator(world: world)
         _ = mounts.mount(Self.horse)
         _ = mounts.handleRiderEvents(["pairedStop"])
+        #expect(mounts.advancePair() == [.endPair(Self.horse)])
         #expect(
             mounts.dismount() == [.boardPlayer(Self.horse), .raiseOnPlayer("HorseExit")]
         )
         let done = mounts.handleRiderEvents(["HorseExitOut"])
-        #expect(done.first == .raiseOnPlayer("PairEnd"))
-        #expect(done[1] == .detachPlayer)
+        #expect(done.first == .detachPlayer)
         #expect(done.last == .releaseMount(Self.horse))
-        guard done.count == 4, case let .placePlayer(feet, _) = done[2] else {
+        guard done.count == 3, case let .placePlayer(feet, _) = done[1] else {
             Issue.record("no place command")
             return
         }

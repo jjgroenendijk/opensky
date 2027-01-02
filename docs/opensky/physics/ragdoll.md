@@ -205,6 +205,6 @@ as the paralysis runs. After that it gets up at once, unless Grab Actor holds it
 getting up falls again. The code gives it a down time of 0, so a paralysis adds no wait for a
 still body.
 
-The player falls the same way. The view steps out of first person, the controls lock as they
+The player falls the same way. The view steps out of first person, most controls lock as they
 do in bleedout, and the player's own graph takes the two events. At the get-up the player stands
 over the pelvis and keeps the camera's facing. A player who dies while down stays down.
