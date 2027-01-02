@@ -55,6 +55,7 @@ Example: a male Vampire Lord has full scale 1.08. His capsule has radius 18 × 1
 When the height half size, hz, is at least both horizontal half sizes, the shape is an upright
 capsule. Its radius is r = (hx + hy) / 2, and its segment runs ±(hz − r) about the centre. A
 human gets r = 18 and a height of 128. The player uses the human skeleton, so the same capsule.
+The bottom of the capsule of an NPC other than a dragon is at its feet point.
 The game also builds an eight-sided prism with a pointed bottom of the same size, but it always
 selects the capsule. Only a debug console command switches to the prism.
 

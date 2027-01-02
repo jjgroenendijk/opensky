@@ -200,4 +200,6 @@ Whiterun and Riften, have no `LAND` of their own, so their ground is Tamriel's
 UESP says a cell's grid overlaps its neighbors: row 32 of (x, y) equals row 0 of (x, y + 1), and
 column 32 equals column 0 of (x + 1, y). The vanilla data agrees: in the Whiterun area, shared
 edges match exactly. So neighbor cells join with no gaps, and streaming can drop one cell's
-shared row instead of averaging.
+shared row instead of averaging. The [collision
+welding](../formats/nif-collision.md#the-welding-of-the-land) does not cross a cell or quadrant
+border.

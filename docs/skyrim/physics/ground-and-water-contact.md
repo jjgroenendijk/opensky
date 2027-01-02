@@ -24,6 +24,9 @@ the surface the body touches, whatever made it.
 So the steepness of a surface counts only where the body touches it. A dock that stands over
 a steep river bank is walked as a dock. The bank under it does not matter.
 
+One thing differs: the land gives a character no ground material, so it never counts as a stair
+([the material of the land](collision-world.md#the-material-of-the-land)).
+
 ## Walkable slopes
 
 A surface is walkable ground when it is at most 47 degrees from horizontal. In numbers: the

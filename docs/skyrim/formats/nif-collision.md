@@ -178,6 +178,8 @@ One-sided welding:
 Example: the edge between two flat squares has 15, which is 0 degrees. So a contact there always
 gets the normal of the triangle, and a box that slides over the edge does not catch.
 
+So the numbers 0 to 14 all act like 15 in one-sided welding.
+
 Two-sided welding keeps a normal inside the limits and moves one outside them to the nearer limit.
 It drops a contact in the forbidden middle or on a corner. The number 31 has no special meaning
 here.
@@ -199,6 +201,28 @@ The edges follow the order of the corners in the file:
 | Plain triangle and big triangle | First-second | Second-third | Third-first |
 
 Bit 15 is not used.
+
+### The welding of the land
+
+The [land](../physics/collision-world.md#land) has no stored welding. The game makes one-sided
+numbers from the angle between two neighbouring triangles: above 0 for an outward edge, below 0
+for an inward one. The angle is rounded toward flat to a multiple of 12 degrees, and the number is
+that multiple divided by 12, plus 15. So every edge flatter than about 12 degrees gets 15.
+
+The game works out the angle with a fast formula, so the limits are a little off:
+
+| Limit | 12 | 24 | 36 | 48 | 60 | 72 | 84 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| True angle where the number changes | 12.19 | 24.34 | 36.09 | 48.05 | 59.74 | 71.70 | 83.94 |
+
+Above 90 degrees the limits mirror: the one for 96 is 180 minus the one for 84.
+
+Each quadrant is welded alone. An edge on its border has no neighbour there, and gets 15, not 31. So
+a ridge that runs exactly along a border acts as if it were flat.
+
+Example: a ridge along a grid line has the heights 0, 32, 0 over two squares of 128 units. Its true
+angle is 28.07 degrees, so it rounds to 24 and gets 17: a normal may lean up to 24 degrees. A valley
+with the heights 32, 0, 32 gets 13, which acts like 15.
 
 ### Chunk references
 

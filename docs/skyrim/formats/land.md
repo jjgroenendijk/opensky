@@ -114,7 +114,8 @@ material instead. See [material types](material-type.md).
 
 ### The material under a point
 
-A hit on the land takes the material of one texture. Nothing is blended.
+A hit on the land takes the material of one texture. Nothing is blended. A footstep chooses its
+corner [in another way](../audio/footstep-sounds.md#the-land-under-a-step).
 
 1. Find the quadrant (2,048 units), the square of 128 units in it, and the triangle under the point.
 2. Take the nearest of the three corners of the triangle, by flat distance.

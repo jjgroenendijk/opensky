@@ -77,6 +77,19 @@ flowchart TD
   fast is heard at once ([shared nodes](../animation/behavior-clips.md#behavior-references)).
 - Two different worn sets play two sounds per step.
 
+## The land under a step
+
+On land the controller records no ground material. The game looks up the land texture at the
+actor's own position each time a step plays, not at the contact point.
+
+1. Count the columns and rows of corners from 0 at the south-west corner of the quadrant.
+2. Only a corner whose column plus row is odd counts. Take the nearest one, by flat distance.
+3. The strongest texture at that corner wins,
+   [as for a hit](../formats/land.md#the-material-under-a-point). The answer kept for hits is not used.
+
+Example: an actor stands 5 units east and 3 units north of corner (0, 0). A hit there uses corner
+(0, 0). A step uses corner (1, 0), about 123 units away.
+
 ## The gait list
 
 The sprint flag alone decides for the sprinting list. There is no speed test, so a foot tag sent
