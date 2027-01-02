@@ -404,6 +404,7 @@ extension AgentReadoutTests {
         let session = FakeGameSessionPort()
         session.freeFlyCameraValue = FreeFlyCamera(position: [1, 2, 3], yaw: 0, pitch: 0)
         session.movementModeValue = .walk
+        session.motion.freeTurn = FreeTurn()
         host.gameSession = session
         host.fakeControllerRumble.soundMotors = .silent
         host.fakeRagdoll.deathSettings = .vanilla
