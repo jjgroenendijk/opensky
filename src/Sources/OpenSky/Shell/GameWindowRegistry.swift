@@ -2,11 +2,12 @@
 // so they never disagree about the current game when a window opens, swaps, or closes.
 
 import AppKit
+import OpenSkyPlay
 
 /// What a game window shows: the game view controller in the app, a fake in a test.
 @MainActor
 protocol GameWindowContent: AnyObject {
-    var onSessionStart: ((GameSessionScope) -> Void)? { get set }
+    var onSessionStart: ((GameRun) -> Void)? { get set }
 }
 
 @MainActor
@@ -15,9 +16,9 @@ final class GameWindowRegistry<Game: GameWindowContent> {
     /// The game the window runs now; nil while no game window is open.
     private(set) var game: Game?
     /// Runs for each session the current game starts, with the window it shows in.
-    private let sessionStarted: (GameSessionScope, NSWindow) -> Void
+    private let sessionStarted: (GameRun, NSWindow) -> Void
 
-    init(sessionStarted: @escaping (GameSessionScope, NSWindow) -> Void) {
+    init(sessionStarted: @escaping (GameRun, NSWindow) -> Void) {
         self.sessionStarted = sessionStarted
     }
 

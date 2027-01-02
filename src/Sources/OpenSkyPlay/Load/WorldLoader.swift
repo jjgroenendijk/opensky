@@ -2,17 +2,20 @@
 // launcher. The main actor never waits: progress and the result arrive as tasks.
 
 import Foundation
-import OpenSkyCells
+public import OpenSkyCells
+import OpenSkyFormatsCore
 import OpenSkyLoading
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 
-final class WorldLoader {
+public final class WorldLoader {
     /// The stages of the newest load, kept after it ends for the timing inspector.
-    private(set) var timeline = WorldLoadTimeline()
-    private(set) var elapsed = Duration.zero
-    var isLoading: Bool {
+    public private(set) var timeline = WorldLoadTimeline()
+    public private(set) var elapsed = Duration.zero
+    public var isLoading: Bool {
         loadTask != nil
     }
+
+    public init() {}
 
     private var startedAt: ContinuousClock.Instant?
     private var loadTask: Task<Void, Never>?
@@ -21,7 +24,7 @@ final class WorldLoader {
 
     /// `work` runs off the main actor. `completion` runs on the main actor with
     /// its result, or not at all once the load is cancelled.
-    func start<Result>(
+    public func start<Result>(
         work: @escaping @Sendable (WorldLoadProgress) async throws -> sending Result,
         onUpdate: @escaping (WorldLoadTimeline, Duration) -> Void,
         completion: @escaping (Result) -> Void
@@ -41,7 +44,7 @@ final class WorldLoader {
         }
         watchTask = watcher
         loadTask = Task { [weak self] in
-            let result = try? await work(progress)
+            let result = await attempt { try await work(progress) }
             continuation.finish()
             // The panel shows every finished stage before the main thread blocks in the session
             // start.
@@ -55,13 +58,15 @@ final class WorldLoader {
 
     /// A step the main thread runs after the data load, such as the session start. The
     /// elapsed time still counts from Play.
-    func record(_ event: WorldLoadEvent) -> (timeline: WorldLoadTimeline, elapsed: Duration) {
+    public func record(_ event: WorldLoadEvent)
+        -> (timeline: WorldLoadTimeline, elapsed: Duration)
+    {
         timeline.apply(event)
         let elapsed = startedAt.map { ContinuousClock.now - $0 } ?? .zero
         return (timeline, elapsed)
     }
 
-    func cancel() {
+    public func cancel() {
         loadTask?.cancel()
         watchTask?.cancel()
         loadTask = nil
@@ -78,7 +83,7 @@ final class WorldLoader {
     ) async {
         let ticker = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(100))
+                await attempt { try await Task.sleep(for: .milliseconds(100)) }
                 guard let self, generation == current, isLoading else { return }
                 onUpdate(timeline, ContinuousClock.now - start)
             }

@@ -2,7 +2,6 @@
 // frame session. Each adapter registers its frame steps and session events as it is
 // built, and the phase enums order them (docs/opensky/decisions/session-scope.md).
 
-import AppKit
 import Foundation
 import OpenSkyActorAdapters
 import OpenSkyActorPresentation
@@ -230,7 +229,7 @@ struct GameSessionScopeBuild {
     /// on entry, so no key sticks while the menu owns input.
     private func registerMenus(gameSession: GameSession) {
         let renderer = gameSession.renderer
-        scope.playerSettings.loadControlMap(try? scope.controlMapLoader?())
+        scope.playerSettings.loadControlMap(attempt { try scope.controlMapLoader?() })
         scope.playerSettings.applyAll()
         scope.audio.engineStarted
             .register(.playerSettings) { [weak scope] _ in scope?.playerSettings.applyAll() }
@@ -258,7 +257,7 @@ struct GameSessionScopeBuild {
         scope.menuMode.onModeChange = { [weak scope, weak gameSession, weak input] route, paused in
             gameSession?.worldSimPaused = paused
             if let scope {
-                (scope.hostView as? GameMetalView)?
+                scope.screen
                     .setMenuCursorFree(scope.menuRouter.menuCursorFree(for: route))
             }
             // Released on the route flip, not the pause: the dialogue menu
@@ -376,11 +375,11 @@ extension GameSessionScopeBuild {
         monitor.cameraInput = scope.cameraInput
         monitor.bindings = { [weak scope] in scope?.playerSettings.bindings ?? InputBindings() }
         monitor.applyEdge = { [weak scope] edge in
-            guard let view = scope?.hostView as? GameMetalView else { return }
+            guard let scope else { return }
             if edge.phase == .press, let name = edge.action.helpEvent {
-                view.onInputEvent?(name)
+                scope.messages.noteInputEvent(name)
             }
-            view.dispatcher.apply(edge.action, edge.phase)
+            scope.dispatcher.apply(edge.action, edge.phase)
         }
         monitor.onCapturedButton = { [weak scope] code in
             scope?.systemMenu.captureGamepad(code: code) ?? false
@@ -403,7 +402,7 @@ extension GameSessionScopeBuild {
         monitor.onMenuCursorAxis = { [weak scope] stick, aspectRatio in
             guard let map = scope?.mapMenu else { return false }
             if let place = map.steeredCursor {
-                (scope?.hostView as? GameMetalView)?.placeCursor(place)
+                scope?.screen.placeCursor(place)
             }
             return map.pushCursor(stick, aspectRatio: aspectRatio)
         }

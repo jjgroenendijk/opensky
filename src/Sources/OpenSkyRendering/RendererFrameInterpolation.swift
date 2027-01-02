@@ -176,7 +176,7 @@ extension Renderer {
     /// Halves the real frame rate while interpolation runs, so the shown rate matches the
     /// display, and records the time since the last real frame.
     func paceLiveFrame(view: MTKView, now: CFTimeInterval) {
-        let refresh = unsafe view.window?.screen?.maximumFramesPerSecond ?? Self.liveFramesPerSecond
+        let refresh = Self.displayRefreshRate(of: view) ?? Self.liveFramesPerSecond
         var wanted = isFrameInterpolationRunning ? max(refresh / 2, 1) : Self.liveFramesPerSecond
         if frameRateCap > 0 {
             wanted = min(wanted, frameRateCap)
@@ -200,7 +200,7 @@ extension Renderer {
             latency.record(frameStart: frameStart, presented: shown.presentedTime)
             latency.recordShown(shown.presentedTime)
         }
-        let refresh = unsafe view.window?.screen?.maximumFramesPerSecond ?? Self.liveFramesPerSecond
+        let refresh = Self.displayRefreshRate(of: view) ?? Self.liveFramesPerSecond
         let interval = 1 / CFTimeInterval(max(refresh, 1))
         updatePacingPause(frameStart: frameStart, displayInterval: interval)
         guard let interpolated, upscale.interpolation.lastFrameInterpolated else {

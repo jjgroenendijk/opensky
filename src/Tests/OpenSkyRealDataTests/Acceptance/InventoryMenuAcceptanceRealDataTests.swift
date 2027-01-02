@@ -5,7 +5,6 @@
 import Foundation
 import Metal
 import MetalKit
-@testable import OpenSky
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsSWF
@@ -14,6 +13,7 @@ import OpenSkyFeaturesTesting
 @testable import OpenSkyInventoryInterface
 @testable import OpenSkyMenus
 import OpenSkyMenusInterface
+@testable import OpenSkyPlay
 @testable import OpenSkyRendering
 @testable import OpenSkyRenderResources
 import OpenSkyTagsTesting

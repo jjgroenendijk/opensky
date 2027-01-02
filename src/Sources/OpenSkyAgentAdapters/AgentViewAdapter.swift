@@ -5,7 +5,6 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPlayer
-public import OpenSkyReference
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyRuntimeState

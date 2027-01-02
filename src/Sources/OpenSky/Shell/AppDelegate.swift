@@ -10,6 +10,7 @@ import OpenSkyGameData
 import OpenSkyLaunch
 import OpenSkyLoading
 import OpenSkyMenuAdapters
+import OpenSkyPlay
 import OpenSkyReference
 import OpenSkyScripting
 import OpenSkyWorld
@@ -84,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_: Notification) {
         worldLoader.cancel()
         agentControl?.shutdown()
-        gameWindows.game?.scriptLogs.finish()
+        gameWindows.game?.run.finish(in: nil)
         hiddenRunActivity.map(ProcessInfo.processInfo.endActivity)
     }
 
@@ -112,12 +113,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Game window
 
     private func makeGameWindow(atTitleScreen: Bool) -> NSWindow {
-        let game = makeGame()
-        game.sessionStart.report = { [weak self] in self?.showSessionStep($0) }
-        game.startsAtTitleScreen = atTitleScreen
-        game.newGame = pendingStart == .normal
-            ? nil : LaunchPreferences.savedNewGame(at: pendingStart)
-        game.continueSlot = pendingContinueSlot
+        let game = GameViewController()
+        game.run = gameContext.makeRun(
+            atTitleScreen: atTitleScreen,
+            newGame: pendingStart == .normal
+                ? nil : LaunchPreferences.savedNewGame(at: pendingStart),
+            continueSlot: pendingContinueSlot
+        )
+        game.run.reportSessionStart { [weak self] in self?.showSessionStep($0) }
         pendingStart = .normal
         pendingContinueSlot = nil
         return AppWindows.makePlay(game: game)
@@ -145,12 +148,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func makeGame() -> GameViewController {
-        let game = gameContext.makeGameViewController()
-        game.dataRoot = gameContext.gameDataRoot
-        return game
-    }
-
     /// Ends the game. The window is already closing, so this only stops the
     /// draw loop and drops the game graph.
     private func endGame() {
@@ -162,8 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Stops the draw loop of a game view that is leaving its window, and closes its logs.
     private func pauseRendering(_ game: GameViewController?) {
-        (game?.viewIfLoaded as? MTKView)?.isPaused = true
-        game?.scriptLogs.finish()
+        game?.run.finish(in: game?.viewIfLoaded as? MTKView)
     }
 
     // MARK: - Settings
@@ -188,7 +184,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func swapRunningGame() {
         guard isPlaying else { return }
         launcherWindow?.orderOut(nil)
-        let game = makeGame()
+        let game = GameViewController()
+        game.run = gameContext.makeRun()
         pauseRendering(gameWindows.game)
         gameWindow?.contentViewController = game
         gameWindows.switchGame(to: game)
@@ -224,13 +221,13 @@ extension AppDelegate: LauncherActions {
 
     func referenceView() -> ReferenceView? {
         let game = gameWindows.game
-        return try? game?.session?.agentWorld.view.referenceView()
+        return try? game?.run.agentWorld?.view.referenceView()
     }
 
     func followReference(_ view: ReferenceView) -> Bool {
         let game = gameWindows.game
-        guard let session = game?.session, view.feet.count == 3 else { return false }
-        session.menuWorld.followView(AgentViewTarget(
+        guard let menus = game?.run.menuWorld, view.feet.count == 3 else { return false }
+        menus.followView(AgentViewTarget(
             feet: SIMD3(view.feet[0], view.feet[1], view.feet[2]), yawDegrees: view.yawDegrees,
             pitchDegrees: view.pitchDegrees, worldspace: view.worldspaceEditorID,
             interiorCell: view.interiorFormID, hour: view.gameHour, weather: view.weatherFormID
@@ -244,7 +241,7 @@ extension AppDelegate: LauncherActions {
 
     func captureWorld(to url: URL, width: Int, height: Int) throws {
         let game = gameWindows.game
-        guard let world = game?.session?.agentWorld else {
+        guard let world = game?.run.agentWorld else {
             throw ReferenceCaptureError.openSkyFailed("Start the game in OpenSky first.")
         }
         let request = AgentScreenshotRequest(

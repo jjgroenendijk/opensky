@@ -1,6 +1,7 @@
 // The Reference Game page's export and import rules on a synthetic prefix.
 
 import Foundation
+import OpenSkyAgentControl
 @testable import OpenSkyReference
 import Testing
 

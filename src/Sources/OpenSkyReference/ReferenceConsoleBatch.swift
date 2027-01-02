@@ -3,6 +3,7 @@
 // https://en.uesp.net/wiki/Skyrim:Console
 
 public import Foundation
+public import OpenSkyAgentControl
 
 nonisolated public enum ReferenceConsoleBatchError: Error, Equatable, Sendable {
     case noPlace

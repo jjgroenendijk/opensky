@@ -75,8 +75,8 @@ let architectureRules: [Rule] = [
     Rule(
         id: "coordinator_outside_session_scope",
         message: "Only the session scope builds a game coordinator; the app shell builds app-scope ones (docs/opensky/decisions/session-scope.md)",
-        included: "src/Sources/OpenSky/.*\\.swift$",
-        excluded: "src/Sources/OpenSky/(Shell/.*|Launcher/.*|GameView/GameSessionScope[^/]*)\\.swift$"
+        included: "src/Sources/OpenSky(Play|Phone)?/.*\\.swift$",
+        excluded: "src/Sources/(OpenSky/(Shell|Launcher)/.*|OpenSkyPlay/Session/GameSessionScope[^/]*)\\.swift$"
     ) { tree in
         Finder<FunctionCallExprSyntax>.run(tree) { call in
             lastName(call.calledExpression).map { Rule.matches("^[A-Z]\\w*Coordinator$", $0) } == true

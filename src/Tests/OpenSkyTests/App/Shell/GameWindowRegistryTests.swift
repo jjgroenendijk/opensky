@@ -3,25 +3,16 @@
 
 import AppKit
 @testable import OpenSky
-@testable import OpenSkyCells
-import OpenSkyWorldFixtures
-import OpenSkyWorldTesting
+import OpenSkyPlay
 import Testing
 
 @MainActor
 struct GameWindowRegistryTests {
     private final class FakeGame: GameWindowContent {
-        var onSessionStart: ((GameSessionScope) -> Void)?
+        var onSessionStart: ((GameRun) -> Void)?
 
         func startSession() {
-            onSessionStart?(GameSessionScope(
-                worldData: nil,
-                cellRunner: nil,
-                gameSession: nil,
-                streamer: CellStreamerFixture.makeStreamer(runner: ManualCellBuildRunner()),
-                services: GameAppServices(),
-                parts: GameSessionScopeFactories.init(scope:)
-            ))
+            onSessionStart?(GameRun())
         }
     }
 

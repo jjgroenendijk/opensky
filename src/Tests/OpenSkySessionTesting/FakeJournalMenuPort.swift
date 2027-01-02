@@ -10,7 +10,8 @@ nonisolated public final class FakeJournalMenuPort: JournalMenuPort {
     public var questRuntime: QuestRuntime?
     public var snapshotValue: JournalControlSnapshot?
     public var currentAliasNaming: QuestAliasNaming?
-    public var routeCalls: [MenuInputEvent] = []
+    public var routeEventMenuInputEventCalls: [MenuInputEvent] = []
+    public var routeEventMenuPointerEventCalls: [MenuPointerEvent] = []
     public var tickCalls: [Double] = []
 
     public init() {}
@@ -31,7 +32,11 @@ nonisolated extension FakeJournalMenuPort {
     }
 
     public func route(_ event: MenuInputEvent) {
-        routeCalls.append(event)
+        routeEventMenuInputEventCalls.append(event)
+    }
+
+    public func route(_ event: MenuPointerEvent) {
+        routeEventMenuPointerEventCalls.append(event)
     }
 
     public func tick(now: Double) {

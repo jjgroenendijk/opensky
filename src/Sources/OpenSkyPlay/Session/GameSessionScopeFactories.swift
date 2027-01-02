@@ -2,7 +2,6 @@
 // menus, the object animation coordinators that share the "Animated objects" switch,
 // and the parts that get session state as closures.
 
-import AppKit
 import MetalKit
 import OpenSkyActorAdapters
 import OpenSkyActorPresentation
@@ -200,16 +199,16 @@ extension GameSessionScopeFactories {
 
     func makeMenuWorld() -> MenuWorldAdapter {
         let adapter = MenuWorldAdapter(game: scope.ports, now: { Date() })
-        adapter.state.terminateApp = { NSApplication.shared.terminate(nil) }
+        adapter.state.terminateApp = { [unowned scope] in scope.screen.quitGame() }
         adapter.state.applyViewBindings = { [unowned scope] in
-            (scope.hostView as? GameMetalView)?.bindings = $0
+            scope.screen.applyBindings($0)
         }
         return adapter
     }
 
     func makeAgentWorld() -> AgentWorldAdapter {
         let adapter = AgentWorldAdapter(game: scope.ports, now: { Date() })
-        adapter.terminateApp = { NSApplication.shared.terminate(nil) }
+        adapter.terminateApp = { [unowned scope] in scope.screen.quitGame() }
         return adapter
     }
 
@@ -218,7 +217,7 @@ extension GameSessionScopeFactories {
             game: scope.ports, stage: scope.stage,
             mediaClock: { CACurrentMediaTime() }, wallClock: { Date() }
         )
-        adapter.view = BenchmarkViewSurface(view: scope.hostView)
+        adapter.view = scope.screen.benchmarkView
         return adapter
     }
 

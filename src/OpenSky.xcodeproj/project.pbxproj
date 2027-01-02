@@ -32,6 +32,7 @@
 
 /* Begin PBXFileReference section */
 		5A3BAE013000109100177F95 /* OpenSky.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OpenSky.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5AB1000130001093001700A2 /* OpenSkyPhone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OpenSkyPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5AC1000130001093001700A2 /* openskycli */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = openskycli; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A3BAE193000109300177F95 /* OpenSkyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OpenSkyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A3BAE233000109300177F95 /* OpenSkyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OpenSkyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -42,6 +43,7 @@
 		5ACF160130001093001700B4 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Signing.xcconfig; path = Build/Signing.xcconfig; sourceTree = "<group>"; };
 		5ACF160130001093001700B5 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = App.xcconfig; path = Build/App.xcconfig; sourceTree = "<group>"; };
 		5ACF160130001093001700B6 /* CLI.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = CLI.xcconfig; path = Build/CLI.xcconfig; sourceTree = "<group>"; };
+		5AB1000130001093001700B3 /* Phone.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Phone.xcconfig; path = Build/Phone.xcconfig; sourceTree = "<group>"; };
 		5ACF160130001093001700B7 /* Tests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Tests.xcconfig; path = Build/Tests.xcconfig; sourceTree = "<group>"; };
 		5ACF160130001093001700B8 /* UITests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = UITests.xcconfig; path = Build/UITests.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -66,6 +68,11 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		5AB1000130001093001700A5 /* OpenSkyPhone */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OpenSkyPhone;
+			sourceTree = "<group>";
+		};
 		5A3BAE033000109100177F96 /* OpenSky */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = OpenSky;
@@ -103,6 +110,12 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		5AB1000130001093001700A4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				5AB1000130001093001700B2 /* OpenSkyPhoneModules in Frameworks */,
+			);
+		};
 		5A3BADFE3000109100177F95 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
@@ -145,6 +158,7 @@
 				5ACF160130001093001700B4 /* Signing.xcconfig */,
 				5ACF160130001093001700B5 /* App.xcconfig */,
 				5ACF160130001093001700B6 /* CLI.xcconfig */,
+				5AB1000130001093001700B3 /* Phone.xcconfig */,
 				5ACF160130001093001700B7 /* Tests.xcconfig */,
 				5ACF160130001093001700B8 /* UITests.xcconfig */,
 			);
@@ -166,6 +180,7 @@
 			children = (
 				5A3BAE033000109100177F96 /* OpenSky */,
 				5AC1000130001093001700A5 /* OpenSkyCLI */,
+				5AB1000130001093001700A5 /* OpenSkyPhone */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -186,6 +201,7 @@
 			children = (
 				5A3BAE013000109100177F95 /* OpenSky.app */,
 				5AC1000130001093001700A2 /* openskycli */,
+				5AB1000130001093001700A2 /* OpenSkyPhone.app */,
 				5A3BAE193000109300177F95 /* OpenSkyTests.xctest */,
 				5AD1000130001093001700A2 /* OpenSkyRealDataTests.xctest */,
 				5A3BAE233000109300177F95 /* OpenSkyUITests.xctest */,
@@ -196,6 +212,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		5AB1000130001093001700A1 /* OpenSkyPhone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5AB1000130001093001700A9 /* Build configuration list for PBXNativeTarget "OpenSkyPhone" */;
+			buildPhases = (
+				5AB1000130001093001700A3 /* Sources */,
+				5AB1000130001093001700A4 /* Frameworks */,
+				5AB1000130001093001700A6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5AB1000130001093001700A5 /* OpenSkyPhone */,
+			);
+			name = OpenSkyPhone;
+			packageProductDependencies = (
+				5AB1000130001093001700B1 /* OpenSkyPhoneModules */,
+			);
+			productName = OpenSkyPhone;
+			productReference = 5AB1000130001093001700A2 /* OpenSkyPhone.app */;
+			productType = "com.apple.product-type.application";
+		};
 		5A3BAE003000109100177F95 /* OpenSky */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5A3BAE2C3000109300177F95 /* Build configuration list for PBXNativeTarget "OpenSky" */;
@@ -361,6 +400,7 @@
 			targets = (
 				5A3BAE003000109100177F95 /* OpenSky */,
 				5AC1000130001093001700A1 /* OpenSkyCLI */,
+				5AB1000130001093001700A1 /* OpenSkyPhone */,
 				5A3BAE183000109300177F95 /* OpenSkyTests */,
 				5AD1000130001093001700A1 /* OpenSkyRealDataTests */,
 				5A3BAE223000109300177F95 /* OpenSkyUITests */,
@@ -369,6 +409,11 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		5AB1000130001093001700A6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 		5A3BADFF3000109100177F95 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
@@ -392,6 +437,11 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		5AB1000130001093001700A3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 		5A3BADFD3000109100177F95 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
@@ -438,6 +488,20 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		5AB1000130001093001700A7 /* Debug configuration for PBXNativeTarget "OpenSkyPhone" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5AB1000130001093001700B3 /* Phone.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		5AB1000130001093001700A8 /* Release configuration for PBXNativeTarget "OpenSkyPhone" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5AB1000130001093001700B3 /* Phone.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
 		5A3BAE2D3000109300177F95 /* Debug configuration for PBXNativeTarget "OpenSky" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 5ACF160130001093001700B5 /* App.xcconfig */;
@@ -525,6 +589,14 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		5AB1000130001093001700A9 /* Build configuration list for PBXNativeTarget "OpenSkyPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5AB1000130001093001700A7 /* Debug configuration for PBXNativeTarget "OpenSkyPhone" */,
+				5AB1000130001093001700A8 /* Release configuration for PBXNativeTarget "OpenSkyPhone" */,
+			);
+			defaultConfigurationName = Release;
+		};
 		5A3BADFC3000109100177F95 /* Build configuration list for PBXProject "OpenSky" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -583,6 +655,10 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		5AB1000130001093001700B1 /* OpenSkyPhoneModules */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = OpenSkyPhoneModules;
+		};
 		5AF000033000109300170010 /* OpenSkyModules */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = OpenSkyModules;
@@ -606,6 +682,7 @@
 /* End XCSwiftPackageProductDependency section */
 
 /* Begin PBXBuildFile section */
+		5AB1000130001093001700B2 /* OpenSkyPhoneModules in Frameworks */ = {isa = PBXBuildFile; productRef = 5AB1000130001093001700B1 /* OpenSkyPhoneModules */; };
 		5AF000033000109300170011 /* OpenSkyModules in Frameworks */ = {isa = PBXBuildFile; productRef = 5AF000033000109300170010 /* OpenSkyModules */; };
 		5AF000033000109300170015 /* OpenSkyModules in Frameworks */ = {isa = PBXBuildFile; productRef = 5AF000033000109300170014 /* OpenSkyModules */; };
 		5AF00003300010930017001D /* OpenSkyCLIArguments in Frameworks */ = {isa = PBXBuildFile; productRef = 5AF00003300010930017001C /* OpenSkyCLIArguments */; };

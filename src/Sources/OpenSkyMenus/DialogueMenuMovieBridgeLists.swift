@@ -6,6 +6,7 @@
 import Foundation
 import OpenSkyFormatsESM
 public import OpenSkyFormatsSWF
+public import OpenSkyMenusInterface
 
 nonisolated extension DialogueMenuMovieBridge {
     // MARK: - Writing
@@ -192,5 +193,24 @@ nonisolated extension DialogueMenuMovieBridge {
         // property table, so it is read through the runtime rather than off
         // `node.object` the way a list's `EntriesA` is.
         return runtime.text(of: node)
+    }
+}
+
+nonisolated extension DialogueMenuMovieBridge {
+    /// The topic under a click, from the row number the movie's list gives each row clip;
+    /// nil beside the rows.
+    public static func topicRow(at event: MenuPointerEvent, runtime: SWFMovieRuntime) -> Int? {
+        _ = TitleMenuMovieBridge.handle(
+            MenuPointerEvent(.moved, location: event.location, viewSize: event.viewSize),
+            runtime: runtime
+        )
+        var node = runtime.topMostEntity()
+        while let clip = node {
+            if case let .number(row) = clip.object.lookup("itemIndex")?.property.value, row >= 0 {
+                return Int(row)
+            }
+            node = clip.parent
+        }
+        return nil
     }
 }

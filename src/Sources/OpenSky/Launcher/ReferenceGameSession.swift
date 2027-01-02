@@ -3,6 +3,7 @@
 // Game menu share one session, because the launcher hides while the game window is open.
 
 import AppKit
+import OpenSkyAgentControl
 import OpenSkyGameData
 import OpenSkyPreview
 import OpenSkyReference

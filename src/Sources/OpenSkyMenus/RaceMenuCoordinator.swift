@@ -81,7 +81,7 @@ public final class RaceMenuCoordinator {
     var framePacer = MenuMovieFramePacer()
     let movies: (any MenuMovieLoading)?
     let hud: (any MenuLayerOwner)?
-    var typedName = ""
+    public internal(set) var typedName = ""
     var eraseRepeat = HeldKeyRepeat()
     /// The head look while the menu is open.
     public internal(set) var headLook: RaceMenuHeadLook?

@@ -4,6 +4,7 @@
 
 import AppKit
 @testable import OpenSky
+import OpenSkyAgentControl
 import OpenSkyCells
 import OpenSkyFormatsTesting
 import OpenSkyGameData

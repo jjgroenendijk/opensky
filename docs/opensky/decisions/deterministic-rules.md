@@ -37,6 +37,8 @@ them over every tracked Swift file of a package module.
 - **A counter that must differ between values.** The value owns a counter object that its copies
   share, as `RenderInstancePoses` does with its `PoseRevision`.
 - **Events.** A typed port or a `FrameSchedule` phase, so the module graph shows who listens.
+  The iPhone app itself may listen to iOS, which announces a call or a headphone change only
+  through the notification centre. The app passes it on through a method of `GameRun`.
 
 `@TaskLocal` statics are allowed: their value is scoped to a task, not global.
 

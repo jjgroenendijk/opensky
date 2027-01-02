@@ -1,8 +1,8 @@
 // The app's load runner: the result reaches the main actor, and a cancelled
 // load never completes.
 
-@testable import OpenSky
 import OpenSkyCells
+@testable import OpenSkyPlay
 import OpenSkyWorldInterface
 import Testing
 

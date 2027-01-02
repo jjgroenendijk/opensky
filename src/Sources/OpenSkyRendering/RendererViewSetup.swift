@@ -13,7 +13,7 @@ extension Renderer {
     /// before the renderer is made.
     public static func prepareColorTarget(of view: MTKView) {
         view.colorPixelFormat = .rgba16Float
-        view.colorspace = CGColorSpace(name: CGColorSpace.linearSRGB)
+        setColorSpace(CGColorSpace.linearSRGB, of: view)
     }
 
     /// Returns the colour format the view draws in.

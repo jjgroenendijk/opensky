@@ -50,7 +50,7 @@ each type the other types it uses, and fails on each type over the limit
 - Only types declared under `src/Sources/` count. The standard library and Apple's
   frameworks do not, because every type uses them.
 - A type's nested types, and the type it is nested in, do not count.
-- The composition root and the session scope are left out by name: `GameViewController`,
+- The composition root and the session scope are left out by name: `GameRun`, `GameViewController`,
   `GameSessionScope`, `GameSessionScopeBuild`, `GameSessionScopeCellReset`,
   `GameSessionScopeFactories`, and `SessionPorts`. Building the object graph is their job.
   `GameSessionScopeBuild` is the second stage of the session scope: it builds every adapter

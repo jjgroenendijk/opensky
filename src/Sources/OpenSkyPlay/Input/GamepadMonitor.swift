@@ -38,6 +38,8 @@ final class GamepadMonitor {
     var onMenuLookAxis: ((SIMD2<Float>) -> Void)?
     /// The left stick and the view's aspect ratio; true when it moves a menu's cursor.
     var onMenuCursorAxis: ((SIMD2<Float>, Float) -> Bool)?
+    /// The stick of a touch screen, added to the gamepad's.
+    var touchMove: SIMD2<Float> = .zero
     /// The last gameplay user event a gamepad pressed, such as `Jump`, for `state menu`.
     private(set) var lastUserEvent: String?
 
@@ -55,7 +57,7 @@ final class GamepadMonitor {
         snapshot.press(simulatedPress)
         simulatedPress = []
         guard enabled else {
-            cameraInput?.setAnalogMove(.zero)
+            cameraInput?.setAnalogMove(menuMode.isMenuMode ? .zero : touchMove)
             return
         }
         if menuMode.isMenuMode {
@@ -104,7 +106,7 @@ final class GamepadMonitor {
             }
             applyEdge?(edge)
         }
-        cameraInput?.setAnalogMove(frame.move)
+        cameraInput?.setAnalogMove(frame.move + touchMove)
         guard dt > 0, let cameraInput else { return }
         // The camera scales look by the mouse slider; the gamepad has its own range.
         let scale = max(cameraInput.lookScale, 0.01)

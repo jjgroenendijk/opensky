@@ -6,6 +6,7 @@ import CoreHaptics
 import GameController
 import OpenSkyAudio
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyMagic
 import OpenSkyMagicInterface
@@ -78,21 +79,23 @@ final class ControllerRumble {
     ) {
         let key = Self.key(controller, locality)
         guard strength > 0 else {
-            try? soundPlayers.removeValue(forKey: key)?.stop(atTime: CHHapticTimeImmediate)
+            attempt {
+                try soundPlayers.removeValue(forKey: key)?.stop(atTime: CHHapticTimeImmediate)
+            }
             return
         }
         let control = CHHapticDynamicParameter(
             parameterID: .hapticIntensityControl, value: min(strength, 1), relativeTime: 0
         )
         if let player = soundPlayers[key] {
-            try? player.sendParameters([control], atTime: CHHapticTimeImmediate)
+            attempt { try player.sendParameters([control], atTime: CHHapticTimeImmediate) }
             return
         }
         guard
             let engine = engine(for: controller, at: locality),
             let player = Self.loopingPlayer(on: engine)
         else { return }
-        try? player.sendParameters([control], atTime: CHHapticTimeImmediate)
+        attempt { try player.sendParameters([control], atTime: CHHapticTimeImmediate) }
         soundPlayers[key] = player
     }
 
@@ -105,11 +108,11 @@ final class ControllerRumble {
             eventType: .hapticContinuous, parameters: [intensity], relativeTime: 0, duration: 1
         )
         guard
-            let pattern = try? CHHapticPattern(events: [event], parameters: []),
-            let player = try? engine.makeAdvancedPlayer(with: pattern)
+            let pattern = attempt({ try CHHapticPattern(events: [event], parameters: []) }),
+            let player = attempt({ try engine.makeAdvancedPlayer(with: pattern) })
         else { return nil }
         player.loopEnabled = true
-        try? player.start(atTime: CHHapticTimeImmediate)
+        attempt { try player.start(atTime: CHHapticTimeImmediate) }
         return player
     }
 
@@ -149,10 +152,10 @@ final class ControllerRumble {
             duration: TimeInterval(seconds)
         )
         guard
-            let pattern = try? CHHapticPattern(events: [event], parameters: []),
-            let player = try? engine.makePlayer(with: pattern)
+            let pattern = attempt({ try CHHapticPattern(events: [event], parameters: []) }),
+            let player = attempt({ try engine.makePlayer(with: pattern) })
         else { return }
-        try? player.start(atTime: CHHapticTimeImmediate)
+        attempt { try player.start(atTime: CHHapticTimeImmediate) }
     }
 
     private func engine(for controller: GCController, at locality: GCHapticsLocality)
@@ -166,7 +169,7 @@ final class ControllerRumble {
             return nil
         }
         engine.isAutoShutdownEnabled = true
-        try? engine.start()
+        attempt { try engine.start() }
         engines[key] = engine
         return engine
     }

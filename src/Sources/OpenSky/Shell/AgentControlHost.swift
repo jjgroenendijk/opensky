@@ -6,6 +6,7 @@ import AppKit
 import OpenSkyAgentControl
 import OpenSkyGameData
 import OpenSkyLaunch
+import OpenSkyPlay
 
 final class AgentControlHost {
     /// The Settings page posts this after it changes the "Agent control" setting.
@@ -15,7 +16,7 @@ final class AgentControlHost {
 
     private(set) lazy var coordinator = AgentControlCoordinator(
         socketPath: AgentSocketLocation.path(environment: environment),
-        world: { [weak self] in self?.game?.session?.agentWorld },
+        world: { [weak self] in self?.game?.run.agentWorld },
         enabledChanged: { [weak self] enabled in
             if enabled {
                 self?.startPolling()

@@ -1,16 +1,22 @@
 // Routes menu keys and pointer events to the menu on top of the stack.
 
-import AppKit
 import OpenSkyAIPackages
 import OpenSkyFormatsCore
 import OpenSkyGameData
 import OpenSkyMenus
-import OpenSkyMenusInterface
+public import OpenSkyMenusInterface
 import OpenSkyPlayer
 import OpenSkyRendering
 import OpenSkySessionInterface
 import OpenSkyWorld
 import OpenSkyWorldInterface
+
+/// The lists whose rows go into a hand.
+public enum MenuHands {
+    public static let menus: Set<MenuIdentifier> = [
+        InventoryMenuController.identifier, MagicMenuCoordinator.identifier
+    ]
+}
 
 final class MenuRouter {
     private let hotkeys: MenuHotkeys
@@ -48,11 +54,6 @@ final class MenuRouter {
         ContainerMenuController.containerIdentifier, ContainerMenuController.barterIdentifier
     ] + MenuScreens.cursorMenus
 
-    /// The lists whose rows go into a hand.
-    static let handMenus: Set<MenuIdentifier> = [
-        InventoryMenuController.identifier, MagicMenuCoordinator.identifier
-    ]
-
     /// A script opens the race menu during play, while look holds the cursor.
     func menuCursorFree(for route: InputRoute) -> Bool {
         route == .menu && routeHosts.front.menuMode.topMenu.map(Self.cursorMenus.contains) == true
@@ -72,7 +73,7 @@ final class MenuRouter {
         if let route = top.flatMap({ pointerRoutes[$0] }) {
             route(event)
         } else if event.phase == .pressed {
-            route(.button(top.map(Self.handMenus.contains) == true ? .equip : .accept))
+            route(.button(top.map(MenuHands.menus.contains) == true ? .equip : .accept))
         }
     }
 

@@ -6,6 +6,7 @@ import AppKit
 import OpenSkyAgentAdapters
 import OpenSkyFormatsCore
 import OpenSkyGameData
+import OpenSkyPlay
 import OpenSkyWorld
 import OpenSkyWorldInterface
 
@@ -69,11 +70,13 @@ final class BenchmarkRunHost {
     }
 
     /// Muted before the first frame, so the world's first sounds stay silent too.
-    func sessionStarted(_ session: GameSessionScope, in window: NSWindow) {
+    func sessionStarted(_ run: GameRun, in window: NSWindow) {
         if pending?.muted == true {
-            session.audio.outputMuted = true
+            run.muteOutput()
         }
-        attach(tour: session.benchmarkWorld, window: window)
+        if let tour = run.benchmarkWorld {
+            attach(tour: tour, window: window)
+        }
     }
 
     func attach(tour: BenchmarkWorldAdapter, window: NSWindow) {

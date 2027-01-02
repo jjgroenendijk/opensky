@@ -92,8 +92,9 @@ protocol that has one conformer and no test fake.
 
 A coordinator owns the state and the logic of one game domain, such as inventory or combat.
 It lives in that domain's feature module and is tested there. It imports no AppKit, so the CLI
-and the package tests can use it. `GameViewController` keeps only the view, the input, and the
-render loop. It holds the coordinators and forwards to them. A
+and the package tests can use it. `GameRun` in `OpenSkyPlay` holds the session with the
+coordinators. `GameViewController` on the Mac and `PhoneGameViewController` on the iPhone keep only
+the view and the input, and forward to it. A
 coordinator takes its port in its initializer and returns the changes it wants outside its
 domain as commands, which the app runs. The lint rule `late_attached_world` fails a
 late-attach method, such as `attach(world:)` or `wire(host:)`, in a package module or the app. The lint

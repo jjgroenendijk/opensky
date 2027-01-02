@@ -1,9 +1,11 @@
 // Encodes RGBA8 pixels to 2D LDR ASTC blocks with the vendored astcenc, at any
 // block size Metal samples and at a chosen encoder effort.
 
-import CASTCEncoder
 import Foundation
 import Metal
+#if os(macOS)
+    import CASTCEncoder
+#endif
 
 /// A 2D ASTC block footprint. Larger blocks store fewer bits per texel.
 nonisolated struct ASTCBlockSize: Codable, Hashable, Sendable {
@@ -58,27 +60,32 @@ nonisolated enum ASTCEncoder {
         guard block.pixelFormat != nil else {
             throw ASTCEncoderError.unsupportedBlock(width: block.width, height: block.height)
         }
-        let size = opensky_astc_encoded_size(
-            UInt32(pixels.width), UInt32(pixels.height), UInt32(block.width), UInt32(block.height)
-        )
-        var blocks = Data(count: size)
-        var message = [CChar](repeating: 0, count: 256)
-        let status = pixels.rgba.withUnsafeBufferPointer { source in
-            unsafe blocks.withUnsafeMutableBytes { target in
-                unsafe opensky_astc_encode(
-                    source.baseAddress, UInt32(pixels.width), UInt32(pixels.height),
-                    UInt32(block.width), UInt32(block.height), effort.quality,
-                    target.baseAddress?.assumingMemoryBound(to: UInt8.self), size,
-                    &message, message.count
-                )
+        #if os(macOS)
+            let size = opensky_astc_encoded_size(
+                UInt32(pixels.width), UInt32(pixels.height), UInt32(block.width),
+                UInt32(block.height)
+            )
+            var blocks = Data(count: size)
+            var message = [CChar](repeating: 0, count: 256)
+            let status = pixels.rgba.withUnsafeBufferPointer { source in
+                unsafe blocks.withUnsafeMutableBytes { target in
+                    unsafe opensky_astc_encode(
+                        source.baseAddress, UInt32(pixels.width), UInt32(pixels.height),
+                        UInt32(block.width), UInt32(block.height), effort.quality,
+                        target.baseAddress?.assumingMemoryBound(to: UInt8.self), size,
+                        &message, message.count
+                    )
+                }
             }
-        }
-        guard status == 0 else {
-            let bytes = message.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
-            let text = String(bytes: bytes, encoding: .utf8) ?? "status \(status)"
-            throw ASTCEncoderError.encodeFailed(text)
-        }
-        return blocks
+            guard status == 0 else {
+                let bytes = message.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+                let text = String(bytes: bytes, encoding: .utf8) ?? "status \(status)"
+                throw ASTCEncoderError.encodeFailed(text)
+            }
+            return blocks
+        #else
+            throw ASTCEncoderError.encodeFailed("this build has no ASTC encoder")
+        #endif
     }
 }
 
@@ -91,22 +98,26 @@ nonisolated extension ASTCEncoder {
         guard block.pixelFormat != nil else {
             throw ASTCEncoderError.unsupportedBlock(width: block.width, height: block.height)
         }
-        var rgba = [UInt8](repeating: 0, count: width * height * 4)
-        var message = [CChar](repeating: 0, count: 256)
-        let status = unsafe blocks.withUnsafeBytes { source in
-            rgba.withUnsafeMutableBufferPointer { target in
-                unsafe opensky_astc_decode(
-                    source.baseAddress?.assumingMemoryBound(to: UInt8.self), source.count,
-                    UInt32(width), UInt32(height), UInt32(block.width), UInt32(block.height),
-                    target.baseAddress, &message, message.count
-                )
+        #if os(macOS)
+            var rgba = [UInt8](repeating: 0, count: width * height * 4)
+            var message = [CChar](repeating: 0, count: 256)
+            let status = unsafe blocks.withUnsafeBytes { source in
+                rgba.withUnsafeMutableBufferPointer { target in
+                    unsafe opensky_astc_decode(
+                        source.baseAddress?.assumingMemoryBound(to: UInt8.self), source.count,
+                        UInt32(width), UInt32(height), UInt32(block.width), UInt32(block.height),
+                        target.baseAddress, &message, message.count
+                    )
+                }
             }
-        }
-        guard status == 0 else {
-            let bytes = message.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
-            throw ASTCEncoderError
-                .encodeFailed(String(bytes: bytes, encoding: .utf8) ?? "status \(status)")
-        }
-        return TexturePixels(width: width, height: height, rgba: rgba)
+            guard status == 0 else {
+                let bytes = message.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+                throw ASTCEncoderError
+                    .encodeFailed(String(bytes: bytes, encoding: .utf8) ?? "status \(status)")
+            }
+            return TexturePixels(width: width, height: height, rgba: rgba)
+        #else
+            throw ASTCEncoderError.encodeFailed("this build has no ASTC encoder")
+        #endif
     }
 }

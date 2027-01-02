@@ -14,7 +14,7 @@ reads `MagicWorld`. A world adapter answers that port from the running session. 
 `MagicWorldAdapter` answers `MagicWorld` with the actors, the cells, and the scripts.
 
 The adapter needs parts of the session. It does not get the whole session. It gets a host: a
-protocol that lists only the parts it reads. `SessionPorts` in the app answers every host, and
+protocol that lists only the parts it reads. `SessionPorts` in `OpenSkyPlay` answers every host, and
 the session scope builds each adapter with it (`/decisions/session-scope.md`).
 
 `tools/lint/module-graph.sh` checks rule 7 as its rule 13 (`/decisions/modular-architecture.md`).
@@ -48,7 +48,7 @@ the standard library, Foundation, or `simd`.
 
 Rule 8 reads real symbols, not text: a use is a reference in the index store, and the code
 that holds it belongs to the adapter whose symbol contains it. An adapter is a type whose name
-ends in `Adapter` in an adapter module or the app's `GameView/`. An adapter may use another
+ends in `Adapter` in an adapter module or `OpenSkyPlay`. An adapter may use another
 adapter of the same module that it stores in one of its own properties: an owner uses the parts
 it was split into ([Splitting a large adapter](#splitting-a-large-adapter)), and a part uses a
 sibling it was given. A part never uses its owner. A helper that answers no port, such as

@@ -1,7 +1,6 @@
 // Starts a session scope over its frame session, and answers what the adapters
 // read from the app scope through it.
 
-import AppKit
 import MetalKit
 import OpenSkyActorPresentation
 import OpenSkyAgentAdapters
@@ -54,51 +53,7 @@ extension GameSessionScope {
         storyWorld.runSessionStart()
         // The engine reads the world's sound records once, so it starts after they load.
         audio.audioEnabled = playerSettings.store.bool(.audioEnabled)
-        openLaunchChoice()
-    }
-
-    /// After the world data, because the title's logo loads through it.
-    private func openLaunchChoice() {
-        let launch = services.launch
-        if let continueSlot = launch.continueSlot {
-            loadingWorld.coverSessionStart()
-            titleMenu.load(continueSlot)
-        } else if let newGame = launch.newGame {
-            startNewGame(newGame)
-        } else if launch.startsAtTitleScreen || playerSettings.store.bool(.startAtTitleScreen) {
-            openTitleScreen()
-        } else {
-            loadingWorld.coverSessionStart()
-        }
-    }
-
-    /// A start the load order lacks leaves the player in the world, with the reason shown.
-    private func startNewGame(_ newGame: LaunchNewGame) {
-        do {
-            try menuWorld.newGame.startNewGame(newGame)
-        } catch {
-            hud.showNotification("New game: \(error.message)")
-            loadingWorld.coverSessionStart()
-        }
-    }
-
-    /// The game plays its logo movie before the title menu.
-    private func openTitleScreen() {
-        guard playerSettings.store.bool(.startupLogo) else {
-            openTitleMenu()
-            return
-        }
-        movieWorld.playStartupLogo { [weak self] in self?.openTitleMenu() }
-    }
-
-    /// A settings file that could not be read is reported once, over the title menu.
-    private func openTitleMenu() {
-        titleMenu.open()
-        guard let failure = playerSettings.store.takeLoadFailure() else { return }
-        let texts = menuWorld.titleSettings
-        _ = messages.showMessageBox(
-            failure == .controls ? texts.cantLoadControlsText : texts.cantLoadSettingsText
-        )
+        GameSessionOpening(scope: self).open()
     }
 
     /// The playback drawing one resident actor, matched by its ACHR.
@@ -121,8 +76,8 @@ extension GameSessionScope {
         gameSession?.renderer
     }
 
-    var hostView: NSView {
-        services.hostView
+    var screen: any GameScreen {
+        services.screen
     }
 
     var cameraInput: CameraInputState {
@@ -187,7 +142,7 @@ extension GameSessionScope {
         gameSession?.freeFlyCamera
     }
 
-    var uiScene: UIScene {
+    var uiScene: OpenSkyRenderCore.UIScene {
         get { gameSession?.uiScene ?? .empty }
         set { gameSession?.uiScene = newValue }
     }
@@ -197,12 +152,25 @@ extension GameSessionScope {
     }
 
     func quitApplication() {
-        NSApplication.shared.terminate(nil)
+        screen.quitGame()
     }
 
     func quitToMainMenu() {
         systemMenu.close()
         titleMenu.openAfterGame()
+    }
+
+    /// The path every key, button, and touch takes into the game.
+    var dispatcher: GameInputDispatcher {
+        GameInputDispatcher(
+            input: cameraInput,
+            menuMode: menuMode,
+            openJournal: { [weak self] in self?.journalMenu.open() },
+            openInventory: { [weak self] in self?.inventoryMenu.open() },
+            onCommand: { [weak self] in self?.runCommand($0) },
+            locks: playerControlLocks,
+            onRefused: { [weak self] in self?.showControlRefusal($0) }
+        )
     }
 
     func runCommand(_ action: GameInputAction) {
@@ -224,6 +192,6 @@ extension GameSessionScope: RenderControlWorld {
     }
 
     func refocusGameView() {
-        unsafe hostView.window?.makeFirstResponder(hostView)
+        screen.focusGame()
     }
 }
