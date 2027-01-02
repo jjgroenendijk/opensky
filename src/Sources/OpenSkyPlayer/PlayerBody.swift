@@ -53,6 +53,8 @@ nonisolated public final class PlayerBody {
 
     /// Where the body stands, rebuilt from the capsule every frame.
     public private(set) var transform = matrix_identity_float4x4
+    /// The animation objects in the player's hands.
+    private var heldModels: [RenderModel] = []
     /// The draw lists for the current transform.
     public private(set) var render: RenderScene
 
@@ -110,11 +112,28 @@ nonisolated public final class PlayerBody {
         let wanted = root * MatrixMath.scale(uniform: scale)
         guard !Self.isEqual(wanted, transform) else { return }
         transform = wanted
+        rebuildRender()
+    }
+
+    /// Shows `models` on the body, such as a lute, in place of those it showed.
+    public func hold(_ models: [RenderModel]) {
+        heldModels = models
+        animation.setHeldModels(models)
+        rebuildRender()
+    }
+
+    private func rebuildRender() {
+        let held = heldModels.map {
+            RenderPlacement(
+                model: $0, transform: transform, referenceFormID: Self.referenceFormID,
+                layer: .actors
+            )
+        }
         render = RenderScene(instances: assembly.renderPlacements(
-            at: wanted,
+            at: transform,
             faceMorphs: faceMorphs.merging(cloth?.renderBinding ?? [:]) { face, _ in face },
             reference: Self.referenceFormID
-        ))
+        ) + held)
     }
 
     /// GPU allocations the body keeps alive. Added to the renderer's residency

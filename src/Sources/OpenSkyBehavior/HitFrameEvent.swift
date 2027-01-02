@@ -6,9 +6,13 @@ import Foundation
 nonisolated public struct HitFrameEvent: Equatable, Sendable {
     public static let name = "HitFrame"
     private static let left = "Left"
-    /// The events that reach the game with their payload: the hand of a blow, and the
-    /// dragon's node that holds or drops a grabbed body (docs/skyrim/world/dragon-grab.md).
-    private static let withPayload: Set = [name, "FlightActionGrab", "FlightActionRelease"]
+    /// The events that reach the game with their payload: the hand of a blow, the dragon's
+    /// node that holds or drops a grabbed body (docs/skyrim/world/dragon-grab.md), and the
+    /// editor ID of an animation object.
+    private static let withPayload: Set = [
+        name, "FlightActionGrab", "FlightActionRelease", AnimationObjectEvent.load,
+        AnimationObjectEvent.draw
+    ]
 
     public let namesLeft: Bool
 

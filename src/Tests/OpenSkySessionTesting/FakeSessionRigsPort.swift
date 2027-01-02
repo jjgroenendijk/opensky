@@ -11,6 +11,7 @@ nonisolated public final class FakeSessionRigsPort: SessionRigsPort {
     public var firstPersonCameraValue: FirstPersonCamera?
     public var playerBody: PlayerBody?
     public var playerFirstPersonRig: PlayerFirstPersonRig?
+    public var isViewLocked = false
     public var thirdPersonPivotCalls: [SIMD3<Float>] = []
     public var thirdPersonPivotResult: SIMD3<Float> = .zero
 

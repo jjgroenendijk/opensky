@@ -86,11 +86,11 @@ extension PapyrusNativeFunctions.ScriptStateLinksNatives {
         for control in playerControls {
             let read = "Is\(control.name)ControlsEnabled"
             scriptState("Game", read, into: &registry) { _, bridge, key in
-                let state = bridge.scriptedState(of: key)
+                let name = PapyrusWorldStateBridge.controlDisabledName(control.name)
+                let isLocked = control.name == PlayerControlGroup.camSwitch.rawValue
+                    && bridge.natives.player.isViewLocked?() == true
                 return .returned(.boolean(
-                    state
-                        .flag(PapyrusWorldStateBridge.controlDisabledName(control.name)) !=
-                        true
+                    !isLocked && bridge.scriptedState(of: key).flag(name) != true
                 ))
             }
         }

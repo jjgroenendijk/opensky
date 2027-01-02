@@ -15,6 +15,8 @@ public protocol SessionRigsPort: AnyObject {
     var firstPersonCamera: FirstPersonCamera { get set }
     var playerBody: PlayerBody? { get }
     var playerFirstPersonRig: PlayerFirstPersonRig? { get }
+    /// An animation object hangs on the player, so the player cannot change the view.
+    var isViewLocked: Bool { get }
     /// The point the third-person camera orbits, above the player's feet.
     func thirdPersonPivot(feet: SIMD3<Float>) -> SIMD3<Float>
 }

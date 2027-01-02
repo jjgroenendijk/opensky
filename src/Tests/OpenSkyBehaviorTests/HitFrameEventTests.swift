@@ -28,6 +28,11 @@ struct HitFrameEventTests {
         #expect(HitFrameEvent.scriptNames(of: "FootLeft") == ["FootLeft"])
     }
 
+    @Test func anAnimationObjectKeepsItsEditorID() {
+        let load = BehaviorEvent(id: 4, name: "AnimObjLoad", payload: "AnimObjectLute")
+        #expect(HitFrameEvent.heardNames([load], unbound: []) == ["AnimObjLoad.AnimObjectLute"])
+    }
+
     /// The payload names the dragon's node, so it must reach the grab.
     @Test func aGrabEventKeepsItsNode() {
         let grab = BehaviorEvent(id: 3, name: "FlightActionGrab", payload: "NPC RLegFoot")

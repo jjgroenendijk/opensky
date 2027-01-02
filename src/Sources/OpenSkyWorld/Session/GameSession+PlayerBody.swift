@@ -2,6 +2,7 @@
 // frame. The renderer's half is `RendererPlayerBody.swift`.
 
 import Metal
+import OpenSkyFormatsCore
 public import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
@@ -13,13 +14,47 @@ extension GameSession.RigSteps {
     public func setPlayerBody(_ body: PlayerBody?) throws {
         let retiring = session.rigs.playerBody?.residencyAllocations ?? []
         session.rigs.playerBody = body
+        body?.hold(session.rigs.playerProps.body)
         updatePlayerBodyPose()
-        if let body {
+        try admitPlayerBody(retiring: retiring)
+    }
+
+    /// Shows the animation objects of the player's clip, such as a lute. Without room for
+    /// them in the draw rings, the hands stay empty.
+    public func setPlayerProps(_ held: PlayerHeldModels) {
+        session.rigs.playerProps = held
+        if let body = session.rigs.playerBody {
+            let retiring = body.residencyAllocations
+            body.hold(held.body)
+            if attempt({ try admitPlayerBody(retiring: retiring) }) == nil {
+                body.hold([])
+            }
+        }
+        if let arms = session.rigs.playerFirstPersonRig {
+            let retiring = arms.residencyAllocations
+            arms.hold(held.arms)
+            if attempt({ try admitFirstPersonRig(retiring: retiring) }) == nil {
+                arms.hold([])
+            }
+        }
+    }
+
+    /// Makes room for the body as it is now, and lets go of what only the last one used.
+    private func admitPlayerBody(retiring: [any MTLAllocation]) throws {
+        let allocations = session.rigs.playerBody?.residencyAllocations ?? []
+        if let body = session.rigs.playerBody {
             try session.renderer.growRingsForPlayerBody(body)
-            session.renderer.residencySet.addAllocations(body.residencyAllocations)
+            session.renderer.residencySet.addAllocations(allocations)
             session.renderer.residencySet.commit()
         }
-        session.renderer.retireAllocations(retiring)
+        retire(retiring, keeping: allocations)
+    }
+
+    func retire(_ allocations: [any MTLAllocation], keeping kept: [any MTLAllocation]) {
+        let kept = Set(kept.map(ObjectIdentifier.init))
+        session.renderer.retireAllocations(
+            allocations.filter { !kept.contains(ObjectIdentifier($0)) }
+        )
     }
 
     /// Moves the body onto the capsule and refreshes its palettes.

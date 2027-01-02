@@ -28,6 +28,14 @@ public final class SessionRigs {
     /// rings and manages residency; assigning it directly would draw from
     /// buffers the GPU has not been told about.
     public var playerBody: PlayerBody?
+    /// The animation objects the player holds, which a new body or new arms take over.
+    var playerProps = PlayerHeldModels()
+    /// While an animation object hangs on the player, the view key and the zoom into the
+    /// other view do nothing.
+    public var isViewLocked: Bool {
+        playerProps.locksView
+    }
+
     /// The player's first-person arms, held like `playerBody`. Set through
     /// `setPlayerFirstPersonRig`.
     public var playerFirstPersonRig: PlayerFirstPersonRig?

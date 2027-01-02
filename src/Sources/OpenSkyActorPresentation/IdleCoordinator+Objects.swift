@@ -12,10 +12,14 @@ extension IdleCoordinator {
         applyObjectEvents(events, on: actor, endsWithIdle: false)
     }
 
-    /// The player has no playback to draw an object on.
+    /// The player has no playback. Its body draws its objects.
+    private func canHoldObjects(_ actor: ReferenceKey) -> Bool {
+        actor == .player || actorPlayback(actor) != nil
+    }
+
     func applyObjectEvents(_ events: [String], on actor: ReferenceKey, endsWithIdle: Bool) {
         guard
-            !events.isEmpty, let objects, actorPlayback(actor) != nil,
+            !events.isEmpty, let objects, canHoldObjects(actor),
             let project = graphProject(of: actor),
             objects.hear(
                 eventChanges(for: actor).engineEvents(events), on: actor, project: project,
@@ -37,7 +41,7 @@ extension IdleCoordinator {
         for actor in objects.drain() {
             world?.setProps(objects.props(of: actor), on: actor)
         }
-        for actor in objects.held.keys where actorPlayback(actor) == nil {
+        for actor in objects.held.keys where !canHoldObjects(actor) {
             objects.release(actor)
         }
     }

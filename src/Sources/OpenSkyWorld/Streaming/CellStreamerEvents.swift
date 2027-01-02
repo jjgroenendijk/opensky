@@ -6,7 +6,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyPhysics
-import OpenSkyPlayer
+public import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyTerrain
@@ -86,6 +86,10 @@ public final class CellStreamerEvents {
     /// Where simulated bodies have moved, published each physics tick. The app wires it to
     /// `GameSession.instancePoses.dynamicDeltas`.
     public var onDynamicPosesChanged: (([UInt32: float4x4]) -> Void)?
+    /// The models of the animation objects the player shows now.
+    public var onPlayerPropsChanged: ((PlayerHeldModels) -> Void)?
+    /// Whether the player looks through the first-person camera now.
+    public var isFirstPersonView: (() -> Bool)?
 
     public init() {}
 }

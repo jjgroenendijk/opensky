@@ -54,6 +54,7 @@ struct PlayerAnimationEventStep {
             if let game {
                 Self(game: game).hear(changes.engineEvents(names), killer: killer)
             }
+            idles?.hearObjectEvents(names, from: .player)
             // The AI-driven player gets up too, as from the chopping block.
             for name in names {
                 game?.idleWorld.handleFurnitureEvent(name, from: .player)

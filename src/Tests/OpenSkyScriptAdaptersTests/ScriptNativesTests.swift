@@ -92,6 +92,7 @@ struct ScriptNativesTests {
         bridge.natives.player.togglePlayerSneaking?()
         bridge.natives.player.toggleMenus?()
         _ = bridge.natives.player.playersLastMount?()
+        #expect(bridge.natives.player.isViewLocked?() == false)
         #expect(host.fakePlayer.isSneaking)
         #expect(host.fakeMountWorld.dismountCalls == [.player])
     }

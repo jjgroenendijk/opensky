@@ -104,6 +104,10 @@ extension IdlePlacementAdapter {
 
     public func setProps(_ props: [ActorPropAttachment], on actor: ReferenceKey) {
         let streamer = game.streamer
+        guard actor != .player else {
+            streamer.setActorProps(props, on: FormID(PlayerBody.referenceFormID))
+            return
+        }
         guard
             let placed = streamer.referenceEntry(key: actor)?.placedActor
         else { return }

@@ -20,6 +20,8 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
     public let skeleton: HKASkeleton
     public let pose: SkinnedPoseBuffer
     private let meshes: [RenderMesh]
+    /// The meshes of the animation objects the actor holds now.
+    private let heldMeshes = Mutex<[RenderMesh]>([])
     private let boneIndex: SkeletonBoneIndex
     private let fieldOfViewBone: Int?
     /// The revision last composed, so an unchanged pose costs one comparison.
@@ -73,6 +75,9 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
         let posed = ragdoll.isEmpty
             ? animated : animated.overriding(ragdoll, parents: skeleton.parentIndices)
         let pose = WeaponSheathing.apply(sheathNodes, drawn: weaponsDrawn, to: posed)
+        for mesh in heldMeshes.withLock({ $0 }) {
+            mesh.updateSkinningPose(pose)
+        }
         return meshes.reduce(0) { $0 + $1.updateSkinningPose(pose) }
     }
 
@@ -115,6 +120,12 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
         if changed {
             appliedRevision.withLock { $0 = nil }
         }
+    }
+
+    /// Poses the animation objects with the body, from the next update on.
+    public func setHeldModels(_ models: [RenderModel]) {
+        heldMeshes.withLock { $0 = models.flatMap(\.meshes).filter(\.isSkinned) }
+        appliedRevision.withLock { $0 = nil }
     }
 
     /// Places the own bones of the models the rig holds, such as a bow's.
