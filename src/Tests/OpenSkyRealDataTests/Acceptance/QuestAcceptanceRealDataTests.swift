@@ -55,24 +55,24 @@ struct QuestAcceptanceRealDataTests {
     // MARK: - Assertions
 
     /// The quest's own scripts ran to their end with no fault. The last fragment calls eight
-    /// natives, starts the next quest, `MGRArniel02`, and stops this one. Every object property
-    /// binds. `MGRArniel02` binds its scripts when the fragment first uses it, before its queued
-    /// start fills an alias, so all seven alias properties count as unfilled; each still binds
-    /// its alias slot. The start then fills one alias.
+    /// natives, starts the next quest, `MGRArniel02`, and stops this one, which keeps its
+    /// script. Every object property binds. Both quests bind their scripts before an alias is
+    /// filled, so the seven alias properties of the next quest and the one of this quest count
+    /// as unfilled. The start then fills all seven aliases.
     @MainActor
     private static func expectCleanRun(_ session: QuestRealDataSession) throws {
         let world = session.world
         let next = try #require(session.quests.quest(editorID: "MGRArniel02"))
         #expect(try session.state(of: next.formID).isRunning)
-        #expect(world.questRuns.questCount == 1)
+        #expect(world.questRuns.questCount == 2)
         #expect(world.runtime.tally.faultTotal == 0)
         #expect(world.bindingSkips.counts[.unresolvedReference] == nil)
-        #expect(world.bindingSkips.counts[.aliasObject] == 7)
+        #expect(world.bindingSkips.counts[.aliasObject] == 8)
         #expect(world.runtime.tally.nativeCallTotal == 8)
         #expect(world.runtime.tally.unimplementedNativeTotal == 0)
         #expect(world.questFragmentsQueued > 0, "no stage fragment ever ran")
         #expect(world.eventQueue.isEmpty, "the quest left work queued")
-        #expect(world.aliasResolution.filledAliasCount == 1)
+        #expect(world.aliasResolution.filledAliasCount == 7)
     }
 
     /// The journal page the run produced: a title, an objective and at least
@@ -160,6 +160,10 @@ struct QuestAcceptanceRealDataTests {
         let restored = try QuestRealDataSession(root: session.root, pluginName: pluginName)
         restored.worldState.restore(from: file.snapshot)
         restored.bridge.attachRunningQuestScripts()
+        // The app loads the scripts a save names before it restores them.
+        for script in file.scripts {
+            _ = restored.world.scriptAvailability(named: script.key.scriptName)
+        }
         restored.world.lifecycle.restore(instanceStates: file.scripts)
 
         let key = try #require(session.quests.key(editorID: targetEditorID))

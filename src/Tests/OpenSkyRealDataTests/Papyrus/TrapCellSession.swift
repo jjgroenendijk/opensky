@@ -141,7 +141,7 @@ final class TrapCellSession {
     }
 
     /// The cell's first hazard, or any HAZD with a spell when every placed one waits
-    /// for its trap, stepped once with the player standing on it.
+    /// for its trap, stepped by one interval with the player standing on it.
     func hazardHit() throws -> Hit {
         let placed = scene.hazards.first.flatMap { hazard in
             hazard.hazardKey.flatMap { hazards.spec(for: $0) }.map { ($0, hazard.position) }
@@ -158,7 +158,8 @@ final class TrapCellSession {
         coordinator.spawn(HazardPlacement(
             id: .plugin(name: "Skyrim.esm", objectID: 0xFF00_0001), spec: spec, position: position
         ))
-        coordinator.step(0.1)
+        // The clock of a hazard starts at 0, so its first hit comes after one interval.
+        coordinator.step(max(spec.targetInterval, 0.1))
         let hit = recorder.hits.first
         return Hit(
             targets: hit?.targets.map(\.key) ?? [],

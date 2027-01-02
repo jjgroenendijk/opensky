@@ -53,11 +53,15 @@ struct PerceptionRealDataTests {
         #expect(settings.maxDistance.value == 2500)
         #expect(settings.exteriorDistanceMult.value == 2.1)
         #expect(settings.soundLosMult.value == 0.3)
-        // Everything after them is a fallback and says so, which is the honesty
-        // rule the docs page states.
-        let fallbacks = settings.report.dropFirst(Self.loadOrderSettingCount)
-        #expect(fallbacks
-            .allSatisfy { ["CK wiki default", "OpenSky constant"].contains($0.setting.source) })
+        // Each setting after them names a plugin, or says that it is a fallback.
+        for row in settings.report.dropFirst(Self.loadOrderSettingCount) {
+            let source = row.setting.source
+            #expect(
+                source.lowercased().hasSuffix(".esm")
+                    || ["CK wiki default", "OpenSky constant"].contains(source),
+                Comment(rawValue: "\(row.editorID) comes from \(source)")
+            )
+        }
         for row in settings.report {
             print(
                 "[INFO] detection \(row.editorID) = \(row.setting.value) "

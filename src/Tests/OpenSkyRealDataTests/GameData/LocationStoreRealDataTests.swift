@@ -65,8 +65,8 @@ struct LocationStoreRealDataTests {
                 + "remaining \(remaining)"
         )
         #expect(ContentCount.isNear(filledLocations, 162))
-        // From Event location aliases are counted as an unsupported fill type
-        // when no event starts the quest, so they are not in this count.
-        #expect(ContentCount.isNear(remaining, 436))
+        // A fill stops at the first required alias that stays empty, so the location
+        // aliases after it are not in this count.
+        #expect(ContentCount.isNear(remaining, 58))
     }
 }

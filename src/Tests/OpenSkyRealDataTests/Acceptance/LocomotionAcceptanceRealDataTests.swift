@@ -29,7 +29,8 @@ struct LocomotionAcceptanceRealDataTests {
         let firstPerson = try PlayerBehaviorGraph.load(
             fileSystem: vfs,
             behaviorPath: PlayerBehaviorGraph.firstPersonBehaviorPath,
-            skeletonPath: PlayerBehaviorGraph.firstPersonSkeletonPath
+            skeletonPath: PlayerBehaviorGraph.firstPersonSkeletonPath,
+            characterPath: PlayerBehaviorGraph.firstPersonCharacterPath
         )
         let file = try ESMFile(url: root.dataURL.appending(path: "Skyrim.esm"))
         let configuration = PlayerMovementConfiguration.resolve(

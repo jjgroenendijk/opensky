@@ -55,10 +55,12 @@ nonisolated public struct PlayerBehaviorGraph {
         fileSystem: any GameFileSource,
         behaviorPath: String = Self.behaviorPath,
         skeletonPath: String = Self.skeletonPath,
+        characterPath: String = Self.characterPath,
         clipWorker: (any AssetLoadWorking<String, SplineBehaviorClip>)? = nil
     ) throws -> PlayerBehaviorGraph {
         let files = try PlayerBehaviorGraphFiles.decode(
-            fileSystem: fileSystem, behaviorPath: behaviorPath, skeletonPath: skeletonPath
+            fileSystem: fileSystem, behaviorPath: behaviorPath, skeletonPath: skeletonPath,
+            characterPath: characterPath
         )
         return build(files, fileSystem: fileSystem, clipWorker: clipWorker)
     }

@@ -22,16 +22,9 @@ import Testing
 
 @Suite(.tags(.gpu))
 struct DynamicBodyRealDataTests {
-    /// Wall-clock budget for one 1/120 s physics step, in milliseconds. An
-    /// optimized build (`make test PLAN=Perf`) is held to 2 ms; measured 0.37.
-    /// `-Onone` runs about 24x slower, so a plain `make test PLAN=RealData` gets 20 ms.
-    private static var budgetMS: Double {
-        #if OPENSKY_OPTIMIZED
-            2.0
-        #else
-            20.0
-        #endif
-    }
+    /// Wall-clock budget for one 1/120 s physics step of an optimized build
+    /// (`make test PLAN=Perf`), in milliseconds.
+    private static let budgetMS = 2.0
 
     /// How far below its start pose a settled body may end up, in engine units.
     /// The farmhouse's rooms are under 200 units tall, so anything past this is
@@ -105,10 +98,13 @@ struct DynamicBodyRealDataTests {
         // clutter that settled away from where the plugin authored it is drawn
         // by its live pose until a rebuild bakes it in.
         #expect(!world.instanceDeltas.isEmpty, "no body published a pose to draw by")
-        #expect(
-            settle.averageStepMS <= Self.budgetMS,
-            "physics step averaged \(settle.averageStepMS) ms against a \(Self.budgetMS) ms budget"
-        )
+        // The time of an unoptimized step says nothing about the app.
+        #if OPENSKY_OPTIMIZED
+            #expect(
+                settle.averageStepMS <= Self.budgetMS,
+                "a physics step took \(settle.averageStepMS) ms of \(Self.budgetMS) ms"
+            )
+        #endif
     }
 }
 

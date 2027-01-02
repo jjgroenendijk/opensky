@@ -22,6 +22,8 @@ enum JournalMovieFixture {
             try renderer.startSWFRuntime(prepare: SystemMenuMovieBridge.prepare(runtime:))
         )
         try renderer.updateSWFRuntime { runtime in
+            // The Quests page asks for its rows as soon as it starts.
+            QuestJournalMovieBridge.registerRequests(runtime: runtime) { .empty }
             SystemMenuMovieBridge.activate(runtime: runtime) {}
             QuestJournalMovieBridge.activate(runtime: runtime)
         }

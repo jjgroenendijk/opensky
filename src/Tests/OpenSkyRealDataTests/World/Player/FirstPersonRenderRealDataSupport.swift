@@ -57,16 +57,18 @@ extension FirstPersonRenderRealDataTests {
         feet: SIMD3<Float>,
         handType: Int32
     ) {
-        // The bridge writes `iState` from this every step, as the app does from melee.
-        assembled.bridge.actorState.weaponDrawn = true
         assembled.bridge.actorState.rightHandType = handType
-        // `PlayerCoordinator.refreshBody` does this in the app; drawn keeps the sword in hand.
-        assembled.body.animation.weaponsDrawn = true
-        assembled.arms.animation.weaponsDrawn = true
+        assembled.bridge.actorState.heldRightHandType = handType
         assembled.bridge.write(.int(handType), to: CombatGraphNames.rightHandType)
         assembled.bridge.raise(CombatGraphNames.weapEquip)
         for _ in 0 ..< 240 {
             drive(assembled, feet: feet, input: CameraInput(dt: 1.0 / 120))
+            // The weapon is in the hand from the clip's own mark on, as in the melee runtime.
+            if assembled.bridge.status.recentGraphEvents.contains(CombatGraphNames.weaponDraw) {
+                assembled.bridge.actorState.weaponDrawn = true
+                assembled.body.animation.weaponsDrawn = true
+                assembled.arms.animation.weaponsDrawn = true
+            }
         }
     }
 

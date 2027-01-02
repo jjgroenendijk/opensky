@@ -115,6 +115,19 @@ extension CrimeRealDataTests {
         var crimeFactions: CrimeFactionResolver?
         var definitions: ItemDefinitionStore?
         var pluginName = "Skyrim.esm"
+        /// The one named member of the faction that owns the shop.
+        var shopkeeper: CrimeParty?
+
+        func theftVictim(
+            of _: CrimeEvent, owner _: ReferenceOwner, ownersCount _: Bool
+        ) -> CrimeParty? {
+            shopkeeper
+        }
+
+        /// A witness from the same town as the shopkeeper.
+        func crimeParty(_ actor: ReferenceKey, for _: CrimeKind) -> CrimeParty {
+            CrimeParty(key: actor, crimeFaction: shopkeeper?.crimeFaction)
+        }
 
         func crimeOwner(of key: ReferenceKey) -> ReferenceOwner? {
             guard let scene, let ownership else { return nil }
@@ -226,6 +239,7 @@ extension CrimeRealDataTests {
         world.crimeFactions = crimeFactions
         world.definitions = definitions.items
         world.pluginName = plugin
+        world.shopkeeper = try shopkeeper(in: file, factions: factions, plugin: plugin)
 
         let store = WorldStateStore()
         let reporter = CrimeReporter(
@@ -251,6 +265,22 @@ extension CrimeRealDataTests {
             crimeFaction: resolved.map { ReferenceKey(resolved: $0.id) } ?? .player,
             crimeFactionName: resolved?.editorID ?? "none",
             crimeValuesDescription: describe(resolved?.faction.crimeValues)
+        )
+    }
+
+    /// The shopkeeper's placed record and the crime faction of its `CRIF`.
+    private static func shopkeeper(
+        in file: ESMFile, factions: FactionStore, plugin: String
+    ) throws -> CrimeParty {
+        let actors = try ActorTemplateResolver.build(
+            from: file, localized: file.pluginHeader().isLocalized
+        )
+        let base = try #require(actors.actors.values.first { $0.editorID == shopkeeperEditorID })
+        let link = try actors.resolveFactions(base: base.formID).crimeFaction
+        return CrimeParty(
+            key: .plugin(name: plugin, objectID: base.formID.rawValue),
+            crimeFaction: link.flatMap { factions.resolvedID($0, fromPlugin: plugin) }
+                .map(ReferenceKey.init(resolved:))
         )
     }
 

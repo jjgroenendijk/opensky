@@ -47,6 +47,8 @@ struct FirstPersonRenderRealDataTests {
         let feet = LocomotionRealTerrain.startPosition(on: terrain)
         let gameSession = try Self.makeSession(device: device, scene: scene, bounds: bounds)
         let renderer = gameSession.renderer
+        // Far sun shadows are kept for some frames, so they depend on the frame before.
+        renderer.sunShadowsEnabled = false
         var report: [String] = []
 
         Self.assertRigIsUsable(assembled.arms, report: &report)

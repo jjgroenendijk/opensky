@@ -47,6 +47,8 @@ struct LocomotionAcceptanceRenderTests {
         let assembled = cell.assembled
         let feet = try cell.terrainStart()
         let gameSession = try cell.makeSession()
+        // Far sun shadows are kept for some frames, so they depend on the frame before.
+        gameSession.renderer.sunShadowsEnabled = false
         var report: [String] = []
 
         let empty = try Self.thirdPersonFrame(gameSession, feet: feet)
@@ -173,6 +175,10 @@ struct LocomotionAcceptanceRenderTests {
             pitch: 0
         )
         gameSession.movementSteps.setMovementMode(.thirdPerson)
+        // The camera orbits a bone of the pose, so the pose comes first.
+        if let assembled {
+            FirstPersonRenderRealDataTests.place(assembled, gameSession: gameSession, feet: feet)
+        }
         // `setMovementMode` seats the capsule under the eye; the orbit pull-back
         // happens in `advancePlayer`, which only a live frame loop runs. Doing
         // it here is what puts the camera behind the player rather than inside
@@ -183,9 +189,6 @@ struct LocomotionAcceptanceRenderTests {
             pitch: gameSession.freeFlyCamera.pitch,
             collisionQuery: { _ in [] }
         )
-        if let assembled {
-            FirstPersonRenderRealDataTests.place(assembled, gameSession: gameSession, feet: feet)
-        }
         return try FirstPersonRenderRealDataTests.frame(renderer)
     }
 
