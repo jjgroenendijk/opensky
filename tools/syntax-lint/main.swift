@@ -5,6 +5,7 @@ import Foundation
 import SwiftParser
 import SwiftSyntax
 
+let rules = architectureRules + recordRules + concurrencyRules
 var failed = false
 for path in CommandLine.arguments.dropFirst() {
     let active = rules.filter { $0.applies(to: path) }

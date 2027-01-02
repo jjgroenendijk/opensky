@@ -1,5 +1,5 @@
-// One structural lint rule: the files it reads, and a walk of each file's syntax tree that
-// reports the positions it rejects. Comments and string contents are trivia or literal
+// What every rule is built from: the rule type, the finder that walks a syntax tree, and the
+// reads of the tree that rules share. Comments and string contents are trivia or literal
 // segments in the tree, so no rule matches inside them by accident.
 
 import Foundation
